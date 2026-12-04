@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::mods::{self, ModIndex};
-use crate::modrinth::{ModFile, Modrinth};
+use crate::modrinth::{check_file_name, temp_path, ModFile, Modrinth};
 use crate::{Loader, McError};
 
 /// İzin verilen indirme adresi önekleri (Modrinth paket şartnamesi).
@@ -29,6 +29,8 @@ pub const ALLOWED_HOSTS: &[&str] = &[
     "https://gitlab.com/",
 ];
 
+const MAX_OVERRIDE_ENTRIES: usize = 50_000;
+const MAX_OVERRIDE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 const CDN_DATA: &str = "https://cdn.modrinth.com/data/";
 
 /// Paket içindeki bir dosya: indirme bilgisi + profile göre göreli hedef yol (`/` ayraçlı).
@@ -93,11 +95,23 @@ fn safe_components(p: &str) -> Result<Vec<&str>, McError> {
     if p.is_empty() || p.contains('\\') || p.contains(':') || p.contains('\0') || p.starts_with('/') {
         return Err(err());
     }
+    if p.chars().any(|c| (c as u32) < 0x20 || "<>\"|?*".contains(c)) {
+        return Err(err());
+    }
     let parts: Vec<&str> = p.split('/').collect();
-    if parts.iter().any(|c| c.is_empty() || *c == "." || *c == ".." || c.ends_with('.') || c.ends_with(' ')) {
+    if parts.iter().any(|c| c.is_empty() || *c == "." || *c == ".." || c.ends_with('.') || c.ends_with(' ') || reserved(c)) {
         return Err(err());
     }
     Ok(parts)
+}
+
+/// Windows aygıt adları (uzantılı ya da uzantısız, büyük/küçük harf fark etmez).
+fn reserved(component: &str) -> bool {
+    let stem = component.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && matches!(stem.as_bytes()[3], b'1'..=b'9'))
 }
 
 /// Yol kuralı yalnızca güvenlik: `safe_components` + launcher durum klasörü (`.doki`) hariç.
@@ -169,7 +183,7 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
     let mut seen = HashSet::new();
     for f in &idx.files {
         let parts = checked_path(&f.path)?;
-        if parts[0] == "mods" && parts.len() != 2 {
+        if parts[0].eq_ignore_ascii_case("mods") && parts.len() != 2 {
             return Err(bad(format!("mods/ altında alt klasör olamaz: {}", f.path)));
         }
         if !seen.insert(f.path.to_lowercase()) {
@@ -187,6 +201,7 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
         if f.hashes.sha512.is_empty() {
             return Err(bad(format!("sha512 yok: {}", f.path)));
         }
+        check_file_name(parts[parts.len() - 1])?;
         let url = f.downloads[0].clone();
         let (project_id, version_id) = ids_from_url(&url);
         files.push(PackFile {
@@ -204,17 +219,35 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
     Ok(PackInfo { name: idx.name, mc, loader, loader_version, files })
 }
 
-/// Doğrulanmış override girdileri: (zip girdi sırası, göreli hedef yol, dizin mi).
-fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<(usize, String, bool)>, McError> {
-    let mut plan = Vec::new();
+/// Doğrulanmış override girdileri: (zip girdi sırası, göreli hedef yol, dizin mi, beyan edilen boyut).
+/// Aynı yol iki yerde varsa `client-overrides/` kazanır. Girdi sayısı ve toplam boyut sınırlıdır.
+type Planned = (usize, String, bool, u64);
+
+fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<Planned>, McError> {
+    let mut plan: Vec<(Planned, bool)> = Vec::new();
+    let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut count = 0usize;
+    let mut total = 0u64;
     for i in 0..zip.len() {
         let e = zip.by_index_raw(i).map_err(|e| bad(format!("paket okunamadı: {e}")))?;
         let name = e.name().to_string();
-        let Some(rest) = name.strip_prefix("overrides/").or_else(|| name.strip_prefix("client-overrides/")) else {
+        let (rest, client) = if let Some(r) = name.strip_prefix("client-overrides/") {
+            (r, true)
+        } else if let Some(r) = name.strip_prefix("overrides/") {
+            (r, false)
+        } else {
             continue;
         };
         if rest.is_empty() {
             continue;
+        }
+        count += 1;
+        total = total.saturating_add(e.size());
+        if count > MAX_OVERRIDE_ENTRIES {
+            return Err(bad("pakette çok fazla dosya var (en çok 50.000)"));
+        }
+        if total > MAX_OVERRIDE_BYTES {
+            return Err(bad("paket içeriği çok büyük (en çok 4 GiB)"));
         }
         if e.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000) {
             return Err(bad(format!("sembolik bağ reddedildi: {name}")));
@@ -222,9 +255,20 @@ fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<(usize
         let is_dir = e.is_dir();
         let rel = rest.trim_end_matches('/');
         checked_path(rel)?;
-        plan.push((i, rel.to_string(), is_dir));
+        let item = ((i, rel.to_string(), is_dir, e.size()), client);
+        match at.get(&rel.to_lowercase()) {
+            Some(&k) => {
+                if client && !plan[k].1 {
+                    plan[k] = item;
+                }
+            }
+            None => {
+                at.insert(rel.to_lowercase(), plan.len());
+                plan.push(item);
+            }
+        }
     }
-    Ok(plan)
+    Ok(plan.into_iter().map(|(p, _)| p).collect())
 }
 
 /// `overrides/` ve `client-overrides/` içeriğini `instance` altına açar. Önce her girdi
@@ -233,7 +277,7 @@ fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<(usize
 pub fn extract_overrides(path: &Path, instance: &Path) -> Result<(), McError> {
     let mut zip = open(path)?;
     let plan = plan_overrides(&mut zip)?;
-    for (i, rel, is_dir) in plan {
+    for (i, rel, is_dir, size) in plan {
         let dest = instance.join(&rel);
         if is_dir {
             std::fs::create_dir_all(&dest)?;
@@ -247,10 +291,14 @@ pub fn extract_overrides(path: &Path, instance: &Path) -> Result<(), McError> {
             std::fs::create_dir_all(p)?;
         }
         let mut src = zip.by_index(i).map_err(|e| bad(format!("paket okunamadı: {e}")))?;
-        let part = dest.with_file_name(format!("{}.part", dest.file_name().expect("ad").to_string_lossy()));
+        let part = temp_path(dest.parent().unwrap_or(instance), &dest.file_name().expect("ad").to_string_lossy());
         let res = (|| -> Result<(), McError> {
             let mut out = std::fs::File::create(&part)?;
-            std::io::copy(&mut src, &mut out)?;
+            // Beyan edilen boyut yalan olabilir: fazlası gelirse dur.
+            let n = std::io::copy(&mut src.by_ref().take(size + 1), &mut out)?;
+            if n > size {
+                return Err(bad(format!("{rel} beyan edilen boyuttan büyük")));
+            }
             Ok(())
         })();
         if let Err(e) = res {
@@ -302,7 +350,7 @@ fn stage_and_apply(
     let mut mod_files = Vec::new();
     let mut others: Vec<(PathBuf, &str)> = Vec::new();
     for (n, pf) in info.files.iter().enumerate() {
-        if pf.path.starts_with("mods/") {
+        if pf.path.get(..5).is_some_and(|p| p.eq_ignore_ascii_case("mods/")) {
             let mut f = pf.file.clone();
             if f.project_id.is_empty() {
                 f.project_id = format!("dosya:{}", f.file_name);
@@ -447,6 +495,69 @@ mod tests {
         assert!(matches!(read_pack(&p), Err(McError::Invalid(_))));
         let (_d, p) = pack(&index(FABRIC, &[entry("mods/a.jar", "http://cdn.modrinth.com/a.jar", "")]), &[]);
         assert!(matches!(read_pack(&p), Err(McError::Invalid(_))));
+    }
+
+    #[test]
+    fn mods_rule_is_case_insensitive() {
+        for p in ["Mods/x/y.jar", "MODS/x/y.jar"] {
+            let (_d, k) = pack(&index(FABRIC, &[entry(p, CDN, "")]), &[]);
+            assert!(matches!(read_pack(&k), Err(McError::Invalid(_))), "{p}");
+        }
+        let (_d, k) = pack(&index(FABRIC, &[entry("Mods/a.jar", CDN, "")]), &[]);
+        assert_eq!(read_pack(&k).unwrap().files.len(), 1);
+    }
+
+    #[test]
+    fn rejects_windows_reserved_names_and_chars() {
+        for p in ["config/con", "config/NUL.txt", "config/aux.tar.gz", "config/Com1.cfg", "config/lpt9", "config/a<b", "config/a\"b", "config/a|b", "config/a?b", "config/a*b", "config/a\u{1}b", "config/a\tb"] {
+            let (_d, k) = pack(&index(FABRIC, &[entry(p, CDN, "")]), &[]);
+            assert!(matches!(read_pack(&k), Err(McError::Invalid(_))), "{p:?}");
+        }
+        let (d, k) = pack(&index(FABRIC, &[]), &[("overrides/config/prn.txt", b"x")]);
+        let inst = d.path().join("inst");
+        assert!(matches!(extract_overrides(&k, &inst), Err(McError::Invalid(_))));
+        assert!(!inst.exists());
+        // COM0, COM10, "console" geçerli
+        let (_d, k) = pack(&index(FABRIC, &[entry("config/console", CDN, ""), entry("config/com10", CDN, ""), entry("config/com0", CDN, "")]), &[]);
+        assert_eq!(read_pack(&k).unwrap().files.len(), 3);
+    }
+
+    #[test]
+    fn rejects_bad_download_file_name() {
+        let (_d, k) = pack(&index(FABRIC, &[entry("config/a..b", CDN, "")]), &[]);
+        assert!(matches!(read_pack(&k), Err(McError::Invalid(_))));
+    }
+
+    #[test]
+    fn client_overrides_win_and_existing_files_stay() {
+        let (d, k) = pack(
+            &index(FABRIC, &[]),
+            &[("client-overrides/config/a.toml", b"CLIENT"), ("overrides/config/a.toml", b"COMMON"), ("overrides/config/b.toml", b"B")],
+        );
+        let inst = d.path().join("inst");
+        fs::create_dir_all(inst.join("config")).unwrap();
+        fs::write(inst.join("config/b.toml"), "MINE").unwrap();
+        fs::write(inst.join("config/a.toml.part"), "KEEP").unwrap();
+        extract_overrides(&k, &inst).unwrap();
+        assert_eq!(fs::read(inst.join("config/a.toml")).unwrap(), b"CLIENT");
+        assert_eq!(fs::read(inst.join("config/b.toml")).unwrap(), b"MINE");
+        assert_eq!(fs::read(inst.join("config/a.toml.part")).unwrap(), b"KEEP");
+        assert_eq!(fs::read_dir(inst.join("config")).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn too_many_override_entries_rejected() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("p.mrpack");
+        let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
+        let o = zip::write::SimpleFileOptions::default();
+        for i in 0..=MAX_OVERRIDE_ENTRIES {
+            z.start_file(format!("overrides/config/{i}"), o).unwrap();
+        }
+        z.finish().unwrap();
+        let inst = d.path().join("inst");
+        assert!(matches!(extract_overrides(&p, &inst), Err(McError::Invalid(_))));
+        assert!(!inst.exists());
     }
 
     #[test]

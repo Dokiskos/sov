@@ -1,4 +1,4 @@
-﻿pub mod paths;
+pub mod paths;
 pub mod profile;
 
 pub use paths::McPaths;
@@ -25,4 +25,3 @@ pub use loader::{install, loader_versions, JavaFinder, LoaderMeta};
 pub use mojang::Mojang;
 pub use official::Official;
 pub use version::cmp_mc;
-

@@ -112,6 +112,23 @@ struct Project {
     title: String,
 }
 
+const MAX_UNSIZED: u64 = 1024 * 1024 * 1024;
+
+/// `download` ile aynı dosya adı kuralı (ağa çıkmadan önce denetlenebilsin diye ayrı).
+pub(crate) fn check_file_name(name: &str) -> Result<(), McError> {
+    if name.is_empty() || name.contains(['/', '\\']) || name.contains("..") {
+        return Err(McError::Invalid(format!("geçersiz dosya adı: {name}")));
+    }
+    Ok(())
+}
+
+/// `<dir>/<ad>.<pid>-<sayaç>.doki-part`: kullanıcı dosyalarıyla çakışmayan geçici ad.
+pub(crate) fn temp_path(dir: &Path, name: &str) -> PathBuf {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    dir.join(format!("{name}.{}-{n}.doki-part", std::process::id()))
+}
+
 fn loader_name(l: Loader) -> Result<&'static str, McError> {
     match l {
         Loader::Fabric => Ok("fabric"),
@@ -362,26 +379,34 @@ impl Modrinth {
         Ok(f)
     }
 
-    /// `<dest>/<file>.part` -> sha512 doğrula -> yeniden adlandır.
+    /// Benzersiz geçici dosya -> boyut sınırı + sha512 doğrula -> yeniden adlandır.
+    /// `f.size > 0` ise gövde tam bu boyutta olmalı; 0 ise en çok 1 GiB.
     pub fn download(&self, f: &ModFile, dest_dir: &Path) -> Result<PathBuf, McError> {
-        if f.file_name.is_empty() || f.file_name.contains(['/', '\\']) || f.file_name.contains("..") {
-            return Err(McError::Invalid(format!("geçersiz dosya adı: {}", f.file_name)));
-        }
+        check_file_name(&f.file_name)?;
         std::fs::create_dir_all(dest_dir)?;
         let final_path = dest_dir.join(&f.file_name);
-        let part = dest_dir.join(format!("{}.part", f.file_name));
+        let part = temp_path(dest_dir, &f.file_name);
+        let limit = if f.size > 0 { f.size } else { MAX_UNSIZED };
         let res = (|| -> Result<(), McError> {
             let mut resp = self.dl.get(&f.url).send()?.error_for_status()?;
             let mut out = std::fs::File::create(&part)?;
             let mut h = Sha512::new();
+            let mut total = 0u64;
             let mut buf = [0u8; 64 * 1024];
             loop {
                 let n = resp.read(&mut buf).map_err(|e| McError::Network(e.to_string()))?;
                 if n == 0 {
                     break;
                 }
+                total += n as u64;
+                if total > limit {
+                    return Err(McError::Hash { file: f.file_name.clone() });
+                }
                 h.update(&buf[..n]);
                 out.write_all(&buf[..n])?;
+            }
+            if f.size > 0 && total != f.size {
+                return Err(McError::Hash { file: f.file_name.clone() });
             }
             out.flush()?;
             drop(out);
@@ -527,6 +552,26 @@ mod tests {
         let r = Modrinth::with_base(s.url()).download(&f, dir.path());
         assert!(matches!(r, Err(McError::Hash { .. })));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn body_larger_or_smaller_than_declared_size_fails_and_leaves_nothing() {
+        let mut s = mockito::Server::new();
+        let _d = s.mock("GET", "/f/a.jar").with_body("abcdef").create();
+        for size in [3u64, 9] {
+            let dir = tempfile::tempdir().unwrap();
+            let f = ModFile {
+                project_id: "a".into(),
+                version_id: "v".into(),
+                file_name: "a.jar".into(),
+                url: format!("{}/f/a.jar", s.url()),
+                sha512: hex512(b"abcdef"),
+                size,
+            };
+            let r = Modrinth::with_base(s.url()).download(&f, dir.path());
+            assert!(matches!(r, Err(McError::Hash { .. })), "{size}: {r:?}");
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        }
     }
 
     #[test]
