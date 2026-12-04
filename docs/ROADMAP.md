@@ -18,7 +18,7 @@ Son güncelleme: 4 Aralık 2026.
 
 ## Sıradakiler
 
-7. **Kendi kendini güncelleme.** Tauri updater ile, sürümler GitHub'dan dağıtılır. 0.3.0'dan önce gelmesi iyi olur.
+7. **Kendi kendini güncelleme.** Tauri updater ile, sürümler GitHub'dan dağıtılır. 1.3 sürümünden sonra gelmesi iyi olur.
 8. **Discord Rich Presence.** Discord profilinde "Doki Launcher" etkinliği, Doki'nin kendi logosu ve oynanan oyunun adı/ikonu ile (örneğin "Minecraft 1.21.1 · Doki Client"). Discord Developer Portal'da ücretsiz bir uygulama kaydı ve ikon yüklemesi gerekiyor (kullanıcının hesabıyla).
 9. **FPS Profilleri'ni bitirmek.** Motor hazır, uygulamaya bağlamak ve arayüzünü yapmak kaldı.
 10. **Oyun süresi ve "son oynananlar".**
@@ -28,9 +28,12 @@ Son güncelleme: 4 Aralık 2026.
 14. **Gamepad ile gezinme.**
 15. **Minecraft, 2. aşama:** CurseForge (anahtar onayı bekleniyor), Doki'nin kendi Microsoft girişi (Azure kaydı ve Mojang başvurusu gerekiyor), Rust profili (Horizon, playhorizon.dev).
 16. **Akıcılık motoru:** kare üretme (×2), FSR/NIS büyütme.
-17. **Sosyal kısım:** sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz). Fotoğraf ve video paylaşımı sonraya.
+17. **Sosyal kısım:** sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz; ayrıca kolay / orta / zor botlara karşı oynama, internetsiz de çalışır; motor Stockfish, ayrı program olarak ve lisansıyla birlikte; hamle değerlendirmesi: arkadaşa karşı oyunda oyun sırasında hiçbir motor bilgisi gösterilmez (hile olur), işaretler yalnızca oyun bitince "oyun özeti"nde çıkar; bota karşı oyunda oyun sırasında da varsayılan olarak açık (ayarlardan kapatılabilir). İşaretler hamlelere "parlak, en iyi, iyi, hata, büyük hata" gibi işaretler, kendi ikonlarımızla). Fotoğraf ve video paylaşımı sonraya.
+
+18. **Doki asistanı (yerel yapay zeka):** Doki'nin içinde sohbet asistanı. Açık lisanslı (tercihen Apache-2.0) küçük bir model, tamamen bilgisayarda ve internetsiz çalışır (llama.cpp). Yalnızca yazışırken belleğe yüklenir (~4-5 GB), birkaç dakika boşta kalınca bellekten tamamen çıkar; oyun açıkken hiç yüklenmez. Model dosyası ilk kullanımda bir kez indirilir (~4-5 GB disk). Kendi adı ve kişiliği olur (kullanıcı ayarlardan değiştirebilir). Samimi konuşur: argo ve küfür serbest (ayardan kapatılabilir); gruplara yönelik nefret söylemi ve tehlikeli içerik yok. Türkçesi güçlü bir model seçilir. Kullanım sınırı ve ücreti yok; sohbet hafızası modelin bağlam penceresiyle sınırlı (uzun sohbetlerde eski kısımlar özetlenir).
 
 ## Şimdilik yok
 
 - Kod imzalama (ücretli).
+- Satranç koçu (Doki'yi bir satranç uygulamasına çevirir; oyun özetindeki "burada şu oynanabilirdi" önerisi yeterli).
 - Reklam (5-10 kullanıcıyla kazandırmıyor; ileride herkese açılırsa yeniden düşünülür).

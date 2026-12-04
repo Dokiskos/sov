@@ -394,5 +394,5 @@ Kullanıcının gerçek `launcher_profiles.json` dosyasına ve oyun verisine dok
   - Bir modu bilerek bozup çöktür: çökme kutusu çıkmalı ve "geri al" çalışmalı.
 - [ ] **Step 5:** Ağ kapalıyken profil oluşturmayı dene: açık hata mesajı ve "Yeniden dene" görünmeli. Ağ açılınca tamamlanmalı.
 - [ ] **Step 6:** `launcher_profiles.json` içinde yalnızca `doki-*` kayıtlarının eklendiğini kontrol et. Diğer alanlar yedekle aynı olmalı.
-- [ ] **Step 7:** Sürümü `0.3.0` yap (`tauri.conf.json`, `package.json`, `Cargo.toml`) ve `scripts/build-installer.ps1` ile kurulum paketini üret.
-- [ ] **Step 8:** Commit: `chore: sürüm 0.3.0`. Ardından kullanıcıya hatırlat: Azure kaydı ve Mojang başvurusu (2. adım: Doki'nin kendi girişi) ile CurseForge anahtarı başvurusu.
+- [ ] **Step 7:** Sürümü `1.3.0` yap (arayüzde "1.3" olarak gösterilir; kullanıcının kararı) (`tauri.conf.json`, `package.json`, `Cargo.toml`) ve `scripts/build-installer.ps1` ile kurulum paketini üret.
+- [ ] **Step 8:** Commit: `chore: sürüm 1.3.0`. Ardından kullanıcıya hatırlat: Azure kaydı ve Mojang başvurusu (2. adım: Doki'nin kendi girişi) ile CurseForge anahtarı başvurusu.

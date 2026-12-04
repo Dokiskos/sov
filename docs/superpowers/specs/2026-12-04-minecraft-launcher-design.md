@@ -14,7 +14,7 @@ Yol haritasındaki yeri: 8. madde. Sıra değişti: Minecraft, sosyal kısımdan
 
 1. **Profil sistemi.** Her profil kendi Minecraft sürümüne, mod yükleyicisine ve mod klasörüne sahip ayrı bir kurulumdur.
 2. **Üç profil türü:**
-   - **Doki Client:** Fabric üzerinde hazır FPS ve HUD paketi. **1.16.5 ile 26.3 arasındaki bütün sürümler** desteklenir (kullanıcının kararı, yaklaşık 40 sürüm). Her biri için ayrı manifest ve ayrı doğrulama gerekir. Kurucu, yeni ve çok oynanan sürümlerden başlayıp geriye doğru ilerleyebilir; doğrulanmamış sürümler "yakında" görünür. Kullanıcı sadece sürümü seçer.
+   - **Doki Client:** Fabric üzerinde hazır FPS ve HUD paketi. Lisansı toplu dağıtıma açıkça izin vermeyen modlar (Entity Culling, LambDynamicLights, LambdaBetterGrass) pakete girmez, ama profil oluşturulurken "isteğe bağlı modlar" olarak **işaretsiz** onay kutularıyla sunulur. Kullanıcı seçerse Modrinth'ten indirilir (kullanıcının kararı, 4 Aralık 2026). **1.16.5 ile 26.3 arasındaki bütün sürümler** desteklenir (kullanıcının kararı, yaklaşık 40 sürüm). Her biri için ayrı manifest ve ayrı doğrulama gerekir. Kurucu, yeni ve çok oynanan sürümlerden başlayıp geriye doğru ilerleyebilir; doğrulanmamış sürümler "yakında" görünür. Kullanıcı sadece sürümü seçer.
    - **Özel:** kullanıcının kendi kurduğu profil. Dört başlangıç yolu var:
      - CurseForge'dan modpack
      - Modrinth'ten modpack
