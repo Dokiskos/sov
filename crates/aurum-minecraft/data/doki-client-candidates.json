@@ -1,0 +1,139 @@
+{
+  "note": "Doki Client aday listesi. Araştırma 2026-12-04 tarihinde Modrinth v2 API (project ve project/<slug>/version?loaders=[\"fabric\"]) ile yapıldı. Kapsama: 1.16.5–26.3 arasındaki 35 release içinde Fabric dosyası olan sürüm sayısı. Dosyalar her zaman Modrinth CDN'den, yazarın yüklediği haliyle indirilir; Doki Launcher jar'ları yeniden barındırmaz veya değiştirmez. Sıra önemlidir: üretici adayları bu sırayla çözer, aynı project_id ikinci kez yazılmaz.",
+  "candidates": [
+    {
+      "slug": "fabric-api",
+      "role": "lib",
+      "license": "Apache-2.0",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Zorunlu kütüphane; diğer modların çoğu bağımlı. Bir sürümde yoksa o sürüm manifeste yazılmaz. Apache-2.0, dağıtıma açıkça izin verir."
+    },
+    {
+      "slug": "sodium",
+      "role": "fps",
+      "license": "LicenseRef-Polyform-Shield-1.0.0",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Ana render optimizasyonu. Polyform Shield kullanıma ve değiştirilmemiş kopyaların dağıtımına izin verir; yalnızca Sodium ile rekabet eden ürün yasak. Biz jar'ı Modrinth'ten indiriyoruz, yeniden dağıtmıyoruz. Dikkat: bazı sürümlerde (26.3, 26.2, 26.1.2, 1.21.11, 1.21.5, 1.21.1) en yeni Modrinth dosyası beta; Task 10 doğrulaması bunları kapsamalı."
+    },
+    {
+      "slug": "lithium",
+      "role": "fps",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Oyun mantığı (tick) optimizasyonu, istemci ve sunucu tarafı. LGPL, değiştirilmemiş dağıtıma izin verir. Aktif bakımda."
+    },
+    {
+      "slug": "entityculling",
+      "role": "fps",
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
+      "note": "Görünmeyen varlıkları çizmez; Sodium'un olmadığı sürümde zorunlu FPS yedeği. tr7zw Protective License kullanım ve derlemeye izin verir, ticari avantaj/para karşılığı kullanımı yasaklar; dağıtım izni açıkça yok, bu yüzden jar'ı biz barındırmıyoruz, yalnızca Modrinth CDN'den indiriyoruz (Modrinth App ve Prism ile aynı yol). Doki Launcher ücretsiz kaldığı sürece uygun."
+    },
+    {
+      "slug": "immediatelyfast",
+      "role": "fps",
+      "license": "LGPL-3.0-or-later",
+      "modrinth_distribution": true,
+      "coverage": "30/35 (1.18.1 ve öncesi yok)",
+      "note": "HUD/metin/varlık render toplu çizimi; HUD modlarıyla birlikte FPS kaybını azaltır. LGPL. Aktif bakımda."
+    },
+    {
+      "slug": "ferrite-core",
+      "role": "fps",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
+      "note": "Bellek kullanımını azaltır. MIT. 1.17/1.17.1/1.18 için en yeni dosya beta."
+    },
+    {
+      "slug": "modmenu",
+      "role": "qol",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Mod listesi ve ayar ekranı. MIT. Yeni sürümlerde placeholder-api zorunlu bağımlılığı var, çözümleyici ekler. 26.1–26.1.2, 1.21.11 ve 1.19.2 için en yeni dosya beta."
+    },
+    {
+      "slug": "zoomify",
+      "role": "qol",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "32/35 (1.17.1 ve öncesi yok)",
+      "note": "Yakınlaştırma (OptiFine zoom benzeri). LGPL. YACL ve fabric-language-kotlin bağımlılıkları çözümleyici ile gelir. Aktif bakımda."
+    },
+    {
+      "slug": "appleskin",
+      "role": "hud",
+      "license": "Unlicense",
+      "modrinth_distribution": true,
+      "coverage": "34/35 (1.17 yok)",
+      "note": "Açlık/doygunluk HUD göstergesi. Unlicense (kamu malı). Yalnızca vanilla HUD'a ekleme yapar, çakışma riski düşük."
+    },
+    {
+      "slug": "betterf3",
+      "role": "hud",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Düzenlenebilir, renkli F3 ekranı (FPS/koordinat HUD'u). MIT. cloth-config bağımlılığı çözümleyici ile gelir."
+    },
+    {
+      "slug": "status-effect-bars",
+      "role": "hud",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "31/35 (1.18.1, 1.18, 1.17, 1.16.5 yok)",
+      "note": "İksir/efekt sürelerini HUD simgelerinde çubuk olarak gösterir. LGPL. Küçük, tek amaçlı."
+    },
+    {
+      "slug": "dynamic-fps",
+      "role": "qol",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "note": "Pencere arka plandayken FPS'i düşürür, sistem kaynağını boşaltır. MIT. Aktif bakımda."
+    }
+  ],
+  "rejected": [
+    {
+      "slug": "oneconfig",
+      "license": "LicenseRef-LGPL-3.0-with-Additional-Terms-Applicable-to-OneConfig",
+      "coverage": "11/35 (yalnızca 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1–26.3)",
+      "note": "Ek Şartlar v1.1 okundu: değiştirilmemiş 'Standard Version' atıf şartı olmadan aktarılabilir (Madde 5), ancak 'OneConfig'/'Polyfrost' adlarının yazılı izin olmadan tanıtımda kullanılması yasak (Madde 1) ve üçüncü taraf launcher ile paketleme/otomatik indirme açıkça ele alınmıyor. Görev kuralı 'açıkça izin veriyorsa al' olduğundan alınmadı. Ayrıca fabric-language-kotlin + polycompose bağımlılık yığını ve 1.21.x içindeki boşluklar çökme riskini artırıyor."
+    },
+    {
+      "slug": "vanillahud",
+      "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
+      "coverage": "11/35 (OneConfig ile aynı)",
+      "note": "OneClient listesinde. OneConfig zorunlu bağımlılığı olduğu için OneConfig ile birlikte elendi."
+    },
+    {
+      "slug": "evergreenhud",
+      "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
+      "coverage": "12/35 (1.18.2 için yalnızca 2022 alfa)",
+      "note": "OneClient listesinde. OneConfig zorunlu bağımlılığı var; elendi. FPS/koordinat ihtiyacını BetterF3 karşılıyor."
+    },
+    {
+      "slug": "custom-scoreboard",
+      "license": "MIT",
+      "coverage": "0/35 Fabric",
+      "note": "Modrinth'teki 'custom-scoreboard' bir Bukkit/Paper eklentisi, Fabric istemci modu değil. Elendi."
+    },
+    {
+      "slug": "detail-armor-bar",
+      "license": "MIT",
+      "coverage": "20/35 (1.21.5 ve sonrası yok, son güncelleme 2024-10)",
+      "note": "Bakımı durmuş görünüyor; yeni sürümlerde yok. Elendi."
+    },
+    {
+      "slug": "armor-hud",
+      "license": "MIT",
+      "coverage": "24/35 (1.19.4 ve öncesi yok)",
+      "note": "Detail Armor Bar yerine değerlendirildi; 5 HUD/QoL sınırını aşmamak ve eski sürümlerde boşluk bırakmamak için alınmadı. İleride eklenebilir."
+    }
+  ]
+}

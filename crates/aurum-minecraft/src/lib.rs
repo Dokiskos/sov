@@ -4,6 +4,7 @@ pub mod profile;
 pub use paths::McPaths;
 pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
 pub mod art;
+pub mod doki_client;
 pub mod error;
 pub mod loader;
 pub mod modrinth;
@@ -13,6 +14,7 @@ pub mod official;
 pub mod version;
 
 pub use art::PatchArt;
+pub use doki_client::{doki_client_versions, install_doki_client, DokiClientVersion};
 pub use error::McError;
 pub use loader::{install, loader_versions, JavaFinder, LoaderMeta};
 pub use mojang::Mojang;
