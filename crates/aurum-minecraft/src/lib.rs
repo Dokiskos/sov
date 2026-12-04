@@ -6,6 +6,8 @@ pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
 pub mod art;
 pub mod error;
 pub mod loader;
+pub mod modrinth;
+pub mod mods;
 pub mod mojang;
 pub mod official;
 pub mod version;

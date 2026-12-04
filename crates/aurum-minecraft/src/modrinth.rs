@@ -1,0 +1,452 @@
+//! Modrinth v2 istemcisi: arama, bağımlılık çözümleme, doğrulamalı indirme.
+
+use std::collections::HashSet;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha512};
+
+use crate::{Loader, McError};
+
+const PROD_BASE: &str = "https://api.modrinth.com/v2";
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ModHit {
+    pub project_id: String,
+    pub slug: String,
+    pub title: String,
+    pub description: String,
+    pub icon_url: Option<String>,
+    pub downloads: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ModFile {
+    pub project_id: String,
+    pub version_id: String,
+    pub file_name: String,
+    pub url: String,
+    pub sha512: String,
+    pub size: u64,
+}
+
+#[derive(Deserialize)]
+struct SearchResp {
+    hits: Vec<ModHit>,
+}
+
+#[derive(Deserialize)]
+struct Version {
+    id: String,
+    project_id: String,
+    #[serde(default)]
+    dependencies: Vec<Dep>,
+    #[serde(default)]
+    files: Vec<VFile>,
+}
+
+#[derive(Deserialize)]
+struct Dep {
+    project_id: Option<String>,
+    version_id: Option<String>,
+    dependency_type: String,
+}
+
+#[derive(Deserialize)]
+struct VFile {
+    url: String,
+    filename: String,
+    #[serde(default)]
+    primary: bool,
+    #[serde(default)]
+    size: u64,
+    #[serde(default)]
+    hashes: Hashes,
+}
+
+#[derive(Deserialize, Default)]
+struct Hashes {
+    #[serde(default)]
+    sha512: String,
+}
+
+#[derive(Deserialize)]
+struct Project {
+    title: String,
+}
+
+fn loader_name(l: Loader) -> Result<&'static str, McError> {
+    match l {
+        Loader::Fabric => Ok("fabric"),
+        Loader::Forge => Ok("forge"),
+        Loader::NeoForge => Ok("neoforge"),
+        Loader::Vanilla => Err(McError::Invalid("Vanilla profilde mod yüklenemez".into())),
+    }
+}
+
+fn to_file(v: &Version) -> Result<ModFile, McError> {
+    let f = v
+        .files
+        .iter()
+        .find(|f| f.primary)
+        .or_else(|| v.files.first())
+        .ok_or_else(|| McError::Invalid(format!("{} sürümünde dosya yok", v.id)))?;
+    Ok(ModFile {
+        project_id: v.project_id.clone(),
+        version_id: v.id.clone(),
+        file_name: f.filename.clone(),
+        url: f.url.clone(),
+        sha512: f.hashes.sha512.clone(),
+        size: f.size,
+    })
+}
+
+pub struct Modrinth {
+    base: String,
+}
+
+impl Default for Modrinth {
+    fn default() -> Self {
+        Self::with_base(PROD_BASE)
+    }
+}
+
+impl Modrinth {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_base(base: impl Into<String>) -> Self {
+        Self { base: base.into() }
+    }
+
+    fn http() -> Result<reqwest::blocking::Client, McError> {
+        Ok(reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .user_agent(concat!("DokiLauncher/", env!("CARGO_PKG_VERSION")))
+            .build()?)
+    }
+
+    fn get_json<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+    ) -> Result<T, McError> {
+        Self::http()?
+            .get(format!("{}{}", self.base, path))
+            .query(query)
+            .send()?
+            .error_for_status()?
+            .json()
+            .map_err(|e| McError::Invalid(format!("Modrinth yanıtı okunamadı: {e}")))
+    }
+
+    fn title(&self, project_id: &str) -> String {
+        self.get_json::<Project>(&format!("/project/{project_id}"), &[])
+            .map(|p| p.title)
+            .unwrap_or_else(|_| project_id.to_string())
+    }
+
+    pub fn search(
+        &self,
+        query: &str,
+        mc: &str,
+        loader: Loader,
+        project_type: &str,
+        offset: u32,
+    ) -> Result<Vec<ModHit>, McError> {
+        let l = loader_name(loader)?;
+        let facets = serde_json::json!([
+            [format!("categories:{l}")],
+            [format!("versions:{mc}")],
+            [format!("project_type:{project_type}")]
+        ])
+        .to_string();
+        let r: SearchResp = self.get_json(
+            "/search",
+            &[
+                ("query", query.to_string()),
+                ("facets", facets),
+                ("limit", "20".into()),
+                ("offset", offset.to_string()),
+            ],
+        )?;
+        Ok(r.hits)
+    }
+
+    fn versions(&self, project_id: &str, mc: &str, l: &str) -> Result<Vec<Version>, McError> {
+        self.get_json(
+            &format!("/project/{project_id}/version"),
+            &[
+                ("loaders", format!(r#"["{l}"]"#)),
+                ("game_versions", format!(r#"["{mc}"]"#)),
+            ],
+        )
+    }
+
+    /// Mod ve zorunlu bağımlılıkları (kök başta). Kısmi sonuç dönmez.
+    /// `installed`: profilde kurulu project_id'ler (uyumsuzluk kontrolü için).
+    pub fn resolve(
+        &self,
+        project_id: &str,
+        mc: &str,
+        loader: Loader,
+        installed: &[String],
+    ) -> Result<Vec<ModFile>, McError> {
+        let l = loader_name(loader)?;
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        // (project_id, optional pinned version id)
+        let mut queue = std::collections::VecDeque::new();
+        queue.push_back((Some(project_id.to_string()), None::<String>));
+        while let Some((pid, vid)) = queue.pop_front() {
+            let ver = match (&pid, &vid) {
+                (_, Some(v)) => self.get_json::<Version>(&format!("/version/{v}"), &[])?,
+                (Some(p), None) => {
+                    if !seen.insert(p.clone()) {
+                        continue;
+                    }
+                    let mut vs = self.versions(p, mc, l)?;
+                    if vs.is_empty() {
+                        return Err(McError::NotFound(format!(
+                            "{} için {mc} {l} sürümü yok",
+                            self.title(p)
+                        )));
+                    }
+                    vs.remove(0)
+                }
+                (None, None) => continue,
+            };
+            if vid.is_some() && !seen.insert(ver.project_id.clone()) {
+                continue;
+            }
+            for d in &ver.dependencies {
+                match d.dependency_type.as_str() {
+                    "incompatible" => {
+                        if let Some(p) = &d.project_id {
+                            if installed.contains(p) {
+                                return Err(McError::Invalid(format!(
+                                    "{}, {} ile uyumsuz",
+                                    self.title(&ver.project_id),
+                                    self.title(p)
+                                )));
+                            }
+                        }
+                    }
+                    "required" => {
+                        let already = d.project_id.as_ref().is_some_and(|p| installed.contains(p));
+                        if !already {
+                            queue.push_back((d.project_id.clone(), d.version_id.clone()));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            out.push(to_file(&ver)?);
+        }
+        Ok(out)
+    }
+
+    /// Modpack projesinin en yeni sürümündeki birincil `.mrpack`.
+    pub fn latest_pack_file(&self, project_id: &str) -> Result<ModFile, McError> {
+        let vs: Vec<Version> = self.get_json(&format!("/project/{project_id}/version"), &[])?;
+        let v = vs
+            .first()
+            .ok_or_else(|| McError::NotFound(format!("{} için sürüm yok", self.title(project_id))))?;
+        let mut f = to_file(v)?;
+        if let Some(p) = v.files.iter().find(|f| f.primary && f.filename.ends_with(".mrpack")).or_else(|| v.files.iter().find(|f| f.filename.ends_with(".mrpack"))) {
+            f.file_name = p.filename.clone();
+            f.url = p.url.clone();
+            f.sha512 = p.hashes.sha512.clone();
+            f.size = p.size;
+        }
+        Ok(f)
+    }
+
+    /// `<dest>/<file>.part` -> sha512 doğrula -> yeniden adlandır.
+    pub fn download(&self, f: &ModFile, dest_dir: &Path) -> Result<PathBuf, McError> {
+        if f.file_name.is_empty() || f.file_name.contains(['/', '\\']) || f.file_name.contains("..") {
+            return Err(McError::Invalid(format!("geçersiz dosya adı: {}", f.file_name)));
+        }
+        std::fs::create_dir_all(dest_dir)?;
+        let final_path = dest_dir.join(&f.file_name);
+        let part = dest_dir.join(format!("{}.part", f.file_name));
+        let res = (|| -> Result<(), McError> {
+            let mut resp = Self::http()?.get(&f.url).send()?.error_for_status()?;
+            let mut out = std::fs::File::create(&part)?;
+            let mut h = Sha512::new();
+            let mut buf = [0u8; 64 * 1024];
+            loop {
+                let n = resp.read(&mut buf).map_err(|e| McError::Network(e.to_string()))?;
+                if n == 0 {
+                    break;
+                }
+                h.update(&buf[..n]);
+                out.write_all(&buf[..n])?;
+            }
+            out.flush()?;
+            drop(out);
+            let got: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+            if got != f.sha512.to_lowercase() {
+                return Err(McError::Hash { file: f.file_name.clone() });
+            }
+            Ok(())
+        })();
+        if let Err(e) = res {
+            let _ = std::fs::remove_file(&part);
+            return Err(e);
+        }
+        std::fs::rename(&part, &final_path)?;
+        Ok(final_path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mockito::Matcher;
+    use sha2::{Digest, Sha512};
+
+    fn hex512(b: &[u8]) -> String {
+        Sha512::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    fn ver(project: &str, deps: &str, url: &str, hash: &str) -> String {
+        format!(
+            r#"[{{"id":"v-{project}","project_id":"{project}","dependencies":{deps},
+            "files":[{{"url":"{url}","filename":"{project}.jar","primary":true,"size":3,"hashes":{{"sha512":"{hash}","sha1":"x"}}}}]}}]"#
+        )
+    }
+
+    fn title(s: &mut mockito::Server, id: &str, t: &str) -> mockito::Mock {
+        s.mock("GET", format!("/project/{id}").as_str())
+            .with_body(format!(r#"{{"title":"{t}","slug":"{id}"}}"#))
+            .create()
+    }
+
+    #[test]
+    fn search_builds_facets() {
+        let mut s = mockito::Server::new();
+        let m = s
+            .mock("GET", "/search")
+            .match_query(Matcher::AllOf(vec![
+                Matcher::UrlEncoded(
+                    "facets".into(),
+                    r#"[["categories:fabric"],["versions:1.21.1"],["project_type:mod"]]"#.into(),
+                ),
+                Matcher::UrlEncoded("limit".into(), "20".into()),
+            ]))
+            .with_body(r#"{"hits":[{"project_id":"P","slug":"sodium","title":"Sodium","description":"d","icon_url":null,"downloads":5}]}"#)
+            .create();
+        let hits = Modrinth::with_base(s.url())
+            .search("sod", "1.21.1", Loader::Fabric, "mod", 0)
+            .unwrap();
+        m.assert();
+        assert_eq!(hits[0].title, "Sodium");
+        assert_eq!(hits[0].downloads, 5);
+    }
+
+    #[test]
+    fn vanilla_search_is_invalid() {
+        let m = Modrinth::with_base("http://127.0.0.1:1");
+        assert!(matches!(m.search("x", "1.21.1", Loader::Vanilla, "mod", 0), Err(McError::Invalid(_))));
+    }
+
+    #[test]
+    fn resolve_includes_required_deps() {
+        let mut s = mockito::Server::new();
+        let _a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("sodium", r#"[{"project_id":"fabric-api","version_id":null,"dependency_type":"required"},{"project_id":"opt","version_id":null,"dependency_type":"optional"}]"#, "http://x/s.jar", "aa"))
+            .create();
+        let _b = s
+            .mock("GET", "/project/fabric-api/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("fabric-api", "[]", "http://x/f.jar", "bb"))
+            .create();
+        let files = Modrinth::with_base(s.url())
+            .resolve("sodium", "1.21.1", Loader::Fabric, &[])
+            .unwrap();
+        let ids: Vec<_> = files.iter().map(|f| f.project_id.as_str()).collect();
+        assert_eq!(ids, vec!["sodium", "fabric-api"]);
+        assert_eq!(files[1].file_name, "fabric-api.jar");
+    }
+
+    #[test]
+    fn missing_required_dependency_installs_nothing() {
+        let mut s = mockito::Server::new();
+        let _a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("sodium", r#"[{"project_id":"fabric-api","version_id":null,"dependency_type":"required"}]"#, "http://x/s.jar", "aa"))
+            .create();
+        let _b = s.mock("GET", "/project/fabric-api/version")
+            .match_query(Matcher::Any).with_body("[]").create();
+        let _t = title(&mut s, "fabric-api", "Fabric API");
+        let err = Modrinth::with_base(s.url())
+            .resolve("sodium", "1.21.1", Loader::Fabric, &[])
+            .unwrap_err();
+        match err {
+            McError::NotFound(m) => assert!(m.contains("Fabric API"), "{m}"),
+            e => panic!("{e:?}"),
+        }
+    }
+
+    #[test]
+    fn incompatible_with_installed_is_rejected() {
+        let mut s = mockito::Server::new();
+        let _a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("sodium", r#"[{"project_id":"optifabric","version_id":null,"dependency_type":"incompatible"}]"#, "http://x/s.jar", "aa"))
+            .create();
+        let _t = title(&mut s, "sodium", "Sodium");
+        let _o = title(&mut s, "optifabric", "OptiFabric");
+        let err = Modrinth::with_base(s.url())
+            .resolve("sodium", "1.21.1", Loader::Fabric, &["optifabric".to_string()])
+            .unwrap_err();
+        match err {
+            McError::Invalid(m) => assert_eq!(m, "Sodium, OptiFabric ile uyumsuz"),
+            e => panic!("{e:?}"),
+        }
+    }
+
+    #[test]
+    fn bad_hash_leaves_no_file() {
+        let mut s = mockito::Server::new();
+        let _d = s.mock("GET", "/f/a.jar").with_body("abc").create();
+        let dir = tempfile::tempdir().unwrap();
+        let f = ModFile {
+            project_id: "a".into(),
+            version_id: "v".into(),
+            file_name: "a.jar".into(),
+            url: format!("{}/f/a.jar", s.url()),
+            sha512: "00".into(),
+            size: 3,
+        };
+        let r = Modrinth::with_base(s.url()).download(&f, dir.path());
+        assert!(matches!(r, Err(McError::Hash { .. })));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn good_hash_downloads() {
+        let mut s = mockito::Server::new();
+        let _d = s.mock("GET", "/f/a.jar").with_body("abc").create();
+        let dir = tempfile::tempdir().unwrap();
+        let f = ModFile {
+            project_id: "a".into(),
+            version_id: "v".into(),
+            file_name: "a.jar".into(),
+            url: format!("{}/f/a.jar", s.url()),
+            sha512: hex512(b"abc").to_uppercase(),
+            size: 3,
+        };
+        let p = Modrinth::with_base(s.url()).download(&f, dir.path()).unwrap();
+        assert_eq!(std::fs::read(p).unwrap(), b"abc");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+}
