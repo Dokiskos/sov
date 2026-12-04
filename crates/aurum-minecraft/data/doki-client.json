@@ -156,6 +156,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/7bjHXLPy/blockhighlight-2.96%2B26.3.jar",
           "sha512": "9a7c8d53bb8060264ff67ccace2aa37bde805bd3082a643e1b114fa502f2802ce15252e6b87ba9c983e9d8704c19349d2bad6feb9e3c835587261113d3010908",
           "size": 320155
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "J0NMnnFn",
+          "file_name": "BadOptimizations-3.0.1-26.1-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/J0NMnnFn/BadOptimizations-3.0.1-26.1-4.jar",
+          "sha512": "e3a467a36337421a54a94c6eee8fcde6a833ee25610861501bcf82742c82d5d1750b08d06d4b95152076e18adf1064cbad187be7c7928b761c0b8805a8cd6a86",
+          "size": 76190
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "loquqFkT",
+          "file_name": "moreculling-fabric-26.3-1.9.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/loquqFkT/moreculling-fabric-26.3-1.9.2.jar",
+          "sha512": "af1671ac30eee64bed3ef5eb874e71944ad6c41a084119d8416954bfedd969cfc2a10ae5760054e2f99ff3ad0fd57751f5248b046a20c3d71e49c7edcc03ca8a",
+          "size": 297119
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "wORq9rW6",
+          "file_name": "bbe-fabric-1.4.1+mc26.3-mod.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/wORq9rW6/bbe-fabric-1.4.1%2Bmc26.3-mod.jar",
+          "sha512": "c3b5b92da1b7d1a45fe227dc03555c5a7d6fd722a6a0c7d834a8499205d5451a563f74a9f8bb12b3f0de0a2c7526b4b90cf2f9f3eb71537ef653fafaa30aeb1b",
+          "size": 207610
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "OoLJ6law",
+          "file_name": "sodium-extra-fabric-0.9.6+mc26.3.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/OoLJ6law/sodium-extra-fabric-0.9.6%2Bmc26.3.jar",
+          "sha512": "6ce614d734a6e1f379f881bb36e0191ec9b1d1f75df47bec0972b15f5651eda4002074f348a6d7016c29cfa6182152884f5c34682ce36344e6f969ab3eefea71",
+          "size": 483057
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "VqOzCvaS",
+          "file_name": "reeses-sodium-options-fabric-2.2.6+mc26.3.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/VqOzCvaS/reeses-sodium-options-fabric-2.2.6%2Bmc26.3.jar",
+          "sha512": "6ff352edb659d1f000dcff593dc1b7c53753932f7fd69dbcb39e613775a75451810aba09b4df696e3eab8b6380360c88257130ee00bc8671628ec0a73b0b9204",
+          "size": 265955
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "N6hOHbOO",
+          "file_name": "fast-ip-ping-v1.0.12-mc26.3.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/N6hOHbOO/fast-ip-ping-v1.0.12-mc26.3.jar",
+          "sha512": "b81e57aff8e161d75a1ca84576db89c7a0d874da50eb7f8ca17c3391bf75be2243db3d56a76294abdf84bca81eb78bb2613c380f4ab70f0f2c7119f08703b813",
+          "size": 11310
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "dTKbGYbb",
+          "file_name": "PacketFixer-fabric-3.3.6.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/dTKbGYbb/PacketFixer-fabric-3.3.6.jar",
+          "sha512": "8d3139b150ef591c62b086f553be212bc72eb4a32b0b1f8bb5cc069a9b79a85046d31b1147e5aaff23e4b69bb92c76445d41884657a7b652def25e2b73d61613",
+          "size": 32477
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "5cIfIuXg",
+          "file_name": "fadeless-2.0.9-26.3.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/5cIfIuXg/fadeless-2.0.9-26.3.jar",
+          "sha512": "944e4bc546c9c55e4af904f8298a47dc1e51acb86f6db12b6c1dfe5ba51ac933e9c69b1ccab8335022a78607a1a1db0e2bb9982ee7bb8a43fe8f011d546f5b18",
+          "size": 69906
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "LeMuMhLv",
+          "file_name": "MouseTweaks-fabric-mc26.3-2.31.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/LeMuMhLv/MouseTweaks-fabric-mc26.3-2.31.jar",
+          "sha512": "61c011308b5d1d0b2163473cbbc1ad0f1b3ac873b77e3e9ff67ccb437a946fbe5f34077281ebd2b91647324969d319f6499ac4b319cfcb9ea027bac47a52c081",
+          "size": 74569
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "42iHT1ru",
+              "file_name": "entityculling-fabric-1.12.2-mc26.3.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/42iHT1ru/entityculling-fabric-1.12.2-mc26.3.jar",
+              "sha512": "501bd756285ebbd887a63d57c4680da5d7b21877b07928ed6cbd33c354ecb7a288f1d62d60d83e6b7ffb22406ee3b1b53ec874a05f0daba790392fbf0a5c7d0c",
+              "size": 1522839
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "rylKnJ4M",
+              "file_name": "lambdynamiclights-4.13.0+26.3.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/rylKnJ4M/lambdynamiclights-4.13.0%2B26.3.jar",
+              "sha512": "67c37ca7d619bd7f2b0dc02217070c20e34fb3bb3363d4e23f5ef9ca90b1b58adb223fab73639a3499d366497316f1eb297d2759f3ffb976467b4759f784619d",
+              "size": 1345715
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "1UwXLgNX",
+              "file_name": "lambdabettergrass-2.9.0+26.3.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1UwXLgNX/lambdabettergrass-2.9.0%2B26.3.jar",
+              "sha512": "67dc338f338f5d2795f981aa01a889e2deac26e4ff114fc86b0a0fba867d8585caf63fa32441e14e5122ac8990534463b0332550ff6f7c54b8130009b390332d",
+              "size": 1754591
+            }
+          ]
         }
       ]
     },
@@ -323,6 +436,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/IyArZ3cO/blockhighlight-2.96%2B26.2.jar",
           "sha512": "f2e82b7ed93695c3216d84e0b12df2f09bf0ee5600ba9fb258e534e422375dda0d7915119c47d46e5bf6124ebaba99d40fc68336cdef008220e0e8578e412b94",
           "size": 316948
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "J0NMnnFn",
+          "file_name": "BadOptimizations-3.0.1-26.1-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/J0NMnnFn/BadOptimizations-3.0.1-26.1-4.jar",
+          "sha512": "e3a467a36337421a54a94c6eee8fcde6a833ee25610861501bcf82742c82d5d1750b08d06d4b95152076e18adf1064cbad187be7c7928b761c0b8805a8cd6a86",
+          "size": 76190
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "Qc7V2eKG",
+          "file_name": "moreculling-fabric-26.2-1.8.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/Qc7V2eKG/moreculling-fabric-26.2-1.8.2.jar",
+          "sha512": "7447bc7f269fdfee917ad99fa93d81db86f9b3379c7098e1172fda8a443e09aa4cfd68074a33f57cf40ea7d44135e74882b6b1a1ec9c8a9cd3e0e8d4ca64ca56",
+          "size": 364112
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "n5mL5flA",
+          "file_name": "bbe-fabric-1.3.9+mc26.2-mod.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/n5mL5flA/bbe-fabric-1.3.9%2Bmc26.2-mod.jar",
+          "sha512": "1f9e5c954f6983cf630e4b906815d2af0a818e91cabc65b4b13ddec00589e44e15812458e15d7c0cd003b71a70310ef0a2a4b91c98d0695b07034a3dc96339d8",
+          "size": 206826
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "GJjGKm2A",
+          "file_name": "sodium-extra-fabric-0.9.5+mc26.2.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/GJjGKm2A/sodium-extra-fabric-0.9.5%2Bmc26.2.jar",
+          "sha512": "bba7dbd8aeae0c6ae9b2f94f2899b2a6bd05be498c90959727f8e4fc515f85946ebcc9704ae0c29fa34c56ad755a66fd7815e8d27779eddb4decccc1723c7eae",
+          "size": 502161
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "py1X8ZGN",
+          "file_name": "reeses-sodium-options-fabric-2.2.6+mc26.2.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/py1X8ZGN/reeses-sodium-options-fabric-2.2.6%2Bmc26.2.jar",
+          "sha512": "408b73cde7ca9d3eec282754e09f758769839dab0734327bc7f0e42e56d0431f52a68e69a59d30e1a7075a32ebcc606b03534d8541db9f2ffcae01c9de75b749",
+          "size": 265337
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "uA3MAgMy",
+          "file_name": "fast-ip-ping-v1.0.12-mc26.2.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/uA3MAgMy/fast-ip-ping-v1.0.12-mc26.2.jar",
+          "sha512": "7d1aef1ff9c688bdb2859e25e7da634f61d511366c1c4d38ac6ca57fa46fa37792bde12cb47a35880ad9f5d232b67551fe74baab506c1a46b3ae164e2c3921e4",
+          "size": 11320
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "V1pYl7hL",
+          "file_name": "PacketFixer-fabric-3.3.6.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/V1pYl7hL/PacketFixer-fabric-3.3.6.jar",
+          "sha512": "4d518d2c9f36a890caca55cc201b871b8f1b356064116e3e812c7d179f9554e9f2017f6bbd2db2e0fb61e3c1d410ab643f9e3ceecc0831ed171c67830795067a",
+          "size": 31156
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "GfYzYdx8",
+          "file_name": "fadeless-2.0.8-26.2.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/GfYzYdx8/fadeless-2.0.8-26.2.jar",
+          "sha512": "ba5c3f311fe78720cc9130b3a67eb5964bd30e2ace9fd7624f58fdd179d2e33fc84f807f177c173dfc942f1ab139b9ddef1652519d0d7763e85c6397a90d69b8",
+          "size": 70758
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "jOiTBIaB",
+          "file_name": "MouseTweaks-fabric-mc26.2-2.31.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/jOiTBIaB/MouseTweaks-fabric-mc26.2-2.31.jar",
+          "sha512": "bc77723465dc4aef7a3a8fa2fea3641df1e6ba7cc8a2d86cd2659ef65ca661f6a763d3997fdaed1f8ff6c78a4c6061f8074160ca3162a29021735779a6c55e46",
+          "size": 75872
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "M8qoBSI5",
+              "file_name": "entityculling-fabric-1.12.2-mc26.2.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/M8qoBSI5/entityculling-fabric-1.12.2-mc26.2.jar",
+              "sha512": "0b405a6913345e609b299b4b7f11c2835842f8447a6b756632b53cd9634b0294313136067e1dff811b2ceac64d88d44668d84b951fd24ac7a2477bfa23844b38",
+              "size": 1522911
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "XVsaQXSm",
+              "file_name": "lambdynamiclights-4.12.4+26.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/XVsaQXSm/lambdynamiclights-4.12.4%2B26.2.jar",
+              "sha512": "1e7c2abf18f4364cc8802c3ce21f9cbadd62074c1cf9829c025fe0d8dd04b6c7b47ca8fe6783b2399939fda0e40001d43dd82b6bced43546e9c26622ef3708c2",
+              "size": 1344429
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "4z8ZHuGj",
+              "file_name": "lambdabettergrass-2.8.1+26.2.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/4z8ZHuGj/lambdabettergrass-2.8.1%2B26.2.jar",
+              "sha512": "308e368263d4a7ec59da6e7e0e54a0328b23717fc93afe1dddbeab62b658ed6208634fd75402061d60434611b94239453043a8fe30f51807b07888c5d9087c05",
+              "size": 1753647
+            }
+          ]
         }
       ]
     },
@@ -490,6 +716,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
           "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
           "size": 308541
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "J0NMnnFn",
+          "file_name": "BadOptimizations-3.0.1-26.1-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/J0NMnnFn/BadOptimizations-3.0.1-26.1-4.jar",
+          "sha512": "e3a467a36337421a54a94c6eee8fcde6a833ee25610861501bcf82742c82d5d1750b08d06d4b95152076e18adf1064cbad187be7c7928b761c0b8805a8cd6a86",
+          "size": 76190
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "hS47fcKO",
+          "file_name": "moreculling-fabric-26.1.2-1.7.4.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/hS47fcKO/moreculling-fabric-26.1.2-1.7.4.jar",
+          "sha512": "84202090cd66db452696155071b0bce78523ed7e09f3e23e12724040ba50361f685f758e648d8e3af297cf6d093379d5419d6ee57f36fe7f8f8f0dba517565c3",
+          "size": 362035
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "n78M7IgQ",
+          "file_name": "bbe-fabric-1.3.6+mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/n78M7IgQ/bbe-fabric-1.3.6%2Bmc26.1.2.jar",
+          "sha512": "9cc911df05cbb9d084223473674447cc8a51bbaa82239ea19de6bd08bc19ea83b36ec82a61d4a1dd70bec18046208619f93f4b9d56e3fd627b070c7f67aab51d",
+          "size": 248443
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "nP6HUWD1",
+          "file_name": "sodium-extra-fabric-0.9.5+mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/nP6HUWD1/sodium-extra-fabric-0.9.5%2Bmc26.1.2.jar",
+          "sha512": "f7415f9a0ea811c538f3a9d4e1cbbe897f433049184ceee1dcfea4b80f78aa8f8ba1edfa96f5d3fd75fbd40488653b5952288cbff61a6654f5d00732d5a517f2",
+          "size": 495975
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "qeZF1wFJ",
+          "file_name": "reeses-sodium-options-fabric-2.2.6+mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/qeZF1wFJ/reeses-sodium-options-fabric-2.2.6%2Bmc26.1.2.jar",
+          "sha512": "9c7bca57bc0ca59ce135ffdb6da0648c12860c4ee4a3c2926ae3576c0532a563c2999c2536a3035e302f69af22634baf04cdc9b55133e851f29316ff5b397dbb",
+          "size": 265352
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "DVeo5EO0",
+          "file_name": "fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/DVeo5EO0/fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "sha512": "6c7275e069ecbd13ff8d9f6fea75dafa15de028990031496f4d9d4dae5c1de660daa31f201a08ed1e813d35b65427dd2a729b4f10a2d40774a84893f46afcf33",
+          "size": 11321
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "OtkWHKqd",
+          "file_name": "packetfixer-fabric-3.3.5-26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/OtkWHKqd/packetfixer-fabric-3.3.5-26.1.2.jar",
+          "sha512": "d2dd589516f70448af3844611c9da2aa33db17916f9ff462c6ac0d226e9fb101326546f3687a6a7c5b5e3b591b254025b664fe831d07853cd7b4d291f4cfd38e",
+          "size": 30516
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "AuK4B1qm",
+          "file_name": "fadeless-2.0.8-26.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/AuK4B1qm/fadeless-2.0.8-26.1.jar",
+          "sha512": "b20c20c34c6cb4f8758203a158fb099fbef1f293b42a93f12564158fe93041dc953e9d1e0c83f7d42fcbab17b3943554c56391af5ecdce77214f24c2b481b952",
+          "size": 69569
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "EBIKCzuP",
+          "file_name": "MouseTweaks-fabric-mc26.1-2.31.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/EBIKCzuP/MouseTweaks-fabric-mc26.1-2.31.jar",
+          "sha512": "4dd59950e1c249a9c5cae50beff86c5c59b19b0f2cdf72dea0315eeba93bced72a300eebfef435f3bf17532dc541d74e1e69cd577ab5b08067e34e7bcccddc97",
+          "size": 75833
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "uX7jTLfw",
+              "file_name": "entityculling-fabric-1.12.2-mc26.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/uX7jTLfw/entityculling-fabric-1.12.2-mc26.1.jar",
+              "sha512": "f9810e9cf3d93461713e978c7395f661e36e2e52b31710a01bb1d942db6e5bc42de272d3323b7a549422bdd437accf0c127f7475fa0c29b4b6dbfd7aa2e10442",
+              "size": 1521064
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "USlEyPPR",
+              "file_name": "lambdynamiclights-4.11.2+26.1.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/USlEyPPR/lambdynamiclights-4.11.2%2B26.1.2.jar",
+              "sha512": "bd9f12a60b04f93420d23af9b3e17fb8c91c705273c0257debb044f9672f1e8bc2367b5941bdc22dc48d6cc4f34e52e483fd0721516077bc056a47dc3da573d4",
+              "size": 1340177
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "oGxP5WHV",
+              "file_name": "lambdabettergrass-2.7.2+26.1.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/oGxP5WHV/lambdabettergrass-2.7.2%2B26.1.1.jar",
+              "sha512": "11764f9c82b2d42dcedf0b81641b4b919066abb56374d4793081e49b832ba3cf310d7e1ace9b0af8a28d21689c2c8701cae1ef238fd53a84304cd64ee68b4a38",
+              "size": 1759751
+            }
+          ]
         }
       ]
     },
@@ -649,6 +988,103 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
           "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
           "size": 308541
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "J0NMnnFn",
+          "file_name": "BadOptimizations-3.0.1-26.1-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/J0NMnnFn/BadOptimizations-3.0.1-26.1-4.jar",
+          "sha512": "e3a467a36337421a54a94c6eee8fcde6a833ee25610861501bcf82742c82d5d1750b08d06d4b95152076e18adf1064cbad187be7c7928b761c0b8805a8cd6a86",
+          "size": 76190
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "hS47fcKO",
+          "file_name": "moreculling-fabric-26.1.2-1.7.4.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/hS47fcKO/moreculling-fabric-26.1.2-1.7.4.jar",
+          "sha512": "84202090cd66db452696155071b0bce78523ed7e09f3e23e12724040ba50361f685f758e648d8e3af297cf6d093379d5419d6ee57f36fe7f8f8f0dba517565c3",
+          "size": 362035
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "1bz3AMCV",
+          "file_name": "sodium-extra-fabric-0.8.7+mc26.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/1bz3AMCV/sodium-extra-fabric-0.8.7%2Bmc26.1.1.jar",
+          "sha512": "aed5ab19ca13c9e77d16140506d4cf83fbe15bd77fe76276f67fe8f7157ec591e9b8a65ab4176f2a880b58172634b54a5b369db40201a84618acfcc488d14ba0",
+          "size": 401602
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "DVeo5EO0",
+          "file_name": "fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/DVeo5EO0/fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "sha512": "6c7275e069ecbd13ff8d9f6fea75dafa15de028990031496f4d9d4dae5c1de660daa31f201a08ed1e813d35b65427dd2a729b4f10a2d40774a84893f46afcf33",
+          "size": 11321
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "OtkWHKqd",
+          "file_name": "packetfixer-fabric-3.3.5-26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/OtkWHKqd/packetfixer-fabric-3.3.5-26.1.2.jar",
+          "sha512": "d2dd589516f70448af3844611c9da2aa33db17916f9ff462c6ac0d226e9fb101326546f3687a6a7c5b5e3b591b254025b664fe831d07853cd7b4d291f4cfd38e",
+          "size": 30516
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "AuK4B1qm",
+          "file_name": "fadeless-2.0.8-26.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/AuK4B1qm/fadeless-2.0.8-26.1.jar",
+          "sha512": "b20c20c34c6cb4f8758203a158fb099fbef1f293b42a93f12564158fe93041dc953e9d1e0c83f7d42fcbab17b3943554c56391af5ecdce77214f24c2b481b952",
+          "size": 69569
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "EBIKCzuP",
+          "file_name": "MouseTweaks-fabric-mc26.1-2.31.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/EBIKCzuP/MouseTweaks-fabric-mc26.1-2.31.jar",
+          "sha512": "4dd59950e1c249a9c5cae50beff86c5c59b19b0f2cdf72dea0315eeba93bced72a300eebfef435f3bf17532dc541d74e1e69cd577ab5b08067e34e7bcccddc97",
+          "size": 75833
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "uX7jTLfw",
+              "file_name": "entityculling-fabric-1.12.2-mc26.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/uX7jTLfw/entityculling-fabric-1.12.2-mc26.1.jar",
+              "sha512": "f9810e9cf3d93461713e978c7395f661e36e2e52b31710a01bb1d942db6e5bc42de272d3323b7a549422bdd437accf0c127f7475fa0c29b4b6dbfd7aa2e10442",
+              "size": 1521064
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "USlEyPPR",
+              "file_name": "lambdynamiclights-4.11.2+26.1.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/USlEyPPR/lambdynamiclights-4.11.2%2B26.1.2.jar",
+              "sha512": "bd9f12a60b04f93420d23af9b3e17fb8c91c705273c0257debb044f9672f1e8bc2367b5941bdc22dc48d6cc4f34e52e483fd0721516077bc056a47dc3da573d4",
+              "size": 1340177
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "oGxP5WHV",
+              "file_name": "lambdabettergrass-2.7.2+26.1.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/oGxP5WHV/lambdabettergrass-2.7.2%2B26.1.1.jar",
+              "sha512": "11764f9c82b2d42dcedf0b81641b4b919066abb56374d4793081e49b832ba3cf310d7e1ace9b0af8a28d21689c2c8701cae1ef238fd53a84304cd64ee68b4a38",
+              "size": 1759751
+            }
+          ]
         }
       ]
     },
@@ -808,6 +1244,103 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
           "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
           "size": 308541
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "J0NMnnFn",
+          "file_name": "BadOptimizations-3.0.1-26.1-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/J0NMnnFn/BadOptimizations-3.0.1-26.1-4.jar",
+          "sha512": "e3a467a36337421a54a94c6eee8fcde6a833ee25610861501bcf82742c82d5d1750b08d06d4b95152076e18adf1064cbad187be7c7928b761c0b8805a8cd6a86",
+          "size": 76190
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "hS47fcKO",
+          "file_name": "moreculling-fabric-26.1.2-1.7.4.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/hS47fcKO/moreculling-fabric-26.1.2-1.7.4.jar",
+          "sha512": "84202090cd66db452696155071b0bce78523ed7e09f3e23e12724040ba50361f685f758e648d8e3af297cf6d093379d5419d6ee57f36fe7f8f8f0dba517565c3",
+          "size": 362035
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "1bz3AMCV",
+          "file_name": "sodium-extra-fabric-0.8.7+mc26.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/1bz3AMCV/sodium-extra-fabric-0.8.7%2Bmc26.1.1.jar",
+          "sha512": "aed5ab19ca13c9e77d16140506d4cf83fbe15bd77fe76276f67fe8f7157ec591e9b8a65ab4176f2a880b58172634b54a5b369db40201a84618acfcc488d14ba0",
+          "size": 401602
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "DVeo5EO0",
+          "file_name": "fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/DVeo5EO0/fast-ip-ping-v1.0.12-mc26.1.2.jar",
+          "sha512": "6c7275e069ecbd13ff8d9f6fea75dafa15de028990031496f4d9d4dae5c1de660daa31f201a08ed1e813d35b65427dd2a729b4f10a2d40774a84893f46afcf33",
+          "size": 11321
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "OtkWHKqd",
+          "file_name": "packetfixer-fabric-3.3.5-26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/OtkWHKqd/packetfixer-fabric-3.3.5-26.1.2.jar",
+          "sha512": "d2dd589516f70448af3844611c9da2aa33db17916f9ff462c6ac0d226e9fb101326546f3687a6a7c5b5e3b591b254025b664fe831d07853cd7b4d291f4cfd38e",
+          "size": 30516
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "AuK4B1qm",
+          "file_name": "fadeless-2.0.8-26.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/AuK4B1qm/fadeless-2.0.8-26.1.jar",
+          "sha512": "b20c20c34c6cb4f8758203a158fb099fbef1f293b42a93f12564158fe93041dc953e9d1e0c83f7d42fcbab17b3943554c56391af5ecdce77214f24c2b481b952",
+          "size": 69569
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "EBIKCzuP",
+          "file_name": "MouseTweaks-fabric-mc26.1-2.31.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/EBIKCzuP/MouseTweaks-fabric-mc26.1-2.31.jar",
+          "sha512": "4dd59950e1c249a9c5cae50beff86c5c59b19b0f2cdf72dea0315eeba93bced72a300eebfef435f3bf17532dc541d74e1e69cd577ab5b08067e34e7bcccddc97",
+          "size": 75833
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "uX7jTLfw",
+              "file_name": "entityculling-fabric-1.12.2-mc26.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/uX7jTLfw/entityculling-fabric-1.12.2-mc26.1.jar",
+              "sha512": "f9810e9cf3d93461713e978c7395f661e36e2e52b31710a01bb1d942db6e5bc42de272d3323b7a549422bdd437accf0c127f7475fa0c29b4b6dbfd7aa2e10442",
+              "size": 1521064
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "USlEyPPR",
+              "file_name": "lambdynamiclights-4.11.2+26.1.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/USlEyPPR/lambdynamiclights-4.11.2%2B26.1.2.jar",
+              "sha512": "bd9f12a60b04f93420d23af9b3e17fb8c91c705273c0257debb044f9672f1e8bc2367b5941bdc22dc48d6cc4f34e52e483fd0721516077bc056a47dc3da573d4",
+              "size": 1340177
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "oGxP5WHV",
+              "file_name": "lambdabettergrass-2.7.2+26.1.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/oGxP5WHV/lambdabettergrass-2.7.2%2B26.1.1.jar",
+              "sha512": "11764f9c82b2d42dcedf0b81641b4b919066abb56374d4793081e49b832ba3cf310d7e1ace9b0af8a28d21689c2c8701cae1ef238fd53a84304cd64ee68b4a38",
+              "size": 1759751
+            }
+          ]
         }
       ]
     },
@@ -983,6 +1516,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/4IQVPKf7/blockhighlight-2.96%2B1.21.11.jar",
           "sha512": "5600343667b7092eca5eff675c41cd8e6686c58c55cd93b5bf79be36cc0ea4c5738dec0b08f8ae1552c29c2b7726bd5c46d763979dd31d56329dafdb13ec6059",
           "size": 308998
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "v0MMPMmh",
+          "file_name": "BadOptimizations-3.0.1-1.21.10-11.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/v0MMPMmh/BadOptimizations-3.0.1-1.21.10-11.jar",
+          "sha512": "e1161262f2e71f5c0a951fc9a95c72e960710f59ae89f5732351a7268fd83ac8315a5448241852fcbd2796e114a9b21473e72e72b6e94a98fe7d5262cd09d02b",
+          "size": 130191
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "wOzykoLV",
+          "file_name": "moreculling-fabric-1.21.11-1.6.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/wOzykoLV/moreculling-fabric-1.21.11-1.6.2.jar",
+          "sha512": "58cec88e84835c543d8604411f89a0984abe51f0332860354355ede290d2442fc33a86ecda1766e0b1a82ba4edfab27f3c9f6855c0af3234e200218b892756f2",
+          "size": 340975
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "VTUyYQyY",
+          "file_name": "bbe-fabric-1.3.4+mc1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/VTUyYQyY/bbe-fabric-1.3.4%2Bmc1.21.11.jar",
+          "sha512": "1c8a513af8d9694cf9c41765cb8359aa3680ba9a1b8806d99c472ae325597db2c493a0389e602e3cf07b33c938b35012192504d5775c9cd3f308ab8c16376280",
+          "size": 243720
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "efIKaD8Q",
+          "file_name": "sodium-extra-fabric-0.9.5+mc1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/efIKaD8Q/sodium-extra-fabric-0.9.5%2Bmc1.21.11.jar",
+          "sha512": "60716a8f0780dcedc230dda3c93265d55d823313a0846d6e7da482ed0c38506e04079ab72629c8c2201f1b248431d0037fc44e9be89e664b507be53a9a1668f4",
+          "size": 487570
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "ffpCc8nY",
+          "file_name": "reeses-sodium-options-fabric-2.2.4+mc1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/ffpCc8nY/reeses-sodium-options-fabric-2.2.4%2Bmc1.21.11.jar",
+          "sha512": "224e324effcaa03a38582b05c09cbd79a5922e916888b45849d966a6a7f30a7be18a8cc2ea09f44e79e6ea1a8d143a28c3cbfafdb398025b48ab1a1a7d71fd49",
+          "size": 258250
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "d92wadxK",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.11-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/d92wadxK/fast-ip-ping-v1.0.12-mc1.21.11-fabric.jar",
+          "sha512": "965b6d26c426550951e071679b58f09fed9b8ff68e6d38b3b867477c080009d1f2bbbe909ae47457a55377ae1b8f12e860650b2fd22728eb603e309a38126a0c",
+          "size": 10203
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "XsMMpmvW",
+          "file_name": "packetfixer-fabric-3.3.5-1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/XsMMpmvW/packetfixer-fabric-3.3.5-1.21.11.jar",
+          "sha512": "c58d22675b4d31d05c12852b4546590cb1291515f7d4f63f5c81248419f307bdcfe4e99e7511edf6b802a62930af591da29996f6058e46ff7058d6c47b5a3cb2",
+          "size": 31237
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "rDv0F5eE",
+          "file_name": "fadeless-2.0.7-1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/rDv0F5eE/fadeless-2.0.7-1.21.11.jar",
+          "sha512": "f60607aa38891129f77c3e5905afe806689411c6bb7e207866fc804f7ebfc84b3589fcab8d8e74980f7a0cfc663444bb4b84ff890bb8092dfbe82e98337a0eec",
+          "size": 68360
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "i1duwnJl",
+          "file_name": "MouseTweaks-fabric-mc1.21.11-2.30.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/i1duwnJl/MouseTweaks-fabric-mc1.21.11-2.30.jar",
+          "sha512": "bc2202d067f997a191d6e435d326e12cc5756b72c076e0e342e9f3119dbeb29de7b77fac62d8b48a60e657c79e35bc7e248df969d43f9b5e53492f7890fc2b9c",
+          "size": 75618
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "bTu42fvx",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.11.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/bTu42fvx/entityculling-fabric-1.12.2-mc1.21.11.jar",
+              "sha512": "049c01bf688fe2ddf1baba2223943b3437dea8e706982417bc4ede2547c664222a62b2842706c6789bb9853cf015544395beedd588fcd9608bf5091d8f927e9c",
+              "size": 1543912
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "5Tp7kdU0",
+              "file_name": "lambdynamiclights-4.9.1+1.21.11.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/5Tp7kdU0/lambdynamiclights-4.9.1%2B1.21.11.jar",
+              "sha512": "df006fad702f713fa93feaa21ead00f446aa79e1771b5e049844842c7701d3a8a1b360a996c28f79c79a941e95ef63d27bfc563b5bec2ab8bf96eba0b2232fb8",
+              "size": 2144865
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "BqLhPJRI",
+              "file_name": "lambdabettergrass-2.6.0+1.21.11.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/BqLhPJRI/lambdabettergrass-2.6.0%2B1.21.11.jar",
+              "sha512": "9d941e8bfdd80ce2243fd7f0d45f1a78da95943aba19ebdb38f524435ad5ac45c15974b3495a04b64507c9314a252bcf321bc66b37fad853c0952a0278ac5f15",
+              "size": 1756924
+            }
+          ]
         }
       ]
     },
@@ -1158,6 +1804,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/S48mGAUs/blockhighlight-2.96%2B1.21.10.jar",
           "sha512": "5308667754b51a801c3402a7b8e65c784f8606c9f398dab65fbd4b3c752dbc090769448dc4a576a1a9d3cb6dab3e0c1c804e1498c706c85e9b539fa6fb48bab7",
           "size": 309152
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "v0MMPMmh",
+          "file_name": "BadOptimizations-3.0.1-1.21.10-11.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/v0MMPMmh/BadOptimizations-3.0.1-1.21.10-11.jar",
+          "sha512": "e1161262f2e71f5c0a951fc9a95c72e960710f59ae89f5732351a7268fd83ac8315a5448241852fcbd2796e114a9b21473e72e72b6e94a98fe7d5262cd09d02b",
+          "size": 130191
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "nASRyMbu",
+          "file_name": "moreculling-fabric-1.21.9-1.5.0-beta.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/nASRyMbu/moreculling-fabric-1.21.9-1.5.0-beta.2.jar",
+          "sha512": "94a1fc8a75a2db1fa1d4b6296bca6ecc4b8ece318e9621ee6b3d02db66d44afb0cd7fdf79ba20f8c6470a1cbdbc99273a407fbed9b128ec6d693361fac7b5225",
+          "size": 349186
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "r4ORW6Zs",
+          "file_name": "bbe-1.2.0+1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/r4ORW6Zs/bbe-1.2.0%2B1.21.10.jar",
+          "sha512": "bb1539d9c3202836f70dd02f3e0b011b553f93d178e2107e847be38d14be816201483d4dd98e711c74d02a989b16c89466e401898aed70390bc1bc4e1b13117c",
+          "size": 119994
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "8CGTW5B3",
+          "file_name": "sodium-extra-fabric-0.7.1+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/8CGTW5B3/sodium-extra-fabric-0.7.1%2Bmc1.21.10.jar",
+          "sha512": "9b583ffd3e43f693366482597277fe9523c50b6f71fd1d67fe949e4929f9ad1605f5646c1c70f1bd62c0aeb7452c1956d6255c81c57ea9fc2a35af407722d025",
+          "size": 417279
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "nUGhyPwZ",
+          "file_name": "reeses-sodium-options-fabric-1.8.6+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/nUGhyPwZ/reeses-sodium-options-fabric-1.8.6%2Bmc1.21.10.jar",
+          "sha512": "3cbf1e48c0e6beb743695c5cc922dde95f4fe1b3080ba97bcd9a10c6666491b853d3f0cd071ed519a02c7a9a4d79c5d2be393ebafe25db80b48bf3ad1ca8cdb6",
+          "size": 82444
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "WHdVDthO",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.10-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/WHdVDthO/fast-ip-ping-v1.0.12-mc1.21.10-fabric.jar",
+          "sha512": "5b35d3eda2ea6da9c180436725d3975ef65c4b741a996a49a4da91a727e26b98060452bf5f44a253134fcd5edbb7338962408027d1c0929dcb5b4828ec5ffca4",
+          "size": 10203
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "XsMMpmvW",
+          "file_name": "packetfixer-fabric-3.3.5-1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/XsMMpmvW/packetfixer-fabric-3.3.5-1.21.11.jar",
+          "sha512": "c58d22675b4d31d05c12852b4546590cb1291515f7d4f63f5c81248419f307bdcfe4e99e7511edf6b802a62930af591da29996f6058e46ff7058d6c47b5a3cb2",
+          "size": 31237
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "r4NI6C7n",
+          "file_name": "fadeless-2.0.5-1.21.9.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/r4NI6C7n/fadeless-2.0.5-1.21.9.jar",
+          "sha512": "8f8e132d60c3f951fdf67d3ec4d8014cdb4b833dffeeaab04efd121114597f0920ea1f364744d55da9983400e8cc24e275a1b15a68dd69dc87b329a2c5b3399f",
+          "size": 71930
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "ULOi34Uh",
+          "file_name": "MouseTweaks-fabric-mc1.21.9-2.29.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/ULOi34Uh/MouseTweaks-fabric-mc1.21.9-2.29.jar",
+          "sha512": "b93539c1484bec68cc1f9cd3b9aebb8c2994eed3dedd3574e20bc3f1ec95c885b3d132a0924b5a65b9b3f15fb3ec463ad18004c6b8ecfa27cba66390295d1264",
+          "size": 76252
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "iknkNsLi",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.10.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/iknkNsLi/entityculling-fabric-1.12.2-mc1.21.10.jar",
+              "sha512": "6277ae75e5a11c6064b7fcefa05bd46dd3aed3ebf80b8c21917e85c3841ce6486005a3d5d307078dd8545541447c1556a5f7568218cbea21c513f0748c21f530",
+              "size": 1543568
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "QEjgcnZG",
+              "file_name": "lambdynamiclights-4.8.7+1.21.10.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/QEjgcnZG/lambdynamiclights-4.8.7%2B1.21.10.jar",
+              "sha512": "fd41d80cd9cc2cccb4c4e4f945bced2ca09c6b735d59b4565f3a23626b7a677351c2379accbb776100e179cd8385d6c85c92b2a304eeae9c099ef4533b195a9a",
+              "size": 2161643
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "FY86dPVr",
+              "file_name": "lambdabettergrass-2.5.0+1.21.9.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/FY86dPVr/lambdabettergrass-2.5.0%2B1.21.9.jar",
+              "sha512": "82b34615d4b7cf35cd577234af22e8a3882a009e31cbcf4a659d0282f381bfe6a58ff480c5743257dbc38294cd26e497f1663a24a6ebd4c41b2cc4863c510545",
+              "size": 1732713
+            }
+          ]
         }
       ]
     },
@@ -1285,6 +2044,119 @@
           "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/yn6fzG3B/DetailArmorBarReconstructed-5.2.1%2B1.21.9_11-fabric.jar",
           "sha512": "6784d2f5544bff17aa7db4fa9bfd60a3b7949c4e0215b85b2bf32c3776941e161db8e798e9dde11afe9db67bfd057e606294e1c44f695da67d4c0ff39331ddc0",
           "size": 115601
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "6uGJM3JZ",
+          "file_name": "BadOptimizations-2.3.3-1.21.9-21.10.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/6uGJM3JZ/BadOptimizations-2.3.3-1.21.9-21.10.jar",
+          "sha512": "537ac9bbf9674e6bca4a984bf6638e3912f8426889645485d3903a4af2a1681f4bf117677a4abd5f6bda0ed1700ac7adf83ba84194c66f09fed7849e7bd1e6dc",
+          "size": 270646
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "nASRyMbu",
+          "file_name": "moreculling-fabric-1.21.9-1.5.0-beta.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/nASRyMbu/moreculling-fabric-1.21.9-1.5.0-beta.2.jar",
+          "sha512": "94a1fc8a75a2db1fa1d4b6296bca6ecc4b8ece318e9621ee6b3d02db66d44afb0cd7fdf79ba20f8c6470a1cbdbc99273a407fbed9b128ec6d693361fac7b5225",
+          "size": 349186
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "r4ORW6Zs",
+          "file_name": "bbe-1.2.0+1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/r4ORW6Zs/bbe-1.2.0%2B1.21.10.jar",
+          "sha512": "bb1539d9c3202836f70dd02f3e0b011b553f93d178e2107e847be38d14be816201483d4dd98e711c74d02a989b16c89466e401898aed70390bc1bc4e1b13117c",
+          "size": 119994
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "8CGTW5B3",
+          "file_name": "sodium-extra-fabric-0.7.1+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/8CGTW5B3/sodium-extra-fabric-0.7.1%2Bmc1.21.10.jar",
+          "sha512": "9b583ffd3e43f693366482597277fe9523c50b6f71fd1d67fe949e4929f9ad1605f5646c1c70f1bd62c0aeb7452c1956d6255c81c57ea9fc2a35af407722d025",
+          "size": 417279
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "nUGhyPwZ",
+          "file_name": "reeses-sodium-options-fabric-1.8.6+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/nUGhyPwZ/reeses-sodium-options-fabric-1.8.6%2Bmc1.21.10.jar",
+          "sha512": "3cbf1e48c0e6beb743695c5cc922dde95f4fe1b3080ba97bcd9a10c6666491b853d3f0cd071ed519a02c7a9a4d79c5d2be393ebafe25db80b48bf3ad1ca8cdb6",
+          "size": 82444
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "WHdVDthO",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.10-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/WHdVDthO/fast-ip-ping-v1.0.12-mc1.21.10-fabric.jar",
+          "sha512": "5b35d3eda2ea6da9c180436725d3975ef65c4b741a996a49a4da91a727e26b98060452bf5f44a253134fcd5edbb7338962408027d1c0929dcb5b4828ec5ffca4",
+          "size": 10203
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "XsMMpmvW",
+          "file_name": "packetfixer-fabric-3.3.5-1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/XsMMpmvW/packetfixer-fabric-3.3.5-1.21.11.jar",
+          "sha512": "c58d22675b4d31d05c12852b4546590cb1291515f7d4f63f5c81248419f307bdcfe4e99e7511edf6b802a62930af591da29996f6058e46ff7058d6c47b5a3cb2",
+          "size": 31237
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "r4NI6C7n",
+          "file_name": "fadeless-2.0.5-1.21.9.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/r4NI6C7n/fadeless-2.0.5-1.21.9.jar",
+          "sha512": "8f8e132d60c3f951fdf67d3ec4d8014cdb4b833dffeeaab04efd121114597f0920ea1f364744d55da9983400e8cc24e275a1b15a68dd69dc87b329a2c5b3399f",
+          "size": 71930
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "ULOi34Uh",
+          "file_name": "MouseTweaks-fabric-mc1.21.9-2.29.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/ULOi34Uh/MouseTweaks-fabric-mc1.21.9-2.29.jar",
+          "sha512": "b93539c1484bec68cc1f9cd3b9aebb8c2994eed3dedd3574e20bc3f1ec95c885b3d132a0924b5a65b9b3f15fb3ec463ad18004c6b8ecfa27cba66390295d1264",
+          "size": 76252
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "YkqoVa13",
+              "file_name": "entityculling-fabric-1.9.3-mc1.21.10.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/YkqoVa13/entityculling-fabric-1.9.3-mc1.21.10.jar",
+              "sha512": "e6828fed75063b8ce8ebd4ee0c2b35d4abe8c990b9bf3c4af7347eca6305bc3fa3001f1de64cd4032ed8e23e67035f9047cd04a2be48e04d57481c46679fd857",
+              "size": 481243
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "QEjgcnZG",
+              "file_name": "lambdynamiclights-4.8.7+1.21.10.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/QEjgcnZG/lambdynamiclights-4.8.7%2B1.21.10.jar",
+              "sha512": "fd41d80cd9cc2cccb4c4e4f945bced2ca09c6b735d59b4565f3a23626b7a677351c2379accbb776100e179cd8385d6c85c92b2a304eeae9c099ef4533b195a9a",
+              "size": 2161643
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "FY86dPVr",
+              "file_name": "lambdabettergrass-2.5.0+1.21.9.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/FY86dPVr/lambdabettergrass-2.5.0%2B1.21.9.jar",
+              "sha512": "82b34615d4b7cf35cd577234af22e8a3882a009e31cbcf4a659d0282f381bfe6a58ff480c5743257dbc38294cd26e497f1663a24a6ebd4c41b2cc4863c510545",
+              "size": 1732713
+            }
+          ]
         }
       ]
     },
@@ -1460,6 +2332,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
           "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
           "size": 309106
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "ivOsScf8",
+          "file_name": "moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/ivOsScf8/moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "sha512": "8c429895fa268c611f6421b8fb744857eba56ce178949e503682dccd29c6e85246824df061fd475cb449f6173c01e65c8aecef25b0a24b98e5b0667a80afc041",
+          "size": 347182
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "nZ02Iiki",
+          "file_name": "bbe-1.2.0+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/nZ02Iiki/bbe-1.2.0%2B1.21.8.jar",
+          "sha512": "5ae4aaef3383ea5dd4ae1e18f87e34611dbec344b0802f96e68aa3acb173760722c192193f1ad01a9dd91d638d19324508eb5d9260b9ee6cc4fb8fa9240126a3",
+          "size": 120034
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "Of25zuEG",
+          "file_name": "sodium-extra-fabric-0.7.0+mc1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/Of25zuEG/sodium-extra-fabric-0.7.0%2Bmc1.21.8.jar",
+          "sha512": "1db359d1813ad16885860b200d0ec1a73582f186b3f7c68a5236bd7e11920d7571158787d89e659a5b5e85f9b146f17812d3483ecd28fabdd6cda639722e023c",
+          "size": 420199
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "AgGRyydH",
+          "file_name": "reeses-sodium-options-fabric-1.8.4+mc1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/AgGRyydH/reeses-sodium-options-fabric-1.8.4%2Bmc1.21.6.jar",
+          "sha512": "f5f4e27eeabab055eab3bcdacc2746e626cd7118b469d1edacd0bb69633e2422e93ffe51d632de1ed96640452affda1e53b0d39c790e9d8acc87490f8ea4705a",
+          "size": 81061
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "Ts8N1mNU",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/Ts8N1mNU/fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "sha512": "a463cc5ccbd891f3ea8770ba1ad76a69139fb71754b9c75c715411f12b5752515ebeee424edc5710e130157e25fecd55d15ff0560ce1112a1c567944e024bf97",
+          "size": 10204
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "Tavwj3mZ",
+          "file_name": "fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/Tavwj3mZ/fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "sha512": "f2392c4d316308179e12d24c54fec026416a719004597ba04e39dc69b3a0c3de3828eebd2cdb6d5bb154ef51f3729d994e532f0b097459205c0a8201b9d2f431",
+          "size": 72126
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "K0YD3bG1",
+          "file_name": "MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/K0YD3bG1/MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "sha512": "ad977bed1f1a47ad828d82d5f43c4bbf4ba9031702e4a65e09094419f6940c4ad2fab122cea120a1e579d31ce8a5bf54efaa6dd35b8b7c1e5c3e3d8672f9d8b4",
+          "size": 76073
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "hNgdh8L6",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/hNgdh8L6/entityculling-fabric-1.12.2-mc1.21.8.jar",
+              "sha512": "6e170448ca15c5aef0d78712c0b4be0f5a41bcdb3529acac029302203d0213b94fd198d549abc961c1cbf4c7b15e475109b30cbaf6b45b055c2a2e8dd38b94a1",
+              "size": 1536422
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "6Bz5yiB2",
+              "file_name": "lambdynamiclights-4.8.7+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/6Bz5yiB2/lambdynamiclights-4.8.7%2B1.21.8.jar",
+              "sha512": "8f0c312e9eaca2f5bdb5a654ddda574709855540f0c4c0cb6fb57366a3a8c7e4971d72d42c1180e43e0ed9b28b6454483987362cc034ebd7886dc26b74859887",
+              "size": 2108588
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "N5zETMFN",
+              "file_name": "lambdabettergrass-2.3.2+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/N5zETMFN/lambdabettergrass-2.3.2%2B1.21.8.jar",
+              "sha512": "00515ac1ebb4361624ccba10eaaef99df435144bf7586e9158159546e4adadca1fb7e96c7d03066cb6c00ececf769409d40c90c3d19f08c74fa2835a574449a5",
+              "size": 1703261
+            }
+          ]
         }
       ]
     },
@@ -1619,6 +2604,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
           "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
           "size": 309106
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "ivOsScf8",
+          "file_name": "moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/ivOsScf8/moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "sha512": "8c429895fa268c611f6421b8fb744857eba56ce178949e503682dccd29c6e85246824df061fd475cb449f6173c01e65c8aecef25b0a24b98e5b0667a80afc041",
+          "size": 347182
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "nZ02Iiki",
+          "file_name": "bbe-1.2.0+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/nZ02Iiki/bbe-1.2.0%2B1.21.8.jar",
+          "sha512": "5ae4aaef3383ea5dd4ae1e18f87e34611dbec344b0802f96e68aa3acb173760722c192193f1ad01a9dd91d638d19324508eb5d9260b9ee6cc4fb8fa9240126a3",
+          "size": 120034
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "v7JHUEiF",
+          "file_name": "sodium-extra-fabric-0.6.6+mc1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/v7JHUEiF/sodium-extra-fabric-0.6.6%2Bmc1.21.6.jar",
+          "sha512": "16701a95de3207e50a9798a51ac189de911b8240ab87814366a1cde6251f73116d35f860123d12edf78e555516d32c82996c928402022574cb5b0477d28b7793",
+          "size": 366276
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "AgGRyydH",
+          "file_name": "reeses-sodium-options-fabric-1.8.4+mc1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/AgGRyydH/reeses-sodium-options-fabric-1.8.4%2Bmc1.21.6.jar",
+          "sha512": "f5f4e27eeabab055eab3bcdacc2746e626cd7118b469d1edacd0bb69633e2422e93ffe51d632de1ed96640452affda1e53b0d39c790e9d8acc87490f8ea4705a",
+          "size": 81061
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "Ts8N1mNU",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/Ts8N1mNU/fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "sha512": "a463cc5ccbd891f3ea8770ba1ad76a69139fb71754b9c75c715411f12b5752515ebeee424edc5710e130157e25fecd55d15ff0560ce1112a1c567944e024bf97",
+          "size": 10204
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "Tavwj3mZ",
+          "file_name": "fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/Tavwj3mZ/fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "sha512": "f2392c4d316308179e12d24c54fec026416a719004597ba04e39dc69b3a0c3de3828eebd2cdb6d5bb154ef51f3729d994e532f0b097459205c0a8201b9d2f431",
+          "size": 72126
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "K0YD3bG1",
+          "file_name": "MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/K0YD3bG1/MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "sha512": "ad977bed1f1a47ad828d82d5f43c4bbf4ba9031702e4a65e09094419f6940c4ad2fab122cea120a1e579d31ce8a5bf54efaa6dd35b8b7c1e5c3e3d8672f9d8b4",
+          "size": 76073
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "5wVZFo2d",
+              "file_name": "entityculling-fabric-1.8.2-mc1.21.6.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/5wVZFo2d/entityculling-fabric-1.8.2-mc1.21.6.jar",
+              "sha512": "528236d3d68ab4338dd0e1b3016a2381c6f341fb2b0854f93013c968710d9263f118a226abf422a6f43bb9ff7252833abf228f82dc47a099d83cf7848c55b9a7",
+              "size": 473028
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "6Bz5yiB2",
+              "file_name": "lambdynamiclights-4.8.7+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/6Bz5yiB2/lambdynamiclights-4.8.7%2B1.21.8.jar",
+              "sha512": "8f0c312e9eaca2f5bdb5a654ddda574709855540f0c4c0cb6fb57366a3a8c7e4971d72d42c1180e43e0ed9b28b6454483987362cc034ebd7886dc26b74859887",
+              "size": 2108588
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "N5zETMFN",
+              "file_name": "lambdabettergrass-2.3.2+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/N5zETMFN/lambdabettergrass-2.3.2%2B1.21.8.jar",
+              "sha512": "00515ac1ebb4361624ccba10eaaef99df435144bf7586e9158159546e4adadca1fb7e96c7d03066cb6c00ececf769409d40c90c3d19f08c74fa2835a574449a5",
+              "size": 1703261
+            }
+          ]
         }
       ]
     },
@@ -1778,6 +2876,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
           "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
           "size": 309106
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "ivOsScf8",
+          "file_name": "moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/ivOsScf8/moreculling-fabric-1.21.8-1.4.0-beta.2.jar",
+          "sha512": "8c429895fa268c611f6421b8fb744857eba56ce178949e503682dccd29c6e85246824df061fd475cb449f6173c01e65c8aecef25b0a24b98e5b0667a80afc041",
+          "size": 347182
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "nZ02Iiki",
+          "file_name": "bbe-1.2.0+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/nZ02Iiki/bbe-1.2.0%2B1.21.8.jar",
+          "sha512": "5ae4aaef3383ea5dd4ae1e18f87e34611dbec344b0802f96e68aa3acb173760722c192193f1ad01a9dd91d638d19324508eb5d9260b9ee6cc4fb8fa9240126a3",
+          "size": 120034
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "v7JHUEiF",
+          "file_name": "sodium-extra-fabric-0.6.6+mc1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/v7JHUEiF/sodium-extra-fabric-0.6.6%2Bmc1.21.6.jar",
+          "sha512": "16701a95de3207e50a9798a51ac189de911b8240ab87814366a1cde6251f73116d35f860123d12edf78e555516d32c82996c928402022574cb5b0477d28b7793",
+          "size": 366276
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "AgGRyydH",
+          "file_name": "reeses-sodium-options-fabric-1.8.4+mc1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/AgGRyydH/reeses-sodium-options-fabric-1.8.4%2Bmc1.21.6.jar",
+          "sha512": "f5f4e27eeabab055eab3bcdacc2746e626cd7118b469d1edacd0bb69633e2422e93ffe51d632de1ed96640452affda1e53b0d39c790e9d8acc87490f8ea4705a",
+          "size": 81061
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "Ts8N1mNU",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/Ts8N1mNU/fast-ip-ping-v1.0.12-mc1.21.8-fabric.jar",
+          "sha512": "a463cc5ccbd891f3ea8770ba1ad76a69139fb71754b9c75c715411f12b5752515ebeee424edc5710e130157e25fecd55d15ff0560ce1112a1c567944e024bf97",
+          "size": 10204
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "Tavwj3mZ",
+          "file_name": "fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/Tavwj3mZ/fadeless-2.0.5-1.21.6-1.21.8.jar",
+          "sha512": "f2392c4d316308179e12d24c54fec026416a719004597ba04e39dc69b3a0c3de3828eebd2cdb6d5bb154ef51f3729d994e532f0b097459205c0a8201b9d2f431",
+          "size": 72126
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "K0YD3bG1",
+          "file_name": "MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/K0YD3bG1/MouseTweaks-fabric-mc1.21.6-2.28.jar",
+          "sha512": "ad977bed1f1a47ad828d82d5f43c4bbf4ba9031702e4a65e09094419f6940c4ad2fab122cea120a1e579d31ce8a5bf54efaa6dd35b8b7c1e5c3e3d8672f9d8b4",
+          "size": 76073
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "5wVZFo2d",
+              "file_name": "entityculling-fabric-1.8.2-mc1.21.6.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/5wVZFo2d/entityculling-fabric-1.8.2-mc1.21.6.jar",
+              "sha512": "528236d3d68ab4338dd0e1b3016a2381c6f341fb2b0854f93013c968710d9263f118a226abf422a6f43bb9ff7252833abf228f82dc47a099d83cf7848c55b9a7",
+              "size": 473028
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "6Bz5yiB2",
+              "file_name": "lambdynamiclights-4.8.7+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/6Bz5yiB2/lambdynamiclights-4.8.7%2B1.21.8.jar",
+              "sha512": "8f0c312e9eaca2f5bdb5a654ddda574709855540f0c4c0cb6fb57366a3a8c7e4971d72d42c1180e43e0ed9b28b6454483987362cc034ebd7886dc26b74859887",
+              "size": 2108588
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "N5zETMFN",
+              "file_name": "lambdabettergrass-2.3.2+1.21.8.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/N5zETMFN/lambdabettergrass-2.3.2%2B1.21.8.jar",
+              "sha512": "00515ac1ebb4361624ccba10eaaef99df435144bf7586e9158159546e4adadca1fb7e96c7d03066cb6c00ececf769409d40c90c3d19f08c74fa2835a574449a5",
+              "size": 1703261
+            }
+          ]
         }
       ]
     },
@@ -1953,6 +3164,111 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/D69ir5Pk/blockhighlight-1.21.5-2.7.jar",
           "sha512": "897105741cfe055acaecc6cc64106f393bbf15e242a0d0b6b5ff0f62a0a21beebc92bff76b3c88afeef825f2734603c04bdd22f2e80fc8c2a37a0c7987709143",
           "size": 154063
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "MDkI6Huh",
+          "file_name": "moreculling-fabric-1.21.5-1.3.1.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/MDkI6Huh/moreculling-fabric-1.21.5-1.3.1.jar",
+          "sha512": "b207146df0ff4ba042e651722320430bae3708e6a6363229ed12c87df31181667a53ee622b85561e31fb3a1534444d48b8b7de9c4e0f174c12a4d7029d4e880a",
+          "size": 348681
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "E5w6eZNE",
+          "file_name": "sodium-extra-fabric-0.6.3+mc1.21.5.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/E5w6eZNE/sodium-extra-fabric-0.6.3%2Bmc1.21.5.jar",
+          "sha512": "2c5350390c635e1782e054a18d8eaa7c837a83d89b65544058ae4bda9efc7411c9b235cda780294371f7a6aa52d7a421322b16403d78d11818249ff30cb04f5f",
+          "size": 361857
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "KoUrx3jJ",
+          "file_name": "reeses-sodium-options-fabric-1.8.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/KoUrx3jJ/reeses-sodium-options-fabric-1.8.3%2Bmc1.21.4.jar",
+          "sha512": "42fd766fb3f4064938389599a53c3baad29e40e6ab9cdae9a4302eaa8b2daa96af9128978348549ef47122ecf2663b2e81e5155d01a4be4eba4d03c7e6974dba",
+          "size": 81067
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "FwUge1r0",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.5-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/FwUge1r0/fast-ip-ping-v1.0.12-mc1.21.5-fabric.jar",
+          "sha512": "25789eb98e32e4825e60ec4065fa64288f5fd9225cbafc5550c9bedd5e866b841f5ce8cb76a3788dd50a84b9736f48b488489331c88d04b8c66888f3106ab3d3",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "PUSsXtz5",
+          "file_name": "fadeless-2.0.3.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/PUSsXtz5/fadeless-2.0.3.jar",
+          "sha512": "dcb66dd157b59e2288f9bf439d5ddb143e0229dd5ec3eb11e96de0b542079d288641fb05cffee2d4e1acc4da64b3883bffb4cb9d90372d2beab5edd4b9bb1956",
+          "size": 67845
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "m8rwZENW",
+          "file_name": "MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/m8rwZENW/MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "sha512": "69470fd4570150042cca6bec420223f9c691ede8434da4ae3004c46d6a07a6b603d93b5a17634549a6283dd57c215026bb62ff32cf2ab098f3cb125f3f4d8af5",
+          "size": 76225
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "k0ecvfk2",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.5.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/k0ecvfk2/entityculling-fabric-1.12.2-mc1.21.5.jar",
+              "sha512": "6bb499752716d8c79289a9f89f5676756081ef2629ee89965a14754f944c6caed639874c974fb1293d269364b11ab01f75f278c76bea5be9a278f77b912efa28",
+              "size": 1535038
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "1DmwErAj",
+              "file_name": "lambdynamiclights-4.8.7+1.21.5.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/1DmwErAj/lambdynamiclights-4.8.7%2B1.21.5.jar",
+              "sha512": "02f6d2d184c32c0e152782c5a278718b2a1b88936f6380592f98a5e6919c841d8013af1d75bc6a67ef860c2a5c89d6a784bb8a19ac0bdbecc76adbe39820779e",
+              "size": 1990618
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "xJ2fIy2B",
+              "file_name": "lambdabettergrass-2.2.2+1.21.5.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/xJ2fIy2B/lambdabettergrass-2.2.2%2B1.21.5.jar",
+              "sha512": "cb245f1dd51fdee774fec8d74787b17595ce287ec640379ceeef43017b25911b3742de2844dbc51c12359f512be333aef47195d2beebfe0a7466fdfd7df39f62",
+              "size": 1659961
+            }
+          ]
         }
       ]
     },
@@ -2128,6 +3444,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Eu2YqJgE/blockhighlight-2.96%2B1.21.4.jar",
           "sha512": "cf1962b4edc30171af5e9b6c3bcc408e0382466c46e5dbe9467c8c00468ee93c0d1e123139756d849ef09147a59972b449d724c9e8377309c495a5673eb88c38",
           "size": 296431
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "ZGxQddYr",
+          "file_name": "modernfix-fabric-5.20.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/ZGxQddYr/modernfix-fabric-5.20.3%2Bmc1.21.4.jar",
+          "sha512": "ae49114c92a048c9ce79e197fc4df028e186cf13546e710f72247382fa8076f0b70d6aa3224951f4a36c886ca236f099a011f20b021a2b0d1a75c631da4d7d52",
+          "size": 436498
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "gWgOJqk8",
+          "file_name": "moreculling-fabric-1.21.4-1.2.10.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/gWgOJqk8/moreculling-fabric-1.21.4-1.2.10.jar",
+          "sha512": "b1e14bd0dd03cb05057a0a28f91da31b504f350659dbcd4128c449579c277a0e2d56eb25f99e36f860f3a580247f15fd8ff7a1d40b50bc96bdda050e207e808a",
+          "size": 349756
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "f4TfteNb",
+          "file_name": "sodium-extra-fabric-0.6.1+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/f4TfteNb/sodium-extra-fabric-0.6.1%2Bmc1.21.4.jar",
+          "sha512": "84f33cff29ecdb535cc65d836839003c8739765e0a464e011486ceaf744693b5d40f36c4ea4b117f7f00139c1dbf1b3b0e51170f4055afa03567e4079358a0e9",
+          "size": 360180
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "KoUrx3jJ",
+          "file_name": "reeses-sodium-options-fabric-1.8.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/KoUrx3jJ/reeses-sodium-options-fabric-1.8.3%2Bmc1.21.4.jar",
+          "sha512": "42fd766fb3f4064938389599a53c3baad29e40e6ab9cdae9a4302eaa8b2daa96af9128978348549ef47122ecf2663b2e81e5155d01a4be4eba4d03c7e6974dba",
+          "size": 81067
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "YgGZAMGc",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/YgGZAMGc/fast-ip-ping-v1.0.12-mc1.21.4-fabric.jar",
+          "sha512": "85e208b5cc37f7e618b61c5653a7d7471d940f512e8fe99f464e079f3bd82e4b0af1f3446832e846df1546c773ccd1eb51eeb635c183164afb6db092cd0d10e7",
+          "size": 10197
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "PUSsXtz5",
+          "file_name": "fadeless-2.0.3.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/PUSsXtz5/fadeless-2.0.3.jar",
+          "sha512": "dcb66dd157b59e2288f9bf439d5ddb143e0229dd5ec3eb11e96de0b542079d288641fb05cffee2d4e1acc4da64b3883bffb4cb9d90372d2beab5edd4b9bb1956",
+          "size": 67845
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "m8rwZENW",
+          "file_name": "MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/m8rwZENW/MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "sha512": "69470fd4570150042cca6bec420223f9c691ede8434da4ae3004c46d6a07a6b603d93b5a17634549a6283dd57c215026bb62ff32cf2ab098f3cb125f3f4d8af5",
+          "size": 76225
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "TgLy2wiM",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.4.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/TgLy2wiM/entityculling-fabric-1.12.2-mc1.21.4.jar",
+              "sha512": "dff6dc2d6cc93d8389066d2e6e59e5aa462178af8a8556b8a7fe2dc4c2d9b6400e25d1ab744f0243ef56e31b425ca4bec913cb7e37f0dfab799fd0f74f5542e9",
+              "size": 1536260
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zghzVa4c",
+              "file_name": "lambdynamiclights-4.1.3+1.21.4.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/zghzVa4c/lambdynamiclights-4.1.3%2B1.21.4.jar",
+              "sha512": "9e38e30b68f40b4028179355027b3e3d0e037a4781f6fe883d2ac98d557e4d5a13b8b1efda893061c6ebb7edee3bbfc15a32217cd4f6a7a393e6c4595958c33b",
+              "size": 1038224
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "C6bOGeO0",
+              "file_name": "lambdabettergrass-2.1.2+1.21.4.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/C6bOGeO0/lambdabettergrass-2.1.2%2B1.21.4.jar",
+              "sha512": "7d2451cce54467f84968f7d55d761213442d533ed623296e8e00309eddaf27fe560b4c58bad71f179c39669044e1b42b7167e8deda1718b4a113eacee0545219",
+              "size": 1652217
+            }
+          ]
         }
       ]
     },
@@ -2295,6 +3724,111 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Qr8apaLg/blockhighlight-1.21.3-2.5.jar",
           "sha512": "ab0255074969634ddf3c82c6665a8b37d73008cbfaecea655639a6175cd35de5a1d56cab6e049b67f060a0536fc37852218685cb666a3870f9465f758ebf7f1d",
           "size": 274366
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "byrWCZgY",
+          "file_name": "moreculling-fabric-1.21.3-1.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/byrWCZgY/moreculling-fabric-1.21.3-1.1.1.jar",
+          "sha512": "a6064a702090c664861eafff82334464d104a9c9a3f079b55b34ae88917044802543b4905fa519abbe7edaa552752b4bf16822bb0f3f7ed67dd3e46c4d25778c",
+          "size": 329356
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "ZQ3k4KzW",
+          "file_name": "sodium-extra-fabric-0.6.0+mc1.21.3.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/ZQ3k4KzW/sodium-extra-fabric-0.6.0%2Bmc1.21.3.jar",
+          "sha512": "daf84c399f103c370fa1df778dc6a2597f171a0d19ec689b82fd4ac4197d3447b1a54de2f9fe203b0f10ee78f4ce643d437a9a66820a4a4a10de12db57dbe66e",
+          "size": 360186
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "KoUrx3jJ",
+          "file_name": "reeses-sodium-options-fabric-1.8.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/KoUrx3jJ/reeses-sodium-options-fabric-1.8.3%2Bmc1.21.4.jar",
+          "sha512": "42fd766fb3f4064938389599a53c3baad29e40e6ab9cdae9a4302eaa8b2daa96af9128978348549ef47122ecf2663b2e81e5155d01a4be4eba4d03c7e6974dba",
+          "size": 81067
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "E3RW5iiN",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/E3RW5iiN/fast-ip-ping-v1.0.12-mc1.21.3-fabric.jar",
+          "sha512": "46b6fa0bd8f272688429f8cf6bf5eef777cb5f27321aaaca491be8d6e5a283ee73e2764eab7d31acb4652a84182fbfb099cd6b301dcc6d13520387ebf058a4ad",
+          "size": 10202
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "fOYd9ihS",
+          "file_name": "fadeless-2.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/fOYd9ihS/fadeless-2.0.1.jar",
+          "sha512": "54195048220314563458e4941bfbf9b926b7c467a5190701507e3004ce1e5b158c3c7c4282694c96dc7a724b0871be15d9baac06fe41adefe6c7eea05c2a74e3",
+          "size": 65412
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "m8rwZENW",
+          "file_name": "MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/m8rwZENW/MouseTweaks-fabric-mc1.21.3-2.27.jar",
+          "sha512": "69470fd4570150042cca6bec420223f9c691ede8434da4ae3004c46d6a07a6b603d93b5a17634549a6283dd57c215026bb62ff32cf2ab098f3cb125f3f4d8af5",
+          "size": 76225
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "BaPvtxjW",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.3.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/BaPvtxjW/entityculling-fabric-1.12.2-mc1.21.3.jar",
+              "sha512": "f881b1a8e8ff60550bea70613ef1c5e62ba4d8954fed71ecf3fd079cc6cb03f31519b4a279a76331e77e2e84dc1189cba9be51f14bac7a9767fe2ee5b5ce4108",
+              "size": 1535255
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "93jUghXD",
+              "file_name": "lambdynamiclights-4.1.0+1.21.3.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/93jUghXD/lambdynamiclights-4.1.0%2B1.21.3.jar",
+              "sha512": "56a0c99bfc37f42ac33cde46e0d94e24451df2c1b7fb0bbd059a299afd3ad301af26bbb4d7295e41f1a848f6d71c4ea9273e3c68988d739dab025fd017693fa3",
+              "size": 1031834
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "zds1n1KV",
+              "file_name": "lambdabettergrass-2.1.2+1.21.3.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/zds1n1KV/lambdabettergrass-2.1.2%2B1.21.3.jar",
+              "sha512": "b8d6d864b72573a7b71a09f91691bfd9192488adae6629cbd627994e751c864f9f1339f186be98b32dbba3118fc2ebf04090ca31d68230ee87bc5498c472572b",
+              "size": 1610079
+            }
+          ]
         }
       ]
     },
@@ -2398,6 +3932,77 @@
           "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/pGnN4GSM/DetailArmorBarReconstructed-5.0.0%2B1.21.2_4-fabric.jar",
           "sha512": "b5e3941a16852dcf93de932ff52fcd77a0d805cfb8dc2cfe78f92641d8557d6dbadb894db24990e2667860a2ad817ee6b87db992c05757b6ebcaa9c5e1c8a5bd",
           "size": 99598
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "byrWCZgY",
+          "file_name": "moreculling-fabric-1.21.3-1.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/byrWCZgY/moreculling-fabric-1.21.3-1.1.1.jar",
+          "sha512": "a6064a702090c664861eafff82334464d104a9c9a3f079b55b34ae88917044802543b4905fa519abbe7edaa552752b4bf16822bb0f3f7ed67dd3e46c4d25778c",
+          "size": 329356
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "ZQ3k4KzW",
+          "file_name": "sodium-extra-fabric-0.6.0+mc1.21.3.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/ZQ3k4KzW/sodium-extra-fabric-0.6.0%2Bmc1.21.3.jar",
+          "sha512": "daf84c399f103c370fa1df778dc6a2597f171a0d19ec689b82fd4ac4197d3447b1a54de2f9fe203b0f10ee78f4ce643d437a9a66820a4a4a10de12db57dbe66e",
+          "size": 360186
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "KoUrx3jJ",
+          "file_name": "reeses-sodium-options-fabric-1.8.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/KoUrx3jJ/reeses-sodium-options-fabric-1.8.3%2Bmc1.21.4.jar",
+          "sha512": "42fd766fb3f4064938389599a53c3baad29e40e6ab9cdae9a4302eaa8b2daa96af9128978348549ef47122ecf2663b2e81e5155d01a4be4eba4d03c7e6974dba",
+          "size": 81067
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "E3RW5iiN",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/E3RW5iiN/fast-ip-ping-v1.0.12-mc1.21.3-fabric.jar",
+          "sha512": "46b6fa0bd8f272688429f8cf6bf5eef777cb5f27321aaaca491be8d6e5a283ee73e2764eab7d31acb4652a84182fbfb099cd6b301dcc6d13520387ebf058a4ad",
+          "size": 10202
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "fOYd9ihS",
+          "file_name": "fadeless-2.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/fOYd9ihS/fadeless-2.0.1.jar",
+          "sha512": "54195048220314563458e4941bfbf9b926b7c467a5190701507e3004ce1e5b158c3c7c4282694c96dc7a724b0871be15d9baac06fe41adefe6c7eea05c2a74e3",
+          "size": 65412
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "zds1n1KV",
+              "file_name": "lambdabettergrass-2.1.2+1.21.3.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/zds1n1KV/lambdabettergrass-2.1.2%2B1.21.3.jar",
+              "sha512": "b8d6d864b72573a7b71a09f91691bfd9192488adae6629cbd627994e751c864f9f1339f186be98b32dbba3118fc2ebf04090ca31d68230ee87bc5498c472572b",
+              "size": 1610079
+            }
+          ]
         }
       ]
     },
@@ -2479,20 +4084,20 @@
           "size": 872937
         },
         {
-          "project_id": "1eAoo2KR",
-          "version_id": "o3cDn8Vp",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.1-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/o3cDn8Vp/yet_another_config_lib_v3-3.8.2%2B1.21.1-fabric.jar",
-          "sha512": "353169f85fa63e73ce9bdd0d4ddce54e3cbc4d71153a93c982f74c68fd93325986663f94fc2f2b10f4427e8b15a0485c608c5587b3840d933204b50ea4cb6d4c",
-          "size": 1131265
-        },
-        {
           "project_id": "Ha28R6CL",
           "version_id": "5gm6MHc3",
           "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
           "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
           "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
           "size": 8344584
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "o3cDn8Vp",
+          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/o3cDn8Vp/yet_another_config_lib_v3-3.8.2%2B1.21.1-fabric.jar",
+          "sha512": "353169f85fa63e73ce9bdd0d4ddce54e3cbc4d71153a93c982f74c68fd93325986663f94fc2f2b10f4427e8b15a0485c608c5587b3840d933204b50ea4cb6d4c",
+          "size": 1131265
         },
         {
           "project_id": "EsAfCjCV",
@@ -2573,6 +4178,127 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/XyfOC8hs/blockhighlight-2.96%2B1.21.1.jar",
           "sha512": "07b0f3efc96db3999d1498139976ba16ce05c30e9d40a57dda9a638a73933d8a952123549e8f2ce3f6def621f6a8e4485ca097fb6bfc65fb8051414415388952",
           "size": 296177
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "NnNX8LBn",
+          "file_name": "modernfix-fabric-5.25.1+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar",
+          "sha512": "dc67d6e023e1fcdeaf7837917c477cba212c611dfc2463c6ea021319c644087c79b477e0ea8194e113ddd7332fd5c6d82baa47c291eaac7f4a86252507b4e19f",
+          "size": 471258
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "zze1l7gB",
+          "file_name": "moreculling-fabric-1.21.1-1.0.11.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/zze1l7gB/moreculling-fabric-1.21.1-1.0.11.jar",
+          "sha512": "f80cecf0b53c5e5bd2a16488545d5bbe634e858542c51d028b566aa8c8b196e533ec8b5957e5dfbf02a91cea63659a772067c25849a4ff96de4b8e787781e58e",
+          "size": 333742
+        },
+        {
+          "project_id": "ONZm0H7Y",
+          "version_id": "pK7WAKWZ",
+          "file_name": "bbe-fabric-1.3.4+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/ONZm0H7Y/versions/pK7WAKWZ/bbe-fabric-1.3.4%2Bmc1.21.1.jar",
+          "sha512": "ddb149fb30a85cf5d1b0a32c6453aed25ad4138027fbdce23191a7c64c2a62d66cf29f35cae29e1542b4f8977334fe5c2ad67a097ffe000d1195db7a8d8773bd",
+          "size": 179125
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "CmiqMBZT",
+          "file_name": "sodium-extra-fabric-0.9.5+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/CmiqMBZT/sodium-extra-fabric-0.9.5%2Bmc1.21.1.jar",
+          "sha512": "2587475562472b7e5cdc8c2b4409de498815402156524242acbad9672a0c348288b9b3328ec82b9300593d1a02eb71022704742889e5b33b755f75709cf16827",
+          "size": 492939
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "Df8j8BZu",
+          "file_name": "reeses-sodium-options-fabric-2.2.6+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/Df8j8BZu/reeses-sodium-options-fabric-2.2.6%2Bmc1.21.1.jar",
+          "sha512": "b038644e294a1118924a670a1cd0acecde7fbe85beefd80a880c88effc2bd04b4630b3868279a079731dabe26f8ba011c5a7b8f77b25fd6e5d507569e28e7945",
+          "size": 265087
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "CiB6psvm",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/CiB6psvm/fast-ip-ping-v1.0.12-mc1.21.1-fabric.jar",
+          "sha512": "05eaa8269bf71ae62c05ace92dde1e42105c96dadb0962d24c7399d3e4e001e28fbc5b2a3441384af1c9fd2a9e43c1b110c3c1942d5c7ae8434e6c38ff222e02",
+          "size": 10201
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "fOYd9ihS",
+          "file_name": "fadeless-2.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/fOYd9ihS/fadeless-2.0.1.jar",
+          "sha512": "54195048220314563458e4941bfbf9b926b7c467a5190701507e3004ce1e5b158c3c7c4282694c96dc7a724b0871be15d9baac06fe41adefe6c7eea05c2a74e3",
+          "size": 65412
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "ylmBQ38A",
+          "file_name": "MouseTweaks-fabric-mc1.21-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/ylmBQ38A/MouseTweaks-fabric-mc1.21-2.26.jar",
+          "sha512": "1744a48a47aedcbf19a0a93f78473cf0221fc4782852dca7fc02685719174664b4f9d95d353fcfc16902ac3815594511ba6d9ab14391f9b7e25ec9b2e777927a",
+          "size": 75984
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "sbniofKw",
+              "file_name": "entityculling-fabric-1.12.2-mc1.21.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar",
+              "sha512": "e88dea7a28acf99b4b7204a5858bf242449e2d614ccbc999a529cc3ba0b3e43c0d0774348ca92d3a1cbb528af8fa7b55f16410013966e02a9b56b82002a37179",
+              "size": 1533920
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "ksaGCvSu",
+              "file_name": "lambdynamiclights-4.8.11+1.21.1.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/ksaGCvSu/lambdynamiclights-4.8.11%2B1.21.1.jar",
+              "sha512": "0286076e8b2922dfbe90cd4544a0d16e6d07d7249c732a37479ea4281e9cf96c86dd2e1ce5261489bd5553ceba33044bc550a04b9eb582645eb97f15c9c6a64c",
+              "size": 2023375
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "WdPLwaZg",
+              "file_name": "lambdabettergrass-2.0.4+1.21.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/WdPLwaZg/lambdabettergrass-2.0.4%2B1.21.1.jar",
+              "sha512": "f4c001f463a9a04bc2b197638f53628c446c9f7061d7b23b2dd11931dc32b0368bdf1ab9263c5f24fbd03cf50f74614b3901cd45202162073c26cf2d000498d3",
+              "size": 1612947
+            }
+          ]
         }
       ]
     },
@@ -2700,6 +4426,111 @@
           "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/aDfGS8Eh/DetailArmorBarReconstructed-5.0.2%2B1.21.1-fabric.jar",
           "sha512": "f6c2e9daafc3d34928d7eed4600200a2a7efd1f0f5e761e93884d6986cf3477f762f4dfa75a39086917431709e28ed24e74c88bcc425c371b448b9171728f1f3",
           "size": 98744
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "i8GSONFm",
+          "file_name": "modernfix-fabric-5.19.1+mc1.21.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/i8GSONFm/modernfix-fabric-5.19.1%2Bmc1.21.jar",
+          "sha512": "68b4c5f4be272461a25e61924f6a8b15e50e3c47cef3bcc7866435d186b915574c8cc8adb96116a36fe48f7cf9a3f8e442f9cb85184e50b4cb4348dc4ebb0c84",
+          "size": 421567
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "anDafurZ",
+          "file_name": "sodium-extra-fabric-0.6.0+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/anDafurZ/sodium-extra-fabric-0.6.0%2Bmc1.21.1.jar",
+          "sha512": "fa7fa78b5d4ef19eff4b3e711f5c79cb54e71c55c6af43fa6867c86e3e54be5045a681b809b8482227c5bda4da4afdce6f30b91e8021d3fae7e34be252b9c972",
+          "size": 373661
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "KoUrx3jJ",
+          "file_name": "reeses-sodium-options-fabric-1.8.3+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/KoUrx3jJ/reeses-sodium-options-fabric-1.8.3%2Bmc1.21.4.jar",
+          "sha512": "42fd766fb3f4064938389599a53c3baad29e40e6ab9cdae9a4302eaa8b2daa96af9128978348549ef47122ecf2663b2e81e5155d01a4be4eba4d03c7e6974dba",
+          "size": 81067
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "CiB6psvm",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/CiB6psvm/fast-ip-ping-v1.0.12-mc1.21.1-fabric.jar",
+          "sha512": "05eaa8269bf71ae62c05ace92dde1e42105c96dadb0962d24c7399d3e4e001e28fbc5b2a3441384af1c9fd2a9e43c1b110c3c1942d5c7ae8434e6c38ff222e02",
+          "size": 10201
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "fOYd9ihS",
+          "file_name": "fadeless-2.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/fOYd9ihS/fadeless-2.0.1.jar",
+          "sha512": "54195048220314563458e4941bfbf9b926b7c467a5190701507e3004ce1e5b158c3c7c4282694c96dc7a724b0871be15d9baac06fe41adefe6c7eea05c2a74e3",
+          "size": 65412
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "ylmBQ38A",
+          "file_name": "MouseTweaks-fabric-mc1.21-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/ylmBQ38A/MouseTweaks-fabric-mc1.21-2.26.jar",
+          "sha512": "1744a48a47aedcbf19a0a93f78473cf0221fc4782852dca7fc02685719174664b4f9d95d353fcfc16902ac3815594511ba6d9ab14391f9b7e25ec9b2e777927a",
+          "size": 75984
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "ivkfruZP",
+              "file_name": "entityculling-fabric-1.8.2-mc1.21.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/ivkfruZP/entityculling-fabric-1.8.2-mc1.21.jar",
+              "sha512": "5b53406eccf6518f6bf0f33c9cafa47745f9d80acf92e97163d1feb107c63634dbf5cd86cb9c1ae55fca865dbd94d3ccb4c2575c4ad934620492d2d550efbe9f",
+              "size": 469193
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "ksaGCvSu",
+              "file_name": "lambdynamiclights-4.8.11+1.21.1.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/ksaGCvSu/lambdynamiclights-4.8.11%2B1.21.1.jar",
+              "sha512": "0286076e8b2922dfbe90cd4544a0d16e6d07d7249c732a37479ea4281e9cf96c86dd2e1ce5261489bd5553ceba33044bc550a04b9eb582645eb97f15c9c6a64c",
+              "size": 2023375
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "WdPLwaZg",
+              "file_name": "lambdabettergrass-2.0.4+1.21.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/WdPLwaZg/lambdabettergrass-2.0.4%2B1.21.1.jar",
+              "sha512": "f4c001f463a9a04bc2b197638f53628c446c9f7061d7b23b2dd11931dc32b0368bdf1ab9263c5f24fbd03cf50f74614b3901cd45202162073c26cf2d000498d3",
+              "size": 1612947
+            }
+          ]
         }
       ]
     },
@@ -2867,6 +4698,93 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bm1BYbtW/blockhighlight-1.20.6-2.5.jar",
           "sha512": "11db7019f37f1a92713cc528d940f5ab4450553a541df998ec4527033f4a6ac1643adb1489b4970ca3054477603d2b020e63aa64fc46d22c54a37930caba3030",
           "size": 274543
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "dUdr6D7I",
+          "file_name": "modernfix-fabric-5.18.0+mc1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/dUdr6D7I/modernfix-fabric-5.18.0%2Bmc1.20.6.jar",
+          "sha512": "9ecafd3e46404d85abd63ada4730757f01b3fd7296927c47d28115ba4f32dbf5f9c57a528709cf42717531cfc7ab842ffa4f8688aa7979609122410bd0fdb415",
+          "size": 456037
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "vMfAKInY",
+          "file_name": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+          "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904",
+          "size": 122050
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "yduz8IZo",
+          "file_name": "moreculling-1.20.5-0.25.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/yduz8IZo/moreculling-1.20.5-0.25.0.jar",
+          "sha512": "4fc6b1209d373a1cb320d26c56e88b2faecb7ba2c691334612e47a785520ca499c04421a64c7dc9e5cb025548bda2bccc9796037a991f1d5e4fdf794f471c842",
+          "size": 256188
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "6ethXWmk",
+          "file_name": "sodium-extra-0.5.6+mc1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/6ethXWmk/sodium-extra-0.5.6%2Bmc1.20.6.jar",
+          "sha512": "ff29fa02b12824d8bda4b3cb8a357d70b73e0b867d933e6e64781c427e13ba65a68e8051424f2b4b236b0ca49ec77bdb37175b0cc3353d6593ba6ac3be4a246c",
+          "size": 375407
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "eVQOh2ku",
+          "file_name": "reeses_sodium_options-1.7.3+mc1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/eVQOh2ku/reeses_sodium_options-1.7.3%2Bmc1.20.6.jar",
+          "sha512": "4bf4bb98a1ed2e24ae0a23612e2a9ec9015de1eeb1712623998ab8cb6020d007a832fb700b10b6bc3acb918e6c2557f281fbe492ee9c54250e1dbc2f54fe774d",
+          "size": 78232
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "OjSOrMm7",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.20.6-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/OjSOrMm7/fast-ip-ping-v1.0.12-mc1.20.6-fabric.jar",
+          "sha512": "6e798c94ab965fcc7f4929166efb72f5e4bbf93e45ee8c7256abc264d76cdc277d3b288d3b294ecaef1366286a1c62f9cf979829cd844f15f62514c220340ad3",
+          "size": 10203
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "nWbxhour",
+          "file_name": "MouseTweaks-fabric-mc1.20.6-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/nWbxhour/MouseTweaks-fabric-mc1.20.6-2.26.jar",
+          "sha512": "22ce4073e49d74fc214ae8a5de4fc357ed3ae2bc0fb7eac57deea33db4e276a988b586e4156c10079d853693755066c2a451ea60ebb8b0a482540297fef627cb",
+          "size": 75933
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "IZq7AVaD",
+              "file_name": "entityculling-fabric-1.12.2-mc1.20.6.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/IZq7AVaD/entityculling-fabric-1.12.2-mc1.20.6.jar",
+              "sha512": "49318f48bfe84ad24d89daaf257bf9597eb2ae73d6ba1cc498515f501fcc0f931224211989aa35eecefc9bf281c4edc80391f36d8bbb4e58730351ab6b7d4e3a",
+              "size": 1534110
+            }
+          ]
         }
       ]
     },
@@ -2970,6 +4888,77 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/okcmUWSC/dynamic-fps-3.11.4%2Bminecraft-1.20.5-fabric.jar",
           "sha512": "f6010821a99e191abecf01a771a0deca5c5ac1cdf6ee4c77e4c60e6f602efa6a7aea9fc77bfeba7a271e924368cfbf0db2ee9b9c1d295104bf10f470f4315f56",
           "size": 217514
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "tmmvhxCF",
+          "file_name": "modernfix-fabric-5.17.0+mc1.20.5.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/tmmvhxCF/modernfix-fabric-5.17.0%2Bmc1.20.5.jar",
+          "sha512": "8fc32d3e06297d8a802b35947b55905c04e0f77eaf917f0df1dfb28c9753ef710bb0653a817f367f2f714e1366548d1f5b82c10b942826f8982d70f09f15a53a",
+          "size": 442677
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "bhv2XUvN",
+          "file_name": "BadOptimizations-2.4.1-1.20.5-20.6.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/bhv2XUvN/BadOptimizations-2.4.1-1.20.5-20.6.jar",
+          "sha512": "567a4f602825a9b1985a305b3b7bcfbcd994b499f3b1b2877027a83b829c08094f01768f96f376dc72e55d97dfeeb58ad0b985baa8cfffc77af70ba70cb7b321",
+          "size": 283558
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "yduz8IZo",
+          "file_name": "moreculling-1.20.5-0.25.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/yduz8IZo/moreculling-1.20.5-0.25.0.jar",
+          "sha512": "4fc6b1209d373a1cb320d26c56e88b2faecb7ba2c691334612e47a785520ca499c04421a64c7dc9e5cb025548bda2bccc9796037a991f1d5e4fdf794f471c842",
+          "size": 256188
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "eVQOh2ku",
+          "file_name": "reeses_sodium_options-1.7.3+mc1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/eVQOh2ku/reeses_sodium_options-1.7.3%2Bmc1.20.6.jar",
+          "sha512": "4bf4bb98a1ed2e24ae0a23612e2a9ec9015de1eeb1712623998ab8cb6020d007a832fb700b10b6bc3acb918e6c2557f281fbe492ee9c54250e1dbc2f54fe774d",
+          "size": 78232
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "OjSOrMm7",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.20.6-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/OjSOrMm7/fast-ip-ping-v1.0.12-mc1.20.6-fabric.jar",
+          "sha512": "6e798c94ab965fcc7f4929166efb72f5e4bbf93e45ee8c7256abc264d76cdc277d3b288d3b294ecaef1366286a1c62f9cf979829cd844f15f62514c220340ad3",
+          "size": 10203
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "2C41Q8WX",
+          "file_name": "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/2C41Q8WX/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+          "sha512": "d0acfaa6ef394fc7d9e677022bda06a6c8be7851ba8860897999775b657b5e10878578fe626505b0c9dbc01d26f559dbb1214aabb081d076824648047094e2e1",
+          "size": 46623
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "dmSSEQmZ",
+              "file_name": "entityculling-fabric-1.6.4-mc1.20.5.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/dmSSEQmZ/entityculling-fabric-1.6.4-mc1.20.5.jar",
+              "sha512": "ef4c55ce410ef475d290cabb41f71988543a2667dd246f7790c281805b55938c7e02abc97093e2e4e00e8ff8d3569061304394e5bb91d8784c317e70ed9e3d8f",
+              "size": 63480
+            }
+          ]
         }
       ]
     },
@@ -3137,6 +5126,106 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/o13a2uGa/blockhighlight-1.20.4-2.5.jar",
           "sha512": "d68b8493aef16bb5441b5534d1ff9f48d50a3498ec8f3e7f5f73d7ef816df7272c447d5136d240e52e551a463528a67aa39513aec4d9f585aa556f9e2dec10e4",
           "size": 274540
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "CV2Vtn5m",
+          "file_name": "modernfix-fabric-5.17.0+mc1.20.4.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/CV2Vtn5m/modernfix-fabric-5.17.0%2Bmc1.20.4.jar",
+          "sha512": "8404bc285100746ac76467094b2b4feb132e046272780c4c8a6d4bd4336fad70073734438e9f37bf7e46ffa65dbf2f06ab10232b09c3911c08215dfcf71fca0e",
+          "size": 458056
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "hGWq4IoY",
+          "file_name": "BadOptimizations-3.0.1-1.20.2-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/hGWq4IoY/BadOptimizations-3.0.1-1.20.2-4.jar",
+          "sha512": "f972e28aa0909c2626f33abc6b45df2960d55b630ff5fcdf0179425db422b8cba648812ff011c12b01d302b25c7dd437ae498a2260ff64afdac7c421e1f8d543",
+          "size": 289396
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "3m5znPWm",
+          "file_name": "moreculling-1.20.4-0.24.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/3m5znPWm/moreculling-1.20.4-0.24.0.jar",
+          "sha512": "3a8accedfa48ce86b4091ce7994d63b2c7d1f6654119a5dc8430bd7370084bf04801c71600bb2b1546a58aef972797048f86eebbff2a666905a86c2b1cf7632e",
+          "size": 272851
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "M0ndiav7",
+          "file_name": "sodium-extra-0.5.4+mc1.20.4-build.116.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/M0ndiav7/sodium-extra-0.5.4%2Bmc1.20.4-build.116.jar",
+          "sha512": "6db6380831823af00e9646969276a10ba8a82c78df3318af5b562e5c9975e4af7e463f689ef6182a75b52d56591cc0dc9bdfbaaf78c92bc5b415e06ca65fda90",
+          "size": 385665
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "fkLiGoHs",
+          "file_name": "reeses_sodium_options-1.7.2+mc1.20.4-build.102.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/fkLiGoHs/reeses_sodium_options-1.7.2%2Bmc1.20.4-build.102.jar",
+          "sha512": "6b890d098ed7168714a35452ad30b0bb41f4539874e651717daa69e65f916667ff59c6dd1ecf4d49b9b406b0bf97c675d94dea5091eb44f0417b448ff5ac0948",
+          "size": 77393
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "8ni8DQZt",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/8ni8DQZt/fast-ip-ping-v1.0.12-mc1.20.4-fabric.jar",
+          "sha512": "39b908cf2e5da094f5fa210274e64d8af0a329f5a623e1b11425911a966513bf2a8889c6cda0255724622bde75339835ed1db5439dca3ab3524a9a1c78a806f7",
+          "size": 10205
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "mjuG4AYd",
+          "file_name": "MouseTweaks-fabric-mc1.20-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/mjuG4AYd/MouseTweaks-fabric-mc1.20-2.26.jar",
+          "sha512": "d0faf200dda358efddad2d2809f646023f4dd06254572369e07f3bf33cb6941f0fcdb02db4675b30b4f3bd542cbf6196e135680ba91a2b74c2b071f34978e2d5",
+          "size": 77943
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "fIN7Gtfe",
+              "file_name": "entityculling-fabric-1.12.2-mc1.20.4.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/fIN7Gtfe/entityculling-fabric-1.12.2-mc1.20.4.jar",
+              "sha512": "d97741568bc289a10fce294c26bdae5a85eeacbf33c5e58816c41ff0c67312bf733a4efd78bf32bf295c901149b6e1531016c4892831172c6ab7d60313b39a80",
+              "size": 1530696
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "mrQ8ZiyU",
+              "file_name": "lambdynamiclights-2.3.4+1.20.4.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/mrQ8ZiyU/lambdynamiclights-2.3.4%2B1.20.4.jar",
+              "sha512": "fe30491cf6f94c9672aa8a3941231773349268da7e06108d98e43f59d9c0323cbb5cebd9fabfde52bcd01dd061a4ffb2a69e02f8203aeb13f8a7fd4e8d0a3cdb",
+              "size": 568669
+            }
+          ]
         }
       ]
     },
@@ -3264,8 +5353,81 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Z1WrdskT/blockhighlight-1.20.3-2.5.jar",
           "sha512": "3d2fdea5c3f28c1a55d535406330f2597e605f8c1062d8b84b7bc75e6faacff64b5a5d2672888a2d902dd95899f1b25c4d46490e5e4d2e48357a181424b75663",
           "size": 274539
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "vxDb5tOq",
+          "file_name": "modernfix-fabric-5.10.0+mc1.20.3.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/vxDb5tOq/modernfix-fabric-5.10.0%2Bmc1.20.3.jar",
+          "sha512": "073547a897fb5353672a371738f623999d927472c7fd9025ee1d699d206c88f2b54b3d5ceb1da25b3473a9fce15dab617bb5401f6eb524129445b5e35e934c16",
+          "size": 601319
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "hGWq4IoY",
+          "file_name": "BadOptimizations-3.0.1-1.20.2-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/hGWq4IoY/BadOptimizations-3.0.1-1.20.2-4.jar",
+          "sha512": "f972e28aa0909c2626f33abc6b45df2960d55b630ff5fcdf0179425db422b8cba648812ff011c12b01d302b25c7dd437ae498a2260ff64afdac7c421e1f8d543",
+          "size": 289396
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "3m5znPWm",
+          "file_name": "moreculling-1.20.4-0.24.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/3m5znPWm/moreculling-1.20.4-0.24.0.jar",
+          "sha512": "3a8accedfa48ce86b4091ce7994d63b2c7d1f6654119a5dc8430bd7370084bf04801c71600bb2b1546a58aef972797048f86eebbff2a666905a86c2b1cf7632e",
+          "size": 272851
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "M0ndiav7",
+          "file_name": "sodium-extra-0.5.4+mc1.20.4-build.116.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/M0ndiav7/sodium-extra-0.5.4%2Bmc1.20.4-build.116.jar",
+          "sha512": "6db6380831823af00e9646969276a10ba8a82c78df3318af5b562e5c9975e4af7e463f689ef6182a75b52d56591cc0dc9bdfbaaf78c92bc5b415e06ca65fda90",
+          "size": 385665
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "fkLiGoHs",
+          "file_name": "reeses_sodium_options-1.7.2+mc1.20.4-build.102.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/fkLiGoHs/reeses_sodium_options-1.7.2%2Bmc1.20.4-build.102.jar",
+          "sha512": "6b890d098ed7168714a35452ad30b0bb41f4539874e651717daa69e65f916667ff59c6dd1ecf4d49b9b406b0bf97c675d94dea5091eb44f0417b448ff5ac0948",
+          "size": 77393
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "8ni8DQZt",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/8ni8DQZt/fast-ip-ping-v1.0.12-mc1.20.4-fabric.jar",
+          "sha512": "39b908cf2e5da094f5fa210274e64d8af0a329f5a623e1b11425911a966513bf2a8889c6cda0255724622bde75339835ed1db5439dca3ab3524a9a1c78a806f7",
+          "size": 10205
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "mjuG4AYd",
+          "file_name": "MouseTweaks-fabric-mc1.20-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/mjuG4AYd/MouseTweaks-fabric-mc1.20-2.26.jar",
+          "sha512": "d0faf200dda358efddad2d2809f646023f4dd06254572369e07f3bf33cb6941f0fcdb02db4675b30b4f3bd542cbf6196e135680ba91a2b74c2b071f34978e2d5",
+          "size": 77943
         }
-      ]
+      ],
+      "optional": []
     },
     {
       "mc": "1.20.2",
@@ -3407,6 +5569,106 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/V6LTwTpL/blockhighlight-1.20.2-2.5.jar",
           "sha512": "8deae1ca8b2a92c7ed57ccbe7bc117bf1f0d21669b6da81f80fc35e5c17066a7559c98bab9ecc66c70d5289878c3235ff0ef1f52f57b02a5d0ac2557a78e5142",
           "size": 274540
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "rRcwOsPa",
+          "file_name": "modernfix-fabric-5.10.1+mc1.20.2.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/rRcwOsPa/modernfix-fabric-5.10.1%2Bmc1.20.2.jar",
+          "sha512": "d6d690f474120e4cd89472b76f4af14388eeb3ba86fc8818068d7a3a47d24b7504a29256c7076d6dcee38c8d7a2f544b9744afebd35fca965535157ce4e892aa",
+          "size": 544965
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "hGWq4IoY",
+          "file_name": "BadOptimizations-3.0.1-1.20.2-4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/hGWq4IoY/BadOptimizations-3.0.1-1.20.2-4.jar",
+          "sha512": "f972e28aa0909c2626f33abc6b45df2960d55b630ff5fcdf0179425db422b8cba648812ff011c12b01d302b25c7dd437ae498a2260ff64afdac7c421e1f8d543",
+          "size": 289396
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "3m5znPWm",
+          "file_name": "moreculling-1.20.4-0.24.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/3m5znPWm/moreculling-1.20.4-0.24.0.jar",
+          "sha512": "3a8accedfa48ce86b4091ce7994d63b2c7d1f6654119a5dc8430bd7370084bf04801c71600bb2b1546a58aef972797048f86eebbff2a666905a86c2b1cf7632e",
+          "size": 272851
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "e8Jw5Pey",
+          "file_name": "sodium-extra-0.5.3+mc1.20.2-build.114.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/e8Jw5Pey/sodium-extra-0.5.3%2Bmc1.20.2-build.114.jar",
+          "sha512": "3de3f21f2668889a63b29459c9a93322af7a9a4ce243b9d8039d2651ad7da783c005d71936a9f2a76f9686432a969fabe1e0fff812db3c2a8aced89c3997c610",
+          "size": 365767
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "YxKBGhki",
+          "file_name": "reeses_sodium_options-1.7.0+mc1.20.2-build.97.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/YxKBGhki/reeses_sodium_options-1.7.0%2Bmc1.20.2-build.97.jar",
+          "sha512": "445ad9aa5109fd2e885e5b02be02ee5119a6a11e78cb5814ae42d347214723d7a1a69dcffc4e9f547d4d4fa1b11ffb860e50de7f4adc6e619ddeb73a5c2c72d4",
+          "size": 75122
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "orESoHrJ",
+          "file_name": "fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/orESoHrJ/fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "sha512": "679fad0008e7f62d93f017215d93213dde373b3f758f25172c745d4401dcdcbf22265eb68dec32027f01a5e68582646907c689690d9435d68910b187513a7801",
+          "size": 10378
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "mjuG4AYd",
+          "file_name": "MouseTweaks-fabric-mc1.20-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/mjuG4AYd/MouseTweaks-fabric-mc1.20-2.26.jar",
+          "sha512": "d0faf200dda358efddad2d2809f646023f4dd06254572369e07f3bf33cb6941f0fcdb02db4675b30b4f3bd542cbf6196e135680ba91a2b74c2b071f34978e2d5",
+          "size": 77943
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "5p0XWq4T",
+              "file_name": "entityculling-fabric-1.12.2-mc1.20.2.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/5p0XWq4T/entityculling-fabric-1.12.2-mc1.20.2.jar",
+              "sha512": "bff3ee0a5e2ed3fc4247162e0e6d32e110e0c433e475d246bdcb8dbb624c1f960e6c87c58ebf07f291bbf413cedca7b0800fb147a5d95fc3a5cd8f7cd27edc43",
+              "size": 1530685
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "i6nks8QI",
+              "file_name": "lambdynamiclights-2.3.3+1.20.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/i6nks8QI/lambdynamiclights-2.3.3%2B1.20.2.jar",
+              "sha512": "37f8b712e39a073a66dd727b5a3fe407c3c9013e9d3b9f2909680c4aad243453bda6ba7b2c0ae8dac81bbe23f0d808be0cec4b6d94a26dbdf74d89efaa089713",
+              "size": 567734
+            }
+          ]
         }
       ]
     },
@@ -3566,6 +5828,119 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/6y3qBi1A/blockhighlight-1.20.1-2.5.jar",
           "sha512": "42cf2b511172d28d3f23c3fe3bce4d5a573d64ce5df780fc8b9603c15b3de5f0a9724df9718afa7ce869464e121b9dcf91d15a740c0153535b8b6fb5d94975c1",
           "size": 274539
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "rPmgLeZC",
+          "file_name": "modernfix-fabric-5.25.2+mc1.20.1.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/rPmgLeZC/modernfix-fabric-5.25.2%2Bmc1.20.1.jar",
+          "sha512": "878e39d182767ffd08ad6a3539fae780739129db133abe02b9b73dc3df6e1ac9ddbe509620356b0aae5e7bfbed535d0e18741703334317a16fefef820269da2d",
+          "size": 545175
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "o0bSalN4",
+          "file_name": "BadOptimizations-3.0.1-1.20.1.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/o0bSalN4/BadOptimizations-3.0.1-1.20.1.jar",
+          "sha512": "cd95bc7ec81455790d2e288d7f29c03e21d92d1646467cd4375653a175e3e8ae5144a9884f39784c8ce6bcb7ba07704edf2f8ca4dec7a1ea2e71f945b7f4fe3a",
+          "size": 444649
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "MI90wAbW",
+          "file_name": "moreculling-1.20.1-0.24.6.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/MI90wAbW/moreculling-1.20.1-0.24.6.jar",
+          "sha512": "8e38b0e5f99faa46cb850695e3776f00689bcce48acd358fa28ce0679847e8bdd76094ac834022d885b447b6001d35c805072c26ba2c3544aad6c7034209be1b",
+          "size": 274523
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "mDbF0LZT",
+          "file_name": "sodium-extra-0.5.9+mc1.20.1.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/mDbF0LZT/sodium-extra-0.5.9%2Bmc1.20.1.jar",
+          "sha512": "c47b765f8e062ca7e3471fe5e74aabdf56160d5b67b64dfcca8c177ede914715097ae4e94defe2a6b02bf86ccba1e7bf471073c71bb126e51adf21e54c5864e3",
+          "size": 370701
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "Rc9pkPug",
+          "file_name": "reeses_sodium_options-1.7.2+mc1.20.1-build.101.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/Rc9pkPug/reeses_sodium_options-1.7.2%2Bmc1.20.1-build.101.jar",
+          "sha512": "efb5eab3caea346f9d13ea7c73e856f286bba1c87508c7250deada7bf4e9ad179a12e9861f61145d5c9578d88f740abf19c564f14579aac5da1f46bf6f086977",
+          "size": 77304
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "orESoHrJ",
+          "file_name": "fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/orESoHrJ/fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "sha512": "679fad0008e7f62d93f017215d93213dde373b3f758f25172c745d4401dcdcbf22265eb68dec32027f01a5e68582646907c689690d9435d68910b187513a7801",
+          "size": 10378
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "mjuG4AYd",
+          "file_name": "MouseTweaks-fabric-mc1.20-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/mjuG4AYd/MouseTweaks-fabric-mc1.20-2.26.jar",
+          "sha512": "d0faf200dda358efddad2d2809f646023f4dd06254572369e07f3bf33cb6941f0fcdb02db4675b30b4f3bd542cbf6196e135680ba91a2b74c2b071f34978e2d5",
+          "size": 77943
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "rYDYcz8z",
+              "file_name": "entityculling-fabric-1.12.2-mc1.20.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/rYDYcz8z/entityculling-fabric-1.12.2-mc1.20.1.jar",
+              "sha512": "dcf44e1df366530b65a3b5a3f5bb2a2355ccf45e8e57675ce55d06cf805d5c69a96a16e691e57752a488a65a6c4f1b7c27e191da9feed6734730ffd3ed8ed812",
+              "size": 1531140
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "AQfTnYyJ",
+              "file_name": "lambdynamiclights-4.4.0+1.20.1.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/AQfTnYyJ/lambdynamiclights-4.4.0%2B1.20.1.jar",
+              "sha512": "65f297e32ba3a72537b22730dfbe8dac9ce1ba33e62c2ddf85302b8a5131dd1fe92cca151673599c0b6adeb4ec5bd254f2cfdde66c3ca909f08e9319ebfacb56",
+              "size": 1114373
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "eTxu3nyw",
+              "file_name": "lambdabettergrass-2.0.3+1.20.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/eTxu3nyw/lambdabettergrass-2.0.3%2B1.20.1.jar",
+              "sha512": "4a00e4a8f8ce95a16f1366a79d58a6514bb0611e7dc55d69b637c4729a8e77e2121f28d0349f05374b17f5ffcfa7d289d306f4181838490e9550cc686ce2ee28",
+              "size": 1473398
+            }
+          ]
         }
       ]
     },
@@ -3677,6 +6052,82 @@
           "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/DretS191/yet-another-config-lib-fabric-3.2.2%2B1.20.jar",
           "sha512": "dcfedeb671d5afb1b1816f7c42708544a211aa8bc71e0ec33e2e1157fc12f31a13181255ee2551257aba599c102951f74113cb931e440c87386b435753ca021d",
           "size": 981831
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "WENf7fmL",
+          "file_name": "modernfix-fabric-5.0.2+mc1.20.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/WENf7fmL/modernfix-fabric-5.0.2%2Bmc1.20.jar",
+          "sha512": "82817c061cbe72b53941f54a89dc3bfd4a390fd64d825fd67dc0d62ba72eace061767193b76ce6d97c4306c8472ebefd1fd5936647daa224358d9b47aba03392",
+          "size": 497016
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "jv96n9er",
+          "file_name": "moreculling-1.20.4-0.21.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/jv96n9er/moreculling-1.20.4-0.21.0.jar",
+          "sha512": "cf8bfddd28110bf479ddc7823fcefee4e4532f2aa625019281f3002d9f580da2bd4836f50b086be091f0e4c4c36f399fcbc7889ae1d23ac8db86cf6ce2b02a2b",
+          "size": 268720
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "orESoHrJ",
+          "file_name": "fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/orESoHrJ/fast-ip-ping-v1.0.8-mc1.20.4-fabric.jar",
+          "sha512": "679fad0008e7f62d93f017215d93213dde373b3f758f25172c745d4401dcdcbf22265eb68dec32027f01a5e68582646907c689690d9435d68910b187513a7801",
+          "size": 10378
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "ncKjyGm3",
+          "version_id": "j53ChsnW",
+          "file_name": "fadeless-1.0.1.jar",
+          "url": "https://cdn.modrinth.com/data/ncKjyGm3/versions/j53ChsnW/fadeless-1.0.1.jar",
+          "sha512": "8baece2486a29354276fbfbcb267ada333c26c59b3bd662101c309aea15689e06411d5e43e557601fb53288258a7b4239f34d573131972b098aaf69ff943ac96",
+          "size": 7876
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "mjuG4AYd",
+          "file_name": "MouseTweaks-fabric-mc1.20-2.26.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/mjuG4AYd/MouseTweaks-fabric-mc1.20-2.26.jar",
+          "sha512": "d0faf200dda358efddad2d2809f646023f4dd06254572369e07f3bf33cb6941f0fcdb02db4675b30b4f3bd542cbf6196e135680ba91a2b74c2b071f34978e2d5",
+          "size": 77943
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "BDwHAdWc",
+              "file_name": "entityculling-fabric-1.6.2-mc1.20.1.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/BDwHAdWc/entityculling-fabric-1.6.2-mc1.20.1.jar",
+              "sha512": "0080d3733f77e6b2e80e40d5d7bfe63dd125d94984bf92568d3434ff281f68123ec382ee53eba021278c01059299c12492dd518e61de1247f5cf7e8040bc98f1",
+              "size": 59348
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "eTxu3nyw",
+              "file_name": "lambdabettergrass-2.0.3+1.20.1.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/eTxu3nyw/lambdabettergrass-2.0.3%2B1.20.1.jar",
+              "sha512": "4a00e4a8f8ce95a16f1366a79d58a6514bb0611e7dc55d69b637c4729a8e77e2121f28d0349f05374b17f5ffcfa7d289d306f4181838490e9550cc686ce2ee28",
+              "size": 1473398
+            }
+          ]
         }
       ]
     },
@@ -3828,6 +6279,98 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/w0UKqPGB/blockhighlight-1.19.4-2.5.jar",
           "sha512": "e18cb0a86dda2112bec4dcccd109951cea035f13b0fe890a7932eef9858c6401a6a422ca7de3f7e71a943cf7520fe3dd39651a896e94d462933134915c52d44a",
           "size": 274542
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "LXlsO4Vo",
+          "file_name": "modernfix-fabric-5.7.2+mc1.19.4.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/LXlsO4Vo/modernfix-fabric-5.7.2%2Bmc1.19.4.jar",
+          "sha512": "94877c4253224855753650e198df5cec908e4d07ae8f678982fa0a51a421d8f5659c2d505320a6af079da890bddca4f17d519484411bba877ca67fe545ec58b8",
+          "size": 513020
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "xhGlhCut",
+          "file_name": "BadOptimizations-2.1.4-1.19.4.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/xhGlhCut/BadOptimizations-2.1.4-1.19.4.jar",
+          "sha512": "2455f656b056a1e3365a90079a03ef16c0a0bb10571f2ad10f0870f16c55cb32c838d0ecfadc35726b28ee768522dadb80cd3a43aeb878fadcd348405741ee75",
+          "size": 422943
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "A9LKf67q",
+          "file_name": "moreculling-1.19.4-0.17.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/A9LKf67q/moreculling-1.19.4-0.17.0.jar",
+          "sha512": "bf01675be88b4770f6fa6197644978912e9d3fd547c8eeeb709102088a15b0570043f5b05c93f7d600a08ff80dad1f00b3fd52f2fb1243f9268b837e6329be52",
+          "size": 1235479
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "YknbqkHe",
+          "file_name": "sodium-extra-0.4.18+mc1.19.4-build.100.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/YknbqkHe/sodium-extra-0.4.18%2Bmc1.19.4-build.100.jar",
+          "sha512": "20a4b8aaae0462a408c3222bf41c14d44cee116e4037d8161f7c17e6329b558765f8c6732e0b97abb0273f4be1fb98685f9fa35b2d6dfb7a138ed7d17dfac331",
+          "size": 326095
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "vjKE54Zq",
+          "file_name": "reeses_sodium_options-1.6.3+mc1.19.4-build.90.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/vjKE54Zq/reeses_sodium_options-1.6.3%2Bmc1.19.4-build.90.jar",
+          "sha512": "f263a7caeb5918448cd6762195d61015d3ff000482630d306db169fc0aa59d500253f8be9fb4ad55d434850b12f8182f8b00339b9fd05061b47b8b1d84020e9c",
+          "size": 69972
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "SFwu7xRM",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/SFwu7xRM/fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "sha512": "364018a7958b2cde43f058505ed7abbee508501c58f793b5da7fcbc1e137c0828c973aba2e798904ac28b762ab92ccd9fdf2a64100d8452b464966aa5b4c8b2a",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "sjDYaHEo",
+          "file_name": "MouseTweaks-fabric-mc1.19.4-2.24.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/sjDYaHEo/MouseTweaks-fabric-mc1.19.4-2.24.jar",
+          "sha512": "b7e6094fc169ebc4d278f71aaca6f597020417696605e7f2736708db3a33930aeeeb22e7b3c1d052b1b5489ed88a34316fb3bc39c6a7af4ceb5090d92710fd76",
+          "size": 77355
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "hPZFUPEq",
+              "file_name": "entityculling-fabric-1.12.2-mc1.19.4.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/hPZFUPEq/entityculling-fabric-1.12.2-mc1.19.4.jar",
+              "sha512": "717bcca7a064f3bbe60aaf2e06bade27654ead16a328c9e1dac1d57df670e873bff237b7e5a3ab875c182775adc70d8b766e3d752ab413b37f6d622b20852b2e",
+              "size": 1531535
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "85Jaf9ic",
+              "file_name": "lambdynamiclights-2.3.1+1.19.4.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/85Jaf9ic/lambdynamiclights-2.3.1%2B1.19.4.jar",
+              "sha512": "36367444be19ba28c5f6a8907d50eb172a5228f1b240f318a806ee15b03a9d6913b5335537200285ce1a5fbf6dd89e5399db6d6256bb9f45d17c26d431cc7c75",
+              "size": 565922
+            }
+          ]
         }
       ]
     },
@@ -3931,6 +6474,90 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qmDMHcFL/shulkerboxtooltip-fabric-3.2.4%2B1.19.3.jar",
           "sha512": "fa93536c1a04d644d882a963aab61e72b9558ada989c16d1c3cb6695e5d4af06b84c24a545d3a511f89ec7260a19bbccff8d11655724ffddb0bf1363a80aa022",
           "size": 1204420
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "FPQdPmAW",
+          "file_name": "BadOptimizations-2.1.4-1.19.3.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/FPQdPmAW/BadOptimizations-2.1.4-1.19.3.jar",
+          "sha512": "959ef6726e2e45e81de21fbbfda6e381b1c0fc046566008fc2e41da60f401f8483d3024838d8d2a3bfbc0c5704bfbddb00194cce3dbb3701a37752a06438e648",
+          "size": 421522
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "tPdgUkgf",
+          "file_name": "moreculling-1.19.3-0.17.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/tPdgUkgf/moreculling-1.19.3-0.17.0.jar",
+          "sha512": "f6d8982f67db6ee88b5c3fb5f6edfd102d732578c53cc6fd228be07b51811145fae44e836ec90127a4e036d9acb77e71b88bb59999b03520dd76fc8fbb161be9",
+          "size": 1235490
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "Fo9beybz",
+          "file_name": "sodium-extra-0.4.18+mc1.19.3-build.99.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/Fo9beybz/sodium-extra-0.4.18%2Bmc1.19.3-build.99.jar",
+          "sha512": "77c31a006b7560609b000f7484cdc738ebd655ab106be698db56d7d7009bd67f36919eead8e6ba15f6fdaf575064df588a0b1dccf09afccd1278e4ff3730c3e6",
+          "size": 327125
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "uCsFu5xs",
+          "file_name": "reeses_sodium_options-1.6.4+mc1.19.2-build.93.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/uCsFu5xs/reeses_sodium_options-1.6.4%2Bmc1.19.2-build.93.jar",
+          "sha512": "a42fba6c31a4cf223992e4d39d3c0197e7a05bc2d14af68383a8c10b78cd87f108d067e2b93e54ea48bc56bff69b5ca86606992d2e6fef9237f34e78078c71ad",
+          "size": 68471
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "SFwu7xRM",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/SFwu7xRM/fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "sha512": "364018a7958b2cde43f058505ed7abbee508501c58f793b5da7fcbc1e137c0828c973aba2e798904ac28b762ab92ccd9fdf2a64100d8452b464966aa5b4c8b2a",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "5EvmIoqj",
+          "file_name": "MouseTweaks-fabric-mc1.19.3-2.24.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/5EvmIoqj/MouseTweaks-fabric-mc1.19.3-2.24.jar",
+          "sha512": "41d89a63bb26bd7594c86e2aa17e79df28c43bb8bc92cb592c513a426a305af294a467aae5f5c20f5cf9c86d5e009e57037338d3445d9cbec526d8d330144363",
+          "size": 77357
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "IMngHgbZ",
+              "file_name": "entityculling-fabric-1.7.3-mc1.19.3.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/IMngHgbZ/entityculling-fabric-1.7.3-mc1.19.3.jar",
+              "sha512": "e6254f39972b4f9f4b02151a5bbc80077b06e2b2f510f0fa45f37c5a650a843a8c50fbcb0a98a77a78525cf43ac7cf1c016692e245f63ec70ae112d608d306a5",
+              "size": 73229
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "9E1ECN95",
+              "file_name": "lambdynamiclights-2.2.0+1.19.3.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/9E1ECN95/lambdynamiclights-2.2.0%2B1.19.3.jar",
+              "sha512": "03afe5064a33662bdad5bc265ccdef79ed6e2b105f2cb1b72806724896aba814412f8814e81ff0f57a091c39435916b9cd022d8d59c3cc0633ea9f04cd726846",
+              "size": 559472
+            }
+          ]
         }
       ]
     },
@@ -4042,6 +6669,90 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/luwoDnlv/shulkerboxtooltip-fabric-3.2.2%2B1.19.2.jar",
           "sha512": "a1c14f19c7b28efe80138d66596f119388946599e70dfed29f3144fdc1558c5ece8c21cab0a64e4e54c904637ea9fdddcdcc447b9097845621af09f46819e5e2",
           "size": 1203166
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "e9jrKKyY",
+          "file_name": "modernfix-fabric-5.18.1+mc1.19.2.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/e9jrKKyY/modernfix-fabric-5.18.1%2Bmc1.19.2.jar",
+          "sha512": "76eb06ce95b90b4c0fa05d50c1956d0b0ab55a02d8cca6baa5c056c0ee906cbe82f2253b73bbd5b99dc331b9fb1e5f2d870c9cfd070992244bc5b23a2944afd9",
+          "size": 649543
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "iULB5JCQ",
+          "file_name": "BadOptimizations-2.1.4-1.19.1-19.2.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/iULB5JCQ/BadOptimizations-2.1.4-1.19.1-19.2.jar",
+          "sha512": "d1a5387277a6b99391533fc4800eec6d844ae9f9554f11f9fa0f53f2b4175e7fba5ae4dfdf191dba103c151147bbf8647ec498d18d02399fb89c291f53186d84",
+          "size": 421318
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "5hjaMcPN",
+          "file_name": "moreculling-1.19.1-0.17.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/5hjaMcPN/moreculling-1.19.1-0.17.0.jar",
+          "sha512": "90baec25ffd4deccac95cade72c5efa456f37e8ddbdb4f776ef7b073f8685a00aa197164bb4c9baecd66a5028da5cffdb2d944554f7cc234ca179c5b5bf44959",
+          "size": 1216554
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "MTxUvPFz",
+          "file_name": "sodium-extra-0.4.16+mc1.19.2-build.90.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/MTxUvPFz/sodium-extra-0.4.16%2Bmc1.19.2-build.90.jar",
+          "sha512": "cda3631f43cecbe32590740ccd08be4d4616b8f43f275a777f7995ebf92ca06cead4d98c928208943d0baa778f43a8bdfb52fc9a6f39911a76d6acac699267b5",
+          "size": 263875
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "SFwu7xRM",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/SFwu7xRM/fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "sha512": "364018a7958b2cde43f058505ed7abbee508501c58f793b5da7fcbc1e137c0828c973aba2e798904ac28b762ab92ccd9fdf2a64100d8452b464966aa5b4c8b2a",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "pmMCbsN3",
+          "file_name": "MouseTweaks-fabric-mc1.19-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.19-2.22-fabric/MouseTweaks-fabric-mc1.19-2.22.jar",
+          "sha512": "7d68ecfbfa1caa75dd1d402ff9577480e5dfeadd554282e48510eec8d6ba3b590f297a4d246d44c07ff9a5ae8086136001552b0701a486133c296491acb6982c",
+          "size": 77282
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "twdGLDHv",
+              "file_name": "entityculling-fabric-1.6.1-mc1.19.2.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/twdGLDHv/entityculling-fabric-1.6.1-mc1.19.2.jar",
+              "sha512": "e8e276798e468c73a607be7ac872e3b20686d0c822e0b2a61d33c01c124de14ba211a7ea94e66897b1773f435ad503eb4b9949212ea7e4f71c6f04fd778be420",
+              "size": 57471
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "YQkZSlfq",
+              "file_name": "lambdynamiclights-2.2.0+1.19.2.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/YQkZSlfq/lambdynamiclights-2.2.0%2B1.19.2.jar",
+              "sha512": "394fe331deaf0d3f52254fffbbd9a71d230dc0c7a594d493048f62e406f1fd51bdb11034eab538e25d55245a038486059a603ad522d1606467f63aaf0a926ae1",
+              "size": 558830
+            }
+          ]
         }
       ]
     },
@@ -4145,6 +6856,69 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/3.1.1%2B1.19-fabric/shulkerboxtooltip-3.1.1%2B1.19.jar",
           "sha512": "85d6b692e89f6506468a284cc6a8a2c55f876f79ecbc963aa8e6f6fa4172d4f191e04c9e159323ca40235400ec0144a29d1a5d71a83e478e2e227560ffb89f13",
           "size": 1154310
+        },
+        {
+          "project_id": "g96Z4WVZ",
+          "version_id": "iULB5JCQ",
+          "file_name": "BadOptimizations-2.1.4-1.19.1-19.2.jar",
+          "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/iULB5JCQ/BadOptimizations-2.1.4-1.19.1-19.2.jar",
+          "sha512": "d1a5387277a6b99391533fc4800eec6d844ae9f9554f11f9fa0f53f2b4175e7fba5ae4dfdf191dba103c151147bbf8647ec498d18d02399fb89c291f53186d84",
+          "size": 421318
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "5hjaMcPN",
+          "file_name": "moreculling-1.19.1-0.17.0.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/5hjaMcPN/moreculling-1.19.1-0.17.0.jar",
+          "sha512": "90baec25ffd4deccac95cade72c5efa456f37e8ddbdb4f776ef7b073f8685a00aa197164bb4c9baecd66a5028da5cffdb2d944554f7cc234ca179c5b5bf44959",
+          "size": 1216554
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "xYkvKUSC",
+          "file_name": "sodium-extra-0.4.7+mc1.19.2-build.52.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/xYkvKUSC/sodium-extra-0.4.7%2Bmc1.19.2-build.52.jar",
+          "sha512": "2a413c26a3519a2de9ce196694cb443ac078e057ab1fc319f17da6b985f10e7269b908f01c4a4d43ebc726cd0369d2a0fb13d4bf380047cd81f32d3ba4e46655",
+          "size": 256518
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "SFwu7xRM",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/SFwu7xRM/fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "sha512": "364018a7958b2cde43f058505ed7abbee508501c58f793b5da7fcbc1e137c0828c973aba2e798904ac28b762ab92ccd9fdf2a64100d8452b464966aa5b4c8b2a",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "pmMCbsN3",
+          "file_name": "MouseTweaks-fabric-mc1.19-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.19-2.22-fabric/MouseTweaks-fabric-mc1.19-2.22.jar",
+          "sha512": "7d68ecfbfa1caa75dd1d402ff9577480e5dfeadd554282e48510eec8d6ba3b590f297a4d246d44c07ff9a5ae8086136001552b0701a486133c296491acb6982c",
+          "size": 77282
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "R0KPBo5r",
+              "file_name": "entityculling-fabric-1.5.2-mc1.19.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/1.5.2-fabric-1.19/entityculling-fabric-1.5.2-mc1.19.jar",
+              "sha512": "230e771a6c6014b1d95d83ffe6ae1ef9d93b054e670f1fb1d2632b47bfe7dc72521aa42b34d3b37f7edd748f110c23066f8f76c4610aecef5d376a772e05f781",
+              "size": 75567
+            }
+          ]
         }
       ]
     },
@@ -4248,6 +7022,74 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/3.1.1%2B1.19-fabric/shulkerboxtooltip-3.1.1%2B1.19.jar",
           "sha512": "85d6b692e89f6506468a284cc6a8a2c55f876f79ecbc963aa8e6f6fa4172d4f191e04c9e159323ca40235400ec0144a29d1a5d71a83e478e2e227560ffb89f13",
           "size": 1154310
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "dMVy7Ytv",
+          "file_name": "moreculling-1.19.1-0.10.1.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/dMVy7Ytv/moreculling-1.19.1-0.10.1.jar",
+          "sha512": "5e4d38601fa0bb2356ef7af35dde381a0894470381c0102040dec97c467c6ddd909ef957aa43d81a8ac66dae8920db8dbaaad89a6637d35ae97a230f44348a5a",
+          "size": 1167473
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "xYkvKUSC",
+          "file_name": "sodium-extra-0.4.7+mc1.19.2-build.52.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/xYkvKUSC/sodium-extra-0.4.7%2Bmc1.19.2-build.52.jar",
+          "sha512": "2a413c26a3519a2de9ce196694cb443ac078e057ab1fc319f17da6b985f10e7269b908f01c4a4d43ebc726cd0369d2a0fb13d4bf380047cd81f32d3ba4e46655",
+          "size": 256518
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "SFwu7xRM",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/SFwu7xRM/fast-ip-ping-v1.0.12-mc1.19.4-fabric.jar",
+          "sha512": "364018a7958b2cde43f058505ed7abbee508501c58f793b5da7fcbc1e137c0828c973aba2e798904ac28b762ab92ccd9fdf2a64100d8452b464966aa5b4c8b2a",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "pmMCbsN3",
+          "file_name": "MouseTweaks-fabric-mc1.19-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.19-2.22-fabric/MouseTweaks-fabric-mc1.19-2.22.jar",
+          "sha512": "7d68ecfbfa1caa75dd1d402ff9577480e5dfeadd554282e48510eec8d6ba3b590f297a4d246d44c07ff9a5ae8086136001552b0701a486133c296491acb6982c",
+          "size": 77282
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "R0KPBo5r",
+              "file_name": "entityculling-fabric-1.5.2-mc1.19.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/1.5.2-fabric-1.19/entityculling-fabric-1.5.2-mc1.19.jar",
+              "sha512": "230e771a6c6014b1d95d83ffe6ae1ef9d93b054e670f1fb1d2632b47bfe7dc72521aa42b34d3b37f7edd748f110c23066f8f76c4610aecef5d376a772e05f781",
+              "size": 75567
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "UWFTYBmq",
+              "file_name": "lambdabettergrass-1.3.0+1.19.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.3.0%2B1.19/lambdabettergrass-1.3.0%2B1.19.jar",
+              "sha512": "b414857a60f7bfb4dee0c39ed44e54f5053773e92ece229d9e257e7dc06f66608e7a331ef370a803ee6748658609f6216f7696f6a96614571ead5d1799a967c8",
+              "size": 1176944
+            }
+          ]
         }
       ]
     },
@@ -4367,6 +7209,103 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qJ3IREvK/shulkerboxtooltip-fabric-3.4.6%2B1.18.2.jar",
           "sha512": "2095089448fbc401eddab9d46bc19f492d91f5b2cbf12a444bf707a1fa5bb8330ff54033685d899e782dd7c6b7e29e22ffec722f210c05ab246ce60d4b4ad637",
           "size": 1217721
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "LJ5N4YSl",
+          "file_name": "modernfix-fabric-5.18.0+mc1.18.2.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/LJ5N4YSl/modernfix-fabric-5.18.0%2Bmc1.18.2.jar",
+          "sha512": "7d119d7d116fc7fe6a90f9fb7968385bc2e5bac08a7a8607e3cc61d56598a2b827b7551f4e6094452ce2c77dcb47d00154497bd1c26285693485b64661d34be3",
+          "size": 698498
+        },
+        {
+          "project_id": "51shyZVL",
+          "version_id": "d2OS47y6",
+          "file_name": "moreculling-1.18.2-0.8.2.jar",
+          "url": "https://cdn.modrinth.com/data/51shyZVL/versions/v0.8.2-1.18/moreculling-1.18.2-0.8.2.jar",
+          "sha512": "1e159bdc080b9797d84b79d373dd0143e108a69ded369f66f37485a0f5e2346a63dd22e7ab038afb71fc0a25914146330da35fdd14c9a124debc942d09ac57b7",
+          "size": 1141482
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "DwCPxThW",
+          "file_name": "sodium-extra-0.4.18+mc1.18.2-build.98.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/DwCPxThW/sodium-extra-0.4.18%2Bmc1.18.2-build.98.jar",
+          "sha512": "00df7f65a8f3128e4b552a653f700ebbb586aafcff9af462ec800198174023430db48fefa583f53fa41c8d833e74b5ac5032280757beb203a2fa260f662b0956",
+          "size": 329818
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "BZU4WdR5",
+          "file_name": "reeses_sodium_options-1.6.3+mc1.18.2-build.88.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/BZU4WdR5/reeses_sodium_options-1.6.3%2Bmc1.18.2-build.88.jar",
+          "sha512": "d2d8f4de6a51233576eece9c51887ceb16f1529f23943966d918a06d97ebbdf219b5bd6b0e5e478244db8aebcc4431662d38bcce0e2d65f7fe0df7b8e291844d",
+          "size": 67831
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "UrssEF66",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/UrssEF66/fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "sha512": "f74f0b3f407d0153ddc477ca15a88f90ddac4c00b86c01b5f4cf1898cc3e36feca02b33384673caec9f8ca36ce127f415619d71c7b8c6f3eda79887f2994b69b",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "475fj6e8",
+          "file_name": "MouseTweaks-fabric-mc1.18-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.18-2.22-fabric/MouseTweaks-fabric-mc1.18-2.22.jar",
+          "sha512": "b75b96ded8b37632bd1a526a3db1bb192a84c586ded11c122f7a09d05b5568236095157c610b5c7e5141f9e4f83db073d4f8f60d730d5a1c58ad69a76085a529",
+          "size": 77650
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "d3CbGntl",
+              "file_name": "entityculling-fabric-1.6.1-mc1.18.2.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/d3CbGntl/entityculling-fabric-1.6.1-mc1.18.2.jar",
+              "sha512": "0a7076cea4619d8fadf114c68a9eb3880c6199a80dfe8f38f332960e03b887bd4f30a8bb2aef850b8f781887d6b9be37358b492546b45a270582190511d1b1e6",
+              "size": 57098
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zhBXhMhZ",
+              "file_name": "lambdynamiclights-2.1.0+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/2.1.0%2B1.17/lambdynamiclights-2.1.0%2B1.17.jar",
+              "sha512": "343cc1d595e25e1d40209bb429a29151031e784fd81b1ea594d236bd829d9078d3765af47705dc0884ba1898e1beffa1ddec24152471e501affe376b9f3b2865",
+              "size": 592987
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "LpLEGUBZ",
+              "file_name": "lambdabettergrass-1.2.4+1.18.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.2.4%2B1.18/lambdabettergrass-1.2.4%2B1.18.jar",
+              "sha512": "23b4d8013db11225dce178d648afaf424ee6381344779412fbef0c30503c9f07a08818e954aa0242fe3a6984d0db2a8fe95fedf8fd800c85f03718830014a6e6",
+              "size": 1142523
+            }
+          ]
         }
       ]
     },
@@ -4446,6 +7385,66 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/maKzAqnY/dynamic-fps-3.11.4%2Bminecraft-1.18.0-fabric.jar",
           "sha512": "236407a0978ddc13af9b87874039a93746f8c6bd3ac9357a0c2f7ed77b1a1e9adfc56ee04d10744fbfee111541204da371a34ed5b29f20cd73c037d55c4112c3",
           "size": 223666
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "DIcY6vej",
+          "file_name": "sodium-extra-0.4.7+mc1.18.1-build.50.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/DIcY6vej/sodium-extra-0.4.7%2Bmc1.18.1-build.50.jar",
+          "sha512": "758299cb6b5336e577715833261be7ee2ecaaf5150294e46f60cf6cf3c4ac8f9cd8d2a5a7646e6cb3f7715ae7f77a789a31165b2fb347291169f0f2bfedf2d52",
+          "size": 241338
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "UrssEF66",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/UrssEF66/fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "sha512": "f74f0b3f407d0153ddc477ca15a88f90ddac4c00b86c01b5f4cf1898cc3e36feca02b33384673caec9f8ca36ce127f415619d71c7b8c6f3eda79887f2994b69b",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "475fj6e8",
+          "file_name": "MouseTweaks-fabric-mc1.18-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.18-2.22-fabric/MouseTweaks-fabric-mc1.18-2.22.jar",
+          "sha512": "b75b96ded8b37632bd1a526a3db1bb192a84c586ded11c122f7a09d05b5568236095157c610b5c7e5141f9e4f83db073d4f8f60d730d5a1c58ad69a76085a529",
+          "size": 77650
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zhBXhMhZ",
+              "file_name": "lambdynamiclights-2.1.0+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/2.1.0%2B1.17/lambdynamiclights-2.1.0%2B1.17.jar",
+              "sha512": "343cc1d595e25e1d40209bb429a29151031e784fd81b1ea594d236bd829d9078d3765af47705dc0884ba1898e1beffa1ddec24152471e501affe376b9f3b2865",
+              "size": 592987
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "A7w87AWG",
+              "file_name": "lambdabettergrass-1.2.2+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.2.2%2B1.17/lambdabettergrass-1.2.2%2B1.17.jar",
+              "sha512": "065bb0dd243f25184547e296dfa8126735b5de45af6aac06ed87d579f504c75fbfdbee2cdab40b6a20bf6710e08ce67e1e16bd75368dc28f5d80132a9fce8c8a",
+              "size": 1151004
+            }
+          ]
         }
       ]
     },
@@ -4525,6 +7524,66 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/maKzAqnY/dynamic-fps-3.11.4%2Bminecraft-1.18.0-fabric.jar",
           "sha512": "236407a0978ddc13af9b87874039a93746f8c6bd3ac9357a0c2f7ed77b1a1e9adfc56ee04d10744fbfee111541204da371a34ed5b29f20cd73c037d55c4112c3",
           "size": 223666
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "iChhfRqr",
+          "file_name": "sodium-extra-mc1.18-0.3.7.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/mc1.18-0.3.7/sodium-extra-mc1.18-0.3.7.jar",
+          "sha512": "e0775ed8ded13ef15c1ee3bcfb82df5027129da766686c1b4c0604f2d1c26acfc61c690471d36837b1118993f95cef78f2afb1b10768ea66898f73971d782d92",
+          "size": 90270
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "UrssEF66",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/UrssEF66/fast-ip-ping-v1.0.12-mc1.18.2-fabric.jar",
+          "sha512": "f74f0b3f407d0153ddc477ca15a88f90ddac4c00b86c01b5f4cf1898cc3e36feca02b33384673caec9f8ca36ce127f415619d71c7b8c6f3eda79887f2994b69b",
+          "size": 10200
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "9F4NGhGR",
+          "file_name": "packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/9F4NGhGR/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
+          "sha512": "916501acefab2a33f7b5438375dec0c3d523975d82c807c98496227c107c1efd57c95d9e1501d657513324a9ad617eb8ef7e963921263389af896da55dc707a9",
+          "size": 188661
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "475fj6e8",
+          "file_name": "MouseTweaks-fabric-mc1.18-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.18-2.22-fabric/MouseTweaks-fabric-mc1.18-2.22.jar",
+          "sha512": "b75b96ded8b37632bd1a526a3db1bb192a84c586ded11c122f7a09d05b5568236095157c610b5c7e5141f9e4f83db073d4f8f60d730d5a1c58ad69a76085a529",
+          "size": 77650
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zhBXhMhZ",
+              "file_name": "lambdynamiclights-2.1.0+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/2.1.0%2B1.17/lambdynamiclights-2.1.0%2B1.17.jar",
+              "sha512": "343cc1d595e25e1d40209bb429a29151031e784fd81b1ea594d236bd829d9078d3765af47705dc0884ba1898e1beffa1ddec24152471e501affe376b9f3b2865",
+              "size": 592987
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "A7w87AWG",
+              "file_name": "lambdabettergrass-1.2.2+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.2.2%2B1.17/lambdabettergrass-1.2.2%2B1.17.jar",
+              "sha512": "065bb0dd243f25184547e296dfa8126735b5de45af6aac06ed87d579f504c75fbfdbee2cdab40b6a20bf6710e08ce67e1e16bd75368dc28f5d80132a9fce8c8a",
+              "size": 1151004
+            }
+          ]
         }
       ]
     },
@@ -4620,6 +7679,79 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/cgAfW6pa/dynamic-fps-3.11.4%2Bminecraft-1.17.0-fabric.jar",
           "sha512": "5947ce1740f3db5970ebd33dbb422e4bb589699023c466b68f8755f1281888048d33115a129c86bb2f86cd19369014f3306cda594408a9da29882d543b3bcec1",
           "size": 223541
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "1OzghAbl",
+          "file_name": "sodium-extra-0.4.18+mc1.17.1-build.97.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/1OzghAbl/sodium-extra-0.4.18%2Bmc1.17.1-build.97.jar",
+          "sha512": "b3250d1fbdb910aca405520cbb10661b3be4e8976f80ea65dcd78a74ed466ece54032ff861420e09e64d970d2cbfa7787825dfe01330ef69cc6f3dc493e12b80",
+          "size": 326175
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "g7GMB1UL",
+          "file_name": "reeses_sodium_options-1.6.3+mc1.17.1-build.87.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/g7GMB1UL/reeses_sodium_options-1.6.3%2Bmc1.17.1-build.87.jar",
+          "sha512": "d9c4157727f58cf6e1e2b420685248947a354b0f2a5fed700fee99e80e276662b533211a1b4b4a6ef5938a0e946d27bf1b3997ebb69f2950432969991fbb71f6",
+          "size": 67841
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "I40v9ElR",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.17.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/I40v9ElR/fast-ip-ping-v1.0.12-mc1.17.1-fabric.jar",
+          "sha512": "fa4e2fcf315f1f05fddaab4a42ffc68b5bdc9c5dd9cd6e9ac6ec03aa608ffe3a65fd59292acc4ecf6b0fae5b2d61bd9530298fcce1661742daf06db53ca4cbbd",
+          "size": 10205
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "7F7mEY80",
+          "file_name": "MouseTweaks-fabric-mc1.17.1-2.15.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.17.1-2.15-fabric/MouseTweaks-fabric-mc1.17.1-2.15.jar",
+          "sha512": "fb9225cbbd5272a22a805c7647e777583434fff53075501ac62758f0983151a4fa05b394fa8cf7ed16ca46e5223684a2b14ec9fee934a925477a2f03ccf73597",
+          "size": 82114
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "2mzFyULh",
+              "file_name": "entityculling-fabric-mc1.17.1-1.5.0.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/1.5.0-fabric-1.17/entityculling-fabric-mc1.17.1-1.5.0.jar",
+              "sha512": "45e34189337ca7b27cc052a32a1de2be5d94be397f77054b928fac8818f6804ccc2292b6cea4900c664228641a1f39fee6d7156bbfc51c6a1b4ee07ddfaae6d4",
+              "size": 44215
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zhBXhMhZ",
+              "file_name": "lambdynamiclights-2.1.0+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/2.1.0%2B1.17/lambdynamiclights-2.1.0%2B1.17.jar",
+              "sha512": "343cc1d595e25e1d40209bb429a29151031e784fd81b1ea594d236bd829d9078d3765af47705dc0884ba1898e1beffa1ddec24152471e501affe376b9f3b2865",
+              "size": 592987
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "A7w87AWG",
+              "file_name": "lambdabettergrass-1.2.2+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.2.2%2B1.17/lambdabettergrass-1.2.2%2B1.17.jar",
+              "sha512": "065bb0dd243f25184547e296dfa8126735b5de45af6aac06ed87d579f504c75fbfdbee2cdab40b6a20bf6710e08ce67e1e16bd75368dc28f5d80132a9fce8c8a",
+              "size": 1151004
+            }
+          ]
         }
       ]
     },
@@ -4699,6 +7831,58 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/cgAfW6pa/dynamic-fps-3.11.4%2Bminecraft-1.17.0-fabric.jar",
           "sha512": "5947ce1740f3db5970ebd33dbb422e4bb589699023c466b68f8755f1281888048d33115a129c86bb2f86cd19369014f3306cda594408a9da29882d543b3bcec1",
           "size": 223541
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "H7MDUukG",
+          "file_name": "sodium-extra-mc1.17.1-0.3.6.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/mc1.17.1-0.3.6/sodium-extra-mc1.17.1-0.3.6.jar",
+          "sha512": "52c7b755ecb6f89f06df9fb788539f7a39d82486d75d9150186a1ccef0c7ee506d95946d8d00edd1abe35000d4a0f1a495a35b2523ffc00fccd13d48989933ba",
+          "size": 88503
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "2ZjwMMUs",
+          "file_name": "reeses_sodium_options-mc1.17.1-1.2.3.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/mc1.17.1-1.2.3/reeses_sodium_options-mc1.17.1-1.2.3.jar",
+          "sha512": "29f8a3e9061a67f560861d9b831852f1726caa24263357c4610a33c2129cb5c131a2a4cbb34c8631a8e7f78f97c2db27c821ad7674ee8c17ccdb4cbdb17d4fb1",
+          "size": 40449
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "I40v9ElR",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.17.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/I40v9ElR/fast-ip-ping-v1.0.12-mc1.17.1-fabric.jar",
+          "sha512": "fa4e2fcf315f1f05fddaab4a42ffc68b5bdc9c5dd9cd6e9ac6ec03aa608ffe3a65fd59292acc4ecf6b0fae5b2d61bd9530298fcce1661742daf06db53ca4cbbd",
+          "size": 10205
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "zhBXhMhZ",
+              "file_name": "lambdynamiclights-2.1.0+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/2.1.0%2B1.17/lambdynamiclights-2.1.0%2B1.17.jar",
+              "sha512": "343cc1d595e25e1d40209bb429a29151031e784fd81b1ea594d236bd829d9078d3765af47705dc0884ba1898e1beffa1ddec24152471e501affe376b9f3b2865",
+              "size": 592987
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "A7w87AWG",
+              "file_name": "lambdabettergrass-1.2.2+1.17.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.2.2%2B1.17/lambdabettergrass-1.2.2%2B1.17.jar",
+              "sha512": "065bb0dd243f25184547e296dfa8126735b5de45af6aac06ed87d579f504c75fbfdbee2cdab40b6a20bf6710e08ce67e1e16bd75368dc28f5d80132a9fce8c8a",
+              "size": 1151004
+            }
+          ]
         }
       ]
     },
@@ -4794,8 +7978,120 @@
           "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qkKq5Y3s/shulkerboxtooltip-2.3.9%2B1.16.5.jar",
           "sha512": "f0fcfffabb09382f460f96568aa002cd4643658864af11371fec5f78fb7a77e0a2a0960ed4f886d68494f8b8089ee9996eb262e3832f316dd7908a7b64918987",
           "size": 975734
+        },
+        {
+          "project_id": "nmDcB62a",
+          "version_id": "mDqpjmKe",
+          "file_name": "modernfix-fabric-5.18.0+mc1.16.5.jar",
+          "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/mDqpjmKe/modernfix-fabric-5.18.0%2Bmc1.16.5.jar",
+          "sha512": "49ef4748b0e5771ddeea36bccbc9250081a5fcc910af2ef92734054ea6e01ac57f38c46590ff03db74f8bc3089e00c0ce72c88f5b672f277bfe7a47707499194",
+          "size": 614422
+        },
+        {
+          "project_id": "PtjYWJkn",
+          "version_id": "Et3PybAh",
+          "file_name": "sodium-extra-0.4.18+mc1.16.5-build.96.jar",
+          "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/Et3PybAh/sodium-extra-0.4.18%2Bmc1.16.5-build.96.jar",
+          "sha512": "914d52bf1516f41d42b99f6f9296c3cb266703c36b1aa1a5d9fc2ad4f69cfecfe6c43de1f271ef75ddd26bfdfb317a1b3db7b58acc8464da48e3b4273856a7fc",
+          "size": 326716
+        },
+        {
+          "project_id": "Bh37bMuy",
+          "version_id": "Em4mC86n",
+          "file_name": "reeses_sodium_options-1.6.3+mc1.16.5-build.86.jar",
+          "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/Em4mC86n/reeses_sodium_options-1.6.3%2Bmc1.16.5-build.86.jar",
+          "sha512": "f69d918f92aa269d92f21b936cd6b3680fab66b84cfce6390a452de0cd7b3baf7e1478535f4a07accfa579bed41bc2f39d399d2eccfe3f71f31763943251f3f8",
+          "size": 67254
+        },
+        {
+          "project_id": "9mtu0sUO",
+          "version_id": "Wl0oDhKA",
+          "file_name": "fast-ip-ping-v1.0.12-mc1.16.5-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/9mtu0sUO/versions/Wl0oDhKA/fast-ip-ping-v1.0.12-mc1.16.5-fabric.jar",
+          "sha512": "00c9941700d6e8b960c14dc14c351fe05e1d2aed08899f718f04e2f58e9e26cc903fcd8a499488280f5dbc1fffc1daa2aa435cff9864a37deaf27a9aaf6fb367",
+          "size": 10536
+        },
+        {
+          "project_id": "c7m1mi73",
+          "version_id": "CIwedgYW",
+          "file_name": "packetfixer-fabric-2.0.1-1.16.5.jar",
+          "url": "https://cdn.modrinth.com/data/c7m1mi73/versions/CIwedgYW/packetfixer-fabric-2.0.1-1.16.5.jar",
+          "sha512": "4be5826fe73dcb2b6d6675b0c620f51c31dfb19fe54148567f3e2f340ada78f18c07c63ff3ff8531f87a2882cd8d4bec3e9806671dffe52efdd3f000c2585680",
+          "size": 21888
+        },
+        {
+          "project_id": "aC3cM3Vq",
+          "version_id": "ILp7UQip",
+          "file_name": "MouseTweaks-fabric-mc1.16.5-2.22.jar",
+          "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.16.5-2.22-fabric/MouseTweaks-fabric-mc1.16.5-2.22.jar",
+          "sha512": "7bc58c3f1d6feea169faf490627b88377a431743924c268c071bf5ee5302b50bea29e88505bf53007e743f3dde3e252baba157109aeb0eefbdfa0073c16dcd2c",
+          "size": 71630
+        }
+      ],
+      "optional": [
+        {
+          "project_id": "NNAgCjsB",
+          "files": [
+            {
+              "project_id": "NNAgCjsB",
+              "version_id": "Qek7k92S",
+              "file_name": "entityculling-fabric-mc1.16.5-1.5.2.jar",
+              "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/1.5.2-fabric-1.16/entityculling-fabric-mc1.16.5-1.5.2.jar",
+              "sha512": "843a8630cf9038eb2c2ebd9f6249e0bf6dbadb92ce3dfbbd55e2e768b820942e70ab1cde2019c43b72d69a859b8fd1cb1c54c90097499e12f098b724256a3bf2",
+              "size": 44133
+            }
+          ]
+        },
+        {
+          "project_id": "yBW8D80W",
+          "files": [
+            {
+              "project_id": "yBW8D80W",
+              "version_id": "hKXQNf9z",
+              "file_name": "lambdynamiclights-fabric-1.3.4+1.16.jar",
+              "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/1.3.4%2B1.16/lambdynamiclights-fabric-1.3.4%2B1.16.jar",
+              "sha512": "9a360cf2ef17410ae39a47141e4b022c9629b89ec4d7457cdff7bad7bc0916709546fdee62f61942870d13792bfa0af980c03e6c0c98c3c1039854090f0541cb",
+              "size": 506005
+            }
+          ]
+        },
+        {
+          "project_id": "2Uev7LdA",
+          "files": [
+            {
+              "project_id": "2Uev7LdA",
+              "version_id": "b7b45yqL",
+              "file_name": "lambdabettergrass-fabric-1.0.3+1.16.jar",
+              "url": "https://cdn.modrinth.com/data/2Uev7LdA/versions/1.0.3%2B1.16/lambdabettergrass-fabric-1.0.3%2B1.16.jar",
+              "sha512": "c7614c1fc446ddbe6b251ccd8a426a3f384516a2edfd2594d6ae5ba7624f7c44ee87d91b0eea52cb392c21331e10ae28a625da8a9ec3bc7309504824f604b071",
+              "size": 1091254
+            }
+          ]
         }
       ]
+    }
+  ],
+  "optional_info": [
+    {
+      "project_id": "NNAgCjsB",
+      "slug": "entityculling",
+      "title": "Entity Culling",
+      "desc_tr": "Görünmeyen varlıkları ve blok varlıklarını çizmeyerek FPS artırır.",
+      "license_note_tr": "tr7zw Protective License: kişisel kullanım serbest, ticari amaçla kullanılamaz; dağıtım izni açıkça verilmemiş. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
+    },
+    {
+      "project_id": "yBW8D80W",
+      "slug": "lambdynamiclights",
+      "title": "LambDynamicLights",
+      "desc_tr": "Elde tutulan meşale gibi ışık kaynaklarının çevreyi anlık aydınlatmasını sağlar.",
+      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
+    },
+    {
+      "project_id": "2Uev7LdA",
+      "slug": "lambdabettergrass",
+      "title": "LambdaBetterGrass",
+      "desc_tr": "Çimen, miselyum ve kar bloklarının yanlarını daha doğal, bağlantılı gösterir.",
+      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
     }
   ]
 }

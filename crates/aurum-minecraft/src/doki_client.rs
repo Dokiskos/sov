@@ -22,11 +22,44 @@ pub struct DokiClientVersion {
     pub fabric_loader: String,
     pub verified: bool,
     pub mods: Vec<ModFile>,
+    /// Kullanıcının isteğe bağlı seçebileceği modlar (lisans nedeniyle pakette
+    /// varsayılan değil). Her biri `mods` ile birlikte bağımlılık denetiminden geçmiştir.
+    #[serde(default)]
+    pub optional: Vec<OptionalMod>,
+}
+
+/// Bir sürüm için isteğe bağlı mod: kök proje ve `mods` içinde olmayan
+/// bağımlılıkları (kök başta), `mods` gibi sabitlenmiş.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct OptionalMod {
+    pub project_id: String,
+    pub files: Vec<ModFile>,
+}
+
+/// İsteğe bağlı modun arayüzde gösterilecek bilgisi (manifest düzeyinde, sürümden bağımsız).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct OptionalInfo {
+    pub project_id: String,
+    pub slug: String,
+    pub title: String,
+    pub desc_tr: String,
+    pub license_note_tr: String,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct Manifest {
     pub versions: Vec<DokiClientVersion>,
+    #[serde(default)]
+    pub optional_info: Vec<OptionalInfo>,
+}
+
+/// Aday listesindeki isteğe bağlı mod (`optional` bölümü).
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+pub struct OptionalCandidate {
+    pub slug: String,
+    pub title: String,
+    pub desc_tr: String,
+    pub license_note_tr: String,
 }
 
 /// Üretici aday listesindeki (`data/doki-client-candidates.json`) bir aday.
@@ -55,6 +88,18 @@ pub fn parse_manifest(s: &str) -> Result<Vec<DokiClientVersion>, McError> {
     Ok(m.versions)
 }
 
+/// Manifestteki isteğe bağlı mod bilgileri.
+pub fn parse_optional_info(s: &str) -> Result<Vec<OptionalInfo>, McError> {
+    serde_json::from_str::<Manifest>(s)
+        .map(|m| m.optional_info)
+        .map_err(|e| McError::Invalid(format!("Doki Client manifesti okunamadı: {e}")))
+}
+
+/// Gömülü manifestin isteğe bağlı mod bilgileri.
+pub fn doki_client_optional_info() -> Vec<OptionalInfo> {
+    parse_optional_info(EMBEDDED).expect("gömülü Doki Client manifesti bozuk")
+}
+
 /// Gömülü manifest. Yeni sürüm başta.
 pub fn doki_client_versions() -> Vec<DokiClientVersion> {
     parse_manifest(EMBEDDED).expect("gömülü Doki Client manifesti bozuk")
@@ -66,7 +111,13 @@ pub fn carry_verified(old: &[DokiClientVersion], new: &mut [DokiClientVersion]) 
     for n in new.iter_mut() {
         n.verified = old
             .iter()
-            .any(|o| o.verified && o.mc == n.mc && o.fabric_loader == n.fabric_loader && o.mods == n.mods);
+            .any(|o| {
+                o.verified
+                    && o.mc == n.mc
+                    && o.fabric_loader == n.fabric_loader
+                    && o.mods == n.mods
+                    && o.optional == n.optional
+            });
     }
 }
 
@@ -100,19 +151,51 @@ pub fn merge_newer(
 }
 
 /// Taze bir örneğe manifestteki sabitlenmiş dosyaları kurar (`bundled: true`).
+/// İsteğe bağlı mod kurmaz; bkz. `install_doki_client_with`.
 /// Hata olursa bu çağrının staging'de bıraktığı dosyalar silinir. İndirme ya da
 /// snapshot hatasında `mods/` klasörüne hiç dokunulmamıştır. `ModIndex::add`
 /// yarıda kalırsa bazı jar'lar `mods/` içine taşınmış olabilir: çağıran, kısmi
 /// eklemeyi geri almak için `mods::undo_last` çağırmalıdır (snapshot alınmıştır).
 pub fn install_doki_client(v: &DokiClientVersion, instance: &Path, modrinth: &Modrinth) -> Result<(), McError> {
+    install_doki_client_with(v, &[], instance, modrinth)
+}
+
+/// `install_doki_client` + seçilen isteğe bağlı modlar (`chosen`: `v.optional`
+/// içindeki `project_id` değerleri). İsteğe bağlı dosyalar `bundled: false` eklenir.
+/// Bilinmeyen bir id hiçbir şey indirilmeden `Invalid` döner.
+pub fn install_doki_client_with(
+    v: &DokiClientVersion,
+    chosen: &[String],
+    instance: &Path,
+    modrinth: &Modrinth,
+) -> Result<(), McError> {
+    let mut extra: Vec<ModFile> = Vec::new();
+    for id in chosen {
+        let o = v
+            .optional
+            .iter()
+            .find(|o| &o.project_id == id)
+            .ok_or_else(|| McError::Invalid(format!("{} için isteğe bağlı mod yok: {id}", v.mc)))?;
+        for f in &o.files {
+            let dup = v.mods.iter().chain(&extra).any(|m| m.project_id == f.project_id);
+            if !dup {
+                extra.push(f.clone());
+            }
+        }
+    }
     let staging = mods::staging_dir(instance);
     let mut staged = Vec::new();
     let res = (|| {
-        for f in &v.mods {
+        for f in v.mods.iter().chain(&extra) {
             staged.push(modrinth.download(f, &staging)?);
         }
         mods::snapshot(instance, "doki-client")?;
-        ModIndex::load(instance).add(v.mods.clone(), true)
+        let mut idx = ModIndex::load(instance);
+        idx.add(v.mods.clone(), true)?;
+        if !extra.is_empty() {
+            idx.add(extra, false)?;
+        }
+        Ok(())
     })();
     if res.is_err() {
         // add başarıyla taşıdıklarını zaten staging'den çıkarmıştır; kalanlar silinir.
@@ -144,7 +227,87 @@ mod tests {
     }
 
     fn ver(mc: &str, verified: bool, mods: Vec<ModFile>) -> DokiClientVersion {
-        DokiClientVersion { mc: mc.into(), fabric_loader: "0.16.10".into(), verified, mods }
+        DokiClientVersion { mc: mc.into(), fabric_loader: "0.16.10".into(), verified, mods, optional: vec![] }
+    }
+
+    #[test]
+    fn optional_manifest_parses_and_defaults() {
+        let s = r#"{"versions":[
+            {"mc":"1.21.1","fabric_loader":"0.16.10","verified":false,"mods":[],
+             "optional":[{"project_id":"NNAgCjsB","files":[
+                {"project_id":"NNAgCjsB","version_id":"v1","file_name":"ec.jar","url":"u","sha512":"h","size":1}]}]},
+            {"mc":"1.20.1","fabric_loader":"0.16.10","verified":false,"mods":[]}],
+            "optional_info":[{"project_id":"NNAgCjsB","slug":"entityculling","title":"Entity Culling",
+              "desc_tr":"Görünmeyen varlıkları çizmez.","license_note_tr":"Ticari kullanım yasak."}]}"#;
+        let v = parse_manifest(s).unwrap();
+        assert_eq!(v[0].optional.len(), 1);
+        assert_eq!(v[0].optional[0].files[0].file_name, "ec.jar");
+        assert!(v[1].optional.is_empty(), "eski biçim: optional yok -> boş");
+        let info = parse_optional_info(s).unwrap();
+        assert_eq!(info[0].slug, "entityculling");
+        assert_eq!(info[0].license_note_tr, "Ticari kullanım yasak.");
+        assert!(parse_optional_info(r#"{"versions":[]}"#).unwrap().is_empty());
+    }
+
+    #[test]
+    fn embedded_optional_entries_are_described_and_separate() {
+        let info = doki_client_optional_info();
+        for d in doki_client_versions() {
+            for o in &d.optional {
+                assert!(info.iter().any(|i| i.project_id == o.project_id), "{}: {} açıklamasız", d.mc, o.project_id);
+                assert_eq!(o.files.first().map(|f| f.project_id.as_str()), Some(o.project_id.as_str()));
+                for f in &o.files {
+                    assert!(!d.mods.iter().any(|m| m.project_id == f.project_id), "{}: {} zaten mods içinde", d.mc, f.project_id);
+                    assert_eq!(f.sha512.len(), 128);
+                }
+            }
+        }
+        for i in &info {
+            assert!(!i.desc_tr.is_empty() && !i.license_note_tr.is_empty() && !i.title.is_empty(), "{}", i.slug);
+        }
+    }
+
+    #[test]
+    fn install_with_optional_installs_it_non_bundled() {
+        let mut s = mockito::Server::new();
+        let _a = s.mock("GET", "/f/a.jar").with_body("abc").create();
+        let _o = s.mock("GET", "/f/o.jar").with_body("ooo").create();
+        let _l = s.mock("GET", "/f/l.jar").with_body("lll").create();
+        let _x = s.mock("GET", "/f/x.jar").with_body("xxx").expect(0).create();
+        let d = tempfile::tempdir().unwrap();
+        let inst = d.path().join("inst");
+        std::fs::create_dir_all(&inst).unwrap();
+        let mut v = ver("1.21.1", false, vec![file("a", format!("{}/f/a.jar", s.url()), hex512(b"abc"))]);
+        v.optional = vec![
+            OptionalMod {
+                project_id: "o".into(),
+                files: vec![
+                    file("o", format!("{}/f/o.jar", s.url()), hex512(b"ooo")),
+                    file("l", format!("{}/f/l.jar", s.url()), hex512(b"lll")),
+                ],
+            },
+            OptionalMod { project_id: "x".into(), files: vec![file("x", format!("{}/f/x.jar", s.url()), hex512(b"xxx"))] },
+        ];
+        install_doki_client_with(&v, &["o".to_string()], &inst, &Modrinth::with_base(s.url())).unwrap();
+        let idx = ModIndex::load(&inst);
+        let got: Vec<_> = idx.mods.iter().map(|m| (m.project_id.as_str(), m.bundled)).collect();
+        assert_eq!(got, vec![("a", true), ("o", false), ("l", false)]);
+        assert!(inst.join("mods").join("o.jar").is_file());
+        assert!(!inst.join("mods").join("x.jar").exists());
+    }
+
+    #[test]
+    fn unknown_optional_is_invalid_and_downloads_nothing() {
+        let mut s = mockito::Server::new();
+        let a = s.mock("GET", "/f/a.jar").with_body("abc").expect(0).create();
+        let d = tempfile::tempdir().unwrap();
+        let inst = d.path().join("inst");
+        std::fs::create_dir_all(&inst).unwrap();
+        let v = ver("1.21.1", false, vec![file("a", format!("{}/f/a.jar", s.url()), hex512(b"abc"))]);
+        let r = install_doki_client_with(&v, &["nope".to_string()], &inst, &Modrinth::with_base(s.url()));
+        assert!(matches!(r, Err(McError::Invalid(_))), "{r:?}");
+        a.assert();
+        assert!(ModIndex::load(&inst).mods.is_empty());
     }
 
     #[test]
@@ -283,7 +446,10 @@ mod tests {
             ver("1.20.1", true, vec![a.clone(), b.clone()]),
             ver("1.19.2", true, vec![a.clone()]),
             ver("1.18.2", false, vec![a.clone()]),
+            ver("1.17.1", true, vec![a.clone()]),
         ];
+        let mut opt_changed = ver("1.17.1", false, vec![a.clone()]);
+        opt_changed.optional = vec![OptionalMod { project_id: "o".into(), files: vec![b.clone()] }];
         let mut loader_changed = ver("1.19.2", false, vec![a.clone()]);
         loader_changed.fabric_loader = "0.17.0".into();
         let mut new = vec![
@@ -292,12 +458,20 @@ mod tests {
             ver("1.20.1", false, vec![a.clone(), b2]),
             loader_changed,
             ver("1.18.2", true, vec![a.clone()]),
+            opt_changed,
         ];
         carry_verified(&old, &mut new);
         let got: Vec<_> = new.iter().map(|d| (d.mc.as_str(), d.verified)).collect();
         assert_eq!(
             got,
-            vec![("26.1", false), ("1.21.1", true), ("1.20.1", false), ("1.19.2", false), ("1.18.2", false)]
+            vec![
+                ("26.1", false),
+                ("1.21.1", true),
+                ("1.20.1", false),
+                ("1.19.2", false),
+                ("1.18.2", false),
+                ("1.17.1", false)
+            ]
         );
     }
 

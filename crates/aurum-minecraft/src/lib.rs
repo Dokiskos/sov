@@ -15,7 +15,10 @@ pub mod official;
 pub mod version;
 
 pub use art::PatchArt;
-pub use doki_client::{doki_client_versions, install_doki_client, DokiClientVersion};
+pub use doki_client::{
+    doki_client_optional_info, doki_client_versions, install_doki_client, install_doki_client_with, DokiClientVersion,
+    OptionalInfo, OptionalMod,
+};
 pub use error::McError;
 pub use loader::{install, loader_versions, JavaFinder, LoaderMeta};
 pub use mojang::Mojang;

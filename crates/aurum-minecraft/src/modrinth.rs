@@ -68,6 +68,8 @@ struct Version {
     files: Vec<VFile>,
     #[serde(default = "release")]
     version_type: String,
+    #[serde(default)]
+    date_published: String,
 }
 
 /// release < beta < alpha; bilinmeyen tür en sona.
@@ -239,60 +241,64 @@ impl Modrinth {
         let l = loader_name(loader)?;
         let mut seen: HashMap<String, String> = HashMap::new();
         let mut out = Vec::new();
-        // (project_id, optional pinned version id)
+        // (project_id, sabitlenmiş sürüm seçenekleri; boşsa sabitlenmemiş)
         let mut queue = std::collections::VecDeque::new();
-        queue.push_back((Some(project_id.to_string()), None::<String>));
-        while let Some((pid, vid)) = queue.pop_front() {
+        queue.push_back((Some(project_id.to_string()), Vec::<String>::new()));
+        let conflict = |p: &str| {
+            McError::Invalid(format!("{} için farklı sürümler isteniyor, çözülemedi", self.title(p)))
+        };
+        while let Some((pid, vids)) = queue.pop_front() {
             if let Some(p) = &pid {
                 if let Some(have) = seen.get(p) {
-                    match &vid {
-                        Some(v) if v != have => {
-                            return Err(McError::Invalid(format!(
-                                "{} için farklı sürümler isteniyor, çözülemedi",
-                                self.title(p)
-                            )))
-                        }
-                        _ => continue,
-                    }
-                }
-            }
-            let ver = match (&pid, &vid) {
-                (_, Some(v)) => {
-                    let ver = self.get_json::<Version>(&format!("/version/{v}"), &[])?;
-                    let ok = (ver.game_versions.is_empty() || ver.game_versions.iter().any(|g| g == mc))
-                        && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| x == l));
-                    if !ok {
-                        // Bu mc/loader için uyumlu dosya yok sınıfı: NotFound.
-                        return Err(McError::NotFound(format!(
-                            "{} için sabitlenmiş sürüm {mc} {l} desteklemiyor",
-                            self.title(&ver.project_id)
-                        )));
-                    }
-                    if let Some(have) = seen.get(&ver.project_id) {
-                        if *have != ver.id {
-                            return Err(McError::Invalid(format!(
-                                "{} için farklı sürümler isteniyor, çözülemedi",
-                                self.title(&ver.project_id)
-                            )));
-                        }
+                    if vids.is_empty() || vids.contains(have) {
                         continue;
                     }
-                    ver
+                    return Err(conflict(p));
                 }
-                (Some(p), None) => {
-                    let mut vs = self.versions(p, mc, l)?;
-                    // API yeniden eskiye sıralar: en kararlı türün en yenisi.
-                    let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
-                        return Err(McError::NotFound(format!(
-                            "{} için {mc} {l} sürümü yok",
-                            self.title(p)
-                        )));
-                    };
-                    vs.swap_remove(i)
+            }
+            let ver = if !vids.is_empty() {
+                // Birden çok sabitleme = seçenekler: bu mc/loader'ı destekleyenlerden en yeni yayımlanan.
+                let mut ok = Vec::new();
+                let mut owner = pid.clone();
+                for v in &vids {
+                    let ver = self.get_json::<Version>(&format!("/version/{v}"), &[])?;
+                    owner.get_or_insert_with(|| ver.project_id.clone());
+                    let fits = (ver.game_versions.is_empty() || ver.game_versions.iter().any(|g| g == mc))
+                        && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| x == l));
+                    if fits {
+                        ok.push(ver);
+                    }
                 }
-                (None, None) => continue,
+                let Some(i) = (0..ok.len()).max_by(|&a, &b| ok[a].date_published.cmp(&ok[b].date_published)) else {
+                    // Bu mc/loader için uyumlu dosya yok sınıfı: NotFound.
+                    return Err(McError::NotFound(format!(
+                        "{} için sabitlenmiş sürüm {mc} {l} desteklemiyor",
+                        self.title(owner.as_deref().unwrap_or_default())
+                    )));
+                };
+                let ver = ok.swap_remove(i);
+                if let Some(have) = seen.get(&ver.project_id) {
+                    if !vids.contains(have) {
+                        return Err(conflict(&ver.project_id));
+                    }
+                    continue;
+                }
+                ver
+            } else if let Some(p) = &pid {
+                let mut vs = self.versions(p, mc, l)?;
+                // API yeniden eskiye sıralar: en kararlı türün en yenisi.
+                let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
+                    return Err(McError::NotFound(format!(
+                        "{} için {mc} {l} sürümü yok",
+                        self.title(p)
+                    )));
+                };
+                vs.swap_remove(i)
+            } else {
+                continue;
             };
             seen.insert(ver.project_id.clone(), ver.id.clone());
+            let queued_from = queue.len();
             for d in &ver.dependencies {
                 match d.dependency_type.as_str() {
                     "incompatible" => {
@@ -308,8 +314,19 @@ impl Modrinth {
                     }
                     "required" => {
                         let already = d.project_id.as_ref().is_some_and(|p| installed.contains(p));
-                        if !already {
-                            queue.push_back((d.project_id.clone(), d.version_id.clone()));
+                        if already {
+                            continue;
+                        }
+                        // Aynı projeye birden çok giriş tek kuyruk öğesinde birleşir;
+                        // herhangi biri sabitlenmemişse proje sabitlenmemiş sayılır.
+                        let pin = d.version_id.clone();
+                        let slot = d.project_id.as_ref().and_then(|p| {
+                            queue.iter_mut().skip(queued_from).find(|(q, _)| q.as_ref() == Some(p))
+                        });
+                        match (slot, pin) {
+                            (Some((_, vids)), Some(v)) if !vids.is_empty() => vids.push(v),
+                            (Some((_, vids)), _) => vids.clear(),
+                            (None, pin) => queue.push_back((d.project_id.clone(), pin.into_iter().collect())),
                         }
                     }
                     _ => {}
@@ -627,6 +644,52 @@ mod tests {
         let m = Modrinth::with_base(s.url());
         assert_eq!(m.resolve("a", "1.21.1", Loader::Fabric, &[]).unwrap()[0].version_id, "a-beta");
         assert_eq!(m.resolve("b", "1.21.1", Loader::Fabric, &[]).unwrap()[0].version_id, "b-alpha");
+    }
+
+    fn pinned(id: &str, project: &str, mc: &str, date: &str) -> String {
+        format!(
+            r#"{{"id":"{id}","project_id":"{project}","version_type":"release","game_versions":["{mc}"],"loaders":["fabric"],
+            "date_published":"{date}","dependencies":[],
+            "files":[{{"url":"http://x/{id}.jar","filename":"{id}.jar","primary":true,"size":1,"hashes":{{"sha512":"aa"}}}}]}}"#
+        )
+    }
+
+    fn alt_root(s: &mut mockito::Server) -> mockito::Mock {
+        // Modrinth'te aynı projeye birden çok sabitlenmiş sürüm = "bunlardan herhangi biri".
+        let deps = r#"[{"project_id":"lib","version_id":"v1","dependency_type":"required"},
+                       {"project_id":"lib","version_id":"v2","dependency_type":"required"},
+                       {"project_id":"lib","version_id":"v3","dependency_type":"required"}]"#;
+        s.mock("GET", "/project/bbe/version")
+            .match_query(Matcher::Any)
+            .with_body(format!("[{}]", typed("b1", "bbe", "release", deps)))
+            .create()
+    }
+
+    #[test]
+    fn multiple_pins_for_same_project_are_alternatives() {
+        let mut s = mockito::Server::new();
+        let _r = alt_root(&mut s);
+        let _1 = s.mock("GET", "/version/v1").with_body(pinned("v1", "lib", "1.20.1", "2026-03-01T00:00:00Z")).create();
+        let _2 = s.mock("GET", "/version/v2").with_body(pinned("v2", "lib", "1.21.1", "2026-01-01T00:00:00Z")).create();
+        let _3 = s.mock("GET", "/version/v3").with_body(pinned("v3", "lib", "1.21.1", "2026-02-01T00:00:00Z")).create();
+        let r = Modrinth::with_base(s.url()).resolve("bbe", "1.21.1", Loader::Fabric, &[]).unwrap();
+        let ids: Vec<_> = r.iter().map(|f| f.version_id.as_str()).collect();
+        // v1 bu mc'yi desteklemiyor; uyumlulardan en yeni yayımlanan (v3).
+        assert_eq!(ids, vec!["b1", "v3"]);
+    }
+
+    #[test]
+    fn alternatives_none_compatible_is_not_found() {
+        let mut s = mockito::Server::new();
+        let _r = alt_root(&mut s);
+        for v in ["v1", "v2", "v3"] {
+            let _ = s.mock("GET", format!("/version/{v}").as_str())
+                .with_body(pinned(v, "lib", "1.20.1", "2026-01-01T00:00:00Z"))
+                .create();
+        }
+        let _t = title(&mut s, "lib", "Lib");
+        let r = Modrinth::with_base(s.url()).resolve("bbe", "1.21.1", Loader::Fabric, &[]);
+        assert!(matches!(r, Err(McError::NotFound(_))), "{r:?}");
     }
 
     #[test]

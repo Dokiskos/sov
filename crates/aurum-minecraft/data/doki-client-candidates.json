@@ -142,15 +142,103 @@
       "coverage": "21/35 (manifestte eksik: 1.21.9 1.21.2 1.21 1.20.5 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Blok seçim çerçevesini özelleştirir (OneClient'ta açık). GPL-3.0 + Minecraft bağlama istisnası, dağıtıma izin verir. OneConfig gerektirmez (yacl)."
+    },
+    {
+      "slug": "modernfix",
+      "role": "fps",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "14/35 (manifestte eksik: 26.3 26.2 26.1.2 26.1.1 26.1 1.21.11 1.21.10 1.21.9 1.21.8 1.21.7 1.21.6 1.21.5 1.21.3 1.21.2 1.19.3 1.19.1 1.19 1.18.1 1.18 1.17.1 1.17)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Başlangıç süresi, bellek ve çok sayıda vanilla hatası için toplu düzeltmeler. LGPL, aktif bakımda. Modrinth'te Fabric dosyası yalnızca bazı sürümlerde var (26.x ve 1.21.5+ yok)."
+    },
+    {
+      "slug": "badoptimizations",
+      "role": "fps",
+      "license": "ISC",
+      "modrinth_distribution": true,
+      "coverage": "27/35 (manifestte eksik: 1.20 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Render dışı darboğazları (ışık haritası, zaman/gökyüzü hesapları vb.) iyileştirir. ISC (izin verici). Yalnızca istemci."
+    },
+    {
+      "slug": "moreculling",
+      "role": "fps",
+      "license": "GPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "29/35 (manifestte eksik: 1.21 1.18.1 1.18 1.17.1 1.17 1.16.5)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Yaprak, işaret, eşya çerçevesi gibi ek culling türleri. GPL-3.0 dağıtıma izin verir. cloth-config bağımlılığı çözümleyiciyle gelir. 1.18 ve 1.18.1 hariç: o sürümlerde yalnızca 2021 tarihli alfa (v0.1.2) var; 'çökmesin' kuralı gereği alınmadı.",
+      "exclude_mc": [
+        "1.18",
+        "1.18.1"
+      ]
+    },
+    {
+      "slug": "better-block-entities",
+      "role": "fps",
+      "license": "LGPL-3.0-or-later",
+      "modrinth_distribution": true,
+      "coverage": "10/35 (manifestte eksik: 26.1.1 26.1 1.21.5 1.21.4 1.21.3 1.21.2 1.21 1.20.6 1.20.5 1.20.4 1.20.3 1.20.2 1.20.1 1.20 1.19.4 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Sandık, işaret gibi blok varlıklarını hibrit render ile hızlandırır; Sodium eklentisi. LGPL. Yalnızca 1.21.6+."
+    },
+    {
+      "slug": "sodium-extra",
+      "role": "fps",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (manifestte eksik: 1.20.5 1.20)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Sodium'a ek görüntü ayarları (sis, parçacık, animasyon kapatma, FPS sayacı). LGPL."
+    },
+    {
+      "slug": "reeses-sodium-options",
+      "role": "qol",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "27/35 (manifestte eksik: 26.1.1 26.1 1.20 1.19.2 1.19.1 1.19 1.18.1 1.18)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Sodium için daha düzenli ayar ekranı. MIT."
+    },
+    {
+      "slug": "fast-ip-ping",
+      "role": "qol",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Sunucu listesinde IP adresleri için yavaş ters DNS sorgusunu kaldırır. LGPL, yalnızca istemci faydası."
+    },
+    {
+      "slug": "packet-fixer",
+      "role": "qol",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (manifestte eksik: 1.17.1 1.17)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Büyük paket/NBT sınırlarından ve zaman aşımlarından kaynaklanan bağlantı kopmalarını önler (istemci tarafında da etkili). MIT."
+    },
+    {
+      "slug": "fadeless",
+      "role": "qol",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "24/35 (manifestte eksik: 1.19.4 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Arayüzdeki gereksiz solma animasyonlarını kaldırır (1.20+). MIT, küçük."
+    },
+    {
+      "slug": "mouse-tweaks",
+      "role": "qol",
+      "license": "BSD-3-Clause",
+      "modrinth_distribution": true,
+      "coverage": "32/35 (manifestte eksik: 1.21.2 1.20.5 1.17)",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Envanterde fareyle sürükleyerek hızlı eşya taşıma. BSD-3."
     }
   ],
   "rejected": [
-    {
-      "slug": "entityculling",
-      "license": "LicenseRef-tr7zw-Protective-License",
-      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
-      "note": "Controller kararı R10 ile çıkarıldı: tr7zw Protective License yalnızca kullanım/değiştirme/derlemeye izin veriyor, üçüncü taraf indirme/dağıtım iznini açıkça vermiyor ve ticari avantaj/para karşılığı kullanımı yasaklıyor. Genel kural açık izin gerektirdiği için alınmadı. FPS çekirdeği artık her sürümde Sodium."
-    },
     {
       "slug": "oneconfig",
       "license": "LicenseRef-LGPL-3.0-with-Additional-Terms-Applicable-to-OneConfig",
@@ -186,20 +274,6 @@
       "license": "MIT",
       "coverage": "24/35 (1.19.4 ve öncesi yok)",
       "note": "Detail Armor Bar yerine değerlendirildi; 5 HUD/QoL sınırını aşmamak ve eski sürümlerde boşluk bırakmamak için alınmadı. İleride eklenebilir."
-    },
-    {
-      "slug": "lambdynamiclights",
-      "license": "LicenseRef-Lambda-License",
-      "coverage": "33/35",
-      "source": "OneClient listesi (Task 6b)",
-      "note": "Lambda License: binary paylaşımı için yazarın yazılı onayı gerekiyor. Üçüncü taraf indirme izni açık değil (Entity Culling ile aynı ölçüt), alınmadı."
-    },
-    {
-      "slug": "lambdabettergrass",
-      "license": "LicenseRef-Lambda-License",
-      "coverage": "28/35",
-      "source": "OneClient listesi (Task 6b)",
-      "note": "Lambda License (yukarıdaki gibi), alınmadı."
     },
     {
       "slug": "hold-my-items",
@@ -340,6 +414,57 @@
       "coverage": "-",
       "source": "OneClient listesi (Task 6b)",
       "note": "OCR'dan okunan bu adlar için Modrinth'te eşleşen Fabric projesi bulunamadı."
+    },
+    {
+      "slug": "c2me-fabric",
+      "license": "LGPL-3.0-only",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Chunk motoru; çoğu sürümde yalnızca alfa, sunucu/entegre sunucu odaklı. 'Çökmesin' kuralı gereği alınmadı."
+    },
+    {
+      "slug": "scalablelux",
+      "license": "LGPL-3.0-only",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Starlight tabanlı ışık motoru; çoğunlukla alfa, ışık motorunu değiştirdiği için risk yüksek. Alınmadı."
+    },
+    {
+      "slug": "vmp-fabric",
+      "license": "MIT",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Çok oyunculu sunucu performansı içindir (fayda sunucu tarafında); yalnızca alfa/beta. Alınmadı."
+    },
+    {
+      "slug": "zfastnoise",
+      "license": "MPL-2.0",
+      "source": "Kullanıcının CurseForge paketi (Task 6c)",
+      "note": "Dünya üretimi (worldgen) optimizasyonu; Modrinth'te istemci tarafı 'unsupported'. Fayda sunucu/entegre sunucuda. Alınmadı."
+    }
+  ],
+  "optional_note": "Controller kararı R13: lisansı üçüncü taraf dağıtıma açıkça izin vermeyen modlar varsayılan pakete girmez; kullanıcı isteğe bağlı seçerse Modrinth'ten indirilir (bundled: false). Her biri sürüm başına 'mods' kümesiyle birlikte bağımlılık denetiminden geçer.",
+  "optional": [
+    {
+      "slug": "entityculling",
+      "title": "Entity Culling",
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "desc_tr": "Görünmeyen varlıkları ve blok varlıklarını çizmeyerek FPS artırır.",
+      "license_note_tr": "tr7zw Protective License: kişisel kullanım serbest, ticari amaçla kullanılamaz; dağıtım izni açıkça verilmemiş. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir.",
+      "coverage": "30/35 (manifestte eksik: 1.21.2 1.20.3 1.18.1 1.18 1.17)"
+    },
+    {
+      "slug": "lambdynamiclights",
+      "title": "LambDynamicLights",
+      "license": "LicenseRef-Lambda-License",
+      "desc_tr": "Elde tutulan meşale gibi ışık kaynaklarının çevreyi anlık aydınlatmasını sağlar.",
+      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir.",
+      "coverage": "28/35 (manifestte eksik: 1.21.2 1.20.6 1.20.5 1.20.3 1.20 1.19.1 1.19)"
+    },
+    {
+      "slug": "lambdabettergrass",
+      "title": "LambdaBetterGrass",
+      "license": "LicenseRef-Lambda-License",
+      "desc_tr": "Çimen, miselyum ve kar bloklarının yanlarını daha doğal, bağlantılı gösterir.",
+      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir.",
+      "coverage": "26/35 (manifestte eksik: 1.20.6 1.20.5 1.20.4 1.20.3 1.20.2 1.19.4 1.19.3 1.19.2 1.19.1)"
     }
   ]
 }
