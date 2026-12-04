@@ -5,9 +5,8 @@
 //! İndirme adresleri yalnızca [`ALLOWED_HOSTS`] önekleriyle başlayabilir.
 //!
 //! Notlar:
-//! - `overrides/` girdileri de indeks yollarıyla aynı kurala tabidir (`mods/`, `config/`,
-//!   `resourcepacks/`, `shaderpacks/`); bu klasörler dışındaki bir girdi (ör. `options.txt`)
-//!   paketin tamamını reddettirir.
+//! - Yol kuralı yalnızca güvenliktir (göreli, `..`/kök/sürücü/UNC/ters eğik çizgi yok, `.doki`
+//!   ayrılmış); `overrides/` girdileri ve indeks yolları için aynıdır, klasör kısıtı yoktur.
 //! - Var olan bir dosyanın üzerine hiçbir zaman yazılmaz (uyarı günlüğüyle atlanır).
 //! - `mods/` altındaki indeks girdileri tam olarak `mods/<ad>` biçiminde olmalıdır.
 //! - `config/` vb. dosyalar mod kaydına dahil değildir: `undo_last` bunları geri almaz.
@@ -30,7 +29,6 @@ pub const ALLOWED_HOSTS: &[&str] = &[
     "https://gitlab.com/",
 ];
 
-const ROOTS: &[&str] = &["mods", "config", "resourcepacks", "shaderpacks"];
 const CDN_DATA: &str = "https://cdn.modrinth.com/data/";
 
 /// Paket içindeki bir dosya: indirme bilgisi + profile göre göreli hedef yol (`/` ayraçlı).
@@ -102,11 +100,11 @@ fn safe_components(p: &str) -> Result<Vec<&str>, McError> {
     Ok(parts)
 }
 
-/// Yol kuralı: güvenli + izinli kök klasör altında.
+/// Yol kuralı yalnızca güvenlik: `safe_components` + launcher durum klasörü (`.doki`) hariç.
 fn checked_path(p: &str) -> Result<Vec<&str>, McError> {
     let parts = safe_components(p)?;
-    if !ROOTS.contains(&parts[0]) {
-        return Err(bad(format!("izin verilmeyen klasör: {p}")));
+    if parts[0].eq_ignore_ascii_case(".doki") {
+        return Err(bad(format!("ayrılmış klasör: {p}")));
     }
     Ok(parts)
 }
@@ -428,8 +426,7 @@ mod tests {
             "mods\\..\\a.jar",
             "\\\\srv\\share\\a.jar",
             "mods/a.jar/..",
-            "saves/a.dat",
-            "a.jar",
+            ".doki/mods.json",
             "mods//a.jar",
         ] {
             let (d, p) = pack(&index(FABRIC, &[entry(bad_path, CDN, "")]), &[]);
@@ -476,7 +473,7 @@ mod tests {
 
     #[test]
     fn overrides_bad_entry_writes_nothing() {
-        for evil in ["overrides/../evil.txt", "overrides/config/../../evil.txt", "overrides/options.txt", "overrides/C:/x.txt", "overrides/config\\..\\x"] {
+        for evil in ["overrides/../evil.txt", "overrides/config/../../evil.txt", "overrides/.doki/mods.json", "overrides/C:/x.txt", "overrides/config\\..\\x"] {
             let (d, p) = pack(&index(FABRIC, &[]), &[("overrides/config/ok.toml", b"A"), (evil, b"E")]);
             let inst = d.path().join("inst");
             let r = extract_overrides(&p, &inst);
@@ -484,6 +481,21 @@ mod tests {
             assert!(!inst.exists(), "{evil}: bir şey yazıldı");
             assert!(!d.path().join("evil.txt").exists());
         }
+    }
+
+    #[test]
+    fn overrides_any_safe_folder_is_extracted() {
+        let (d, p) = pack(&index(FABRIC, &[]), &[("overrides/options.txt", b"O"), ("overrides/kubejs/a.js", b"J")]);
+        let inst = d.path().join("inst");
+        extract_overrides(&p, &inst).unwrap();
+        assert_eq!(fs::read(inst.join("options.txt")).unwrap(), b"O");
+        assert_eq!(fs::read(inst.join("kubejs/a.js")).unwrap(), b"J");
+    }
+
+    #[test]
+    fn index_paths_outside_old_whitelist_are_allowed() {
+        let (_d, p) = pack(&index(FABRIC, &[entry("kubejs/a.js", CDN, "")]), &[]);
+        assert_eq!(read_pack(&p).unwrap().files[0].path, "kubejs/a.js");
     }
 
     #[test]
