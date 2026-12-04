@@ -1,0 +1,98 @@
+mod commands;
+
+use std::sync::atomic::Ordering;
+use std::sync::Mutex;
+
+use aurum_library::{scan::steam::SteamScanner, LibraryStore};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, RunEvent};
+
+/// Tray and second-launch handlers run on the main thread, where building the webview can deadlock.
+fn show_from_tray(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || commands::show_main(&app));
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    tauri::Builder::default()
+        // First: a second launch only brings this instance's window back, then exits.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_from_tray(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let appdata = std::env::var_os("APPDATA").ok_or("APPDATA tanımlı değil")?;
+            let data_dir = std::path::PathBuf::from(appdata).join("Doki Launcher");
+            std::fs::create_dir_all(&data_dir)?;
+            // Not "$APPDATA/..." in tauri.conf.json: Tauri 2 resolves that under the app identifier.
+            app.asset_protocol_scope().allow_directory(&data_dir, true)?;
+            let store = LibraryStore::load(&commands::store_path(&data_dir));
+            // User-picked art can live anywhere; the dialog grants it for one session only.
+            for art in store.art_overrides.values() {
+                for p in art.hero.iter().chain(&art.logo) {
+                    let _ = app.asset_protocol_scope().allow_file(p);
+                }
+            }
+            if let Some(steam) = SteamScanner::detect() {
+                let dir = steam.steam_root.join("appcache").join("librarycache");
+                app.asset_protocol_scope().allow_directory(dir, true)?;
+                app.asset_protocol_scope().allow_directory(steam.steam_root.join("config").join("avatarcache"), true)?;
+            }
+            app.manage(Mutex::new(commands::AppState {
+                store,
+                games: vec![],
+                data_dir,
+                scanning: false,
+                running: None,
+                last_played: None,
+                window_geom: None,
+            }));
+
+            let show = MenuItem::with_id(app, "show", "Doki Launcher'ı göster", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Çık", true, None::<&str>)?;
+            let mut tray = TrayIconBuilder::new()
+                .tooltip("Doki Launcher")
+                .menu(&Menu::with_items(app, &[&show, &quit])?)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, e| match e.id.as_ref() {
+                    "show" => show_from_tray(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, e| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                        show_from_tray(tray.app_handle());
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+
+            commands::start_initial_scan(app.handle().clone());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::list_games,
+            commands::rescan,
+            commands::launch_game,
+            commands::game_status,
+            commands::open_folder,
+            commands::add_manual_game,
+            commands::set_art_override,
+            commands::get_profile,
+            commands::get_settings,
+            commands::set_settings
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_, event| {
+            // Only the close we caused for a game keeps the app in the tray; the user's close (or "Çık") quits.
+            if let RunEvent::ExitRequested { code: None, api, .. } = event {
+                if commands::HIDDEN.swap(false, Ordering::SeqCst) {
+                    api.prevent_exit();
+                }
+            }
+        });
+}

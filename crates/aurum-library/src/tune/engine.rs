@@ -1,0 +1,470 @@
+use super::journal::{Change, Journal};
+use super::ops::SystemOps;
+use super::profile::{is_protected_process, Priority, Profile};
+use std::collections::HashSet;
+use std::io;
+use std::path::Path;
+
+pub const HIGH_PERFORMANCE: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+pub const ULTIMATE_PERFORMANCE: &str = "e9a42b02-d5df-448d-aa00-03f14749eb61";
+
+/// Applies a profile around a game launch and undoes it from the journal.
+pub struct Engine<'a> {
+    ops: &'a dyn SystemOps,
+    journal: &'a Journal,
+}
+
+impl<'a> Engine<'a> {
+    pub fn new(ops: &'a dyn SystemOps, journal: &'a Journal) -> Engine<'a> {
+        Engine { ops, journal }
+    }
+}
+
+impl Engine<'_> {
+    /// Power plan, fullscreen optimizations (needs `last_exe`), freezing. Returns Turkish
+    /// descriptions of the steps that could not be applied; the launch goes on regardless.
+    pub fn before_launch(&self, p: &Profile, freeze_list: &[String]) -> Vec<String> {
+        let mut errs = Vec::new();
+        if p.power_plan {
+            if let Err(e) = self.raise_power_plan() {
+                errs.push(not_applied("Güç planı", e));
+            }
+        }
+        if let (true, Some(exe)) = (p.fso_off, &p.last_exe) {
+            if let Err(e) = self.disable_fso(exe) {
+                errs.push(not_applied("Tam ekran ayarı", e));
+            }
+        }
+        if p.ram_saver {
+            self.freeze(freeze_list, &mut errs);
+        }
+        errs
+    }
+
+    /// CPU priority. Not journaled: it ends with the process.
+    pub fn on_game_process(&self, pid: u32, p: &Profile) -> Option<String> {
+        if p.priority == Priority::Normal {
+            return None;
+        }
+        self.ops.set_priority(pid, p.priority).err().map(|e| not_applied("İşlemci önceliği", e))
+    }
+
+    /// Undoes the journal newest first, then clears it, even if some steps failed.
+    pub fn revert_all(&self) -> Vec<String> {
+        let mut errs = Vec::new();
+        let changes = self.journal.load().unwrap_or_else(|e| {
+            errs.push(format!("Değişiklik günlüğü okunamadı: {e}"));
+            vec![]
+        });
+        for c in changes.iter().rev() {
+            if let Err(e) = self.revert(c) {
+                errs.push(format!("{} geri alınamadı: {e}", label(c)));
+            }
+        }
+        if let Err(e) = self.journal.clear() {
+            errs.push(format!("Değişiklik günlüğü temizlenemedi: {e}"));
+        }
+        for e in &errs {
+            log::warn!("{e}");
+        }
+        errs
+    }
+
+    /// After a crash: reverts whatever the journal still holds. True if there was anything.
+    pub fn recover_on_startup(&self) -> bool {
+        if self.journal.load().is_ok_and(|c| c.is_empty()) {
+            return false;
+        }
+        self.revert_all();
+        true
+    }
+
+    fn raise_power_plan(&self) -> io::Result<()> {
+        let current = self.ops.active_power_plan()?;
+        if [HIGH_PERFORMANCE, ULTIMATE_PERFORMANCE].iter().any(|g| current.eq_ignore_ascii_case(g)) {
+            return Ok(()); // the user's own choice: not changed, so nothing to revert
+        }
+        let plans = self.ops.available_power_plans()?;
+        let has = |g: &str| plans.iter().any(|p| p.eq_ignore_ascii_case(g));
+        let target = [ULTIMATE_PERFORMANCE, HIGH_PERFORMANCE]
+            .into_iter()
+            .find(|g| has(g))
+            .ok_or_else(|| io::Error::other("yüksek performans planı bulunamadı"))?;
+        self.journal.append(Change::PowerPlan { previous: current })?;
+        self.ops.set_power_plan(target)
+    }
+
+    fn disable_fso(&self, exe: &Path) -> io::Result<()> {
+        let previous = self.ops.get_layer(exe)?;
+        let kept = previous.as_deref().map(str::trim).filter(|v| !v.is_empty());
+        if kept.is_some_and(|v| v.split_whitespace().any(|f| f.eq_ignore_ascii_case(FSO_FLAG))) {
+            return Ok(());
+        }
+        // Keep the user's other compatibility flags (e.g. HIGHDPIAWARE) while the game runs.
+        let value = match kept {
+            Some(v) => format!("{v} {FSO_FLAG}"),
+            None => format!("~ {FSO_FLAG}"),
+        };
+        self.journal.append(Change::Layer { exe: exe.to_path_buf(), previous })?;
+        self.ops.set_layer(exe, Some(&value))
+    }
+
+    fn freeze(&self, names: &[String], errs: &mut Vec<String>) {
+        let mut seen = HashSet::new();
+        for name in names {
+            if is_protected_process(name) {
+                log::warn!("korumalı süreç dondurulmaz: {name}");
+                continue;
+            }
+            for pid in self.ops.find_processes(name) {
+                if pid == 0 || pid == 4 || pid == std::process::id() || !seen.insert(pid) {
+                    continue;
+                }
+                if let Err(e) = self.freeze_one(pid, name) {
+                    errs.push(not_applied(&format!("{name} dondurma"), e));
+                }
+            }
+        }
+    }
+
+    fn freeze_one(&self, pid: u32, name: &str) -> io::Result<()> {
+        let start = self.ops.process_start_time(pid).ok_or_else(|| io::Error::other("süreç bilgisi okunamadı"))?;
+        self.journal.append(Change::Suspended { pid, start, name: name.into() })?;
+        self.ops.suspend(pid)
+    }
+
+    fn revert(&self, c: &Change) -> io::Result<()> {
+        match c {
+            Change::PowerPlan { previous } => self.ops.set_power_plan(previous),
+            Change::Layer { exe, previous } => self.ops.set_layer(exe, previous.as_deref()),
+            // Gone, or the pid now belongs to another process: never resume a stranger.
+            Change::Suspended { pid, start, .. } if self.ops.process_start_time(*pid) != Some(*start) => Ok(()),
+            Change::Suspended { pid, .. } => self.ops.resume(*pid),
+        }
+    }
+}
+
+const FSO_FLAG: &str = "DISABLEDXMAXIMIZEDWINDOWEDMODE";
+
+fn not_applied(step: &str, e: io::Error) -> String {
+    format!("{step} uygulanamadı: {e}")
+}
+
+fn label(c: &Change) -> String {
+    match c {
+        Change::PowerPlan { .. } => "Güç planı".into(),
+        Change::Layer { .. } => "Tam ekran ayarı".into(),
+        Change::Suspended { name, .. } => format!("{name} devam ettirme"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tune::Priority;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::io;
+    use std::path::{Path, PathBuf};
+
+    const BALANCED: &str = "381b4222-f694-41f0-9685-ff5bb260df2e";
+    const FSO: &str = "~ DISABLEDXMAXIMIZEDWINDOWEDMODE";
+
+    #[derive(Default)]
+    struct Fake {
+        active: RefCell<String>,
+        plans: Vec<&'static str>,
+        layers: RefCell<HashMap<PathBuf, String>>,
+        /// pid -> (name, start time)
+        procs: RefCell<HashMap<u32, (String, u64)>>,
+        suspended: RefCell<Vec<u32>>,
+        priorities: RefCell<Vec<(u32, Priority)>>,
+        /// Every mutating call, in order.
+        calls: RefCell<Vec<String>>,
+        fail: Vec<&'static str>,
+        panic_on_change: bool,
+    }
+
+    impl Fake {
+        fn new(active: &str, plans: &[&'static str]) -> Fake {
+            Fake { active: RefCell::new(active.into()), plans: plans.to_vec(), ..Default::default() }
+        }
+        fn with_procs(self, procs: &[(u32, &str, u64)]) -> Fake {
+            *self.procs.borrow_mut() = procs.iter().map(|&(pid, n, s)| (pid, (n.to_string(), s))).collect();
+            self
+        }
+        fn change(&self, op: &'static str, detail: String) -> io::Result<()> {
+            if self.panic_on_change {
+                panic!("sistem çağrısı sırasında çökme");
+            }
+            self.calls.borrow_mut().push(format!("{op} {detail}"));
+            if self.fail.contains(&op) {
+                return Err(io::Error::from(io::ErrorKind::PermissionDenied));
+            }
+            Ok(())
+        }
+        fn calls(&self) -> Vec<String> {
+            self.calls.borrow().clone()
+        }
+    }
+
+    impl SystemOps for Fake {
+        fn active_power_plan(&self) -> io::Result<String> {
+            Ok(self.active.borrow().clone())
+        }
+        fn set_power_plan(&self, guid: &str) -> io::Result<()> {
+            self.change("set_power_plan", guid.into())?;
+            *self.active.borrow_mut() = guid.into();
+            Ok(())
+        }
+        fn available_power_plans(&self) -> io::Result<Vec<String>> {
+            Ok(self.plans.iter().map(|s| s.to_string()).collect())
+        }
+        fn set_priority(&self, pid: u32, p: Priority) -> io::Result<()> {
+            self.change("set_priority", pid.to_string())?;
+            self.priorities.borrow_mut().push((pid, p));
+            Ok(())
+        }
+        fn process_start_time(&self, pid: u32) -> Option<u64> {
+            self.procs.borrow().get(&pid).map(|p| p.1)
+        }
+        fn find_processes(&self, name: &str) -> Vec<u32> {
+            let mut v: Vec<u32> =
+                self.procs.borrow().iter().filter(|(_, p)| p.0.eq_ignore_ascii_case(name)).map(|(pid, _)| *pid).collect();
+            v.sort();
+            v
+        }
+        fn suspend(&self, pid: u32) -> io::Result<()> {
+            self.change("suspend", pid.to_string())?;
+            self.suspended.borrow_mut().push(pid);
+            Ok(())
+        }
+        fn resume(&self, pid: u32) -> io::Result<()> {
+            self.change("resume", pid.to_string())?;
+            self.suspended.borrow_mut().retain(|&p| p != pid);
+            Ok(())
+        }
+        fn get_layer(&self, exe: &Path) -> io::Result<Option<String>> {
+            Ok(self.layers.borrow().get(exe).cloned())
+        }
+        fn set_layer(&self, exe: &Path, value: Option<&str>) -> io::Result<()> {
+            self.change("set_layer", format!("{value:?}"))?;
+            match value {
+                Some(v) => self.layers.borrow_mut().insert(exe.into(), v.into()),
+                None => self.layers.borrow_mut().remove(exe),
+            };
+            Ok(())
+        }
+    }
+
+    fn journal() -> (tempfile::TempDir, Journal) {
+        let dir = tempfile::tempdir().unwrap();
+        let j = Journal::new(dir.path().join("tune-journal.json"));
+        (dir, j)
+    }
+
+    fn power() -> Profile {
+        Profile { power_plan: true, ..Default::default() }
+    }
+
+    fn fso(exe: &str) -> Profile {
+        Profile { fso_off: true, last_exe: Some(exe.into()), ..Default::default() }
+    }
+
+    fn ram() -> Profile {
+        Profile { ram_saver: true, ..Default::default() }
+    }
+
+    fn names(n: &[&str]) -> Vec<String> {
+        n.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn applies_power_plan_and_reverts() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE]);
+        let e = Engine::new(&ops, &j);
+        assert!(e.before_launch(&power(), &[]).is_empty());
+        assert_eq!(*ops.active.borrow(), HIGH_PERFORMANCE);
+        assert_eq!(j.load().unwrap(), [Change::PowerPlan { previous: BALANCED.into() }]);
+        assert!(e.revert_all().is_empty());
+        assert_eq!(*ops.active.borrow(), BALANCED);
+        assert!(j.load().unwrap().is_empty());
+        // Idempotent: nothing left to do.
+        assert!(e.revert_all().is_empty());
+        assert_eq!(ops.calls().len(), 2);
+    }
+
+    #[test]
+    fn power_plan_noop_when_already_high() {
+        let (_d, j) = journal();
+        for active in [HIGH_PERFORMANCE, ULTIMATE_PERFORMANCE] {
+            let ops = Fake::new(&active.to_uppercase(), &[BALANCED, HIGH_PERFORMANCE, ULTIMATE_PERFORMANCE]);
+            let e = Engine::new(&ops, &j);
+            assert!(e.before_launch(&power(), &[]).is_empty());
+            assert!(j.load().unwrap().is_empty());
+            assert!(e.revert_all().is_empty());
+            assert!(ops.calls().is_empty());
+        }
+    }
+
+    #[test]
+    fn prefers_ultimate_when_available() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE, ULTIMATE_PERFORMANCE]);
+        let e = Engine::new(&ops, &j);
+        assert!(e.before_launch(&power(), &[]).is_empty());
+        assert_eq!(*ops.active.borrow(), ULTIMATE_PERFORMANCE);
+        e.revert_all();
+        assert_eq!(*ops.active.borrow(), BALANCED);
+        // No high-performance plan at all (some laptops): reported, nothing journaled.
+        let ops = Fake::new(BALANCED, &[BALANCED]);
+        let errs = Engine::new(&ops, &j).before_launch(&power(), &[]);
+        assert_eq!(errs.len(), 1);
+        assert!(j.load().unwrap().is_empty() && ops.calls().is_empty());
+    }
+
+    #[test]
+    fn fso_sets_and_restores_previous_value() {
+        let (_d, j) = journal();
+        let exe = Path::new(r"C:\Games\g.exe");
+        let ops = Fake::new(BALANCED, &[]);
+        ops.layers.borrow_mut().insert(exe.into(), "~ HIGHDPIAWARE".into());
+        let e = Engine::new(&ops, &j);
+        assert!(e.before_launch(&fso(r"C:\Games\g.exe"), &[]).is_empty());
+        // Existing flags are kept while the game runs.
+        assert_eq!(ops.layers.borrow()[exe], "~ HIGHDPIAWARE DISABLEDXMAXIMIZEDWINDOWEDMODE");
+        assert!(e.revert_all().is_empty());
+        assert_eq!(ops.layers.borrow()[exe], "~ HIGHDPIAWARE");
+        // Already disabled by the user: left alone.
+        ops.layers.borrow_mut().insert(exe.into(), FSO.into());
+        e.before_launch(&fso(r"C:\Games\g.exe"), &[]);
+        assert!(j.load().unwrap().is_empty());
+    }
+
+    #[test]
+    fn fso_removes_value_when_none_before() {
+        let (_d, j) = journal();
+        let exe = Path::new(r"C:\Games\g.exe");
+        let ops = Fake::new(BALANCED, &[]);
+        let e = Engine::new(&ops, &j);
+        // Exe not known yet (Steam URI launch): silently skipped.
+        assert!(e.before_launch(&Profile { fso_off: true, ..Default::default() }, &[]).is_empty());
+        assert!(ops.calls().is_empty());
+        assert!(e.before_launch(&fso(r"C:\Games\g.exe"), &[]).is_empty());
+        assert_eq!(ops.layers.borrow()[exe], FSO);
+        assert!(e.revert_all().is_empty());
+        assert!(ops.layers.borrow().is_empty());
+    }
+
+    #[test]
+    fn freezes_listed_apps_and_resumes() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[]).with_procs(&[(100, "Discord.exe", 1), (104, "discord.exe", 2), (200, "Spotify.exe", 3)]);
+        let e = Engine::new(&ops, &j);
+        // RAM saver off: the list is not touched.
+        assert!(e.before_launch(&Profile::default(), &names(&["Discord.exe"])).is_empty());
+        assert!(ops.calls().is_empty());
+        // Duplicates in the list freeze once.
+        assert!(e.before_launch(&ram(), &names(&["Discord.exe", "DISCORD.EXE"])).is_empty());
+        assert_eq!(*ops.suspended.borrow(), [100, 104]);
+        assert_eq!(j.load().unwrap().len(), 2);
+        assert!(e.revert_all().is_empty());
+        assert!(ops.suspended.borrow().is_empty());
+        assert_eq!(ops.calls(), ["suspend 100", "suspend 104", "resume 104", "resume 100"]);
+    }
+
+    #[test]
+    fn never_freezes_protected() {
+        let (_d, j) = journal();
+        let me = std::process::id();
+        let ops = Fake::new(BALANCED, &[]).with_procs(&[
+            (8, "svchost.exe", 1),
+            (12, "EasyAntiCheat.exe", 1),
+            (4, "Foo.exe", 1),
+            (0, "Foo.exe", 1),
+            (me, "Foo.exe", 1),
+            (300, "Foo.exe", 1),
+        ]);
+        let e = Engine::new(&ops, &j);
+        e.before_launch(&ram(), &names(&["svchost.exe", "EasyAntiCheat.exe", "Foo.exe"]));
+        assert_eq!(*ops.suspended.borrow(), [300]);
+    }
+
+    #[test]
+    fn resume_skips_reused_pid() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[]).with_procs(&[(100, "Discord.exe", 1), (104, "Discord.exe", 2)]);
+        let e = Engine::new(&ops, &j);
+        e.before_launch(&ram(), &names(&["Discord.exe"]));
+        // 100 exited and its pid went to another process; 104 exited for good.
+        *ops.procs.borrow_mut() = [(100, ("Other.exe".to_string(), 9))].into();
+        assert!(e.revert_all().is_empty());
+        assert!(!ops.calls().iter().any(|c| c.starts_with("resume")));
+        assert!(j.load().unwrap().is_empty());
+    }
+
+    #[test]
+    fn recovers_from_leftover_journal() {
+        let (_d, j) = journal();
+        let exe = PathBuf::from(r"C:\Games\g.exe");
+        // A previous Doki applied everything, then crashed.
+        j.append(Change::PowerPlan { previous: BALANCED.into() }).unwrap();
+        j.append(Change::Layer { exe: exe.clone(), previous: None }).unwrap();
+        j.append(Change::Suspended { pid: 100, start: 7, name: "Discord.exe".into() }).unwrap();
+        let ops = Fake::new(HIGH_PERFORMANCE, &[]).with_procs(&[(100, "Discord.exe", 7)]);
+        ops.layers.borrow_mut().insert(exe, FSO.into());
+        ops.suspended.borrow_mut().push(100);
+        let e = Engine::new(&ops, &j);
+        assert!(e.recover_on_startup());
+        assert_eq!(ops.calls(), ["resume 100", "set_layer None", format!("set_power_plan {BALANCED}").as_str()]);
+        assert!(ops.layers.borrow().is_empty() && ops.suspended.borrow().is_empty());
+        assert!(j.load().unwrap().is_empty());
+        assert!(!e.recover_on_startup());
+    }
+
+    #[test]
+    fn journal_written_before_change() {
+        let (_d, j) = journal();
+        let ops = Fake { panic_on_change: true, ..Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE]) };
+        let e = Engine::new(&ops, &j);
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| e.before_launch(&power(), &[])));
+        assert!(r.is_err());
+        assert_eq!(j.load().unwrap(), [Change::PowerPlan { previous: BALANCED.into() }]);
+    }
+
+    #[test]
+    fn failed_step_reported_not_fatal() {
+        let (_d, j) = journal();
+        let exe = Path::new(r"C:\Games\g.exe");
+        let ops = Fake {
+            fail: vec!["set_power_plan", "suspend", "set_priority"],
+            ..Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE])
+        }
+        .with_procs(&[(100, "Discord.exe", 1)]);
+        let e = Engine::new(&ops, &j);
+        let p = Profile { power_plan: true, fso_off: true, ram_saver: true, last_exe: Some(exe.into()), ..Default::default() };
+        let errs = e.before_launch(&p, &names(&["Discord.exe"]));
+        assert_eq!(errs.len(), 2, "{errs:?}");
+        assert!(errs.iter().all(|m| m.contains("uygulanamadı")), "{errs:?}");
+        assert_eq!(ops.layers.borrow()[exe], FSO);
+        let msg = e.on_game_process(500, &Profile { priority: Priority::High, ..Default::default() });
+        assert!(msg.is_some_and(|m| m.contains("uygulanamadı")));
+        // Revert still runs every step and clears the journal.
+        e.revert_all();
+        assert!(ops.layers.borrow().is_empty());
+        assert!(j.load().unwrap().is_empty());
+    }
+
+    #[test]
+    fn priority_applied_to_game_process() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[]);
+        let e = Engine::new(&ops, &j);
+        assert_eq!(e.on_game_process(500, &Profile::default()), None);
+        assert!(ops.calls().is_empty());
+        assert_eq!(e.on_game_process(500, &Profile { priority: Priority::AboveNormal, ..Default::default() }), None);
+        assert_eq!(*ops.priorities.borrow(), [(500, Priority::AboveNormal)]);
+        assert!(j.load().unwrap().is_empty());
+    }
+}

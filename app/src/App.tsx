@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import {
+  addManualGame,
+  artSrc,
+  gameStatus,
+  getProfile,
+  launchGame,
+  listGames,
+  openFolder,
+  pickExe,
+  pickImage,
+  rescan,
+  setArtOverride,
+  type Game,
+  type GameEnded,
+  type LibraryUpdate,
+  type Profile,
+} from "./api";
+import { filterGames, type SourceFilter } from "./filter";
+import { Ambient } from "./components/Art";
+import { Feature, type ArtKind } from "./components/Feature";
+import { LibraryGrid } from "./components/LibraryGrid";
+import { SettingsPage } from "./components/SettingsPage";
+import { Rail, type Page } from "./components/Rail";
+import { TopBar } from "./components/TopBar";
+import { Toast, type Notify, type ToastMsg } from "./components/Toast";
+
+export default function App() {
+  const [games, setGames] = useState<Game[]>([]);
+  const [scanning, setScanning] = useState(true);
+  const [busy, setBusy] = useState(false); // a backend scan (list + art) is still running
+  const [selectedId, setSelectedId] = useState<string>();
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>("library");
+  const [filter, setFilter] = useState<SourceFilter>("all");
+  const [query, setQuery] = useState("");
+  const [profile, setProfile] = useState<Profile>();
+  const [toast, setToast] = useState<ToastMsg | null>(null);
+
+  const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text, kind }), []);
+  const publish = useCallback((list: Game[]) => {
+    setGames(list);
+    setScanning(false);
+  }, []);
+
+  useEffect(() => {
+    getProfile().then(setProfile).catch(() => {}); // cosmetic: the card just stays hidden
+  }, []);
+
+  // The window is recreated after a game: pick up the played game and whether it still runs.
+  useEffect(() => {
+    const unlisten = listen<GameEnded>("game-ended", (e) => setRunningId((cur) => (cur === e.payload.id ? null : cur)));
+    unlisten
+      .then(gameStatus)
+      .then((s) => {
+        setRunningId(s.running);
+        if (s.last_played) setSelectedId(s.last_played);
+      })
+      .catch(() => {}); // cosmetic: OYNA just stays enabled
+    return () => {
+      unlisten.then((off) => off()).catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    const unlisten = listen<LibraryUpdate>("library-updated", (e) => {
+      publish(e.payload.games);
+      setBusy(e.payload.scanning);
+    });
+    unlisten
+      .then(listGames)
+      .then((list) => {
+        if (cancelled) return;
+        if (list.length) publish(list);
+        // shortcut: an empty list can't tell "first scan still running" from "nothing installed";
+        // the local scan takes well under 8 s. Upgrade to a backend "scanned" flag if that ever misleads.
+        else fallback = setTimeout(() => setScanning(false), 8000);
+      })
+      .catch((e) => notify(String(e)));
+    return () => {
+      cancelled = true;
+      clearTimeout(fallback);
+      unlisten.then((off) => off()).catch(() => {}); // listen itself failed: nothing to remove
+    };
+  }, [publish, notify]);
+
+  const shown = useMemo(() => filterGames(games, filter, query), [games, filter, query]);
+  // The banner follows what is visible: a game hidden by the tab or search is never shown.
+  const selected = shown.find((g) => g.id === selectedId) ?? shown[0];
+
+  async function play(game: Game) {
+    try {
+      await launchGame(game.id);
+      setRunningId(game.id);
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  async function addGame() {
+    try {
+      const exe = await pickExe();
+      if (!exe) return;
+      const game = await addManualGame(exe); // the sorted list arrives via "library-updated"
+      setSelectedId(game.id);
+      setFilter("all");
+      setQuery("");
+      setPage("library");
+      notify(`${game.name} kütüphaneye eklendi`, "info");
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  const doRescan = useCallback(async () => {
+    setBusy(true); // cleared by the scan's final "library-updated"
+    try {
+      // Lists arrive only via "library-updated": this reply is unfilled and may be older than an emitted list.
+      const list = await rescan();
+      notify(`Tarama tamamlandı · ${filterGames(list, "all", "").length} oyun`, "info");
+    } catch (e) {
+      setBusy(false);
+      notify(String(e));
+    }
+  }, [notify]);
+
+  async function changeArt(game: Game, kind: ArtKind) {
+    try {
+      const file = await pickImage();
+      if (!file) return;
+      await setArtOverride(game.id, kind === "hero" ? file : null, kind === "logo" ? file : null);
+      setGames(await listGames());
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  async function showFolder(game: Game) {
+    try {
+      await openFolder(game.id);
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  const library = page === "library";
+  // The small thumbnail is enough: the blur hides its resolution and it costs far less memory.
+  const ambient = (selected && artSrc(selected.art.card ?? selected.art.hero)) ?? "";
+
+  return (
+    <div className="app">
+      <Ambient src={ambient} />
+      <Rail active={page} onNavigate={setPage} />
+      <div className="main">
+        <TopBar query={query} onQuery={library ? setQuery : undefined} profile={profile} />
+        {library ? (
+          <>
+            {selected ? (
+              <Feature
+                key={selected.id}
+                game={selected}
+                running={selected.id === runningId}
+                onPlay={play}
+                onOpenFolder={showFolder}
+                onChangeArt={changeArt}
+              />
+            ) : (
+              games.length > 0 && <div className="feature feature-empty" />
+            )}
+            <LibraryGrid
+              games={games}
+              shown={shown}
+              filter={filter}
+              onFilter={setFilter}
+              scanning={scanning}
+              selectedId={selected?.id}
+              onSelect={(g) => setSelectedId(g.id)}
+              onAddGame={addGame}
+            />
+          </>
+        ) : (
+          <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
+        )}
+      </div>
+      <Toast toast={toast} />
+    </div>
+  );
+}

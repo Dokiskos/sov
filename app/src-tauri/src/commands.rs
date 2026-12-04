@@ -1,0 +1,617 @@
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use aurum_library::{cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, LibraryStore, SysProcesses, WatchEnd};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
+
+pub struct AppState {
+    pub store: LibraryStore,
+    pub games: Vec<Game>,
+    pub data_dir: PathBuf,
+    /// A scan (list + art fill) is running; a rescan meanwhile is a no-op.
+    pub scanning: bool,
+    /// The watched game's id and the flag that cancels its watch.
+    pub running: Option<(String, Arc<AtomicBool>)>,
+    /// Last launched game, so a recreated window selects it again.
+    pub last_played: Option<String>,
+    /// The main window's place before it was destroyed for a game, re-applied when it is rebuilt.
+    pub window_geom: Option<WindowGeom>,
+}
+
+#[derive(Clone, Copy)]
+pub struct WindowGeom {
+    pub pos: PhysicalPosition<i32>,
+    pub size: PhysicalSize<u32>,
+    pub maximized: bool,
+}
+
+type Rect = ((i32, i32), (u32, u32));
+
+/// Moves a window of `size` at `pos` fully onto the monitor holding its center (else the first one);
+/// a window larger than the monitor keeps its top-left corner on it.
+pub fn clamp_to_monitor(pos: (i32, i32), size: (u32, u32), monitors: &[Rect]) -> (i32, i32) {
+    let (w, h) = (size.0 as i32, size.1 as i32);
+    let (cx, cy) = (pos.0 + w / 2, pos.1 + h / 2);
+    let holds = |((mx, my), (mw, mh)): &&Rect| cx >= *mx && cx < mx + *mw as i32 && cy >= *my && cy < my + *mh as i32;
+    let Some(((mx, my), (mw, mh))) = monitors.iter().find(holds).or(monitors.first()) else { return pos };
+    (pos.0.clamp(*mx, (mx + *mw as i32 - w).max(*mx)), pos.1.clamp(*my, (my + *mh as i32 - h).max(*my)))
+}
+
+/// `size` shrunk to the work area of the monitor holding the window center (else the first one).
+pub fn clamp_size(pos: (i32, i32), size: (u32, u32), monitors: &[Rect]) -> (u32, u32) {
+    let (cx, cy) = (pos.0 + size.0 as i32 / 2, pos.1 + size.1 as i32 / 2);
+    let holds = |((mx, my), (mw, mh)): &&Rect| cx >= *mx && cx < mx + *mw as i32 && cy >= *my && cy < my + *mh as i32;
+    match monitors.iter().find(holds).or(monitors.first()) {
+        Some((_, (mw, mh))) => (size.0.min(*mw), size.1.min(*mh)),
+        None => size,
+    }
+}
+
+fn save_geom(w: &WebviewWindow) -> Option<WindowGeom> {
+    // A minimized window reports a parking position far off-screen: not worth keeping.
+    if w.is_minimized().unwrap_or(true) {
+        return None;
+    }
+    Some(WindowGeom { pos: w.outer_position().ok()?, size: w.inner_size().ok()?, maximized: w.is_maximized().ok()? })
+}
+
+fn apply_geom(w: &WebviewWindow, g: WindowGeom) {
+    let monitors: Vec<Rect> = w
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .into_iter()
+        .chain(w.available_monitors().unwrap_or_default())
+        .map(|m| {
+            let a = m.work_area();
+            ((a.position.x, a.position.y), (a.size.width, a.size.height))
+        })
+        .collect();
+    let size = clamp_size((g.pos.x, g.pos.y), (g.size.width, g.size.height), &monitors);
+    let (x, y) = clamp_to_monitor((g.pos.x, g.pos.y), size, &monitors);
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+    if g.maximized {
+        let _ = w.maximize();
+    } else {
+        let _ = w.set_size(PhysicalSize::new(size.0, size.1));
+    }
+}
+
+pub type SharedState = Mutex<AppState>;
+
+/// HIDDEN invariant: launch_game sets it just before destroying the window for a game; the
+/// ExitRequested handler (lib.rs) consumes it (swap to false) to keep the app alive in the tray;
+/// show_main clears it when the window comes back (launch_game also clears it if destroy failed).
+pub static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+#[derive(Serialize, Deserialize)]
+pub struct Settings {
+    pub sgdb_api_key: Option<String>,
+    pub hide_on_launch: bool,
+    pub restore_on_exit: bool,
+}
+
+impl From<&LibraryStore> for Settings {
+    fn from(s: &LibraryStore) -> Self {
+        Settings { sgdb_api_key: s.sgdb_api_key.clone(), hide_on_launch: s.hide_on_launch, restore_on_exit: s.restore_on_exit }
+    }
+}
+
+pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
+    store.sgdb_api_key = s.sgdb_api_key;
+    store.hide_on_launch = s.hide_on_launch;
+    store.restore_on_exit = s.restore_on_exit;
+}
+
+/// Applies settings to a copy and saves it; the caller swaps it in only on success.
+pub fn save_settings(store: &LibraryStore, s: Settings, path: &Path) -> std::io::Result<LibraryStore> {
+    let mut next = store.clone();
+    apply_settings(&mut next, s);
+    next.save(path)?;
+    Ok(next)
+}
+
+pub fn find_game<'a>(games: &'a [Game], id: &str) -> Option<&'a Game> {
+    games.iter().find(|g| g.id.0 == id)
+}
+
+/// Fills only art the live list still lacks, so overrides made during the fetch survive.
+pub fn merge_filled_art(live: &mut [Game], filled: &[Game]) {
+    for f in filled {
+        if let Some(g) = live.iter_mut().find(|g| g.id == f.id) {
+            if g.art.hero.is_none() {
+                g.art.hero = f.art.hero.clone();
+            }
+            if g.art.logo.is_none() {
+                g.art.logo = f.art.logo.clone();
+            }
+            // Thumbnail and color belong to the hero they were made from: never pair them with another one.
+            if g.art.hero != f.art.hero {
+                continue;
+            }
+            if g.art.card.is_none() {
+                g.art.card = f.art.card.clone();
+            }
+            if g.art.accent.is_none() {
+                g.art.accent = f.art.accent.clone();
+            }
+        }
+    }
+}
+
+fn card_dir(art_dir: &Path, g: &Game) -> PathBuf {
+    art_dir.join(g.id.0.replace(':', "_"))
+}
+
+/// Generates the grid thumbnail and accent color of every game that lacks them (no lock held).
+fn fill_cards(games: &mut [Game], art_dir: &Path) {
+    for g in games.iter_mut() {
+        if let (None, Some(hero)) = (&g.art.card, &g.art.hero) {
+            g.art.card = aurum_library::make_card_thumbnail(hero, &card_dir(art_dir, g));
+        }
+        if g.art.accent.is_none() {
+            g.art.accent = g.art.card.as_ref().or(g.art.hero.as_ref()).or(g.art.logo.as_ref()).and_then(|p| aurum_library::accent_color(p));
+        }
+    }
+}
+
+/// Disk-only art (cached SteamGridDB files, fresh thumbnails) so the first list never shows raw 4K heroes.
+fn fill_from_cache(games: &mut [Game], r: &ArtResolver) {
+    for g in games.iter_mut() {
+        r.fill_from_cache(g);
+        if g.art.card.is_none() {
+            g.art.card = g.art.hero.as_deref().and_then(|h| cached_card(h, &card_dir(&r.cache_dir, g)));
+        }
+        // Only from the small cached card: the first list must already carry the color, but cheaply.
+        if g.art.accent.is_none() {
+            g.art.accent = g.art.card.as_deref().and_then(aurum_library::accent_color);
+        }
+    }
+}
+
+/// Fetches missing hero/logo (8 games in parallel), then builds their thumbnails. No lock held.
+fn fetch_missing_art(games: &mut [Game], r: &ArtResolver) {
+    let mut missing: Vec<&mut Game> =
+        games.iter_mut().filter(|g| g.art.hero.is_none() || g.art.logo.is_none()).collect();
+    for chunk in missing.chunks_mut(8) {
+        std::thread::scope(|sc| {
+            for g in chunk.iter_mut() {
+                sc.spawn(move || r.fill(g));
+            }
+        });
+    }
+    fill_cards(games, &r.cache_dir);
+}
+
+fn resolver(s: &AppState) -> ArtResolver {
+    ArtResolver::new(s.data_dir.join("art"), s.store.sgdb_api_key.clone())
+}
+
+#[derive(Clone, Serialize)]
+struct LibraryEvent<'a> {
+    games: &'a [Game],
+    scanning: bool,
+}
+
+fn emit_library(app: &AppHandle, games: &[Game], scanning: bool) {
+    let _ = app.emit("library-updated", LibraryEvent { games, scanning });
+}
+
+/// Merges fetched art into the live list and emits it; `end` also closes the running scan.
+fn publish(app: &AppHandle, filled: &[Game], end: bool) {
+    let Ok(mut s) = app.state::<SharedState>().inner().lock() else { return };
+    merge_filled_art(&mut s.games, filled);
+    if end {
+        s.scanning = false;
+    }
+    let (games, scanning) = (s.games.clone(), s.scanning);
+    drop(s);
+    emit_library(app, &games, scanning);
+}
+
+/// Publishes the final list and ends the scan on drop, so a panic never leaves rescan disabled.
+struct ScanEnd {
+    app: AppHandle,
+    filled: Vec<Game>,
+}
+
+impl Drop for ScanEnd {
+    fn drop(&mut self) {
+        publish(&self.app, &self.filled, true);
+    }
+}
+
+pub fn store_path(dir: &Path) -> PathBuf {
+    dir.join("library.json")
+}
+
+fn lock(state: &SharedState) -> Result<std::sync::MutexGuard<'_, AppState>, String> {
+    state.lock().map_err(|e| e.to_string())
+}
+
+/// Scans, publishes the list, then fills missing art in the background and publishes again.
+/// While a scan runs, returns the current list without starting another.
+fn scan_and_publish(app: &AppHandle) -> Vec<Game> {
+    let state = app.state::<SharedState>();
+    let (snapshot, r) = {
+        let Ok(mut s) = state.lock() else { return vec![] };
+        if s.scanning {
+            return s.games.clone();
+        }
+        s.scanning = true;
+        (s.store.clone(), resolver(&s))
+    };
+    let mut end = ScanEnd { app: app.clone(), filled: vec![] };
+    let mut games = scan_all(&default_scanners(), &snapshot);
+    fill_from_cache(&mut games, &r);
+    log::info!("tarama bitti: {} oyun", games.len());
+    if let Ok(mut s) = state.lock() {
+        s.games = games.clone();
+    }
+    emit_library(app, &games, true);
+
+    end.filled = games.clone();
+    std::thread::spawn(move || {
+        fill_cards(&mut end.filled, &r.cache_dir);
+        publish(&end.app, &end.filled, false);
+        fetch_missing_art(&mut end.filled, &r);
+        // `end` drops here: final publish with scanning = false.
+    });
+    games
+}
+
+pub fn start_initial_scan(app: AppHandle) {
+    std::thread::spawn(move || {
+        scan_and_publish(&app);
+    });
+}
+
+#[tauri::command]
+pub fn list_games(state: State<SharedState>) -> Result<Vec<Game>, String> {
+    Ok(lock(&state)?.games.clone())
+}
+
+#[tauri::command]
+pub async fn rescan(app: AppHandle) -> Result<Vec<Game>, String> {
+    tauri::async_runtime::spawn_blocking(move || scan_and_publish(&app))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[derive(Clone, Serialize)]
+struct GameEnded {
+    id: String,
+    end: String,
+}
+
+/// Shows the main window, recreating it from config if it was destroyed for a game.
+/// Call off the main thread: building a webview there can deadlock on Windows.
+pub fn show_main(app: &AppHandle) {
+    HIDDEN.store(false, Ordering::SeqCst);
+    let w = match app.get_webview_window("main") {
+        Some(w) => w,
+        None => {
+            let Some(cfg) = app.config().app.windows.first() else { return };
+            // Built hidden so it appears straight at its old place.
+            match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.visible(false).build()) {
+                Ok(w) => {
+                    let geom = app.state::<SharedState>().lock().ok().and_then(|s| s.window_geom);
+                    if let Some(g) = geom {
+                        apply_geom(&w, g);
+                    }
+                    w
+                }
+                Err(e) => return log::warn!("pencere yeniden açılamadı: {e}"),
+            }
+        }
+    };
+    let _ = w.show();
+    let _ = w.unminimize();
+    let _ = w.set_focus();
+}
+
+#[tauri::command]
+pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
+    let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("oyun bulunamadı")?;
+    aurum_library::launch(&game).map_err(|e| e.to_string())?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    let (hide, restore) = {
+        let mut s = lock(&state)?;
+        if let Some((_, old)) = s.running.replace((id.clone(), cancel.clone())) {
+            old.store(true, Ordering::Relaxed);
+        }
+        s.last_played = Some(id.clone());
+        (s.store.hide_on_launch, s.store.restore_on_exit)
+    };
+    std::thread::spawn(move || {
+        // Destroyed, not hidden: the webview's ~100 MB is freed while the game runs.
+        if let Some(w) = app.get_webview_window("main").filter(|_| hide) {
+            if let (Some(g), Ok(mut s)) = (save_geom(&w), app.state::<SharedState>().lock()) {
+                s.window_geom = Some(g);
+            }
+            HIDDEN.store(true, Ordering::SeqCst);
+            if w.destroy().is_err() {
+                HIDDEN.store(false, Ordering::SeqCst);
+            }
+        }
+        let end = watch_game(&game, &SysProcesses, &std::time::Instant::now, &std::thread::sleep, &cancel);
+        // Re-checked: a second launch may have cancelled this watch right as it finished.
+        if end == WatchEnd::Cancelled || cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        // Cleared before the window comes back, so the new page reads "not running".
+        if let Ok(mut s) = app.state::<SharedState>().lock() {
+            if s.running.as_ref().is_some_and(|(_, c)| Arc::ptr_eq(c, &cancel)) {
+                s.running = None;
+            }
+        }
+        // Restore off: never show, unminimize or focus the window (game-ended still updates its page).
+        if restore {
+            show_main(&app);
+        }
+        let _ = app.emit("game-ended", GameEnded { id, end: format!("{end:?}") });
+    });
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct GameStatus {
+    pub running: Option<String>,
+    pub last_played: Option<String>,
+}
+
+#[tauri::command]
+pub fn game_status(state: State<SharedState>) -> Result<GameStatus, String> {
+    let s = lock(&state)?;
+    Ok(GameStatus { running: s.running.as_ref().map(|(id, _)| id.clone()), last_played: s.last_played.clone() })
+}
+
+/// The game's install folder, only for known ids and existing folders.
+pub fn folder_of(games: &[Game], id: &str) -> Result<PathBuf, String> {
+    let dir = &find_game(games, id).ok_or("oyun bulunamadı")?.install_dir;
+    if !dir.is_dir() {
+        return Err(format!("oyun klasörü bulunamadı: {}", dir.display()));
+    }
+    Ok(dir.clone())
+}
+
+#[tauri::command]
+pub fn open_folder(id: String, state: State<SharedState>) -> Result<(), String> {
+    let dir = folder_of(&lock(&state)?.games, &id)?;
+    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn add_manual_game(exe_path: String, app: AppHandle, state: State<SharedState>) -> Result<Game, String> {
+    let (game, games, scanning, r) = {
+        let mut s = lock(&state)?;
+        let existing = s.games.clone();
+        let game = s.store.add_manual(Path::new(&exe_path), &existing).map_err(|e| e.to_string())?;
+        if let Err(e) = s.store.save(&store_path(&s.data_dir)) {
+            s.store.manual.pop(); // not persisted: don't keep it in memory either
+            return Err(e.to_string());
+        }
+        s.games.push(game.clone());
+        s.games.sort_by_key(|g| g.name.to_lowercase());
+        (game, s.games.clone(), s.scanning, resolver(&s))
+    };
+    emit_library(&app, &games, scanning);
+    let mut filled = [game.clone()];
+    std::thread::spawn(move || {
+        fetch_missing_art(&mut filled, &r);
+        publish(&app, &filled, false);
+    });
+    Ok(game)
+}
+
+#[tauri::command]
+pub fn set_art_override(
+    id: String,
+    hero: Option<String>,
+    logo: Option<String>,
+    app: AppHandle,
+    state: State<SharedState>,
+) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    // Only known ids: the id becomes a cache path below.
+    let gid = find_game(&s.games, &id).ok_or("oyun bulunamadı")?.id.clone();
+    let new_hero = hero.is_some();
+    let o = s.store.art_overrides.entry(gid.clone()).or_default();
+    if hero.is_some() {
+        o.hero = hero.map(PathBuf::from);
+    }
+    if logo.is_some() {
+        o.logo = logo.map(PathBuf::from);
+    }
+    let art = o.clone();
+    s.store.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    let art_dir = s.data_dir.join("art");
+    let Some(g) = s.games.iter_mut().find(|g| g.id == gid) else { return Ok(()) };
+    if art.logo.is_some() {
+        g.art.logo = art.logo;
+    }
+    if new_hero {
+        // The old thumbnail and accent show the old hero: drop them and rebuild both off the lock.
+        let _ = std::fs::remove_file(card_dir(&art_dir, g).join("card.jpg"));
+        g.art.card = None;
+        g.art.accent = None;
+        g.art.hero = art.hero;
+        let mut rebuilt = [g.clone()];
+        std::thread::spawn(move || {
+            fill_cards(&mut rebuilt, &art_dir);
+            publish(&app, &rebuilt, false);
+        });
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<SharedState>) -> Result<Settings, String> {
+    Ok(Settings::from(&lock(&state)?.store))
+}
+
+#[tauri::command]
+pub fn set_settings(settings: Settings, state: State<SharedState>) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    s.store = save_settings(&s.store, settings, &store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct Profile {
+    pub name: String,
+    pub avatar: Option<String>,
+    pub source: &'static str,
+}
+
+/// The last Steam account (name + avatar), else the Windows user name.
+#[tauri::command]
+pub fn get_profile() -> Profile {
+    let steam = aurum_library::scan::steam::SteamScanner::detect().and_then(|s| aurum_library::steam_profile(&s.steam_root));
+    match steam {
+        Some(p) => Profile { name: p.name, avatar: p.avatar.map(|a| a.to_string_lossy().into_owned()), source: "steam" },
+        None => Profile { name: std::env::var("USERNAME").unwrap_or_else(|_| "Oyuncu".into()), avatar: None, source: "windows" },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurum_library::GameId;
+    #[test]
+    fn find_game_by_id_returns_none_for_unknown() {
+        assert!(find_game(&[], "steam:1").is_none());
+    }
+    #[test]
+    fn settings_roundtrip_through_store() {
+        let mut store = aurum_library::LibraryStore::default();
+        apply_settings(&mut store, Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true });
+        let back = Settings::from(&store);
+        assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
+        assert!(!back.hide_on_launch && back.restore_on_exit);
+    }
+
+    #[test]
+    fn failed_settings_save_leaves_store_untouched() {
+        let d = tempfile_dir("doki-settings-fail");
+        let blocker = d.join("file");
+        std::fs::write(&blocker, b"x").unwrap();
+        let mut store = aurum_library::LibraryStore::default();
+        store.hide_on_launch = true;
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false };
+        // The save path's parent is a file, so saving fails.
+        assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
+        assert!(store.hide_on_launch && store.sgdb_api_key.is_none());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    fn game(hero: Option<&str>, logo: Option<&str>) -> Game {
+        use aurum_library::{Art, LaunchTarget, Source};
+        Game {
+            id: GameId("steam:1".into()),
+            name: "g".into(),
+            source: Source::Steam,
+            install_dir: PathBuf::new(),
+            launch: LaunchTarget::Uri { uri: "x".into() },
+            art: Art { hero: hero.map(PathBuf::from), logo: logo.map(PathBuf::from), ..Default::default() },
+        }
+    }
+
+    #[test]
+    fn merge_filled_art_keeps_live_art_and_fills_missing() {
+        let mut live = [game(Some("override"), None), game(None, None)];
+        live[1].id = GameId("steam:2".into());
+        let mut fetched = [game(Some("fetched"), Some("logo")), game(Some("fetched2"), None)];
+        fetched[1].id = GameId("steam:2".into());
+        fetched[1].art.card = Some(PathBuf::from("card.jpg"));
+        fetched[1].art.accent = Some("#aa3322".into());
+        merge_filled_art(&mut live, &fetched);
+        assert_eq!(live[0].art.hero, Some(PathBuf::from("override")));
+        assert_eq!(live[0].art.logo, Some(PathBuf::from("logo")));
+        assert_eq!(live[1].art.hero, Some(PathBuf::from("fetched2")));
+        assert_eq!(live[1].art.card, Some(PathBuf::from("card.jpg")));
+        assert_eq!(live[1].art.accent.as_deref(), Some("#aa3322"));
+    }
+
+    #[test]
+    fn merge_skips_card_and_accent_of_a_replaced_hero() {
+        // A scan that started before a hero override must not bring back the old hero's thumbnail or color.
+        let mut live = [game(Some("override"), None)];
+        let mut fetched = game(Some("old_hero"), None);
+        fetched.art.card = Some(PathBuf::from("old_card.jpg"));
+        fetched.art.accent = Some("#aa3322".into());
+        merge_filled_art(&mut live, &[fetched]);
+        assert_eq!(live[0].art.card, None);
+        assert_eq!(live[0].art.accent, None);
+    }
+
+    #[test]
+    fn fill_from_cache_sets_accent_from_cached_card() {
+        let d = tempfile_dir("doki-accent-cache");
+        let hero = d.join("hero.png");
+        red_png(&hero);
+        let r = ArtResolver::new(d.join("art"), None);
+        let mut g = game(Some(hero.to_str().unwrap()), None);
+        aurum_library::make_card_thumbnail(&hero, &card_dir(&r.cache_dir, &g)).unwrap();
+        fill_from_cache(std::slice::from_mut(&mut g), &r);
+        assert!(g.art.card.is_some());
+        assert!(g.art.accent.is_some());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    fn tempfile_dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// Writes a 1x1 red PNG (this crate has no image encoder of its own).
+    fn red_png(path: &Path) {
+        const PNG: &[u8] = &[
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00,
+            0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00,
+            0x0C, 0x49, 0x44, 0x41, 0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00, 0x03, 0x01, 0x01, 0x00, 0x18,
+            0xDD, 0x8D, 0xB0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        std::fs::write(path, PNG).unwrap();
+    }
+
+    #[test]
+    fn clamp_keeps_window_on_a_monitor() {
+        let mons = [((0, 0), (1920, 1080)), ((1920, 0), (2560, 1440))];
+        // On the second monitor: kept.
+        assert_eq!(clamp_to_monitor((2000, 100), (1280, 800), &mons), (2000, 100));
+        // Hanging off the right edge of the first one: pulled back inside it.
+        assert_eq!(clamp_to_monitor((1000, 500), (1280, 800), &mons[..1]), (640, 280));
+        // Monitor gone: moved onto the first monitor.
+        assert_eq!(clamp_to_monitor((5000, 3000), (1280, 800), &mons), (640, 280));
+        // Larger than the monitor: top-left corner stays visible.
+        assert_eq!(clamp_to_monitor((-50, -50), (3000, 2000), &mons[..1]), (0, 0));
+        assert_eq!(clamp_to_monitor((7, 8), (10, 10), &[]), (7, 8));
+        // Absurd saved size is shrunk to the work area.
+        assert_eq!(clamp_size((0, 0), (9000, 500), &mons), (1920, 500));
+        assert_eq!(clamp_size((2000, 0), (3000, 1000), &mons), (2560, 1000));
+        assert_eq!(clamp_size((0, 0), (800, 600), &mons), (800, 600));
+    }
+
+    #[test]
+    fn folder_of_rejects_unknown_id() {
+        assert_eq!(folder_of(&[game(None, None)], "steam:2"), Err("oyun bulunamadı".to_string()));
+    }
+
+    #[test]
+    fn folder_of_rejects_missing_dir() {
+        let mut g = game(None, None);
+        g.install_dir = std::env::temp_dir().join("doki-yok-boyle-klasor");
+        assert!(folder_of(&[g], "steam:1").is_err());
+    }
+
+    #[test]
+    fn folder_of_returns_existing_install_dir() {
+        let mut g = game(None, None);
+        g.install_dir = std::env::temp_dir();
+        assert_eq!(folder_of(&[g], "steam:1"), Ok(std::env::temp_dir()));
+    }
+}

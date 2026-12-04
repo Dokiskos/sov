@@ -1,0 +1,326 @@
+use std::collections::{HashMap, HashSet};
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use sha1::{Digest, Sha1};
+
+use crate::model::{Art, Game, GameId, LaunchTarget, Source};
+use crate::scan::Scanner;
+use crate::tune::Profile;
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LibraryStore {
+    pub manual: Vec<Game>,
+    pub art_overrides: HashMap<GameId, Art>,
+    pub sgdb_api_key: Option<String>,
+    /// Destroy the window while a launched game runs.
+    pub hide_on_launch: bool,
+    /// Bring the window back when the game exits.
+    pub restore_on_exit: bool,
+    pub profiles: HashMap<GameId, Profile>,
+    /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
+    pub freeze_list: Vec<String>,
+    /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
+    #[serde(skip)]
+    load_failed: bool,
+}
+
+// Manual, not derived: the toggles default to on, also for files written before they existed.
+impl Default for LibraryStore {
+    fn default() -> Self {
+        LibraryStore {
+            manual: vec![],
+            art_overrides: HashMap::new(),
+            sgdb_api_key: None,
+            hide_on_launch: true,
+            restore_on_exit: true,
+            profiles: HashMap::new(),
+            freeze_list: vec![],
+            load_failed: false,
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum AddError {
+    #[error("zaten kütüphanede: {0}")]
+    AlreadyInLibrary(String),
+    #[error("dosya bulunamadı")]
+    NotFound,
+}
+
+fn lower(p: &Path) -> PathBuf {
+    PathBuf::from(p.to_string_lossy().to_lowercase())
+}
+
+impl LibraryStore {
+    /// Missing file -> empty store. Unreadable or corrupt file -> empty store plus a `.bak` copy;
+    /// if the file could not be read at all (or not backed up), `save` won't overwrite it.
+    pub fn load(path: &Path) -> LibraryStore {
+        let backup = || {
+            let mut bak = path.as_os_str().to_owned();
+            bak.push(".bak");
+            std::fs::copy(path, bak).is_ok()
+        };
+        match std::fs::read(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => LibraryStore::default(),
+            Err(e) => {
+                log::warn!("kayıt dosyası okunamadı {}: {e}", path.display());
+                backup();
+                LibraryStore { load_failed: true, ..Default::default() }
+            }
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
+                log::warn!("bozuk kayıt dosyası {}: {e}", path.display());
+                LibraryStore { load_failed: !backup(), ..Default::default() }
+            }),
+        }
+    }
+
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        if self.load_failed {
+            return Err(io::Error::other(format!(
+                "kayıt dosyası okunamadı, üzerine yazılmıyor: {}",
+                path.display()
+            )));
+        }
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        crate::write_atomic(path, &serde_json::to_vec_pretty(self)?)
+    }
+
+    pub fn add_manual(&mut self, exe: &Path, existing: &[Game]) -> Result<Game, AddError> {
+        if !exe.is_file() {
+            return Err(AddError::NotFound);
+        }
+        let exe_l = lower(exe);
+        // An empty install_dir is a prefix of every path; such games own no folder.
+        let owner = existing
+            .iter()
+            .find(|g| !g.install_dir.as_os_str().is_empty() && exe_l.starts_with(lower(&g.install_dir)));
+        if let Some(g) = owner {
+            return Err(AddError::AlreadyInLibrary(g.name.clone()));
+        }
+        let hash = format!("{:x}", Sha1::digest(exe_l.to_string_lossy().as_bytes()));
+        let game = Game {
+            id: GameId(format!("manual:{}", &hash[..12])),
+            name: exe.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
+            source: Source::Manual,
+            install_dir: exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+            launch: LaunchTarget::Exe { path: exe.to_path_buf(), args: vec![] },
+            art: Art::default(),
+        };
+        self.manual.push(game.clone());
+        Ok(game)
+    }
+}
+
+pub fn scan_all(scanners: &[Box<dyn Scanner>], store: &LibraryStore) -> Vec<Game> {
+    let mut games = Vec::new();
+    for s in scanners {
+        match s.scan() {
+            Ok(g) => games.extend(g),
+            Err(e) => log::warn!("{:?} taraması başarısız: {e}", s.source()),
+        }
+    }
+    games.extend(store.manual.iter().cloned());
+    let mut seen = HashSet::new();
+    games.retain(|g| seen.insert(g.id.clone()));
+    for g in &mut games {
+        if let Some(o) = store.art_overrides.get(&g.id) {
+            if o.hero.is_some() {
+                g.art.hero = o.hero.clone();
+            }
+            if o.logo.is_some() {
+                g.art.logo = o.logo.clone();
+            }
+        }
+    }
+    games.sort_by_key(|g| g.name.to_lowercase());
+    games
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scan::ScanError;
+
+    struct Fake(Result<Vec<Game>, ()>);
+    impl Scanner for Fake {
+        fn source(&self) -> Source {
+            Source::Steam
+        }
+        fn scan(&self) -> Result<Vec<Game>, ScanError> {
+            self.0.clone().map_err(|_| ScanError::Parse("boom".into()))
+        }
+    }
+
+    fn game(id: &str, name: &str, dir: &str) -> Game {
+        Game {
+            id: GameId(id.into()),
+            name: name.into(),
+            source: Source::Steam,
+            install_dir: dir.into(),
+            launch: LaunchTarget::Uri { uri: "x".into() },
+            art: Art::default(),
+        }
+    }
+
+    fn boxed(r: Result<Vec<Game>, ()>) -> Box<dyn Scanner> {
+        Box::new(Fake(r))
+    }
+
+    #[test]
+    fn scan_all_tolerates_failing_scanner() {
+        let s = vec![boxed(Err(())), boxed(Ok(vec![game("steam:1", "A", "C:/a")]))];
+        assert_eq!(scan_all(&s, &LibraryStore::default()).len(), 1);
+    }
+
+    #[test]
+    fn scan_all_dedupes_by_id() {
+        let s = vec![
+            boxed(Ok(vec![game("steam:1", "A", "C:/a")])),
+            boxed(Ok(vec![game("steam:1", "A2", "C:/a")])),
+        ];
+        let r = scan_all(&s, &LibraryStore::default());
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0].name, "A");
+    }
+
+    #[test]
+    fn scan_all_sorts_by_name_case_insensitive() {
+        let s = vec![boxed(Ok(vec![
+            game("steam:1", "banana", "C:/b"),
+            game("steam:2", "Cherry", "C:/c"),
+            game("steam:3", "Apple", "C:/a"),
+        ]))];
+        let names: Vec<_> = scan_all(&s, &LibraryStore::default()).into_iter().map(|g| g.name).collect();
+        assert_eq!(names, ["Apple", "banana", "Cherry"]);
+    }
+
+    #[test]
+    fn scan_all_applies_art_override() {
+        let mut g = game("steam:1", "A", "C:/a");
+        g.art.logo = Some("old_logo".into());
+        let mut store = LibraryStore::default();
+        store.art_overrides.insert(
+            GameId("steam:1".into()),
+            Art { hero: Some("new_hero".into()), ..Default::default() },
+        );
+        let r = scan_all(&[boxed(Ok(vec![g]))], &store);
+        assert_eq!(r[0].art.hero, Some("new_hero".into()));
+        assert_eq!(r[0].art.logo, Some("old_logo".into()));
+    }
+
+    #[test]
+    fn add_manual_rejects_exe_inside_existing_game() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("sub").join("Game.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(&exe, b"").unwrap();
+        let existing = [game("steam:1", "Owner", &dir.path().to_string_lossy().to_uppercase())];
+        let err = LibraryStore::default().add_manual(&exe, &existing).unwrap_err();
+        assert!(matches!(err, AddError::AlreadyInLibrary(n) if n == "Owner"));
+    }
+
+    #[test]
+    fn add_manual_missing_file() {
+        let err = LibraryStore::default().add_manual(Path::new("C:/nope/x.exe"), &[]).unwrap_err();
+        assert!(matches!(err, AddError::NotFound));
+    }
+
+    #[test]
+    fn store_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("My Game.exe");
+        std::fs::write(&exe, b"").unwrap();
+        let mut store = LibraryStore { sgdb_api_key: Some("k".into()), ..Default::default() };
+        let g = store.add_manual(&exe, &[]).unwrap();
+        assert!(g.id.0.starts_with("manual:") && g.id.0.len() == "manual:".len() + 12);
+        assert_eq!(g.name, "My Game");
+        store.art_overrides.insert(g.id.clone(), Art { hero: Some("h".into()), ..Default::default() });
+        let path = dir.path().join("cfg").join("library.json");
+        store.save(&path).unwrap();
+        let back = LibraryStore::load(&path);
+        assert_eq!(back.manual, store.manual);
+        assert_eq!(back.art_overrides, store.art_overrides);
+        assert_eq!(back.sgdb_api_key, Some("k".into()));
+    }
+
+    #[test]
+    fn load_corrupt_file_returns_default_and_backs_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let s = LibraryStore::load(&path);
+        assert!(s.manual.is_empty());
+        assert_eq!(std::fs::read_to_string(dir.path().join("library.json.bak")).unwrap(), "{ not json");
+    }
+
+    #[test]
+    fn load_invalid_utf8_backs_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, b"\xff\xfe{").unwrap();
+        assert!(LibraryStore::load(&path).manual.is_empty());
+        assert_eq!(std::fs::read(dir.path().join("library.json.bak")).unwrap(), b"\xff\xfe{");
+    }
+
+    #[test]
+    fn save_refuses_after_unreadable_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::create_dir(&path).unwrap(); // exists but can't be read as a file
+        let store = LibraryStore::load(&path);
+        assert!(store.save(&path).is_err());
+        // Refused up front: no temp file was written next to it.
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn empty_object_loads_with_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, "{}").unwrap();
+        LibraryStore::load(&path).save(&path).unwrap();
+        assert!(!dir.path().join("library.json.bak").exists());
+    }
+
+    #[test]
+    fn settings_toggles_default_true() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, r#"{"sgdb_api_key":"k"}"#).unwrap(); // written before the toggles existed
+        let s = LibraryStore::load(&path);
+        assert!(s.hide_on_launch && s.restore_on_exit);
+        let d = LibraryStore::default();
+        assert!(d.hide_on_launch && d.restore_on_exit);
+    }
+
+    #[test]
+    fn add_manual_ignores_games_without_install_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("Game.exe");
+        std::fs::write(&exe, b"").unwrap();
+        assert!(LibraryStore::default().add_manual(&exe, &[game("riot:x", "NoDir", "")]).is_ok());
+    }
+
+    #[test]
+    fn old_library_json_loads_without_profiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, r#"{"manual":[],"sgdb_api_key":"k","hide_on_launch":false}"#).unwrap();
+        let mut s = LibraryStore::load(&path);
+        assert!(s.profiles.is_empty() && s.freeze_list.is_empty());
+        assert_eq!(s.sgdb_api_key, Some("k".into()));
+        assert!(!s.hide_on_launch);
+        s.profiles.insert(GameId("steam:1".into()), Profile { fso_off: true, ..Default::default() });
+        s.freeze_list.push("Discord.exe".into());
+        s.save(&path).unwrap();
+        let back = LibraryStore::load(&path);
+        assert_eq!(back.profiles, s.profiles);
+        assert_eq!(back.freeze_list, ["Discord.exe"]);
+    }
+}
