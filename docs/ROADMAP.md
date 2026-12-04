@@ -1,0 +1,35 @@
+# Doki Launcher yol haritası
+
+Son güncelleme: 4 Aralık 2026.
+
+## Bitenler
+
+1. Kütüphane: oyunları bulma, kapaklar, OYNA
+2. Doki Launcher adı ve görünümü
+3. Ek platformlar (Roblox, Ubisoft, EA, Battle.net, Xbox), oyun sırasında tepsiye gizlenme
+4. 0.2.1 düzeltmeleri ve Epic ile diğer oyunların kapakları
+5. Özel kurulum ekranı
+
+## Şu an
+
+6. **Minecraft, 1. aşama:** Doki Client, Modrinth, Özel profiller ("Sıfırdan" ve `.mrpack`), resmî launcher üzerinden başlatma.
+   - Tasarım: `docs/superpowers/specs/2026-12-04-minecraft-launcher-design.md`
+   - Plan: `docs/superpowers/plans/2026-12-04-minecraft-asama-1.md`
+
+## Sıradakiler
+
+7. **Kendi kendini güncelleme.** Tauri updater ile, sürümler GitHub'dan dağıtılır. 0.3.0'dan önce gelmesi iyi olur.
+8. **FPS Profilleri'ni bitirmek.** Motor hazır, uygulamaya bağlamak ve arayüzünü yapmak kaldı.
+9. **Oyun süresi ve "son oynananlar".**
+10. **Kütüphane düzeni:** favoriler, oyun gizleme, sıralama (A-Z, son oynanan, süre).
+11. **Windows ile başlama ve kapatınca tepsiye gitme** (ayar olarak).
+12. **Doki'nin kendi hata günlüğü dosyası.**
+13. **Gamepad ile gezinme.**
+14. **Minecraft, 2. aşama:** CurseForge (anahtar onayı bekleniyor), Doki'nin kendi Microsoft girişi (Azure kaydı ve Mojang başvurusu gerekiyor), Rust profili (Horizon, playhorizon.dev).
+15. **Akıcılık motoru:** kare üretme (×2), FSR/NIS büyütme.
+16. **Sosyal kısım:** sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz). Fotoğraf ve video paylaşımı sonraya.
+
+## Şimdilik yok
+
+- Kod imzalama (ücretli).
+- Reklam (5-10 kullanıcıyla kazandırmıyor; ileride herkese açılırsa yeniden düşünülür).
