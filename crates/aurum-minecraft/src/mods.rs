@@ -75,12 +75,49 @@ fn snapshots(instance: &Path) -> Vec<(u64, PathBuf)> {
     v
 }
 
+/// İndirilen jar'ların bekleme klasörü (`mods/` dışında).
+pub fn staging_dir(instance: &Path) -> PathBuf {
+    instance.join(".doki").join("staging")
+}
+
+fn trash_dir(instance: &Path) -> PathBuf {
+    instance.join(".doki").join("trash")
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+fn ts_dirs(root: &Path) -> Vec<(u64, PathBuf)> {
+    let mut v: Vec<(u64, PathBuf)> = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            let t = n.split('-').next()?.parse().ok()?;
+            Some((t, e.path()))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+fn prune(root: &Path) -> Result<(), McError> {
+    let all = ts_dirs(root);
+    for (_, p) in all.iter().take(all.len().saturating_sub(KEEP)) {
+        std::fs::remove_dir_all(p)?;
+    }
+    Ok(())
+}
+
 pub fn snapshot(instance: &Path, label: &str) -> Result<(), McError> {
     let label: String = label
         .chars()
         .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
         .collect();
-    let mut ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let mut ts = now();
     // Aynı saniyede birden çok kayıt olursa sıra bozulmasın.
     if let Some((last, _)) = snapshots(instance).last() {
         if ts <= *last {
@@ -93,20 +130,30 @@ pub fn snapshot(instance: &Path, label: &str) -> Result<(), McError> {
     if ip.exists() {
         std::fs::copy(&ip, dir.join("mods.json"))?;
     }
-    let mut names: Vec<String> = std::fs::read_dir(mods_dir(instance))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().is_file())
-        .map(|e| e.file_name().to_string_lossy().to_string())
-        .collect();
-    names.sort();
-    aurum_library::write_atomic(&dir.join("listing.json"), &serde_json::to_vec_pretty(&names).map_err(|e| McError::Invalid(e.to_string()))?)?;
-    let all = snapshots(instance);
-    for (_, p) in all.iter().take(all.len().saturating_sub(KEEP)) {
-        let _ = std::fs::remove_dir_all(p);
+    let mut names: Vec<String> = Vec::new();
+    if mods_dir(instance).exists() {
+        for e in std::fs::read_dir(mods_dir(instance))? {
+            let e = e?;
+            if e.path().is_file() {
+                names.push(e.file_name().to_string_lossy().to_string());
+            }
+        }
     }
-    Ok(())
+    names.sort();
+    aurum_library::write_atomic(&dir.join("listing.json"), &to_json(&names)?)?;
+    prune(&history_dir(instance))
+}
+
+fn to_json<T: Serialize>(v: &T) -> Result<Vec<u8>, McError> {
+    serde_json::to_vec_pretty(v).map_err(|e| McError::Invalid(e.to_string()))
+}
+
+/// En yeni kaydı atar (hiçbir şey geri yüklemez). Bkz. modül yorumu.
+pub fn discard_last(instance: &Path) -> Result<(), McError> {
+    match snapshots(instance).pop() {
+        Some((_, dir)) => Ok(std::fs::remove_dir_all(dir)?),
+        None => Ok(()),
+    }
 }
 
 /// Bir mod dosyasını en yeni kaydın `jars/` klasörüne taşır (silmez).
@@ -114,14 +161,20 @@ fn stash(instance: &Path, file: &Path) -> Result<(), McError> {
     if !file.exists() {
         return Ok(());
     }
-    if snapshots(instance).is_empty() {
-        snapshot(instance, "kaldir")?;
-    }
-    let (_, dir) = snapshots(instance).pop().expect("kayıt var");
+    let (_, dir) = snapshots(instance)
+        .pop()
+        .ok_or_else(|| McError::Invalid("mod değişikliğinden önce kayıt alınmamış".into()))?;
     let jars = dir.join("jars");
     std::fs::create_dir_all(&jars)?;
-    let name = file.file_name().expect("dosya adı");
-    std::fs::rename(file, jars.join(name))?;
+    let name = file.file_name().expect("dosya adı").to_string_lossy().to_string();
+    let mut target = jars.join(&name);
+    let mut n = 1;
+    // Aynı kayıtta ikinci kez taşınan dosya ilkinin üzerine yazmasın.
+    while target.exists() {
+        target = jars.join(format!("{n}.{name}"));
+        n += 1;
+    }
+    std::fs::rename(file, target)?;
     Ok(())
 }
 
@@ -132,29 +185,57 @@ pub fn undo_last(instance: &Path) -> Result<(), McError> {
     let listing: Vec<String> = serde_json::from_slice(&std::fs::read(dir.join("listing.json"))?)
         .map_err(|e| McError::Invalid(format!("kayıt okunamadı: {e}")))?;
     let mods = mods_dir(instance);
+    let alt_of = |name: &str| match name.strip_suffix(".disabled") {
+        Some(base) => mods.join(base),
+        None => mods.join(format!("{name}.disabled")),
+    };
+    // 1) Doğrula: hiçbir şeye dokunmadan.
+    for name in &listing {
+        let ok = dir.join("jars").join(name).exists()
+            || mods.join(name).exists()
+            || alt_of(name).exists();
+        if !ok {
+            return Err(McError::Invalid(format!(
+                "geri alınamadı, {name} dosyası bulunamıyor; kayıt korundu"
+            )));
+        }
+    }
     std::fs::create_dir_all(&mods)?;
+    let trash = trash_dir(instance).join(now().to_string());
+    let to_trash = |p: &Path| -> Result<(), McError> {
+        std::fs::create_dir_all(&trash)?;
+        let name = p.file_name().expect("dosya adı").to_string_lossy().to_string();
+        let mut t = trash.join(&name);
+        let mut n = 1;
+        while t.exists() {
+            t = trash.join(format!("{n}.{name}"));
+            n += 1;
+        }
+        std::fs::rename(p, t)?;
+        Ok(())
+    };
+    // 2) Geri koy.
     for name in &listing {
         let target = mods.join(name);
-        if target.exists() {
-            continue;
-        }
-        let alt = match name.strip_suffix(".disabled") {
-            Some(base) => mods.join(base),
-            None => mods.join(format!("{name}.disabled")),
-        };
         let saved = dir.join("jars").join(name);
-        if alt.exists() {
-            std::fs::rename(alt, target)?;
-        } else if saved.exists() {
+        if saved.exists() {
+            if target.exists() {
+                to_trash(&target)?;
+            }
             std::fs::rename(saved, target)?;
+        } else if !target.exists() {
+            std::fs::rename(alt_of(name), target)?;
         }
     }
-    for e in std::fs::read_dir(&mods)?.flatten() {
+    // 3) Kayıttan sonra gelenleri çöpe taşı.
+    for e in std::fs::read_dir(&mods)? {
+        let e = e?;
         let n = e.file_name().to_string_lossy().to_string();
         if e.path().is_file() && !listing.contains(&n) {
-            std::fs::remove_file(e.path())?;
+            to_trash(&e.path())?;
         }
     }
+    prune(&trash_dir(instance))?;
     let ip = index_path(instance);
     let saved = dir.join("mods.json");
     if saved.exists() {
@@ -185,20 +266,31 @@ impl ModIndex {
         if let Some(d) = p.parent() {
             std::fs::create_dir_all(d)?;
         }
-        aurum_library::write_atomic(&p, &serde_json::to_vec_pretty(self).map_err(|e| McError::Invalid(e.to_string()))?)?;
+        aurum_library::write_atomic(&p, &to_json(self)?)?;
         Ok(())
     }
 
-    /// Aynı `project_id` varsa değiştirir; eski jar (adı farklıysa) kayda taşınır.
-    /// İndeksi diske yazar.
-    pub fn add(&mut self, files: Vec<ModFile>, bundled: bool) {
+    /// `staging_dir` içindeki jar'ları `mods/` içine yerleştirir. Çakışan eski
+    /// jar'lar (aynı ad, `.disabled` hâli, eski sürüm) önce kayda taşınır;
+    /// `mods/` içindeki hiçbir jar'ın üzerine yazılmaz. Önce `snapshot` gerekir.
+    /// Aynı `project_id` varsa girdi değiştirilir. İndeksi diske yazar.
+    pub fn add(&mut self, files: Vec<ModFile>, bundled: bool) -> Result<(), McError> {
+        let staging = staging_dir(&self.instance);
+        for f in &files {
+            if !staging.join(&f.file_name).is_file() {
+                return Err(McError::Invalid(format!("{} indirilmemiş", f.file_name)));
+            }
+        }
+        let mods = mods_dir(&self.instance);
+        std::fs::create_dir_all(&mods)?;
         for f in files {
             if let Some(i) = self.mods.iter().position(|m| m.project_id == f.project_id) {
                 let old = self.mods.remove(i);
-                if old.file_name != f.file_name {
-                    let _ = stash(&self.instance, &mods_dir(&self.instance).join(disk_name(&old)));
-                }
+                stash(&self.instance, &mods.join(disk_name(&old)))?;
             }
+            stash(&self.instance, &mods.join(&f.file_name))?;
+            stash(&self.instance, &mods.join(format!("{}.disabled", f.file_name)))?;
+            std::fs::rename(staging.join(&f.file_name), mods.join(&f.file_name))?;
             self.mods.push(ModEntry {
                 project_id: f.project_id,
                 version_id: f.version_id,
@@ -208,7 +300,7 @@ impl ModIndex {
                 bundled,
             });
         }
-        let _ = self.save(&self.instance);
+        self.save(&self.instance)
     }
 
     pub fn set_enabled(&mut self, instance: &Path, project_id: &str, on: bool) -> Result<(), McError> {
@@ -255,19 +347,28 @@ mod tests {
         ModFile { project_id: id.into(), version_id: "v".into(), file_name: name.into(), url: String::new(), sha512: "h".into(), size: 1 }
     }
 
-    fn setup() -> (tempfile::TempDir, std::path::PathBuf) {
+    fn setup() -> (tempfile::TempDir, PathBuf) {
         let d = tempfile::tempdir().unwrap();
         let inst = d.path().to_path_buf();
         fs::create_dir_all(inst.join("mods")).unwrap();
         (d, inst)
     }
 
+    fn install(idx: &mut ModIndex, inst: &Path, id: &str, name: &str, content: &str, bundled: bool) {
+        fs::create_dir_all(staging_dir(inst)).unwrap();
+        fs::write(staging_dir(inst).join(name), content).unwrap();
+        idx.add(vec![mf(id, name)], bundled).unwrap();
+    }
+
+    fn read(inst: &Path, n: &str) -> Vec<u8> {
+        fs::read(inst.join("mods").join(n)).unwrap()
+    }
+
     #[test]
     fn toggle_renames_file() {
         let (_d, inst) = setup();
-        fs::write(inst.join("mods/a.jar"), "A").unwrap();
         let mut idx = ModIndex::load(&inst);
-        idx.add(vec![mf("a", "a.jar")], false);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
         idx.set_enabled(&inst, "a", false).unwrap();
         assert!(inst.join("mods/a.jar.disabled").exists() && !inst.join("mods/a.jar").exists());
         assert!(!ModIndex::load(&inst).mods[0].enabled);
@@ -278,27 +379,40 @@ mod tests {
     #[test]
     fn bundled_cannot_be_removed() {
         let (_d, inst) = setup();
-        fs::write(inst.join("mods/a.jar"), "A").unwrap();
         let mut idx = ModIndex::load(&inst);
-        idx.add(vec![mf("a", "a.jar")], true);
+        install(&mut idx, &inst, "a", "a.jar", "A", true);
         assert!(matches!(idx.remove(&inst, "a"), Err(crate::McError::Invalid(_))));
+        assert!(inst.join("mods/a.jar").exists());
+    }
+
+    #[test]
+    fn add_without_staged_file_fails_and_changes_nothing() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        assert!(matches!(idx.add(vec![mf("a", "a.jar")], false), Err(McError::Invalid(_))));
+        assert!(idx.mods.is_empty());
+    }
+
+    #[test]
+    fn stash_without_snapshot_is_error() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        assert!(matches!(idx.remove(&inst, "a"), Err(McError::Invalid(_))));
         assert!(inst.join("mods/a.jar").exists());
     }
 
     #[test]
     fn undo_restores_previous_mods() {
         let (_d, inst) = setup();
-        fs::write(inst.join("mods/a.jar"), "A").unwrap();
         let mut idx = ModIndex::load(&inst);
-        idx.add(vec![mf("a", "a.jar")], false);
-        idx.save(&inst).unwrap();
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
         snapshot(&inst, "kur").unwrap();
-        fs::write(inst.join("mods/b.jar"), "B").unwrap();
-        idx.add(vec![mf("b", "b.jar")], false);
+        install(&mut idx, &inst, "b", "b.jar", "B", false);
         idx.remove(&inst, "a").unwrap();
         assert!(!inst.join("mods/a.jar").exists());
         undo_last(&inst).unwrap();
-        assert_eq!(fs::read(inst.join("mods/a.jar")).unwrap(), b"A");
+        assert_eq!(read(&inst, "a.jar"), b"A");
         assert!(!inst.join("mods/b.jar").exists());
         let l = ModIndex::load(&inst);
         assert_eq!(l.mods.len(), 1);
@@ -306,12 +420,52 @@ mod tests {
     }
 
     #[test]
+    fn undo_after_renamed_replacement() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a-1.jar", "OLD", false);
+        snapshot(&inst, "up").unwrap();
+        install(&mut idx, &inst, "a", "a-2.jar", "NEW", false);
+        assert!(!inst.join("mods/a-1.jar").exists());
+        undo_last(&inst).unwrap();
+        assert_eq!(read(&inst, "a-1.jar"), b"OLD");
+        assert!(!inst.join("mods/a-2.jar").exists());
+        assert_eq!(ModIndex::load(&inst).mods[0].file_name, "a-1.jar");
+    }
+
+    #[test]
+    fn undo_after_same_name_replacement_restores_bytes() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "OLD", false);
+        snapshot(&inst, "up").unwrap();
+        install(&mut idx, &inst, "a", "a.jar", "NEW", false);
+        assert_eq!(read(&inst, "a.jar"), b"NEW");
+        undo_last(&inst).unwrap();
+        assert_eq!(read(&inst, "a.jar"), b"OLD");
+        // yeni jar çöpe taşındı, silinmedi
+        let t = ts_dirs(&trash_dir(&inst).parent().unwrap().join("trash"));
+        assert_eq!(fs::read(t[0].1.join("a.jar")).unwrap(), b"NEW");
+    }
+
+    #[test]
+    fn undo_after_removing_disabled_mod() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        idx.set_enabled(&inst, "a", false).unwrap();
+        snapshot(&inst, "rm").unwrap();
+        idx.remove(&inst, "a").unwrap();
+        undo_last(&inst).unwrap();
+        assert_eq!(read(&inst, "a.jar.disabled"), b"A");
+        assert!(!ModIndex::load(&inst).mods[0].enabled);
+    }
+
+    #[test]
     fn undo_reverts_toggle_and_prunes_to_ten() {
         let (_d, inst) = setup();
-        fs::write(inst.join("mods/a.jar"), "A").unwrap();
         let mut idx = ModIndex::load(&inst);
-        idx.add(vec![mf("a", "a.jar")], false);
-        idx.save(&inst).unwrap();
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
         snapshot(&inst, "t").unwrap();
         idx.set_enabled(&inst, "a", false).unwrap();
         undo_last(&inst).unwrap();
@@ -321,5 +475,42 @@ mod tests {
             snapshot(&inst, "x").unwrap();
         }
         assert_eq!(fs::read_dir(inst.join(".doki/history")).unwrap().count(), 10);
+    }
+
+    #[test]
+    fn undo_with_missing_listed_file_errors_and_keeps_snapshot() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        snapshot(&inst, "t").unwrap();
+        fs::remove_file(inst.join("mods/a.jar")).unwrap();
+        fs::write(inst.join("mods/z.jar"), "Z").unwrap();
+        assert!(matches!(undo_last(&inst), Err(McError::Invalid(_))));
+        assert_eq!(snapshots(&inst).len(), 1);
+        assert!(inst.join("mods/z.jar").exists());
+    }
+
+    #[test]
+    fn undo_moves_post_snapshot_jars_to_trash() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        snapshot(&inst, "t").unwrap();
+        install(&mut idx, &inst, "b", "b.jar", "B", false);
+        undo_last(&inst).unwrap();
+        assert!(!inst.join("mods/b.jar").exists());
+        let t = ts_dirs(&trash_dir(&inst));
+        assert_eq!(fs::read(t[0].1.join("b.jar")).unwrap(), b"B");
+    }
+
+    #[test]
+    fn discard_last_drops_newest_snapshot_only() {
+        let (_d, inst) = setup();
+        snapshot(&inst, "one").unwrap();
+        snapshot(&inst, "two").unwrap();
+        discard_last(&inst).unwrap();
+        let s = snapshots(&inst);
+        assert_eq!(s.len(), 1);
+        assert!(s[0].1.to_string_lossy().ends_with("-one"));
     }
 }

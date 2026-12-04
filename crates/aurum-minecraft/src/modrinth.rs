@@ -1,6 +1,6 @@
 //! Modrinth v2 istemcisi: arama, bağımlılık çözümleme, doğrulamalı indirme.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -41,6 +41,10 @@ struct SearchResp {
 struct Version {
     id: String,
     project_id: String,
+    #[serde(default)]
+    game_versions: Vec<String>,
+    #[serde(default)]
+    loaders: Vec<String>,
     #[serde(default)]
     dependencies: Vec<Dep>,
     #[serde(default)]
@@ -105,6 +109,8 @@ fn to_file(v: &Version) -> Result<ModFile, McError> {
 
 pub struct Modrinth {
     base: String,
+    meta: reqwest::blocking::Client,
+    dl: reqwest::blocking::Client,
 }
 
 impl Default for Modrinth {
@@ -119,14 +125,17 @@ impl Modrinth {
     }
 
     pub fn with_base(base: impl Into<String>) -> Self {
-        Self { base: base.into() }
-    }
-
-    fn http() -> Result<reqwest::blocking::Client, McError> {
-        Ok(reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .user_agent(concat!("DokiLauncher/", env!("CARGO_PKG_VERSION")))
-            .build()?)
+        let ua = concat!("DokiLauncher/", env!("CARGO_PKG_VERSION"));
+        let build = |total: u64| {
+            reqwest::blocking::Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .timeout(Duration::from_secs(total))
+                .user_agent(ua)
+                .build()
+                .expect("http istemcisi kurulamadı")
+        };
+        // Üstveri istekleri 10 sn; indirmeler büyük jar için 10 dk.
+        Self { base: base.into(), meta: build(10), dl: build(600) }
     }
 
     fn get_json<T: serde::de::DeserializeOwned>(
@@ -134,7 +143,7 @@ impl Modrinth {
         path: &str,
         query: &[(&str, String)],
     ) -> Result<T, McError> {
-        Self::http()?
+        self.meta
             .get(format!("{}{}", self.base, path))
             .query(query)
             .send()?
@@ -196,18 +205,48 @@ impl Modrinth {
         installed: &[String],
     ) -> Result<Vec<ModFile>, McError> {
         let l = loader_name(loader)?;
-        let mut seen = HashSet::new();
+        let mut seen: HashMap<String, String> = HashMap::new();
         let mut out = Vec::new();
         // (project_id, optional pinned version id)
         let mut queue = std::collections::VecDeque::new();
         queue.push_back((Some(project_id.to_string()), None::<String>));
         while let Some((pid, vid)) = queue.pop_front() {
+            if let Some(p) = &pid {
+                if let Some(have) = seen.get(p) {
+                    match &vid {
+                        Some(v) if v != have => {
+                            return Err(McError::Invalid(format!(
+                                "{} için farklı sürümler isteniyor, çözülemedi",
+                                self.title(p)
+                            )))
+                        }
+                        _ => continue,
+                    }
+                }
+            }
             let ver = match (&pid, &vid) {
-                (_, Some(v)) => self.get_json::<Version>(&format!("/version/{v}"), &[])?,
-                (Some(p), None) => {
-                    if !seen.insert(p.clone()) {
+                (_, Some(v)) => {
+                    let ver = self.get_json::<Version>(&format!("/version/{v}"), &[])?;
+                    let ok = (ver.game_versions.is_empty() || ver.game_versions.iter().any(|g| g == mc))
+                        && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| x == l));
+                    if !ok {
+                        return Err(McError::Invalid(format!(
+                            "{} için sabitlenmiş sürüm {mc} {l} desteklemiyor",
+                            self.title(&ver.project_id)
+                        )));
+                    }
+                    if let Some(have) = seen.get(&ver.project_id) {
+                        if *have != ver.id {
+                            return Err(McError::Invalid(format!(
+                                "{} için farklı sürümler isteniyor, çözülemedi",
+                                self.title(&ver.project_id)
+                            )));
+                        }
                         continue;
                     }
+                    ver
+                }
+                (Some(p), None) => {
                     let mut vs = self.versions(p, mc, l)?;
                     if vs.is_empty() {
                         return Err(McError::NotFound(format!(
@@ -219,9 +258,7 @@ impl Modrinth {
                 }
                 (None, None) => continue,
             };
-            if vid.is_some() && !seen.insert(ver.project_id.clone()) {
-                continue;
-            }
+            seen.insert(ver.project_id.clone(), ver.id.clone());
             for d in &ver.dependencies {
                 match d.dependency_type.as_str() {
                     "incompatible" => {
@@ -274,7 +311,7 @@ impl Modrinth {
         let final_path = dest_dir.join(&f.file_name);
         let part = dest_dir.join(format!("{}.part", f.file_name));
         let res = (|| -> Result<(), McError> {
-            let mut resp = Self::http()?.get(&f.url).send()?.error_for_status()?;
+            let mut resp = self.dl.get(&f.url).send()?.error_for_status()?;
             let mut out = std::fs::File::create(&part)?;
             let mut h = Sha512::new();
             let mut buf = [0u8; 64 * 1024];
@@ -448,5 +485,46 @@ mod tests {
         let p = Modrinth::with_base(s.url()).download(&f, dir.path()).unwrap();
         assert_eq!(std::fs::read(p).unwrap(), b"abc");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    fn pinned_root(s: &mut mockito::Server, pin_json: &str) -> (mockito::Mock, mockito::Mock) {
+        let a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("sodium", r#"[{"project_id":"lib","version_id":"vlib","dependency_type":"required"}]"#, "http://x/s.jar", "aa"))
+            .create();
+        let b = s.mock("GET", "/version/vlib").with_body(pin_json.to_string()).create();
+        (a, b)
+    }
+
+    #[test]
+    fn pinned_dependency_must_support_mc_and_loader() {
+        let mut s = mockito::Server::new();
+        let _m = pinned_root(&mut s, r#"{"id":"vlib","project_id":"lib","game_versions":["1.20.1"],"loaders":["fabric"],"files":[{"url":"u","filename":"l.jar","primary":true,"size":1,"hashes":{"sha512":"x"}}]}"#);
+        let _t = title(&mut s, "lib", "Lib");
+        let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]);
+        assert!(matches!(r, Err(McError::Invalid(_))), "{r:?}");
+    }
+
+    #[test]
+    fn pinned_dependency_ok_when_supported() {
+        let mut s = mockito::Server::new();
+        let _m = pinned_root(&mut s, r#"{"id":"vlib","project_id":"lib","game_versions":["1.21.1"],"loaders":["fabric"],"files":[{"url":"u","filename":"l.jar","primary":true,"size":1,"hashes":{"sha512":"x"}}]}"#);
+        let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]).unwrap();
+        assert_eq!(r[1].version_id, "vlib");
+    }
+
+    #[test]
+    fn conflicting_pin_is_an_error() {
+        let mut s = mockito::Server::new();
+        // sodium'un çözülen sürümü "v-sodium"; bir bağımlılık sodium'u başka sürüme sabitliyor.
+        let _a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(ver("sodium", r#"[{"project_id":"sodium","version_id":"other","dependency_type":"required"}]"#, "http://x/s.jar", "aa"))
+            .create();
+        let _t = title(&mut s, "sodium", "Sodium");
+        let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]);
+        assert!(matches!(r, Err(McError::Invalid(_))), "{r:?}");
     }
 }
