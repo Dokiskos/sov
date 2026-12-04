@@ -11,6 +11,7 @@
 //!   "atlandı" sayılır; diğer her hata üreticiyi durdurur, manifest yazılmaz.
 //! - Aynı proje iki adaydan farklı sürümle gelirse Modrinth `date_published`
 //!   değeri daha yeni olan tutulur ve çakışma yazdırılır.
+//! - Adayın `exclude_mc` listesindeki sürümlerde aday hiç çözülmez.
 //! - Release olmayan her seçim `beta: ...` / `alpha: ...` satırıyla yazdırılır.
 
 use std::collections::HashMap;
@@ -39,6 +40,9 @@ struct Candidates {
 #[derive(Deserialize)]
 struct Candidate {
     slug: String,
+    /// Bu sürümlerde aday hiç çözülmez (ör. elle doğrulanmış uyumsuzluk).
+    #[serde(default)]
+    exclude_mc: Vec<String>,
 }
 
 fn main() {
@@ -106,6 +110,11 @@ fn run() -> Result<(), McError> {
         let mut mods: Vec<ModFile> = Vec::new();
         let mut complete = true;
         for c in &cands.candidates {
+            if c.exclude_mc.contains(&mc) {
+                println!("atlandı: {} {mc}", c.slug);
+                println!("  neden: aday listesinde bu sürüm için hariç tutuldu");
+                continue;
+            }
             sleep(PAUSE);
             match modrinth.resolve(&c.slug, &mc, Loader::Fabric, &[]) {
                 Ok(files) => {

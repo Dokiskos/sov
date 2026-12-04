@@ -22,6 +22,14 @@
           "size": 1914989
         },
         {
+          "project_id": "YL57xq9U",
+          "version_id": "vTN4NRGW",
+          "file_name": "iris-fabric-1.11.7+mc26.3.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/vTN4NRGW/iris-fabric-1.11.7%2Bmc26.3.jar",
+          "sha512": "d8d3312f77fc52a48e4a6cd836fda33669bdebcb4de0b8c0d30adc808b287330a533e0baef355cc1ce6336a26851d9775369a802a4666b7b7a6266af20088f42",
+          "size": 2850938
+        },
+        {
           "project_id": "gvQqBUqZ",
           "version_id": "Lal8mJGR",
           "file_name": "lithium-fabric-0.26.4+mc26.3.jar",
@@ -100,6 +108,62 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Jwq069rR/dynamic-fps-3.11.10%2Bminecraft-26.3.0-fabric.jar",
           "sha512": "7976d11411babfa3ac0c38898f26ee6192f22a4f595b637eeae3cc5185f326c0e4b9fd7d00b3d7e8d020dd861295f0df52f9a9d7c67e88946d0ba9fff4a9f894",
           "size": 189474
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "60krd8u8",
+          "file_name": "shulkerboxtooltip-fabric-5.4.3+26.3.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/60krd8u8/shulkerboxtooltip-fabric-5.4.3%2B26.3.jar",
+          "sha512": "e5c5dc22e1a7eb386a3e3499ad1ea0571f9992554d4bb023dc12b3a989e2389b65d4be337199ca842b6d194801f2340bcd976007eb4ab7440a3bdec4a0fbabf3",
+          "size": 424841
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "A5X8OkYf",
+          "file_name": "DetailArmorBarReconstructed-5.3.2-26.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/A5X8OkYf/DetailArmorBarReconstructed-5.3.2-26.3-fabric.jar",
+          "sha512": "eb5f2927f85ef91391544b8797b6bfd64cc7183bc9676e67709726951492d77e60e160f3932129ecda73a6aa22c1d8388e683f7b56e4747954b81ab22d4df66a",
+          "size": 130087
+        },
+        {
+          "project_id": "99cGtHRy",
+          "version_id": "OzaItfKs",
+          "file_name": "EclipseUI-fabric-1.0.5-fabric-26.3.jar",
+          "url": "https://cdn.modrinth.com/data/99cGtHRy/versions/OzaItfKs/EclipseUI-fabric-1.0.5-fabric-26.3.jar",
+          "sha512": "8ef525fc4d3b652867dab2218e0bc431c506cd86aab03daf73aea2a190340d47458c053d1e81e35e4b885ff255443027d5c321381606d974d285a5cadadb59c0",
+          "size": 1515518
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "y81LDaKG",
+          "file_name": "numericalenchantments-1.0.2+26.1.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/y81LDaKG/numericalenchantments-1.0.2%2B26.1.1-fabric.jar",
+          "sha512": "0fe1c83e408af5f37d908387e785d48c0b7b02f98db9b389f997c6f4da3f4b36174aba442bf3d31b836ff0f240f5743c965630e11b20973d24a9de01baf49fb5",
+          "size": 131230
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "s9SjoFu1",
+          "file_name": "yet_another_config_lib_v3-3.9.7+26.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/s9SjoFu1/yet_another_config_lib_v3-3.9.7%2B26.3-fabric.jar",
+          "sha512": "f3957028dd31cae78f08aee3e768f61bd12c4c8423257d357bc3c1a2172047c769d37901f99775c7ffff1e5ee794025dc72738b2869cab06f1c2811841d68b24",
+          "size": 1125377
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "yRezyV2P",
+          "file_name": "betternightvision-1.0.7+26.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/yRezyV2P/betternightvision-1.0.7%2B26.3-fabric.jar",
+          "sha512": "ec19a650e891ccf0e7e7adbab469a262a64209018cd8b169716e6b082ab0507c0d5dbe7f29f86c46b642c64dd026ad0ffff5ce1017b06e5b9a6e72efd02b74f5",
+          "size": 12884
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "7bjHXLPy",
+          "file_name": "blockhighlight-2.96+26.3.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/7bjHXLPy/blockhighlight-2.96%2B26.3.jar",
+          "sha512": "9a7c8d53bb8060264ff67ccace2aa37bde805bd3082a643e1b114fa502f2802ce15252e6b87ba9c983e9d8704c19349d2bad6feb9e3c835587261113d3010908",
+          "size": 320155
         }
       ]
     },
@@ -123,6 +187,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/xJZxADzI/sodium-fabric-0.9.2%2Bmc26.2.jar",
           "sha512": "9b7a7aade8824543ce2a804fddfd04e37f57d1f91c00574e7dc87e554eb1835d888313ee6f715a7599bd729840cf01fd74e02aeae87b4e5a3c10c34a016e407c",
           "size": 1885572
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "gxZWWnKH",
+          "file_name": "iris-fabric-1.11.4+mc26.2.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/gxZWWnKH/iris-fabric-1.11.4%2Bmc26.2.jar",
+          "sha512": "dee955580976aebc92373f5c2d88398ad1019b043c6254a41fe7ab8a6ca3a5ff29d58df2b22ec43a31198beb769e814658eef06fbf980066a2e2c216eeafd32a",
+          "size": 2821616
         },
         {
           "project_id": "gvQqBUqZ",
@@ -203,6 +275,62 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/pC2JjFw1/dynamic-fps-3.11.9%2Bminecraft-26.2.0-fabric.jar",
           "sha512": "79b13548d7e9de9abfa23e062724a885e5341f371c500d6570056ecea7db00c2f7ace5a7288179ad8baec575b4aa992b91dccbc940c584cb5cddf0bc7aeb892f",
           "size": 188740
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "woHKruB1",
+          "file_name": "shulkerboxtooltip-fabric-5.4.3+26.2.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/woHKruB1/shulkerboxtooltip-fabric-5.4.3%2B26.2.jar",
+          "sha512": "7edad332811e467a51d9ef65597a052986cefaf85016417f9415f6c5775ea8b9de4fc033aec5b339adc963d44b3d2379d506acb67b77854b1c1d9fe74fae0b9d",
+          "size": 424763
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "lVIRNeQ4",
+          "file_name": "DetailArmorBarReconstructed-5.3.2-26.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/lVIRNeQ4/DetailArmorBarReconstructed-5.3.2-26.2-fabric.jar",
+          "sha512": "1ac30c8483acb790f84723960d5bc855c187a626ca41bf427be201f621da49ffc3d6a2a00d46747e53513763975808e31eff788bd9f8a447a45bb689dacb800b",
+          "size": 130392
+        },
+        {
+          "project_id": "99cGtHRy",
+          "version_id": "EW0sBZm4",
+          "file_name": "EclipseUI-fabric-1.0.5+mc26.2-rc-2.jar",
+          "url": "https://cdn.modrinth.com/data/99cGtHRy/versions/EW0sBZm4/EclipseUI-fabric-1.0.5%2Bmc26.2-rc-2.jar",
+          "sha512": "edc9e54b56c590f6b9e21178f6d0e05863a876ec6bb520b7842185785baca09b2ddb079a593314ce02b0296a384f4b61ff559bdac6584b1069534151a4e33a98",
+          "size": 1513486
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "y81LDaKG",
+          "file_name": "numericalenchantments-1.0.2+26.1.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/y81LDaKG/numericalenchantments-1.0.2%2B26.1.1-fabric.jar",
+          "sha512": "0fe1c83e408af5f37d908387e785d48c0b7b02f98db9b389f997c6f4da3f4b36174aba442bf3d31b836ff0f240f5743c965630e11b20973d24a9de01baf49fb5",
+          "size": 131230
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "DoR7RYgi",
+          "file_name": "yet_another_config_lib_v3-3.9.7+26.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/DoR7RYgi/yet_another_config_lib_v3-3.9.7%2B26.2-fabric.jar",
+          "sha512": "f36d91a9506ad9addbaaeecaea01d2b0cb5b060f52486b17688746cb597f0f3b23a80f8441f7a73a9cb8cde85af8809fe54825984b56345325359d505a80e7f2",
+          "size": 1125271
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "yRezyV2P",
+          "file_name": "betternightvision-1.0.7+26.3-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/yRezyV2P/betternightvision-1.0.7%2B26.3-fabric.jar",
+          "sha512": "ec19a650e891ccf0e7e7adbab469a262a64209018cd8b169716e6b082ab0507c0d5dbe7f29f86c46b642c64dd026ad0ffff5ce1017b06e5b9a6e72efd02b74f5",
+          "size": 12884
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "IyArZ3cO",
+          "file_name": "blockhighlight-2.96+26.2.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/IyArZ3cO/blockhighlight-2.96%2B26.2.jar",
+          "sha512": "f2e82b7ed93695c3216d84e0b12df2f09bf0ee5600ba9fb258e534e422375dda0d7915119c47d46e5bf6124ebaba99d40fc68336cdef008220e0e8578e412b94",
+          "size": 316948
         }
       ]
     },
@@ -226,6 +354,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/tZQ3jqnf/sodium-fabric-0.9.2%2Bmc26.1.2.jar",
           "sha512": "9a3cbc8111979fb2cada74d4df24867f4a8a76053b28d76796f0d1c9156cfc96c4f7d88b07072aea8d9574d46b5bc3ebf3b4d23c09c501f0089ee37681743475",
           "size": 1940135
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "sZbVsl2Q",
+          "file_name": "iris-fabric-1.11.4+mc26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/sZbVsl2Q/iris-fabric-1.11.4%2Bmc26.1.2.jar",
+          "sha512": "d99b309d282edb1266dfbdfeda792beba1f808334489604818d6b298c328393dcd7eb5b28a56cea14c9cf8e4eb9c088cb2e80b228b3427a836d154a368b1bcb9",
+          "size": 2792203
         },
         {
           "project_id": "gvQqBUqZ",
@@ -306,6 +442,62 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/HV67Kt1R/dynamic-fps-3.11.7%2Bminecraft-26.1.0-fabric.jar",
           "sha512": "5feb34934f1f20d0fe65546f65084e9c59ed0ec8e9e80e91dd3ed80dbfc70212bf8cf31f078dc9e7a429edbe5f63774b200c8bd50c8726c4bcd9c74d9b696ab5",
           "size": 187418
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "cCQDtoFu",
+          "file_name": "shulkerboxtooltip-fabric-5.4.3+26.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/cCQDtoFu/shulkerboxtooltip-fabric-5.4.3%2B26.1.1.jar",
+          "sha512": "dfaed1dbbbdfd04288f7c65a928852c18ad8a7e403a3bffc6755d54d1129b762cc2da6be85c28db745bbc9b09ac0e39132ecce8b2f2bc84ea7bb7cc57a17d245",
+          "size": 420115
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "C2oMREA4",
+          "file_name": "DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/C2oMREA4/DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "sha512": "9828fc820c57c6e0b9da7643cbf78ec2670b83cf8b1e1f68dd010eb5c2df2f32bfcf16c9e523f2b7930393c5e037d02762978a8f6d2d4162ae5e011c0ea4c5aa",
+          "size": 130257
+        },
+        {
+          "project_id": "99cGtHRy",
+          "version_id": "gh05XE4Y",
+          "file_name": "EclipseUI-fabric-1.0.4+mc26.1.jar",
+          "url": "https://cdn.modrinth.com/data/99cGtHRy/versions/gh05XE4Y/EclipseUI-fabric-1.0.4%2Bmc26.1.jar",
+          "sha512": "9c7b3c6dde8006a7bb247fd90727b4cc0b98dac66298eeca27162d90420ef0ece3497397b354af64281a9330cab7244b68a60bad27337aac3650386af1865ad8",
+          "size": 1511286
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "y81LDaKG",
+          "file_name": "numericalenchantments-1.0.2+26.1.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/y81LDaKG/numericalenchantments-1.0.2%2B26.1.1-fabric.jar",
+          "sha512": "0fe1c83e408af5f37d908387e785d48c0b7b02f98db9b389f997c6f4da3f4b36174aba442bf3d31b836ff0f240f5743c965630e11b20973d24a9de01baf49fb5",
+          "size": 131230
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "IODousKT",
+          "file_name": "yet_another_config_lib_v3-3.9.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/IODousKT/yet_another_config_lib_v3-3.9.7%2B26.1-fabric.jar",
+          "sha512": "734a2735521940b23b49cc645c49f8ad760212adb315602daf9cfb3c2f401cdd8a07250dc3e0b7429120a641032f6c8be1e5955d7aec3b07547ca34e7bacd4fa",
+          "size": 1124837
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "7cotWR5F",
+          "file_name": "betternightvision-1.0.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/7cotWR5F/betternightvision-1.0.7%2B26.1-fabric.jar",
+          "sha512": "fa375c33c2b9ff3853469c196b4d7f0f654d94db166b98e283d8839f0457c291517d8c72f3f517284c0a1bba13bfee5f2fbf8e2faca38b546eaaac2380bb8c4e",
+          "size": 12891
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "rgNqW8nz",
+          "file_name": "blockhighlight-2.96+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
+          "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
+          "size": 308541
         }
       ]
     },
@@ -409,6 +601,62 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/HV67Kt1R/dynamic-fps-3.11.7%2Bminecraft-26.1.0-fabric.jar",
           "sha512": "5feb34934f1f20d0fe65546f65084e9c59ed0ec8e9e80e91dd3ed80dbfc70212bf8cf31f078dc9e7a429edbe5f63774b200c8bd50c8726c4bcd9c74d9b696ab5",
           "size": 187418
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "cCQDtoFu",
+          "file_name": "shulkerboxtooltip-fabric-5.4.3+26.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/cCQDtoFu/shulkerboxtooltip-fabric-5.4.3%2B26.1.1.jar",
+          "sha512": "dfaed1dbbbdfd04288f7c65a928852c18ad8a7e403a3bffc6755d54d1129b762cc2da6be85c28db745bbc9b09ac0e39132ecce8b2f2bc84ea7bb7cc57a17d245",
+          "size": 420115
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "C2oMREA4",
+          "file_name": "DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/C2oMREA4/DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "sha512": "9828fc820c57c6e0b9da7643cbf78ec2670b83cf8b1e1f68dd010eb5c2df2f32bfcf16c9e523f2b7930393c5e037d02762978a8f6d2d4162ae5e011c0ea4c5aa",
+          "size": 130257
+        },
+        {
+          "project_id": "99cGtHRy",
+          "version_id": "gh05XE4Y",
+          "file_name": "EclipseUI-fabric-1.0.4+mc26.1.jar",
+          "url": "https://cdn.modrinth.com/data/99cGtHRy/versions/gh05XE4Y/EclipseUI-fabric-1.0.4%2Bmc26.1.jar",
+          "sha512": "9c7b3c6dde8006a7bb247fd90727b4cc0b98dac66298eeca27162d90420ef0ece3497397b354af64281a9330cab7244b68a60bad27337aac3650386af1865ad8",
+          "size": 1511286
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "y81LDaKG",
+          "file_name": "numericalenchantments-1.0.2+26.1.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/y81LDaKG/numericalenchantments-1.0.2%2B26.1.1-fabric.jar",
+          "sha512": "0fe1c83e408af5f37d908387e785d48c0b7b02f98db9b389f997c6f4da3f4b36174aba442bf3d31b836ff0f240f5743c965630e11b20973d24a9de01baf49fb5",
+          "size": 131230
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "IODousKT",
+          "file_name": "yet_another_config_lib_v3-3.9.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/IODousKT/yet_another_config_lib_v3-3.9.7%2B26.1-fabric.jar",
+          "sha512": "734a2735521940b23b49cc645c49f8ad760212adb315602daf9cfb3c2f401cdd8a07250dc3e0b7429120a641032f6c8be1e5955d7aec3b07547ca34e7bacd4fa",
+          "size": 1124837
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "7cotWR5F",
+          "file_name": "betternightvision-1.0.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/7cotWR5F/betternightvision-1.0.7%2B26.1-fabric.jar",
+          "sha512": "fa375c33c2b9ff3853469c196b4d7f0f654d94db166b98e283d8839f0457c291517d8c72f3f517284c0a1bba13bfee5f2fbf8e2faca38b546eaaac2380bb8c4e",
+          "size": 12891
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "rgNqW8nz",
+          "file_name": "blockhighlight-2.96+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
+          "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
+          "size": 308541
         }
       ]
     },
@@ -512,6 +760,62 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/HV67Kt1R/dynamic-fps-3.11.7%2Bminecraft-26.1.0-fabric.jar",
           "sha512": "5feb34934f1f20d0fe65546f65084e9c59ed0ec8e9e80e91dd3ed80dbfc70212bf8cf31f078dc9e7a429edbe5f63774b200c8bd50c8726c4bcd9c74d9b696ab5",
           "size": 187418
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "ZkGgdpPY",
+          "file_name": "shulkerboxtooltip-fabric-5.2.18+26.1.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/ZkGgdpPY/shulkerboxtooltip-fabric-5.2.18%2B26.1.jar",
+          "sha512": "5874d92e9f75aefb1b38763536d532eb4191627580db75172a00940850645ccef93700a3769fe424f1b454225f372b34733199b65e7540ef4bc84fea66784dc1",
+          "size": 388301
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "C2oMREA4",
+          "file_name": "DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/C2oMREA4/DetailArmorBarReconstructed-5.3.2-26.1.2-fabric.jar",
+          "sha512": "9828fc820c57c6e0b9da7643cbf78ec2670b83cf8b1e1f68dd010eb5c2df2f32bfcf16c9e523f2b7930393c5e037d02762978a8f6d2d4162ae5e011c0ea4c5aa",
+          "size": 130257
+        },
+        {
+          "project_id": "99cGtHRy",
+          "version_id": "gh05XE4Y",
+          "file_name": "EclipseUI-fabric-1.0.4+mc26.1.jar",
+          "url": "https://cdn.modrinth.com/data/99cGtHRy/versions/gh05XE4Y/EclipseUI-fabric-1.0.4%2Bmc26.1.jar",
+          "sha512": "9c7b3c6dde8006a7bb247fd90727b4cc0b98dac66298eeca27162d90420ef0ece3497397b354af64281a9330cab7244b68a60bad27337aac3650386af1865ad8",
+          "size": 1511286
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "y81LDaKG",
+          "file_name": "numericalenchantments-1.0.2+26.1.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/y81LDaKG/numericalenchantments-1.0.2%2B26.1.1-fabric.jar",
+          "sha512": "0fe1c83e408af5f37d908387e785d48c0b7b02f98db9b389f997c6f4da3f4b36174aba442bf3d31b836ff0f240f5743c965630e11b20973d24a9de01baf49fb5",
+          "size": 131230
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "IODousKT",
+          "file_name": "yet_another_config_lib_v3-3.9.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/IODousKT/yet_another_config_lib_v3-3.9.7%2B26.1-fabric.jar",
+          "sha512": "734a2735521940b23b49cc645c49f8ad760212adb315602daf9cfb3c2f401cdd8a07250dc3e0b7429120a641032f6c8be1e5955d7aec3b07547ca34e7bacd4fa",
+          "size": 1124837
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "7cotWR5F",
+          "file_name": "betternightvision-1.0.7+26.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/7cotWR5F/betternightvision-1.0.7%2B26.1-fabric.jar",
+          "sha512": "fa375c33c2b9ff3853469c196b4d7f0f654d94db166b98e283d8839f0457c291517d8c72f3f517284c0a1bba13bfee5f2fbf8e2faca38b546eaaac2380bb8c4e",
+          "size": 12891
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "rgNqW8nz",
+          "file_name": "blockhighlight-2.96+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/rgNqW8nz/blockhighlight-2.96%2B26.1.2.jar",
+          "sha512": "4f12813eb73e82ffde3b6864408c688de80f4495593f98413951787c826d0c185b61f9cc6a65beddaf50aa7c5bba85c2bcb03ba3e8891c46e19b5d3672ad3411",
+          "size": 308541
         }
       ]
     },
@@ -535,6 +839,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rkdTcxoT/sodium-fabric-0.8.14%2Bmc1.21.11.jar",
           "sha512": "04c43f9e8534b87a52c42ffd51b0e344d4ef92dc9cc52da33d13af6a18bf74b05380d2027f1e0db982698d0aff274c42741c1e21b313b0cd75ed3af005fc98d9",
           "size": 1909150
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "ka9PDlsN",
+          "file_name": "iris-fabric-1.10.8+mc1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+          "sha512": "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055",
+          "size": 2807718
         },
         {
           "project_id": "gvQqBUqZ",
@@ -639,6 +951,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Fab7e5Th/dynamic-fps-3.11.6%2Bminecraft-1.21.11-fabric.jar",
           "sha512": "c45652252e2176cb8e2c44dfd9032c617135a100dcf161b9e6e6717803c14d1359d0f940fa10dc1aa6ad80669983f4b9c5636c0c2953d3314e06f893f0cdc736",
           "size": 219961
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "rZovgkWT",
+          "file_name": "shulkerboxtooltip-fabric-5.2.16+1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/rZovgkWT/shulkerboxtooltip-fabric-5.2.16%2B1.21.11.jar",
+          "sha512": "98cd0950adafa086201d4595e558c15697ba1c9eda1b47c30803081ae48e2594e74cae5b743b3283990fa9d0da6caab87958bf2e97125bc3cb9107f6ab6f1882",
+          "size": 389259
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "yn6fzG3B",
+          "file_name": "DetailArmorBarReconstructed-5.2.1+1.21.9_11-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/yn6fzG3B/DetailArmorBarReconstructed-5.2.1%2B1.21.9_11-fabric.jar",
+          "sha512": "6784d2f5544bff17aa7db4fa9bfd60a3b7949c4e0215b85b2bf32c3776941e161db8e798e9dde11afe9db67bfd057e606294e1c44f695da67d4c0ff39331ddc0",
+          "size": 115601
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "4IQVPKf7",
+          "file_name": "blockhighlight-2.96+1.21.11.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/4IQVPKf7/blockhighlight-2.96%2B1.21.11.jar",
+          "sha512": "5600343667b7092eca5eff675c41cd8e6686c58c55cd93b5bf79be36cc0ea4c5738dec0b08f8ae1552c29c2b7726bd5c46d763979dd31d56329dafdb13ec6059",
+          "size": 308998
         }
       ]
     },
@@ -662,6 +1014,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/sFfidWgd/sodium-fabric-0.7.3%2Bmc1.21.10.jar",
           "sha512": "1cccdc75d972f5c176a488dcc84cce7320b608a2d105412f2847245affbf5aa22b1995eda392132453fa6e1a9154ac99a87acaf8d7989b9f1a23ac1059a93daf",
           "size": 1676903
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "a98UkgML",
+          "file_name": "iris-fabric-1.9.7+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/a98UkgML/iris-fabric-1.9.7%2Bmc1.21.10.jar",
+          "sha512": "765837034be497b83ceef1a46dfdb305a9edf0c05762979d261b3917b6513ce25158d74252315523157bc02217354da36686479f0e09c1ae453a987fb9f8bfb3",
+          "size": 2717422
         },
         {
           "project_id": "gvQqBUqZ",
@@ -712,20 +1072,20 @@
           "size": 873244
         },
         {
-          "project_id": "1eAoo2KR",
-          "version_id": "skcT0J9K",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
-          "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
-          "size": 1127484
-        },
-        {
           "project_id": "Ha28R6CL",
           "version_id": "5gm6MHc3",
           "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
           "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
           "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
           "size": 8344584
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "skcT0J9K",
+          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
+          "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
+          "size": 1127484
         },
         {
           "project_id": "EsAfCjCV",
@@ -766,6 +1126,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/UuDaIv5m/dynamic-fps-3.11.6%2Bminecraft-1.21.9-fabric.jar",
           "sha512": "fb656443d3befcc31cbf54c847b896fa1afe25a76d7b85cb586b5ee1ff7498a3192a6a5779b56ef4b64ebe931f5d29c7fe00c277de7633044e36e2aa9933f846",
           "size": 219705
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "Tu7L0xsA",
+          "file_name": "shulkerboxtooltip-fabric-5.2.13+1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/Tu7L0xsA/shulkerboxtooltip-fabric-5.2.13%2B1.21.10.jar",
+          "sha512": "eb839359575ec30b7a17d91313ed96ee345d927375dbc853264ce4848f421d7a9eb52ba5cfbe34177f1686e53e03fca181cb61c1f6195973e68da2c8dbceee91",
+          "size": 387876
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "yn6fzG3B",
+          "file_name": "DetailArmorBarReconstructed-5.2.1+1.21.9_11-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/yn6fzG3B/DetailArmorBarReconstructed-5.2.1%2B1.21.9_11-fabric.jar",
+          "sha512": "6784d2f5544bff17aa7db4fa9bfd60a3b7949c4e0215b85b2bf32c3776941e161db8e798e9dde11afe9db67bfd057e606294e1c44f695da67d4c0ff39331ddc0",
+          "size": 115601
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "S48mGAUs",
+          "file_name": "blockhighlight-2.96+1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/S48mGAUs/blockhighlight-2.96%2B1.21.10.jar",
+          "sha512": "5308667754b51a801c3402a7b8e65c784f8606c9f398dab65fbd4b3c752dbc090769448dc4a576a1a9d3cb6dab3e0c1c804e1498c706c85e9b539fa6fb48bab7",
+          "size": 309152
         }
       ]
     },
@@ -789,6 +1189,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/sFfidWgd/sodium-fabric-0.7.3%2Bmc1.21.10.jar",
           "sha512": "1cccdc75d972f5c176a488dcc84cce7320b608a2d105412f2847245affbf5aa22b1995eda392132453fa6e1a9154ac99a87acaf8d7989b9f1a23ac1059a93daf",
           "size": 1676903
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "a98UkgML",
+          "file_name": "iris-fabric-1.9.7+mc1.21.10.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/a98UkgML/iris-fabric-1.9.7%2Bmc1.21.10.jar",
+          "sha512": "765837034be497b83ceef1a46dfdb305a9edf0c05762979d261b3917b6513ce25158d74252315523157bc02217354da36686479f0e09c1ae453a987fb9f8bfb3",
+          "size": 2717422
         },
         {
           "project_id": "gvQqBUqZ",
@@ -839,20 +1247,20 @@
           "size": 873244
         },
         {
-          "project_id": "1eAoo2KR",
-          "version_id": "skcT0J9K",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
-          "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
-          "size": 1127484
-        },
-        {
           "project_id": "Ha28R6CL",
           "version_id": "5gm6MHc3",
           "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
           "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
           "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
           "size": 8344584
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "skcT0J9K",
+          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
+          "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
+          "size": 1127484
         },
         {
           "project_id": "EsAfCjCV",
@@ -893,6 +1301,22 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/UuDaIv5m/dynamic-fps-3.11.6%2Bminecraft-1.21.9-fabric.jar",
           "sha512": "fb656443d3befcc31cbf54c847b896fa1afe25a76d7b85cb586b5ee1ff7498a3192a6a5779b56ef4b64ebe931f5d29c7fe00c277de7633044e36e2aa9933f846",
           "size": 219705
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "Pq4bDUO1",
+          "file_name": "shulkerboxtooltip-fabric-5.2.12+1.21.9.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/Pq4bDUO1/shulkerboxtooltip-fabric-5.2.12%2B1.21.9.jar",
+          "sha512": "9a3b9f8ec0021c472224a08701a343b452af89126e92389277d1b17110de3a1a716756f02c239413643e2bbe5401dc4d5b9138a23741050e87830f6d8c65be0b",
+          "size": 389733
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "yn6fzG3B",
+          "file_name": "DetailArmorBarReconstructed-5.2.1+1.21.9_11-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/yn6fzG3B/DetailArmorBarReconstructed-5.2.1%2B1.21.9_11-fabric.jar",
+          "sha512": "6784d2f5544bff17aa7db4fa9bfd60a3b7949c4e0215b85b2bf32c3776941e161db8e798e9dde11afe9db67bfd057e606294e1c44f695da67d4c0ff39331ddc0",
+          "size": 115601
         }
       ]
     },
@@ -916,6 +1340,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/7pwil2dy/sodium-fabric-0.7.3%2Bmc1.21.8.jar",
           "sha512": "2c7fe998cd7d20c6decdc944df733db870ab364a64cfdbd4c504c1f4f11d3e41dc1b29555e73fbafc051b4c4fbfbd7b5262d13b9d874f4b1b8860de8aefeac53",
           "size": 1621285
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "Rhzf61g1",
+          "file_name": "iris-fabric-1.9.6+mc1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/Rhzf61g1/iris-fabric-1.9.6%2Bmc1.21.8.jar",
+          "sha512": "7bbc094462fb05b008051632e944ce274ce9ad57bdcf9dd6608ed814b76e9ce530ea0ff66593ec5955899aaa46877e25e5a67dd46c4800f29419fd8c7fb531bb",
+          "size": 2742813
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1020,6 +1452,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/OnRerL4D/dynamic-fps-3.11.4%2Bminecraft-1.21.6-fabric.jar",
           "sha512": "8cc72dd6088c8f4ed5f2808b619ac1ec6bd64e1ae1c511215f7be5b1b217753a3aed4163f33c133faa5ac29cb0e10a525aa9840116a967149f37401508f298d0",
           "size": 218867
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "XWxojbLp",
+          "file_name": "shulkerboxtooltip-fabric-5.2.12+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/XWxojbLp/shulkerboxtooltip-fabric-5.2.12%2B1.21.8.jar",
+          "sha512": "bb79a991a28d1ed63aa02bc643e3729a9d048a1a13c6d741366b77418845657997f80a0821b9753d9b9ecdd9dfc399be615fa24c9d6263d775561c088d2913ef",
+          "size": 389346
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "RIz58xSo",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.6_8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/RIz58xSo/DetailArmorBarReconstructed-5.0.0%2B1.21.6_8-fabric.jar",
+          "sha512": "59cbaa35e051f1810d09beaf5456ba3531b0b09d0bafc91ea1a49144b5663f44c72e2f19fe1db84a5dfde6b9de936d3b503b9b539b606b3b18a68ba158e72df4",
+          "size": 99690
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "bMD7Wqcr",
+          "file_name": "blockhighlight-2.96+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
+          "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
+          "size": 309106
         }
       ]
     },
@@ -1043,6 +1515,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/7pwil2dy/sodium-fabric-0.7.3%2Bmc1.21.8.jar",
           "sha512": "2c7fe998cd7d20c6decdc944df733db870ab364a64cfdbd4c504c1f4f11d3e41dc1b29555e73fbafc051b4c4fbfbd7b5262d13b9d874f4b1b8860de8aefeac53",
           "size": 1621285
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "Rhzf61g1",
+          "file_name": "iris-fabric-1.9.6+mc1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/Rhzf61g1/iris-fabric-1.9.6%2Bmc1.21.8.jar",
+          "sha512": "7bbc094462fb05b008051632e944ce274ce9ad57bdcf9dd6608ed814b76e9ce530ea0ff66593ec5955899aaa46877e25e5a67dd46c4800f29419fd8c7fb531bb",
+          "size": 2742813
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1147,6 +1627,30 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/OnRerL4D/dynamic-fps-3.11.4%2Bminecraft-1.21.6-fabric.jar",
           "sha512": "8cc72dd6088c8f4ed5f2808b619ac1ec6bd64e1ae1c511215f7be5b1b217753a3aed4163f33c133faa5ac29cb0e10a525aa9840116a967149f37401508f298d0",
           "size": 218867
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "os3K6gc6",
+          "file_name": "shulkerboxtooltip-fabric-5.2.8+1.21.7.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/os3K6gc6/shulkerboxtooltip-fabric-5.2.8%2B1.21.7.jar",
+          "sha512": "ab99874d017e71bce2019cf5e8f5e0b8584ee0a00f4beb8212b368686bab6b4cf5cc242e2a8c4905c75c3a421b8035234b7e9abcc325dc702af518229b819646",
+          "size": 388372
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "RIz58xSo",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.6_8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/RIz58xSo/DetailArmorBarReconstructed-5.0.0%2B1.21.6_8-fabric.jar",
+          "sha512": "59cbaa35e051f1810d09beaf5456ba3531b0b09d0bafc91ea1a49144b5663f44c72e2f19fe1db84a5dfde6b9de936d3b503b9b539b606b3b18a68ba158e72df4",
+          "size": 99690
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "bMD7Wqcr",
+          "file_name": "blockhighlight-2.96+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
+          "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
+          "size": 309106
         }
       ]
     },
@@ -1170,6 +1674,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/7pwil2dy/sodium-fabric-0.7.3%2Bmc1.21.8.jar",
           "sha512": "2c7fe998cd7d20c6decdc944df733db870ab364a64cfdbd4c504c1f4f11d3e41dc1b29555e73fbafc051b4c4fbfbd7b5262d13b9d874f4b1b8860de8aefeac53",
           "size": 1621285
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "Rhzf61g1",
+          "file_name": "iris-fabric-1.9.6+mc1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/Rhzf61g1/iris-fabric-1.9.6%2Bmc1.21.8.jar",
+          "sha512": "7bbc094462fb05b008051632e944ce274ce9ad57bdcf9dd6608ed814b76e9ce530ea0ff66593ec5955899aaa46877e25e5a67dd46c4800f29419fd8c7fb531bb",
+          "size": 2742813
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1274,6 +1786,30 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/OnRerL4D/dynamic-fps-3.11.4%2Bminecraft-1.21.6-fabric.jar",
           "sha512": "8cc72dd6088c8f4ed5f2808b619ac1ec6bd64e1ae1c511215f7be5b1b217753a3aed4163f33c133faa5ac29cb0e10a525aa9840116a967149f37401508f298d0",
           "size": 218867
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "uKUntdmF",
+          "file_name": "shulkerboxtooltip-fabric-5.2.7+1.21.6.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/uKUntdmF/shulkerboxtooltip-fabric-5.2.7%2B1.21.6.jar",
+          "sha512": "c745a73660a82c2ec9fdf4697132da637ae42919de7044483dbfb642747157675de6af6db1e649edf558befc3f302538c1214c93db94e0475a8322d3c49644db",
+          "size": 388373
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "RIz58xSo",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.6_8-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/RIz58xSo/DetailArmorBarReconstructed-5.0.0%2B1.21.6_8-fabric.jar",
+          "sha512": "59cbaa35e051f1810d09beaf5456ba3531b0b09d0bafc91ea1a49144b5663f44c72e2f19fe1db84a5dfde6b9de936d3b503b9b539b606b3b18a68ba158e72df4",
+          "size": 99690
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "bMD7Wqcr",
+          "file_name": "blockhighlight-2.96+1.21.8.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bMD7Wqcr/blockhighlight-2.96%2B1.21.8.jar",
+          "sha512": "ef125cd2ccc2657858795e245d791a1d562f221d303bb9d1a35e5d445c6849d0a4efd2a7c7e5c5fa0d168ade040b6dc5fe79bef23bd83398d461326a1f16e322",
+          "size": 309106
         }
       ]
     },
@@ -1297,6 +1833,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/DA250htH/sodium-fabric-0.6.13%2Bmc1.21.5.jar",
           "sha512": "4cddd0b8f5392278002e6cd4c91f20a9e4b17e7ba38c1a2dcc419ca4b0b856366e247101beedaff9f021664523ab32c51acf7fb4dd2b411367c06f9edeb2108d",
           "size": 1336477
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "U6evbjd0",
+          "file_name": "iris-fabric-1.8.11+mc1.21.5.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/U6evbjd0/iris-fabric-1.8.11%2Bmc1.21.5.jar",
+          "sha512": "f87af0c7fbfa55657b0c0424dc8f20c9c507e4330a69faa83964b9c76f493be5cb19957937de6550ed220449c3c19cb41cbcfc163a12a72b581331d1d8f2958e",
+          "size": 2714605
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1401,6 +1945,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/9io2uHZG/dynamic-fps-3.11.4%2Bminecraft-1.21.5-fabric.jar",
           "sha512": "e347991a845cb0ff456a017d3a202401e1d40a8693b446519eb46571856fd4cfd6090fd219cf4f5e0e4c551decf757ab7908792fe032265df0959e7f7b27239d",
           "size": 218573
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "mMHUyoWs",
+          "file_name": "shulkerboxtooltip-fabric-5.2.6+1.21.5.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/mMHUyoWs/shulkerboxtooltip-fabric-5.2.6%2B1.21.5.jar",
+          "sha512": "2f0eff68c4368c376b01dd9a4b09d5d54a47540aa67b39437227cccfd229ad88609d42b399821ddef0d15c003d07bacd3d90b2709fb701f8fba22c1896c78131",
+          "size": 386917
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "XuMHXLZJ",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.5-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/XuMHXLZJ/DetailArmorBarReconstructed-5.0.0%2B1.21.5-fabric.jar",
+          "sha512": "fa26f45b348310738e2bd62cc29ddc5167f4683aa7e835133388c0f30f128364740b1fe1542e2438541c4a986166c1da2776bb2409a8c6cacf215bb4c979d1ad",
+          "size": 99971
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "D69ir5Pk",
+          "file_name": "blockhighlight-1.21.5-2.7.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/D69ir5Pk/blockhighlight-1.21.5-2.7.jar",
+          "sha512": "897105741cfe055acaecc6cc64106f393bbf15e242a0d0b6b5ff0f62a0a21beebc92bff76b3c88afeef825f2734603c04bdd22f2e80fc8c2a37a0c7987709143",
+          "size": 154063
         }
       ]
     },
@@ -1424,6 +2008,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/c3YkZvne/sodium-fabric-0.6.13%2Bmc1.21.4.jar",
           "sha512": "2c72ca2ddfd27e29ff6c24fccdf6f3d80857bd1014c707017f96cb4a424f94918e53ba21d85f22e3c9171803f8d2c12c99ae857d38d8e85546cc65960b95a2f1",
           "size": 1306799
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "Ca054sTe",
+          "file_name": "iris-fabric-1.8.8+mc1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/Ca054sTe/iris-fabric-1.8.8%2Bmc1.21.4.jar",
+          "sha512": "5296c4b0c0be6d5259b985577154c02e6534818465205e6995b5229b26414b423d333199152693118a897f31312e4de051abe28df7d0dd0950c8b649e54a50a0",
+          "size": 2682702
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1528,6 +2120,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/wMNsaKHd/dynamic-fps-3.11.8%2Bminecraft-1.21.2-fabric.jar",
           "sha512": "24a0d61231e255275715f6868637e0278cb347bafedbf527390175c5ec07d7bd0db17dd84adbd7535c78988b9c040bba907b70392fd435a1b9f2b7e07e7bc69a",
           "size": 222371
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "zZfEoJB1",
+          "file_name": "shulkerboxtooltip-fabric-5.2.6+1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/zZfEoJB1/shulkerboxtooltip-fabric-5.2.6%2B1.21.4.jar",
+          "sha512": "49570eba94cf49829f0680ec45226b48f2394ea0e564d05bf9e336b8ac2c86a5977654bdefb27e7d836112571fa55e0ac9f6d7d2a14c252655ea6e73bed309fe",
+          "size": 380927
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "pGnN4GSM",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.2_4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/pGnN4GSM/DetailArmorBarReconstructed-5.0.0%2B1.21.2_4-fabric.jar",
+          "sha512": "b5e3941a16852dcf93de932ff52fcd77a0d805cfb8dc2cfe78f92641d8557d6dbadb894db24990e2667860a2ad817ee6b87db992c05757b6ebcaa9c5e1c8a5bd",
+          "size": 99598
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "Eu2YqJgE",
+          "file_name": "blockhighlight-2.96+1.21.4.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Eu2YqJgE/blockhighlight-2.96%2B1.21.4.jar",
+          "sha512": "cf1962b4edc30171af5e9b6c3bcc408e0382466c46e5dbe9467c8c00468ee93c0d1e123139756d849ef09147a59972b449d724c9e8377309c495a5673eb88c38",
+          "size": 296431
         }
       ]
     },
@@ -1551,6 +2183,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rLBgU2jc/sodium-fabric-0.6.13%2Bmc1.21.3.jar",
           "sha512": "f999141e0b410a76ea433336fc8e05ffc80bd27eabf97a184fb63227f26d482bac8ace2b451d1472f42b266612b5d5e1f5de942fdf91b1d122b7b78ed1cd8d56",
           "size": 1297507
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "xQYJAYTI",
+          "file_name": "iris-fabric-1.8.1+mc1.21.3.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/xQYJAYTI/iris-fabric-1.8.1%2Bmc1.21.3.jar",
+          "sha512": "127829ee7359309913c84fe47782053cc39ba72f763321e2102e068a61756bdfb2ee8f6cbcbdff71f5ea1c4cbac8ffdb36e0864acbb541aae0d03f4a5c60c0c7",
+          "size": 2663618
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1655,6 +2295,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/wMNsaKHd/dynamic-fps-3.11.8%2Bminecraft-1.21.2-fabric.jar",
           "sha512": "24a0d61231e255275715f6868637e0278cb347bafedbf527390175c5ec07d7bd0db17dd84adbd7535c78988b9c040bba907b70392fd435a1b9f2b7e07e7bc69a",
           "size": 222371
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "lyWqI3Rl",
+          "file_name": "shulkerboxtooltip-fabric-5.2.6+1.21.3.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/lyWqI3Rl/shulkerboxtooltip-fabric-5.2.6%2B1.21.3.jar",
+          "sha512": "2dd6247d9cecb3f456bccae86aadf46608d9e8d912fafd8dc771604355709c6324a9da8a3799f462afb652749de3b4c8cee6d07fb9c4d611aaf1c532fffe2f55",
+          "size": 380926
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "pGnN4GSM",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.2_4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/pGnN4GSM/DetailArmorBarReconstructed-5.0.0%2B1.21.2_4-fabric.jar",
+          "sha512": "b5e3941a16852dcf93de932ff52fcd77a0d805cfb8dc2cfe78f92641d8557d6dbadb894db24990e2667860a2ad817ee6b87db992c05757b6ebcaa9c5e1c8a5bd",
+          "size": 99598
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "Qr8apaLg",
+          "file_name": "blockhighlight-1.21.3-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Qr8apaLg/blockhighlight-1.21.3-2.5.jar",
+          "sha512": "ab0255074969634ddf3c82c6665a8b37d73008cbfaecea655639a6175cd35de5a1d56cab6e049b67f060a0536fc37852218685cb666a3870f9465f758ebf7f1d",
+          "size": 274366
         }
       ]
     },
@@ -1678,6 +2358,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rLBgU2jc/sodium-fabric-0.6.13%2Bmc1.21.3.jar",
           "sha512": "f999141e0b410a76ea433336fc8e05ffc80bd27eabf97a184fb63227f26d482bac8ace2b451d1472f42b266612b5d5e1f5de942fdf91b1d122b7b78ed1cd8d56",
           "size": 1297507
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "qyGMuaY6",
+          "file_name": "iris-fabric-1.8.0+mc1.21.3.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/qyGMuaY6/iris-fabric-1.8.0%2Bmc1.21.3.jar",
+          "sha512": "5b9da06f18b4fe67be9be9313e50a7a32b801127c7f30b5b0ceb7203aa7fdd761cec0f1e3c91545bec9fd57195503bb44b3b7537763959b901aeb5767a71094d",
+          "size": 2660855
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1774,6 +2462,22 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/wMNsaKHd/dynamic-fps-3.11.8%2Bminecraft-1.21.2-fabric.jar",
           "sha512": "24a0d61231e255275715f6868637e0278cb347bafedbf527390175c5ec07d7bd0db17dd84adbd7535c78988b9c040bba907b70392fd435a1b9f2b7e07e7bc69a",
           "size": 222371
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "pGnN4GSM",
+          "file_name": "DetailArmorBarReconstructed-5.0.0+1.21.2_4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/pGnN4GSM/DetailArmorBarReconstructed-5.0.0%2B1.21.2_4-fabric.jar",
+          "sha512": "b5e3941a16852dcf93de932ff52fcd77a0d805cfb8dc2cfe78f92641d8557d6dbadb894db24990e2667860a2ad817ee6b87db992c05757b6ebcaa9c5e1c8a5bd",
+          "size": 99598
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "Gen7khFv",
+          "file_name": "blockhighlight-1.21.2-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Gen7khFv/blockhighlight-1.21.2-2.5.jar",
+          "sha512": "d74d418f7da82f460d3b78fc092a366daab6fb4f7a6ad77f752ffd58a3cccdb546bab723acfb834a7f745e2ec44d2a7fc2ff819e19a040629e9601061896a4ad",
+          "size": 274364
         }
       ]
     },
@@ -1797,6 +2501,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/SMxNOGZ6/sodium-fabric-0.8.13%2Bmc1.21.1.jar",
           "sha512": "8614a374593698069a80ac74de8cd9c28f3928d16819a0e0d6320b538e823f7e54e8be06d5ea5a9c268beb0e02073209d1f831a02dede851588b972367680853",
           "size": 1574609
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "bAo1Qhte",
+          "file_name": "iris-fabric-1.8.14-beta.1+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/bAo1Qhte/iris-fabric-1.8.14-beta.1%2Bmc1.21.1.jar",
+          "sha512": "a7fbb629793c52f0be8b049f787cb598879239b1ad8e1de62e103c8b9efff140e3232b93ef1f14e505d262897d8cf9505b1126396429ad4056bff969c8674e52",
+          "size": 2791343
         },
         {
           "project_id": "gvQqBUqZ",
@@ -1901,6 +2613,46 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/GBH14HiF/dynamic-fps-3.11.4%2Bminecraft-1.21.0-fabric.jar",
           "sha512": "42c7043517889274f2932f257a78d0a67c22f2bebb1385ab4d0ba7936da2163e907d63f22bfeed5126342b568ddf4d7bc576ab6e76401a07d20a4978ba61bf20",
           "size": 217532
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "NSrItCES",
+          "file_name": "shulkerboxtooltip-fabric-5.1.9+1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/NSrItCES/shulkerboxtooltip-fabric-5.1.9%2B1.21.1.jar",
+          "sha512": "0de3d88416303c58585bac11921ac60956ccd6dce164c70013e1721c8aef85f38d6440732edbfee50c9f7fa81733ee0b08b32d50dcd103132a6109bf516be56d",
+          "size": 379091
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "aDfGS8Eh",
+          "file_name": "DetailArmorBarReconstructed-5.0.2+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/aDfGS8Eh/DetailArmorBarReconstructed-5.0.2%2B1.21.1-fabric.jar",
+          "sha512": "f6c2e9daafc3d34928d7eed4600200a2a7efd1f0f5e761e93884d6986cf3477f762f4dfa75a39086917431709e28ed24e74c88bcc425c371b448b9171728f1f3",
+          "size": 98744
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "uoMdRvnS",
+          "file_name": "numericalenchantments-1.0.1+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/uoMdRvnS/numericalenchantments-1.0.1%2B1.21.1-fabric.jar",
+          "sha512": "1fead4c22120a6c2b3a16bee7c2a88cfd526dce09f064449bb862b2747f9e39c6fd2e8ecfee11eccbf8c8e69a944bc47f489f0d4133e290c5278fca82d37ca19",
+          "size": 110742
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "q3uVhMcQ",
+          "file_name": "betternightvision-1.0.4+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/q3uVhMcQ/betternightvision-1.0.4%2B1.21.1-fabric.jar",
+          "sha512": "c47bc51ded22d83cf99f5d0936b24d4f06cafeb8d955c270148bdd4346a0002f045adcc4ca2e2d06687ac3150b60f9bf2143d83bc3dfdcaf685f2732b23d6180",
+          "size": 110169
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "XyfOC8hs",
+          "file_name": "blockhighlight-2.96+1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/XyfOC8hs/blockhighlight-2.96%2B1.21.1.jar",
+          "sha512": "07b0f3efc96db3999d1498139976ba16ce05c30e9d40a57dda9a638a73933d8a952123549e8f2ce3f6def621f6a8e4485ca097fb6bfc65fb8051414415388952",
+          "size": 296177
         }
       ]
     },
@@ -1924,6 +2676,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/u1OEbNKx/sodium-fabric-0.6.13%2Bmc1.21.1.jar",
           "sha512": "13032e064c554fc8671573dadb07bc70e6ea2f68706c65c086c4feb1d2f664346a3414cbf9d1367b42b8d063a35e40f2f967ef9af31642e1f0093b852161fe91",
           "size": 1297761
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "zsoi0dso",
+          "file_name": "iris-fabric-1.8.8+mc1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/zsoi0dso/iris-fabric-1.8.8%2Bmc1.21.1.jar",
+          "sha512": "2e6ba2ffa1e1a6799288245a7e0ac68ee8df1d41b98362189df58f535cae34fa9277801e4136633467341b7dae5be0e5c698011b480b3d91b66d3dd4f7567aa6",
+          "size": 2690177
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2028,6 +2788,30 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/GBH14HiF/dynamic-fps-3.11.4%2Bminecraft-1.21.0-fabric.jar",
           "sha512": "42c7043517889274f2932f257a78d0a67c22f2bebb1385ab4d0ba7936da2163e907d63f22bfeed5126342b568ddf4d7bc576ab6e76401a07d20a4978ba61bf20",
           "size": 217532
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "S1SXuzb2",
+          "file_name": "shulkerboxtooltip-fabric-5.1.2+1.21.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/S1SXuzb2/shulkerboxtooltip-fabric-5.1.2%2B1.21.jar",
+          "sha512": "80d7340fcdd7da457d18df377c1d9dcfb6397ff07a61a3d1cb6a47ea5442d895a53e6d3329e8ef18f4001d68b40328638f00cf7e99867e10160b725641348cb9",
+          "size": 370899
+        },
+        {
+          "project_id": "Si9Uim4y",
+          "version_id": "aDfGS8Eh",
+          "file_name": "DetailArmorBarReconstructed-5.0.2+1.21.1-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/aDfGS8Eh/DetailArmorBarReconstructed-5.0.2%2B1.21.1-fabric.jar",
+          "sha512": "f6c2e9daafc3d34928d7eed4600200a2a7efd1f0f5e761e93884d6986cf3477f762f4dfa75a39086917431709e28ed24e74c88bcc425c371b448b9171728f1f3",
+          "size": 98744
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "XyfOC8hs",
+          "file_name": "blockhighlight-2.96+1.21.1.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/XyfOC8hs/blockhighlight-2.96%2B1.21.1.jar",
+          "sha512": "07b0f3efc96db3999d1498139976ba16ce05c30e9d40a57dda9a638a73933d8a952123549e8f2ce3f6def621f6a8e4485ca097fb6bfc65fb8051414415388952",
+          "size": 296177
         }
       ]
     },
@@ -2051,6 +2835,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/OwLQelEI/sodium-fabric-0.5.11%2Bmc1.20.6.jar",
           "sha512": "c1f1f0ebb779126acde462dfd010ac142ecd1467bbc0efdb97cdf8d2d4f1ebc3d9c9eb22053757f2a98130012bb9467ed0af0737d984717825c5bf3d1cabbe54",
           "size": 990829
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "1bvcmYOc",
+          "file_name": "iris-1.7.2+mc1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/1bvcmYOc/iris-1.7.2%2Bmc1.20.6.jar",
+          "sha512": "e2dfd66583bbc3f72967b3c82758cfbfc47ba75fbada75b6719d52efa830e8fa8f1c0a65dc1106ea267dfe37e6ab3307bb278ec85a223c589474df43804dbe7d",
+          "size": 2711922
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2155,6 +2947,38 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/okcmUWSC/dynamic-fps-3.11.4%2Bminecraft-1.20.5-fabric.jar",
           "sha512": "f6010821a99e191abecf01a771a0deca5c5ac1cdf6ee4c77e4c60e6f602efa6a7aea9fc77bfeba7a271e924368cfbf0db2ee9b9c1d295104bf10f470f4315f56",
           "size": 217514
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "IcTn3mz1",
+          "file_name": "shulkerboxtooltip-fabric-4.2.2+1.20.6.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/IcTn3mz1/shulkerboxtooltip-fabric-4.2.2%2B1.20.6.jar",
+          "sha512": "d5c6f80a3c9ae7f94c3872c00395d9ad212be2772b92593095a20745bf9e28bc2f53b90e4b2527e4ea9dabbeb44f9856e9cfbfbc9a8491f790e5fde1d73ba2b7",
+          "size": 368539
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "n1e5XEFd",
+          "file_name": "Numerical-Enchantments 1.20.x-fabric-1.0.0.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/n1e5XEFd/Numerical-Enchantments%201.20.x-fabric-1.0.0.jar",
+          "sha512": "0f27a3a40415b0d43676df561e5bfd566c7e892af1d23afc2914626534885dbf044bd72c1ddcd922178dd9fa0fcfe66f0e80f628f1cc8ee02363306e40835899",
+          "size": 193107
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "iWUtiJOd",
+          "file_name": "betternightvision-1.0.2+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/iWUtiJOd/betternightvision-1.0.2%2B1.20.4-fabric.jar",
+          "sha512": "1967da4ce5d7b52d3263d2385cf92fa0ddeb5e55bbbe1d943b7cb83e0fbdc99e551927d0d7f6523bf439312d7b3cec2724b4823006fcfac78ffc0c6569bb3579",
+          "size": 12288
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "bm1BYbtW",
+          "file_name": "blockhighlight-1.20.6-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/bm1BYbtW/blockhighlight-1.20.6-2.5.jar",
+          "sha512": "11db7019f37f1a92713cc528d940f5ab4450553a541df998ec4527033f4a6ac1643adb1489b4970ca3054477603d2b020e63aa64fc46d22c54a37930caba3030",
+          "size": 274543
         }
       ]
     },
@@ -2282,6 +3106,22 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/okcmUWSC/dynamic-fps-3.11.4%2Bminecraft-1.20.5-fabric.jar",
           "sha512": "f6010821a99e191abecf01a771a0deca5c5ac1cdf6ee4c77e4c60e6f602efa6a7aea9fc77bfeba7a271e924368cfbf0db2ee9b9c1d295104bf10f470f4315f56",
           "size": 217514
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "iWUtiJOd",
+          "file_name": "betternightvision-1.0.2+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/iWUtiJOd/betternightvision-1.0.2%2B1.20.4-fabric.jar",
+          "sha512": "1967da4ce5d7b52d3263d2385cf92fa0ddeb5e55bbbe1d943b7cb83e0fbdc99e551927d0d7f6523bf439312d7b3cec2724b4823006fcfac78ffc0c6569bb3579",
+          "size": 12288
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "JmykH9Sk",
+          "file_name": "blockhighlight-1.20.5-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/JmykH9Sk/blockhighlight-1.20.5-2.5.jar",
+          "sha512": "e505dde350aa6f9a722c3f2c7f3b569e4d42cedf13d4f208a234a115242720ab1836b8e049e098574ab314381e1697268a0a1cc54cac7f7d7d54eedb4f9217d1",
+          "size": 274544
         }
       ]
     },
@@ -2305,6 +3145,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/4GyXKCLd/sodium-fabric-0.5.8%2Bmc1.20.4.jar",
           "sha512": "bd00b956bde1205171e744a6a3780e835fb6928eb667fb2b56467818c979fb1e8c82561380a71a7dbfa1516cd4b6cf9087ca99f1ae066da6d65af2c828b8d554",
           "size": 949085
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "hq98tuSS",
+          "file_name": "iris-1.7.2+mc1.20.4.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/hq98tuSS/iris-1.7.2%2Bmc1.20.4.jar",
+          "sha512": "3c2f88abfa60c7e46c720663511a4f2ac7c4b3f59ce9af8d0d5d2d48b109310aade0128c8e24313ee8ec46094659eac525eed7cecd6d4eb85c0822942b30cc0c",
+          "size": 2703697
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2409,6 +3257,38 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/TBg9M5dN/dynamic-fps-3.11.4%2Bminecraft-1.20.2-fabric.jar",
           "sha512": "91cada52f615f7cf81929fa093d297d814658dabdfa72217f3d00c77ea6d6f5cf87a68d87c033e15e0ec30b7bd3b8d17fc1b20f503f387799e6d455047a805ec",
           "size": 223297
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "r6EhfuUa",
+          "file_name": "shulkerboxtooltip-fabric-4.1.0+1.20.4.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/r6EhfuUa/shulkerboxtooltip-fabric-4.1.0%2B1.20.4.jar",
+          "sha512": "1fd6127a25d76b5fccc52ae9b8c8f54640c2f9bdbfde7b0aa952cc5ac38074bc25c5abb57008578e371e9814a26f8a0bc315869a8243c4d4e688e3e73ceb97a7",
+          "size": 1225846
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "n1e5XEFd",
+          "file_name": "Numerical-Enchantments 1.20.x-fabric-1.0.0.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/n1e5XEFd/Numerical-Enchantments%201.20.x-fabric-1.0.0.jar",
+          "sha512": "0f27a3a40415b0d43676df561e5bfd566c7e892af1d23afc2914626534885dbf044bd72c1ddcd922178dd9fa0fcfe66f0e80f628f1cc8ee02363306e40835899",
+          "size": 193107
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "iWUtiJOd",
+          "file_name": "betternightvision-1.0.2+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/iWUtiJOd/betternightvision-1.0.2%2B1.20.4-fabric.jar",
+          "sha512": "1967da4ce5d7b52d3263d2385cf92fa0ddeb5e55bbbe1d943b7cb83e0fbdc99e551927d0d7f6523bf439312d7b3cec2724b4823006fcfac78ffc0c6569bb3579",
+          "size": 12288
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "o13a2uGa",
+          "file_name": "blockhighlight-1.20.4-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/o13a2uGa/blockhighlight-1.20.4-2.5.jar",
+          "sha512": "d68b8493aef16bb5441b5534d1ff9f48d50a3498ec8f3e7f5f73d7ef816df7272c447d5136d240e52e551a463528a67aa39513aec4d9f585aa556f9e2dec10e4",
+          "size": 274540
         }
       ]
     },
@@ -2432,6 +3312,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/4GyXKCLd/sodium-fabric-0.5.8%2Bmc1.20.4.jar",
           "sha512": "bd00b956bde1205171e744a6a3780e835fb6928eb667fb2b56467818c979fb1e8c82561380a71a7dbfa1516cd4b6cf9087ca99f1ae066da6d65af2c828b8d554",
           "size": 949085
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "hq98tuSS",
+          "file_name": "iris-1.7.2+mc1.20.4.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/hq98tuSS/iris-1.7.2%2Bmc1.20.4.jar",
+          "sha512": "3c2f88abfa60c7e46c720663511a4f2ac7c4b3f59ce9af8d0d5d2d48b109310aade0128c8e24313ee8ec46094659eac525eed7cecd6d4eb85c0822942b30cc0c",
+          "size": 2703697
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2520,6 +3408,30 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/TBg9M5dN/dynamic-fps-3.11.4%2Bminecraft-1.20.2-fabric.jar",
           "sha512": "91cada52f615f7cf81929fa093d297d814658dabdfa72217f3d00c77ea6d6f5cf87a68d87c033e15e0ec30b7bd3b8d17fc1b20f503f387799e6d455047a805ec",
           "size": 223297
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "n1e5XEFd",
+          "file_name": "Numerical-Enchantments 1.20.x-fabric-1.0.0.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/n1e5XEFd/Numerical-Enchantments%201.20.x-fabric-1.0.0.jar",
+          "sha512": "0f27a3a40415b0d43676df561e5bfd566c7e892af1d23afc2914626534885dbf044bd72c1ddcd922178dd9fa0fcfe66f0e80f628f1cc8ee02363306e40835899",
+          "size": 193107
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "iWUtiJOd",
+          "file_name": "betternightvision-1.0.2+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/iWUtiJOd/betternightvision-1.0.2%2B1.20.4-fabric.jar",
+          "sha512": "1967da4ce5d7b52d3263d2385cf92fa0ddeb5e55bbbe1d943b7cb83e0fbdc99e551927d0d7f6523bf439312d7b3cec2724b4823006fcfac78ffc0c6569bb3579",
+          "size": 12288
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "Z1WrdskT",
+          "file_name": "blockhighlight-1.20.3-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Z1WrdskT/blockhighlight-1.20.3-2.5.jar",
+          "sha512": "3d2fdea5c3f28c1a55d535406330f2597e605f8c1062d8b84b7bc75e6faacff64b5a5d2672888a2d902dd95899f1b25c4d46490e5e4d2e48357a181424b75663",
+          "size": 274539
         }
       ]
     },
@@ -2543,6 +3455,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/pmgeU5yX/sodium-fabric-mc1.20.2-0.5.5.jar",
           "sha512": "222133c68e49ccdba6f30cea618985a2870b29a40a45cd6e074cd6ad337a93ced1f75b30d9240b7ed60d84f769a4d18013acba59c9fc00e22ca79b6b1b2c0f09",
           "size": 916812
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "Cjwm9s3i",
+          "file_name": "iris-mc1.20.2-1.6.14.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/Cjwm9s3i/iris-mc1.20.2-1.6.14.jar",
+          "sha512": "4d724f7016f389a7d4daf9e939307a79035d361d29bd210252efe59c8f09255c9372ae69f8b96b0dd2a47bb74b0667764445efc45b4233cb91e208823af58845",
+          "size": 2399719
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2639,6 +3559,22 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/TBg9M5dN/dynamic-fps-3.11.4%2Bminecraft-1.20.2-fabric.jar",
           "sha512": "91cada52f615f7cf81929fa093d297d814658dabdfa72217f3d00c77ea6d6f5cf87a68d87c033e15e0ec30b7bd3b8d17fc1b20f503f387799e6d455047a805ec",
           "size": 223297
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "WXMDQsb9",
+          "file_name": "shulkerboxtooltip-fabric-4.0.7+1.20.2.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/WXMDQsb9/shulkerboxtooltip-fabric-4.0.7%2B1.20.2.jar",
+          "sha512": "bef7c93a03460f7f4ce2ada87202d3c64153389c6754c685c85d34020190dba35da8ea8988caea2a30d3859f0954062c3c045f44bcf5dd102096e067158e7ba8",
+          "size": 1227568
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "V6LTwTpL",
+          "file_name": "blockhighlight-1.20.2-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/V6LTwTpL/blockhighlight-1.20.2-2.5.jar",
+          "sha512": "8deae1ca8b2a92c7ed57ccbe7bc117bf1f0d21669b6da81f80fc35e5c17066a7559c98bab9ecc66c70d5289878c3235ff0ef1f52f57b02a5d0ac2557a78e5142",
+          "size": 274540
         }
       ]
     },
@@ -2662,6 +3598,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/OihdIimA/sodium-fabric-0.5.13%2Bmc1.20.1.jar",
           "sha512": "81c64f9c2d3402dfa43ee54d8f5a054f5243bfb08984e3addcab9fe885073c79c43c1c8c41e8f30b625d26a656f82a8e5f370bbbbf222ff1c08f4b324edb7ea4",
           "size": 971552
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "s5eFLITc",
+          "file_name": "iris-1.7.6+mc1.20.1.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/s5eFLITc/iris-1.7.6%2Bmc1.20.1.jar",
+          "sha512": "f1337b0441c31269bd3bfcb28647d521326a83e73128c1ac8d065615f8a5a4ca1e8c96a468b356584236ece5b164ec8d8a52b1878064f4e391ecf4f32885e301",
+          "size": 2726899
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2758,6 +3702,38 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/QwPQBhiQ/dynamic-fps-3.11.4%2Bminecraft-1.20.0-fabric.jar",
           "sha512": "3689a13abe56e02adc3ee96bb0426b185c7ae02588bbea1a3f350414768c260d0436682a7f59418bdd62306bc486af0b6184a24c50666e47b662993d2b789a14",
           "size": 223261
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "gVxjsEiQ",
+          "file_name": "shulkerboxtooltip-fabric-4.0.4+1.20.1.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/gVxjsEiQ/shulkerboxtooltip-fabric-4.0.4%2B1.20.1.jar",
+          "sha512": "65cdc8b565e5a7f9a855dd35c7c4b20daae0c6a5822e9a32dabd0f8fd4df6353c9fbd9d1437b83c6f7824e1c65ce466a82f70a7b7ef007bd54afa63718037043",
+          "size": 1215693
+        },
+        {
+          "project_id": "HeyHGg62",
+          "version_id": "n1e5XEFd",
+          "file_name": "Numerical-Enchantments 1.20.x-fabric-1.0.0.jar",
+          "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/n1e5XEFd/Numerical-Enchantments%201.20.x-fabric-1.0.0.jar",
+          "sha512": "0f27a3a40415b0d43676df561e5bfd566c7e892af1d23afc2914626534885dbf044bd72c1ddcd922178dd9fa0fcfe66f0e80f628f1cc8ee02363306e40835899",
+          "size": 193107
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "xt84Crgt",
+          "file_name": "betternightvision-1.0.1+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/xt84Crgt/betternightvision-1.0.1%2B1.20.4-fabric.jar",
+          "sha512": "f6ec00dc629d0deed7cdb9a6ef60aa8f9f81d853c87cf942cf5424ea70d03343bc9ea87d6120233adf24440bf57af56554a8abb7d4192170eda62c4726df591f",
+          "size": 12284
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "6y3qBi1A",
+          "file_name": "blockhighlight-1.20.1-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/6y3qBi1A/blockhighlight-1.20.1-2.5.jar",
+          "sha512": "42cf2b511172d28d3f23c3fe3bce4d5a573d64ce5df780fc8b9603c15b3de5f0a9724df9718afa7ce869464e121b9dcf91d15a740c0153535b8b6fb5d94975c1",
+          "size": 274539
         }
       ]
     },
@@ -2877,6 +3853,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/QwPQBhiQ/dynamic-fps-3.11.4%2Bminecraft-1.20.0-fabric.jar",
           "sha512": "3689a13abe56e02adc3ee96bb0426b185c7ae02588bbea1a3f350414768c260d0436682a7f59418bdd62306bc486af0b6184a24c50666e47b662993d2b789a14",
           "size": 223261
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "nyN0bnCV",
+          "file_name": "blockhighlight-1.20-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/nyN0bnCV/blockhighlight-1.20-2.5.jar",
+          "sha512": "f08b455b868d9c59b3d012d9532e12e21f2c12c3742a32ac25d18de454af41517c80deafc3875ea58949edcbc47848e775190508619ed61e07b6e47a5239307e",
+          "size": 274527
         }
       ]
     },
@@ -2900,6 +3884,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/b4hTi3mo/sodium-fabric-mc1.19.4-0.4.10%2Bbuild.24.jar",
           "sha512": "61562626870aa4067657d2687d1fce80fb7d62af32fd68a22708e24ee5b84b39d16b26ccf4db8f53f2da42ba1916d6a5e11efc476cb5c2a8644207659fd5dfef",
           "size": 711302
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "wN6PuLPa",
+          "file_name": "iris-mc1.19.4-1.6.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/wN6PuLPa/iris-mc1.19.4-1.6.11.jar",
+          "sha512": "21ccce28b7db38abc8cd04ff34b0f039dd2091a484327c5d131b4c0ae42af04ece749f39bdb042e272fc69d5cce99ba8336291410f4aac2d460b51ae133588e1",
+          "size": 2400809
         },
         {
           "project_id": "gvQqBUqZ",
@@ -2951,11 +3943,11 @@
         },
         {
           "project_id": "1eAoo2KR",
-          "version_id": "3HHSMwA9",
-          "file_name": "yet-another-config-lib-fabric-3.1.0+1.19.4.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/3HHSMwA9/yet-another-config-lib-fabric-3.1.0%2B1.19.4.jar",
-          "sha512": "90b67df8609c9758747905ac2e53053e981585dbfc60dbf7ff7b66da3c98ae882c01eb9c1b671fc28228e2bee1812ea59461aaa5d0cdd3bf729c974fc4e6be93",
-          "size": 994333
+          "version_id": "gJ6ZmZ4Z",
+          "file_name": "yet-another-config-lib-fabric-3.1.1+1.19.4.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/gJ6ZmZ4Z/yet-another-config-lib-fabric-3.1.1%2B1.19.4.jar",
+          "sha512": "f69abf85f63f7aeb52a62102c98c106d166e5ea18f9b4623e7e7dd648d2cfc7b503e8e8d3b8bfbf005fc92d4616f67c359711f360ad9e10ca8f6026a3918f821",
+          "size": 1000091
         },
         {
           "project_id": "EsAfCjCV",
@@ -2996,6 +3988,30 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/O4myvLCI/dynamic-fps-3.11.4%2Bminecraft-1.19.4-fabric.jar",
           "sha512": "de7d7ccc02002c37ebf7ec0e8f5ee1f2e4f3f2f980e450befc5f6e080cf9d6425f1a0f0ef239fc06c8e6eae7592687ad0f48b98c92b85a5fd6f031f043459c8d",
           "size": 223428
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "FhvqasQq",
+          "file_name": "shulkerboxtooltip-fabric-3.4.5+1.19.4.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/FhvqasQq/shulkerboxtooltip-fabric-3.4.5%2B1.19.4.jar",
+          "sha512": "6f9ecdb6fb0929c8c24f3aedbc46a79343ba5d8fddd26d14228b31e2ec7d2a0f4013c8e8727dfb2fd9caa508df9964786d2f4f98179bc880f58f73f7bf6c9fa7",
+          "size": 1212697
+        },
+        {
+          "project_id": "CaQ3SZNi",
+          "version_id": "xt84Crgt",
+          "file_name": "betternightvision-1.0.1+1.20.4-fabric.jar",
+          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/xt84Crgt/betternightvision-1.0.1%2B1.20.4-fabric.jar",
+          "sha512": "f6ec00dc629d0deed7cdb9a6ef60aa8f9f81d853c87cf942cf5424ea70d03343bc9ea87d6120233adf24440bf57af56554a8abb7d4192170eda62c4726df591f",
+          "size": 12284
+        },
+        {
+          "project_id": "Eps2maQC",
+          "version_id": "w0UKqPGB",
+          "file_name": "blockhighlight-1.19.4-2.5.jar",
+          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/w0UKqPGB/blockhighlight-1.19.4-2.5.jar",
+          "sha512": "e18cb0a86dda2112bec4dcccd109951cea035f13b0fe890a7932eef9858c6401a6a422ca7de3f7e71a943cf7520fe3dd39651a896e94d462933134915c52d44a",
+          "size": 274542
         }
       ]
     },
@@ -3019,6 +4035,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/idtcaIVT/sodium-fabric-mc1.19.3-0.4.9%2Bbuild.23.jar",
           "sha512": "f2d75f2ca519e1949cdd6e95cb855895c554f085796dca616680f3f0ea74f9dedb9114264b2cf867f4904640548cb41626e8059b0008ea39cf967feb59876316",
           "size": 707249
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "ExtC2pRY",
+          "file_name": "iris-mc1.19.3-1.5.2.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ExtC2pRY/iris-mc1.19.3-1.5.2.jar",
+          "sha512": "240765b6911e5295e4a8a772d29767a3b2292614516fb3c9c0b981aec568c3d9fbd462dfbc992acd13cff7bb177bc5418843de3d2c783b63f3d37292a6066037",
+          "size": 2290376
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3083,6 +4107,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/fvUYqh4u/dynamic-fps-3.11.4%2Bminecraft-1.19.3-fabric.jar",
           "sha512": "38552a0bca2a07025a250f3313546befeea5c58edc1eb2b280d46c563bf4dc6e1d144796f3e7dc9c0e439f1f8f0d74251f7f4a5beab7abfeb18ab903ffbe292c",
           "size": 223395
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "qmDMHcFL",
+          "file_name": "shulkerboxtooltip-fabric-3.2.4+1.19.3.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qmDMHcFL/shulkerboxtooltip-fabric-3.2.4%2B1.19.3.jar",
+          "sha512": "fa93536c1a04d644d882a963aab61e72b9558ada989c16d1c3cb6695e5d4af06b84c24a545d3a511f89ec7260a19bbccff8d11655724ffddb0bf1363a80aa022",
+          "size": 1204420
         }
       ]
     },
@@ -3106,6 +4138,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rAfhHfow/sodium-fabric-mc1.19.2-0.4.4%2Bbuild.18.jar",
           "sha512": "8fbe5ada5c45efd56596bcf0c5d93d7a7264f60263289626e9d2b0ba3b3ccc914af2d9f856596a724df675804e9766a3d890d1731957fe960c58a45f0533b34e",
           "size": 1372575
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "LgOJIpIS",
+          "file_name": "iris-mc1.19.2-1.6.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/LgOJIpIS/iris-mc1.19.2-1.6.11.jar",
+          "sha512": "f1161019af53e49ee06697e1b214567395550984f6481056c6804879242fcc36b5d0b0490258e3f4f1c46cc55d063253881070aa45656e3368e61a96a3c1cd85",
+          "size": 2852109
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3178,6 +4218,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Q8DU8d07/dynamic-fps-3.11.4%2Bminecraft-1.19.0-fabric.jar",
           "sha512": "5f7b3da04ab71b65471413d6c7d0a3060db2b0f9f903ae9e79484419ef2119c64c5ed1fea0c0b7da29c8ea8bfb44503ecfd95e4e571d29197103d40130c62ba2",
           "size": 223320
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "luwoDnlv",
+          "file_name": "shulkerboxtooltip-fabric-3.2.2+1.19.2.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/luwoDnlv/shulkerboxtooltip-fabric-3.2.2%2B1.19.2.jar",
+          "sha512": "a1c14f19c7b28efe80138d66596f119388946599e70dfed29f3144fdc1558c5ece8c21cab0a64e4e54c904637ea9fdddcdcc447b9097845621af09f46819e5e2",
+          "size": 1203166
         }
       ]
     },
@@ -3201,6 +4249,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rAfhHfow/sodium-fabric-mc1.19.2-0.4.4%2Bbuild.18.jar",
           "sha512": "8fbe5ada5c45efd56596bcf0c5d93d7a7264f60263289626e9d2b0ba3b3ccc914af2d9f856596a724df675804e9766a3d890d1731957fe960c58a45f0533b34e",
           "size": 1372575
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "LgOJIpIS",
+          "file_name": "iris-mc1.19.2-1.6.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/LgOJIpIS/iris-mc1.19.2-1.6.11.jar",
+          "sha512": "f1161019af53e49ee06697e1b214567395550984f6481056c6804879242fcc36b5d0b0490258e3f4f1c46cc55d063253881070aa45656e3368e61a96a3c1cd85",
+          "size": 2852109
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3265,6 +4321,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Q8DU8d07/dynamic-fps-3.11.4%2Bminecraft-1.19.0-fabric.jar",
           "sha512": "5f7b3da04ab71b65471413d6c7d0a3060db2b0f9f903ae9e79484419ef2119c64c5ed1fea0c0b7da29c8ea8bfb44503ecfd95e4e571d29197103d40130c62ba2",
           "size": 223320
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "HKDGqnCy",
+          "file_name": "shulkerboxtooltip-3.1.1+1.19.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/3.1.1%2B1.19-fabric/shulkerboxtooltip-3.1.1%2B1.19.jar",
+          "sha512": "85d6b692e89f6506468a284cc6a8a2c55f876f79ecbc963aa8e6f6fa4172d4f191e04c9e159323ca40235400ec0144a29d1a5d71a83e478e2e227560ffb89f13",
+          "size": 1154310
         }
       ]
     },
@@ -3288,6 +4352,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rAfhHfow/sodium-fabric-mc1.19.2-0.4.4%2Bbuild.18.jar",
           "sha512": "8fbe5ada5c45efd56596bcf0c5d93d7a7264f60263289626e9d2b0ba3b3ccc914af2d9f856596a724df675804e9766a3d890d1731957fe960c58a45f0533b34e",
           "size": 1372575
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "LgOJIpIS",
+          "file_name": "iris-mc1.19.2-1.6.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/LgOJIpIS/iris-mc1.19.2-1.6.11.jar",
+          "sha512": "f1161019af53e49ee06697e1b214567395550984f6481056c6804879242fcc36b5d0b0490258e3f4f1c46cc55d063253881070aa45656e3368e61a96a3c1cd85",
+          "size": 2852109
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3352,6 +4424,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Q8DU8d07/dynamic-fps-3.11.4%2Bminecraft-1.19.0-fabric.jar",
           "sha512": "5f7b3da04ab71b65471413d6c7d0a3060db2b0f9f903ae9e79484419ef2119c64c5ed1fea0c0b7da29c8ea8bfb44503ecfd95e4e571d29197103d40130c62ba2",
           "size": 223320
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "HKDGqnCy",
+          "file_name": "shulkerboxtooltip-3.1.1+1.19.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/3.1.1%2B1.19-fabric/shulkerboxtooltip-3.1.1%2B1.19.jar",
+          "sha512": "85d6b692e89f6506468a284cc6a8a2c55f876f79ecbc963aa8e6f6fa4172d4f191e04c9e159323ca40235400ec0144a29d1a5d71a83e478e2e227560ffb89f13",
+          "size": 1154310
         }
       ]
     },
@@ -3375,6 +4455,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/mc1.18.2-0.4.1/sodium-fabric-mc1.18.2-0.4.1%2Bbuild.15.jar",
           "sha512": "86eb4db8fdb9f0bb06274c4f150b55273b5b770ffc89e0ba68011152a231b79ebe0b1adda0dd194f92cdcb386f7a60863d9fee5d15c1c3547ffa22a19083a1ee",
           "size": 1318645
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "ogIRhnAJ",
+          "file_name": "iris-mc1.18.2-1.6.11.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ogIRhnAJ/iris-mc1.18.2-1.6.11.jar",
+          "sha512": "643d91c4639f4e7ff01dea5987e1e1b194d705518eb72f50ea2c000cc1a11c79abe45b9b39e805d43eb3f32987e57e90171ff825916626b8ef28c2f06647726e",
+          "size": 2846872
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3455,6 +4543,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/maKzAqnY/dynamic-fps-3.11.4%2Bminecraft-1.18.0-fabric.jar",
           "sha512": "236407a0978ddc13af9b87874039a93746f8c6bd3ac9357a0c2f7ed77b1a1e9adfc56ee04d10744fbfee111541204da371a34ed5b29f20cd73c037d55c4112c3",
           "size": 223666
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "qJ3IREvK",
+          "file_name": "shulkerboxtooltip-fabric-3.4.6+1.18.2.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qJ3IREvK/shulkerboxtooltip-fabric-3.4.6%2B1.18.2.jar",
+          "sha512": "2095089448fbc401eddab9d46bc19f492d91f5b2cbf12a444bf707a1fa5bb8330ff54033685d899e782dd7c6b7e29e22ffec722f210c05ab246ce60d4b4ad637",
+          "size": 1217721
         }
       ]
     },
@@ -3478,6 +4574,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/mc1.18.1-0.4.0-alpha6/sodium-fabric-mc1.18.1-0.4.0-alpha6%2Bbuild.14.jar",
           "sha512": "8a63bfb819930c5cb470664cc6a266e9478fc1219e34307058e3111ef9e400ccf14adbe31ed705f70d682199640540d7e896965b6fe5e69bce543e475ccc7fbf",
           "size": 1315447
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "I6p5WO3q",
+          "file_name": "iris-mc1.18.1-1.2.0-pre.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/1.18.x/v1.2.0/iris-mc1.18.1-1.2.0-pre.jar",
+          "sha512": "f1bc7334b819cc8b63fcd796d4a6b35358394b4e5a4488bf5f50a5c9cde3737df1ac92a0df0608ec7879d0593eeea8159dd756f776038e653c6cc02bfcf8a122",
+          "size": 1779258
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3567,6 +4671,14 @@
           "size": 1311910
         },
         {
+          "project_id": "YL57xq9U",
+          "version_id": "Hw3w5BnI",
+          "file_name": "iris-mc1.18.1-1.1.3.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/mc1.18-1.1.3/iris-mc1.18.1-1.1.3.jar",
+          "sha512": "468db9848dae624a63b8a5009a7f704a738a342b00b3a93d2fbf624c601da74b44625df93ed6c585f95e1d14571e7bddd1336699ae8cfe73ee8e587748115783",
+          "size": 1593730
+        },
+        {
           "project_id": "gvQqBUqZ",
           "version_id": "2w527DB2",
           "file_name": "lithium-fabric-mc1.18-0.7.6-rc1.jar",
@@ -3652,6 +4764,14 @@
           "url": "https://cdn.modrinth.com/data/AANobbMI/versions/mc1.17.1-0.3.4/sodium-fabric-mc1.17.1-0.3.4%2Bbuild.13.jar",
           "sha512": "febd84274e8e55222c45e73685d5bc93a08ac7194a61f9065fc626420acd1c5279d51f98c1af1888b6718cbce098ce1d67c778739f3ebe1597d2ee99e6bd8382",
           "size": 1286054
+        },
+        {
+          "project_id": "YL57xq9U",
+          "version_id": "pkGrlTNQ",
+          "file_name": "iris-mc1.17.1-1.2.7.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/pkGrlTNQ/iris-mc1.17.1-1.2.7.jar",
+          "sha512": "2232db173d9a67b367b9673ff1bf86b3b2ab8444755d3847b5df20dbb2b15ceec339eac4e9b1bbb760bdd5063930cc90bfefd9cadc4ce84c93509752c193f7ce",
+          "size": 1597800
         },
         {
           "project_id": "gvQqBUqZ",
@@ -3741,6 +4861,14 @@
           "size": 1286054
         },
         {
+          "project_id": "YL57xq9U",
+          "version_id": "lAEtBzCu",
+          "file_name": "iris-mc1.17-1.1.1.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/mc1.17-v1.1.1/iris-mc1.17-1.1.1.jar",
+          "sha512": "18aa480d8503cf98e87bc37ba734ca61b2f1c85dd92a52e5501b4e2a5d8fe17dba1de9b748155c054cb6a3f31e1fc9643d4491413ad7cf7f20ba90aec338cb76",
+          "size": 1934148
+        },
+        {
           "project_id": "gvQqBUqZ",
           "version_id": "FHFKMKeu",
           "file_name": "lithium-fabric-mc1.17.1-0.7.5.jar",
@@ -3812,6 +4940,14 @@
           "size": 507710
         },
         {
+          "project_id": "YL57xq9U",
+          "version_id": "1turazSM",
+          "file_name": "iris-mc1.16.5-1.4.5.jar",
+          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/1turazSM/iris-mc1.16.5-1.4.5.jar",
+          "sha512": "3afd274ead540ef266d033751c8deb0780b0034ba33798ae248bdc45f773e47db153d405c9cd2356d29ae3da3d0cb558d2f0cae41f72463e750a45706005c74b",
+          "size": 2557920
+        },
+        {
           "project_id": "gvQqBUqZ",
           "version_id": "rvsW1zhb",
           "file_name": "lithium-fabric-mc1.16.5-0.6.6.jar",
@@ -3866,6 +5002,14 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/mYMcM6vv/dynamic-fps-3.11.4%2Bminecraft-1.16.4-fabric.jar",
           "sha512": "ff6cdd12c1346a1a0edffb90926402b2af982ae598453fe0bbb16e59c9d31de4ca2a427b5a015dbacd97a7058a0c78878985959a9eb1cc7943c7fd8d3845c098",
           "size": 285497
+        },
+        {
+          "project_id": "2M01OLQq",
+          "version_id": "qkKq5Y3s",
+          "file_name": "shulkerboxtooltip-2.3.9+1.16.5.jar",
+          "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/qkKq5Y3s/shulkerboxtooltip-2.3.9%2B1.16.5.jar",
+          "sha512": "f0fcfffabb09382f460f96568aa002cd4643658864af11371fec5f78fb7a77e0a2a0960ed4f886d68494f8b8089ee9996eb262e3832f316dd7908a7b64918987",
+          "size": 975734
         }
       ]
     }

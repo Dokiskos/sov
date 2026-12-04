@@ -18,6 +18,18 @@
       "note": "Ana render optimizasyonu; her sürümde zorunlu (test eder). Polyform Shield kullanıma ve değiştirilmemiş kopyaların dağıtımına izin verir; yalnızca Sodium ile rekabet eden ürün yasak. Biz jar'ı Modrinth'ten indiriyoruz, yeniden dağıtmıyoruz. Çözümleyici release > beta > alfa sırasıyla seçer; release olmayan seçimler üretici çıktısında 'beta:'/'alpha:' satırlarıyla listelenir."
     },
     {
+      "slug": "iris",
+      "role": "fps",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "35/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Shader desteği; shader paketi seçilmedikçe kapalıdır, varsayılan görüntü değişmez. LGPL. Sodium'a bağımlı; bazı sürümlerde Sodium'u belirli bir sürüme sabitler (version_id) ve fabric.mod.json içinde dar aralık ister (ör. 1.20.4: 0.5.8|0.5.11, 1.20.2: 0.5.5, 1.21.x: 0.6.x/0.7.x, 26.x: 0.9.x). Üretimden sonra her sürümde manifestteki Sodium'un Iris'in depends.sodium aralığına uyduğu jar içinden kontrol edildi (rapor Task 6b). 1.20.5 hariç: o sürümdeki Iris 1.7.2+mc1.20.6 Sodium 0.5.9|0.5.11 istiyor, 1.20.5'i listeleyen tek Sodium 0.5.8; Fabric açılışta reddeder. Iris ayrıca 26.1, 26.1.1 ve 1.20'de sabitlediği Sodium o sürümü desteklemediği için çözümleyicide atlanıyor.",
+      "exclude_mc": [
+        "1.20.5"
+      ]
+    },
+    {
       "slug": "lithium",
       "role": "fps",
       "license": "LGPL-3.0-only",
@@ -88,6 +100,51 @@
       "modrinth_distribution": true,
       "coverage": "35/35",
       "note": "Pencere arka plandayken FPS'i düşürür, sistem kaynağını boşaltır. MIT. Aktif bakımda."
+    },
+    {
+      "slug": "shulkerboxtooltip",
+      "role": "hud",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "29/35 (1.21.2, 1.20.5, 1.20.3, 1.18.1, 1.18, 1.17 yok)",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Shulker kutusu içeriğini tooltip'te gösterir. MIT, aktif bakımda. İstemci tarafı; sunucu tarafı isteğe bağlı."
+    },
+    {
+      "slug": "detail-armor-bar-reconstructed",
+      "role": "hud",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "17/35 (1.21 ve sonrası; 1.20.6 ve öncesi yok)",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Zırh dayanıklılığını HUD'da renkli gösterir; bakımı biten Detail Armor Bar'ın devamı. MIT. Bağımlılık: eclipseui (MIT, aynı yazar)."
+    },
+    {
+      "slug": "numerical-enchantments",
+      "role": "hud",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "16/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Büyü seviyelerini Roma rakamı yerine sayı gösterir. LGPL, küçük ve tek amaçlı. OneConfig gerektirmez (yacl + modmenu)."
+    },
+    {
+      "slug": "betternightvision",
+      "role": "qol",
+      "license": "LGPL-3.0-only",
+      "modrinth_distribution": true,
+      "coverage": "18/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Gece görüşü bitişindeki yanıp sönmeyi yumuşatır, parlaklığı ayarlatır. LGPL, küçük. OneConfig gerektirmez (yacl + modmenu)."
+    },
+    {
+      "slug": "custom-block-highlight",
+      "role": "hud",
+      "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
+      "modrinth_distribution": true,
+      "coverage": "24/35 (1.19.3 ve öncesi, 1.21.9 yok)",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Blok seçim çerçevesini özelleştirir (OneClient'ta açık). GPL-3.0 + Minecraft bağlama istisnası, dağıtıma izin verir. OneConfig gerektirmez (yacl)."
     }
   ],
   "rejected": [
@@ -132,6 +189,160 @@
       "license": "MIT",
       "coverage": "24/35 (1.19.4 ve öncesi yok)",
       "note": "Detail Armor Bar yerine değerlendirildi; 5 HUD/QoL sınırını aşmamak ve eski sürümlerde boşluk bırakmamak için alınmadı. İleride eklenebilir."
+    },
+    {
+      "slug": "lambdynamiclights",
+      "license": "LicenseRef-Lambda-License",
+      "coverage": "33/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Lambda License: binary paylaşımı için yazarın yazılı onayı gerekiyor. Üçüncü taraf indirme izni açık değil (Entity Culling ile aynı ölçüt), alınmadı."
+    },
+    {
+      "slug": "lambdabettergrass",
+      "license": "LicenseRef-Lambda-License",
+      "coverage": "28/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Lambda License (yukarıdaki gibi), alınmadı."
+    },
+    {
+      "slug": "hold-my-items",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "coverage": "24/35 (26.x yok, son güncelleme 2025-12)",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Tüm hakları saklı; dağıtım izni yok. Ayrıca 26.x için yok."
+    },
+    {
+      "slug": "scrolltweaks",
+      "license": "LGPL-3.0-only",
+      "coverage": "21/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Lisans uygun, ancak envanter kaydırma/giriş mixin'leri diğer modlarla çakışma riski taşıyor ve OneClient'ta kapalı. Muhafazakâr seçimde alınmadı."
+    },
+    {
+      "slug": "sciophobia",
+      "license": "LGPL-3.0-only",
+      "coverage": "23/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneClient'ta kapalı, küçük görsel ayar. 5–8 ekleme sınırında alınmadı."
+    },
+    {
+      "slug": "shaketweaks",
+      "license": "LGPL-3.0-only",
+      "coverage": "24/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneClient'ta kapalı. Alınmadı."
+    },
+    {
+      "slug": "overlaytweaks",
+      "license": "LGPL-3.0-only",
+      "coverage": "22/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Bazı sürümleri OneConfig'e bağımlı. Alınmadı."
+    },
+    {
+      "slug": "vignettetweaks",
+      "license": "GPL-3.0-only",
+      "coverage": "11/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneConfig'e bağımlı. Alınmadı."
+    },
+    {
+      "slug": "fovchanger",
+      "license": "GPL-3.0-only",
+      "coverage": "11/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneConfig'e bağımlı. Alınmadı."
+    },
+    {
+      "slug": "tntcountdown",
+      "license": "GPL-3.0-only",
+      "coverage": "11/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneConfig'e bağımlı. Alınmadı."
+    },
+    {
+      "slug": "chatblock",
+      "license": "GPL-3.0-or-later",
+      "coverage": "8/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneConfig'e bağımlı. Alınmadı."
+    },
+    {
+      "slug": "tekst",
+      "license": "GPL-3.0-only",
+      "coverage": "12/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneConfig ve polydium'a bağımlı. Alınmadı."
+    },
+    {
+      "slug": "simple-nick-hider",
+      "license": "LGPL-3.0-only",
+      "coverage": "20/35 (son güncelleme 2026-04)",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneClient'ta kapalı, sunucu/yayın odaklı küçük araç. Alınmadı."
+    },
+    {
+      "slug": "compact-chat",
+      "license": "MIT",
+      "coverage": "28/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Lisans uygun, ancak ağır owo-lib bağımlılığı getiriyor. Muhafazakâr seçimde alınmadı, ileride eklenebilir."
+    },
+    {
+      "slug": "itemphysic-lite",
+      "license": "LGPL-2.1-only",
+      "coverage": "24/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "CreativeCore bağımlılığı ve render mixin'leri; OneClient'ta kapalı. Alınmadı."
+    },
+    {
+      "slug": "flashback",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "coverage": "15/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Tüm hakları saklı; ayrıca OneClient'ta kapalı. Alınmadı."
+    },
+    {
+      "slug": "simple-voice-chat",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "coverage": "-",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Tüm hakları saklı; sunucu eklentisi gerektirir. Alınmadı."
+    },
+    {
+      "slug": "damage-tint",
+      "license": "MIT",
+      "coverage": "3/35",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Neredeyse hiçbir sürümü kapsamıyor. Alınmadı."
+    },
+    {
+      "slug": "autotext",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "coverage": "-",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Tüm hakları saklı; OneClient'ta kapalı. Alınmadı."
+    },
+    {
+      "slug": "lunar-keystrokes",
+      "license": "Unlicense",
+      "coverage": "-",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OneClient'taki 'keystrokes' kapalı; EvergreenHUD (OneConfig) yerine geçecek bir keystrokes modu bu turda değerlendirilmedi."
+    },
+    {
+      "slug": "bedwarspro / tier-tagger / windows-priority-boost / poly* / chatting / overflowparticles / redaction",
+      "license": "-",
+      "coverage": "-",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "Controller kararıyla dışarıda: sunucuya özel, Doki özelliğini tekrarlıyor ya da OneConfig'e bağımlı."
+    },
+    {
+      "slug": "xwaypoints / screenshotter",
+      "license": "-",
+      "coverage": "-",
+      "source": "OneClient listesi (Task 6b)",
+      "note": "OCR'dan okunan bu adlar için Modrinth'te eşleşen Fabric projesi bulunamadı."
     }
   ]
 }
