@@ -1,5 +1,5 @@
 {
-  "note": "Doki Client aday listesi. Araştırma 2026-12-04 tarihinde Modrinth v2 API (project ve project/<slug>/version?loaders=[\"fabric\"]) ile yapıldı. Kapsama: 1.16.5–26.3 arasındaki 35 release içinde Fabric dosyası olan sürüm sayısı. Dosyalar her zaman Modrinth CDN'den, yazarın yüklediği haliyle indirilir; Doki Launcher jar'ları yeniden barındırmaz veya değiştirmez. Sıra önemlidir: üretici adayları bu sırayla çözer, aynı project_id ikinci kez yazılmaz. Sürüm seçimi: release > beta > alfa (Modrinth::resolve). Aynı proje iki adaydan farklı sürümle gelirse date_published'i daha yeni olan tutulur.",
+  "note": "Doki Client aday listesi. Araştırma 2026-12-04 tarihinde Modrinth v2 API (project ve project/<slug>/version?loaders=[\"fabric\"]) ile yapıldı. Kapsama: 1.16.5–26.3 arasındaki 35 release içinde Fabric dosyası olan sürüm sayısı. Dosyalar her zaman Modrinth CDN'den, yazarın yüklediği haliyle indirilir; Doki Launcher jar'ları yeniden barındırmaz veya değiştirmez. Sıra önemlidir: üretici adayları bu sırayla çözer, aynı project_id ikinci kez yazılmaz. Sürüm seçimi: release > beta > alfa (Modrinth::resolve). Aynı proje iki adaydan farklı sürümle gelirse date_published'i daha yeni olan tutulur. 'coverage' alanları üreticinin 'kapsam:' çıktısından kopyalanır (son manifestteki gerçek kapsam).",
   "candidates": [
     {
       "slug": "fabric-api",
@@ -22,12 +22,9 @@
       "role": "fps",
       "license": "LGPL-3.0-only",
       "modrinth_distribution": true,
-      "coverage": "35/35",
+      "coverage": "28/35 (manifestte eksik: 26.3 26.1.1 26.1 1.21.3 1.21.2 1.20.5 1.20)",
       "source": "OneClient listesi (Task 6b)",
-      "note": "Shader desteği; shader paketi seçilmedikçe kapalıdır, varsayılan görüntü değişmez. LGPL. Sodium'a bağımlı; bazı sürümlerde Sodium'u belirli bir sürüme sabitler (version_id) ve fabric.mod.json içinde dar aralık ister (ör. 1.20.4: 0.5.8|0.5.11, 1.20.2: 0.5.5, 1.21.x: 0.6.x/0.7.x, 26.x: 0.9.x). Üretimden sonra her sürümde manifestteki Sodium'un Iris'in depends.sodium aralığına uyduğu jar içinden kontrol edildi (rapor Task 6b). 1.20.5 hariç: o sürümdeki Iris 1.7.2+mc1.20.6 Sodium 0.5.9|0.5.11 istiyor, 1.20.5'i listeleyen tek Sodium 0.5.8; Fabric açılışta reddeder. Iris ayrıca 26.1, 26.1.1 ve 1.20'de sabitlediği Sodium o sürümü desteklemediği için çözümleyicide atlanıyor.",
-      "exclude_mc": [
-        "1.20.5"
-      ]
+      "note": "Shader desteği; shader paketi seçilmedikçe kapalıdır, varsayılan görüntü değişmez. LGPL. Sodium'a bağımlı ve dar aralık ister; Sodium da eski Iris sürümlerini breaks ile reddeder. Üretici her sürümde jar'ların fabric.mod.json aralıklarını denetler (fabric_deps) ve uyumsuz sürümlerde Iris'i otomatik çıkarır: 26.3 (Sodium 0.9.3 breaks iris <=1.12.0), 1.21.2/1.21.3 (Sodium 0.6.13 breaks iris <1.8.7), 1.20.5 (Iris 1.7.2 Sodium 0.5.9|0.5.11 istiyor, seçilen 0.5.8). 26.1, 26.1.1 ve 1.20'de sabitlediği Sodium o sürümü listelemediği için çözümleyicide atlanır."
     },
     {
       "slug": "lithium",
@@ -42,7 +39,7 @@
       "role": "fps",
       "license": "LGPL-3.0-or-later",
       "modrinth_distribution": true,
-      "coverage": "30/35 (1.18.1 ve öncesi yok)",
+      "coverage": "30/35 (manifestte eksik: 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "note": "HUD/metin/varlık render toplu çizimi; HUD modlarıyla birlikte FPS kaybını azaltır. LGPL. Aktif bakımda."
     },
     {
@@ -50,7 +47,7 @@
       "role": "fps",
       "license": "MIT",
       "modrinth_distribution": true,
-      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
+      "coverage": "33/35 (manifestte eksik: 1.21.2 1.20.3)",
       "note": "Bellek kullanımını azaltır. MIT."
     },
     {
@@ -66,7 +63,7 @@
       "role": "qol",
       "license": "LGPL-3.0-only",
       "modrinth_distribution": true,
-      "coverage": "32/35 (1.17.1 ve öncesi yok)",
+      "coverage": "17/35 (manifestte eksik: 26.3 26.2 26.1.2 26.1.1 26.1 1.21.9 1.21.2 1.21 1.20.5 1.20.3 1.20 1.19.3 1.19.2 1.19.1 1.19 1.17.1 1.17 1.16.5)",
       "note": "Yakınlaştırma (OptiFine zoom benzeri). LGPL. YACL ve fabric-language-kotlin bağımlılıkları çözümleyici ile gelir. Aktif bakımda."
     },
     {
@@ -74,7 +71,7 @@
       "role": "hud",
       "license": "Unlicense",
       "modrinth_distribution": true,
-      "coverage": "34/35 (1.17 yok)",
+      "coverage": "32/35 (manifestte eksik: 1.19.1 1.19 1.17)",
       "note": "Açlık/doygunluk HUD göstergesi. Unlicense (kamu malı). Yalnızca vanilla HUD'a ekleme yapar, çakışma riski düşük."
     },
     {
@@ -82,7 +79,7 @@
       "role": "hud",
       "license": "MIT",
       "modrinth_distribution": true,
-      "coverage": "35/35",
+      "coverage": "33/35 (manifestte eksik: 1.18.1 1.18)",
       "note": "Düzenlenebilir, renkli F3 ekranı (FPS/koordinat HUD'u). MIT. cloth-config bağımlılığı çözümleyici ile gelir."
     },
     {
@@ -90,7 +87,7 @@
       "role": "hud",
       "license": "LGPL-3.0-only",
       "modrinth_distribution": true,
-      "coverage": "31/35 (1.18.1, 1.18, 1.17, 1.16.5 yok)",
+      "coverage": "30/35 (manifestte eksik: 1.19.3 1.18.1 1.18 1.17 1.16.5)",
       "note": "İksir/efekt sürelerini HUD simgelerinde çubuk olarak gösterir. LGPL. Küçük, tek amaçlı."
     },
     {
@@ -106,7 +103,7 @@
       "role": "hud",
       "license": "MIT",
       "modrinth_distribution": true,
-      "coverage": "29/35 (1.21.2, 1.20.5, 1.20.3, 1.18.1, 1.18, 1.17 yok)",
+      "coverage": "27/35 (manifestte eksik: 1.21.2 1.20.5 1.20.3 1.20 1.18.1 1.18 1.17.1 1.17)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Shulker kutusu içeriğini tooltip'te gösterir. MIT, aktif bakımda. İstemci tarafı; sunucu tarafı isteğe bağlı."
     },
@@ -115,7 +112,7 @@
       "role": "hud",
       "license": "MIT",
       "modrinth_distribution": true,
-      "coverage": "17/35 (1.21 ve sonrası; 1.20.6 ve öncesi yok)",
+      "coverage": "17/35 (manifestte eksik: 1.20.6 1.20.5 1.20.4 1.20.3 1.20.2 1.20.1 1.20 1.19.4 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Zırh dayanıklılığını HUD'da renkli gösterir; bakımı biten Detail Armor Bar'ın devamı. MIT. Bağımlılık: eclipseui (MIT, aynı yazar)."
     },
@@ -124,7 +121,7 @@
       "role": "hud",
       "license": "LGPL-3.0-only",
       "modrinth_distribution": true,
-      "coverage": "16/35",
+      "coverage": "16/35 (manifestte eksik: 1.21.9 1.21.7 1.21.6 1.21.2 1.21 1.20.5 1.20.2 1.20 1.19.4 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Büyü seviyelerini Roma rakamı yerine sayı gösterir. LGPL, küçük ve tek amaçlı. OneConfig gerektirmez (yacl + modmenu)."
     },
@@ -133,7 +130,7 @@
       "role": "qol",
       "license": "LGPL-3.0-only",
       "modrinth_distribution": true,
-      "coverage": "18/35",
+      "coverage": "17/35 (manifestte eksik: 1.21.9 1.21.7 1.21.6 1.21.2 1.21 1.20.5 1.20.2 1.20 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Gece görüşü bitişindeki yanıp sönmeyi yumuşatır, parlaklığı ayarlatır. LGPL, küçük. OneConfig gerektirmez (yacl + modmenu)."
     },
@@ -142,7 +139,7 @@
       "role": "hud",
       "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
       "modrinth_distribution": true,
-      "coverage": "24/35 (1.19.3 ve öncesi, 1.21.9 yok)",
+      "coverage": "21/35 (manifestte eksik: 1.21.9 1.21.2 1.21 1.20.5 1.19.3 1.19.2 1.19.1 1.19 1.18.2 1.18.1 1.18 1.17.1 1.17 1.16.5)",
       "source": "OneClient listesi (Task 6b)",
       "note": "Blok seçim çerçevesini özelleştirir (OneClient'ta açık). GPL-3.0 + Minecraft bağlama istisnası, dağıtıma izin verir. OneConfig gerektirmez (yacl)."
     }

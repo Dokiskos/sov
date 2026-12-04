@@ -29,6 +29,22 @@ pub struct Manifest {
     pub versions: Vec<DokiClientVersion>,
 }
 
+/// Üretici aday listesindeki (`data/doki-client-candidates.json`) bir aday.
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+pub struct Candidate {
+    pub slug: String,
+    /// Bu Minecraft sürümlerinde aday hiç çözülmez.
+    #[serde(default)]
+    pub exclude_mc: Vec<String>,
+}
+
+impl Candidate {
+    /// Aday bu Minecraft sürümünde çözülmeli mi.
+    pub fn applies_to(&self, mc: &str) -> bool {
+        !self.exclude_mc.iter().any(|x| x == mc)
+    }
+}
+
 const EMBEDDED: &str = include_str!("../data/doki-client.json");
 
 /// Manifesti okur; yeni sürüm başta.
@@ -213,6 +229,29 @@ mod tests {
         assert!(matches!(r, Err(McError::Io(_))), "{r:?}");
         let staged = std::fs::read_dir(mods::staging_dir(&inst)).map(|r| r.count()).unwrap_or(0);
         assert_eq!(staged, 0, "staging temizlenmedi");
+    }
+
+    #[test]
+    fn candidate_exclude_mc_skips_only_listed_versions() {
+        let c: Candidate = serde_json::from_str(r#"{"slug":"iris","exclude_mc":["1.20.5","26.1"],"note":"x"}"#).unwrap();
+        assert!(!c.applies_to("1.20.5"));
+        assert!(!c.applies_to("26.1"));
+        assert!(c.applies_to("1.20.4"));
+        assert!(c.applies_to("26.1.1"), "önek değil, tam eşleşme");
+        let plain: Candidate = serde_json::from_str(r#"{"slug":"sodium"}"#).unwrap();
+        assert!(plain.exclude_mc.is_empty());
+        assert!(plain.applies_to("1.20.5"));
+    }
+
+    #[test]
+    fn candidates_file_parses_with_required_first() {
+        #[derive(Deserialize)]
+        struct F {
+            candidates: Vec<Candidate>,
+        }
+        let f: F = serde_json::from_str(include_str!("../data/doki-client-candidates.json")).unwrap();
+        let slugs: Vec<_> = f.candidates.iter().map(|c| c.slug.as_str()).collect();
+        assert_eq!(&slugs[..2], &["fabric-api", "sodium"]);
     }
 
     #[test]

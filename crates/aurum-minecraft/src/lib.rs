@@ -6,6 +6,7 @@ pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
 pub mod art;
 pub mod doki_client;
 pub mod error;
+pub mod fabric_deps;
 pub mod loader;
 pub mod modrinth;
 pub mod mods;

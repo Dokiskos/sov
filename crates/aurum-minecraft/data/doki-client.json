@@ -22,14 +22,6 @@
           "size": 1914989
         },
         {
-          "project_id": "YL57xq9U",
-          "version_id": "vTN4NRGW",
-          "file_name": "iris-fabric-1.11.7+mc26.3.jar",
-          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/vTN4NRGW/iris-fabric-1.11.7%2Bmc26.3.jar",
-          "sha512": "d8d3312f77fc52a48e4a6cd836fda33669bdebcb4de0b8c0d30adc808b287330a533e0baef355cc1ce6336a26851d9775369a802a4666b7b7a6266af20088f42",
-          "size": 2850938
-        },
-        {
           "project_id": "gvQqBUqZ",
           "version_id": "Lal8mJGR",
           "file_name": "lithium-fabric-0.26.4+mc26.3.jar",
@@ -1072,20 +1064,20 @@
           "size": 873244
         },
         {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
           "project_id": "1eAoo2KR",
           "version_id": "skcT0J9K",
           "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
           "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
           "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
           "size": 1127484
+        },
+        {
+          "project_id": "Ha28R6CL",
+          "version_id": "5gm6MHc3",
+          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+          "size": 8344584
         },
         {
           "project_id": "EsAfCjCV",
@@ -1237,30 +1229,6 @@
           "url": "https://cdn.modrinth.com/data/eXts2L7r/versions/T5pDJV1K/placeholder-api-2.8.1%2B1.21.10.jar",
           "sha512": "92606640457931698f272e4e8866b5357767360e78a3eed8b3bd490e8a17bfeaefdc0bd444ac8ba4f51b7f9f1eb7f22337e034b409939db3601269d4b53ad22c",
           "size": 267926
-        },
-        {
-          "project_id": "w7ThoJFB",
-          "version_id": "Vdx09fu6",
-          "file_name": "zoomify-2.15.2+1.21.9.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/Vdx09fu6/zoomify-2.15.2%2B1.21.9.jar",
-          "sha512": "cfd7c0e4b203df445c72462bf653ee0980ea61e043e94434943e6aace329099d20dab76bcdbcfd6f27671aa65b7f427e952b3af0573f6eb5538e1ed51721e605",
-          "size": 873244
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "skcT0J9K",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.10-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/skcT0J9K/yet_another_config_lib_v3-3.8.2%2B1.21.10-fabric.jar",
-          "sha512": "77dd4dbef6ab2d60863e1ac2f5c4e3eba16b3e6307fba5d9d70c20604e0f72863da20962c2aa99a8ef155debd5e60851c54937311b06e0dd4dbf4edb7a783b01",
-          "size": 1127484
         },
         {
           "project_id": "EsAfCjCV",
@@ -2185,14 +2153,6 @@
           "size": 1297507
         },
         {
-          "project_id": "YL57xq9U",
-          "version_id": "xQYJAYTI",
-          "file_name": "iris-fabric-1.8.1+mc1.21.3.jar",
-          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/xQYJAYTI/iris-fabric-1.8.1%2Bmc1.21.3.jar",
-          "sha512": "127829ee7359309913c84fe47782053cc39ba72f763321e2102e068a61756bdfb2ee8f6cbcbdff71f5ea1c4cbac8ffdb36e0864acbb541aae0d03f4a5c60c0c7",
-          "size": 2663618
-        },
-        {
           "project_id": "gvQqBUqZ",
           "version_id": "W0Cc7ZVd",
           "file_name": "lithium-fabric-0.14.6+mc1.21.3.jar",
@@ -2360,14 +2320,6 @@
           "size": 1297507
         },
         {
-          "project_id": "YL57xq9U",
-          "version_id": "qyGMuaY6",
-          "file_name": "iris-fabric-1.8.0+mc1.21.3.jar",
-          "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/qyGMuaY6/iris-fabric-1.8.0%2Bmc1.21.3.jar",
-          "sha512": "5b9da06f18b4fe67be9be9313e50a7a32b801127c7f30b5b0ceb7203aa7fdd761cec0f1e3c91545bec9fd57195503bb44b3b7537763959b901aeb5767a71094d",
-          "size": 2660855
-        },
-        {
           "project_id": "gvQqBUqZ",
           "version_id": "W0Cc7ZVd",
           "file_name": "lithium-fabric-0.14.6+mc1.21.3.jar",
@@ -2398,30 +2350,6 @@
           "url": "https://cdn.modrinth.com/data/eXts2L7r/versions/eeN3FuMY/placeholder-api-2.5.2%2B1.21.3.jar",
           "sha512": "06db18ada7973bd8cbe316faeebd25d89d79820da951208cc2ec69eb4058379d4e0c0233799d7043b5a19b62248f6a4d5f7031c110066fdf5d335e29385e3853",
           "size": 237288
-        },
-        {
-          "project_id": "w7ThoJFB",
-          "version_id": "DrLtEbE4",
-          "file_name": "Zoomify-2.14.6+1.21.3.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/DrLtEbE4/Zoomify-2.14.6%2B1.21.3.jar",
-          "sha512": "0fcc9a01797f61e672fd5a7d3c90b7fe9ee784be0dda183f2cd0cdeb61fd877d87b1f2b71f1512ec1ddfe0c14ef2f3c7e8ddab2f7503bda19a70b0c0c1d9af40",
-          "size": 1866030
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "2lffyjXX",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.3-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/2lffyjXX/yet_another_config_lib_v3-3.8.2%2B1.21.3-fabric.jar",
-          "sha512": "bf83bc7ec27447edc1e6a18aa27c5e79b6c6ec3d3bb06917fc017e59cefbb2bbb36d8760c77901df30c2bab1d182a19a26cb13980c9be728e750b454222542c4",
-          "size": 1130833
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
         },
         {
           "project_id": "EsAfCjCV",
@@ -2470,14 +2398,6 @@
           "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/pGnN4GSM/DetailArmorBarReconstructed-5.0.0%2B1.21.2_4-fabric.jar",
           "sha512": "b5e3941a16852dcf93de932ff52fcd77a0d805cfb8dc2cfe78f92641d8557d6dbadb894db24990e2667860a2ad817ee6b87db992c05757b6ebcaa9c5e1c8a5bd",
           "size": 99598
-        },
-        {
-          "project_id": "Eps2maQC",
-          "version_id": "Gen7khFv",
-          "file_name": "blockhighlight-1.21.2-2.5.jar",
-          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/Gen7khFv/blockhighlight-1.21.2-2.5.jar",
-          "sha512": "d74d418f7da82f460d3b78fc092a366daab6fb4f7a6ad77f752ffd58a3cccdb546bab723acfb834a7f745e2ec44d2a7fc2ff819e19a040629e9601061896a4ad",
-          "size": 274364
         }
       ]
     },
@@ -2559,20 +2479,20 @@
           "size": 872937
         },
         {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
           "project_id": "1eAoo2KR",
           "version_id": "o3cDn8Vp",
           "file_name": "yet_another_config_lib_v3-3.8.2+1.21.1-fabric.jar",
           "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/o3cDn8Vp/yet_another_config_lib_v3-3.8.2%2B1.21.1-fabric.jar",
           "sha512": "353169f85fa63e73ce9bdd0d4ddce54e3cbc4d71153a93c982f74c68fd93325986663f94fc2f2b10f4427e8b15a0485c608c5587b3840d933204b50ea4cb6d4c",
           "size": 1131265
+        },
+        {
+          "project_id": "Ha28R6CL",
+          "version_id": "5gm6MHc3",
+          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+          "size": 8344584
         },
         {
           "project_id": "EsAfCjCV",
@@ -2726,30 +2646,6 @@
           "size": 232325
         },
         {
-          "project_id": "w7ThoJFB",
-          "version_id": "6jrMC48Z",
-          "file_name": "zoomify-2.15.2+1.21.1.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/6jrMC48Z/zoomify-2.15.2%2B1.21.1.jar",
-          "sha512": "ce8db36e77f089f091986b6e8bea1c33433bbcffc7a47fa18d04dea5ecd4910286943600a85b4773fdf4ed5405f52f3c0dc08fea8b1551d7725a26e1f6ef2879",
-          "size": 872937
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "o3cDn8Vp",
-          "file_name": "yet_another_config_lib_v3-3.8.2+1.21.1-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/o3cDn8Vp/yet_another_config_lib_v3-3.8.2%2B1.21.1-fabric.jar",
-          "sha512": "353169f85fa63e73ce9bdd0d4ddce54e3cbc4d71153a93c982f74c68fd93325986663f94fc2f2b10f4427e8b15a0485c608c5587b3840d933204b50ea4cb6d4c",
-          "size": 1131265
-        },
-        {
           "project_id": "EsAfCjCV",
           "version_id": "b5ZiCjAr",
           "file_name": "appleskin-fabric-mc1.21-3.0.6.jar",
@@ -2804,14 +2700,6 @@
           "url": "https://cdn.modrinth.com/data/Si9Uim4y/versions/aDfGS8Eh/DetailArmorBarReconstructed-5.0.2%2B1.21.1-fabric.jar",
           "sha512": "f6c2e9daafc3d34928d7eed4600200a2a7efd1f0f5e761e93884d6986cf3477f762f4dfa75a39086917431709e28ed24e74c88bcc425c371b448b9171728f1f3",
           "size": 98744
-        },
-        {
-          "project_id": "Eps2maQC",
-          "version_id": "XyfOC8hs",
-          "file_name": "blockhighlight-2.96+1.21.1.jar",
-          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/XyfOC8hs/blockhighlight-2.96%2B1.21.1.jar",
-          "sha512": "07b0f3efc96db3999d1498139976ba16ce05c30e9d40a57dda9a638a73933d8a952123549e8f2ce3f6def621f6a8e4485ca097fb6bfc65fb8051414415388952",
-          "size": 296177
         }
       ]
     },
@@ -3044,30 +2932,6 @@
           "size": 230131
         },
         {
-          "project_id": "w7ThoJFB",
-          "version_id": "arkLkvnQ",
-          "file_name": "zoomify-2.15.2+1.20.6.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/arkLkvnQ/zoomify-2.15.2%2B1.20.6.jar",
-          "sha512": "b367f72ab43390596a9a59cba126e6ea23886d407726e392812f8be0afd5c54860f8842c128e1e48def2467b5977b103ae3d145961c844d98372014bce10c2cf",
-          "size": 871075
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "PCMRFynj",
-          "file_name": "yet_another_config_lib_v3-3.6.6+1.20.6-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/PCMRFynj/yet_another_config_lib_v3-3.6.6%2B1.20.6-fabric.jar",
-          "sha512": "8a0a3dd27ef3603472814e243c2f51c1a61e5bb907d07abf18582145a61536ef49119f25f844cd97d9dee93d9079a3f877d27ce80b5fed39f5343f2d41460879",
-          "size": 1116184
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
           "project_id": "EsAfCjCV",
           "version_id": "DdBhbE4O",
           "file_name": "appleskin-fabric-mc1.20.5-3.0.5.jar",
@@ -3106,22 +2970,6 @@
           "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/okcmUWSC/dynamic-fps-3.11.4%2Bminecraft-1.20.5-fabric.jar",
           "sha512": "f6010821a99e191abecf01a771a0deca5c5ac1cdf6ee4c77e4c60e6f602efa6a7aea9fc77bfeba7a271e924368cfbf0db2ee9b9c1d295104bf10f470f4315f56",
           "size": 217514
-        },
-        {
-          "project_id": "CaQ3SZNi",
-          "version_id": "iWUtiJOd",
-          "file_name": "betternightvision-1.0.2+1.20.4-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/CaQ3SZNi/versions/iWUtiJOd/betternightvision-1.0.2%2B1.20.4-fabric.jar",
-          "sha512": "1967da4ce5d7b52d3263d2385cf92fa0ddeb5e55bbbe1d943b7cb83e0fbdc99e551927d0d7f6523bf439312d7b3cec2724b4823006fcfac78ffc0c6569bb3579",
-          "size": 12288
-        },
-        {
-          "project_id": "Eps2maQC",
-          "version_id": "JmykH9Sk",
-          "file_name": "blockhighlight-1.20.5-2.5.jar",
-          "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/JmykH9Sk/blockhighlight-1.20.5-2.5.jar",
-          "sha512": "e505dde350aa6f9a722c3f2c7f3b569e4d42cedf13d4f208a234a115242720ab1836b8e049e098574ab314381e1697268a0a1cc54cac7f7d7d54eedb4f9217d1",
-          "size": 274544
         }
       ]
     },
@@ -3346,30 +3194,6 @@
           "size": 724484
         },
         {
-          "project_id": "w7ThoJFB",
-          "version_id": "eM4pcNnS",
-          "file_name": "zoomify-2.15.2+1.20.4.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/eM4pcNnS/zoomify-2.15.2%2B1.20.4.jar",
-          "sha512": "4feb60f2e1065330b2c11a47864f84465bbf56112647cb96108cc8b701ab24cbb5280cf414704557675cebb9f821f81ab363f580a171e53f994b65f38f28bb74",
-          "size": 871091
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "StXMrAsz",
-          "file_name": "yet-another-config-lib-fabric-3.3.2+1.20.4.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/StXMrAsz/yet-another-config-lib-fabric-3.3.2%2B1.20.4.jar",
-          "sha512": "597073b3835ce1d4c0f9e4ba835bd565871fa49a8feee41b90213480a76d251e2a57a71729f132e4b908ef50a5602cff90c330da229db605014e26e856cfcbc8",
-          "size": 979275
-        },
-        {
           "project_id": "EsAfCjCV",
           "version_id": "pmFyu3Sz",
           "file_name": "appleskin-fabric-mc1.20.3-2.5.1.jar",
@@ -3416,6 +3240,14 @@
           "url": "https://cdn.modrinth.com/data/HeyHGg62/versions/n1e5XEFd/Numerical-Enchantments%201.20.x-fabric-1.0.0.jar",
           "sha512": "0f27a3a40415b0d43676df561e5bfd566c7e892af1d23afc2914626534885dbf044bd72c1ddcd922178dd9fa0fcfe66f0e80f628f1cc8ee02363306e40835899",
           "size": 193107
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "StXMrAsz",
+          "file_name": "yet-another-config-lib-fabric-3.3.2+1.20.4.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/StXMrAsz/yet-another-config-lib-fabric-3.3.2%2B1.20.4.jar",
+          "sha512": "597073b3835ce1d4c0f9e4ba835bd565871fa49a8feee41b90213480a76d251e2a57a71729f132e4b908ef50a5602cff90c330da229db605014e26e856cfcbc8",
+          "size": 979275
         },
         {
           "project_id": "CaQ3SZNi",
@@ -3791,30 +3623,6 @@
           "size": 718157
         },
         {
-          "project_id": "w7ThoJFB",
-          "version_id": "PEJt9yRp",
-          "file_name": "zoomify-2.15.2+1.20.1.jar",
-          "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/PEJt9yRp/zoomify-2.15.2%2B1.20.1.jar",
-          "sha512": "341c1a94bc6f4db3adb56eee342f20170e6a4c3453e01031abcaa3a9cc92bc88ceaeaf67052209e0486764cf519787cbb4c53cfae726f4612c9b7e8ed1e2cf83",
-          "size": 871089
-        },
-        {
-          "project_id": "1eAoo2KR",
-          "version_id": "DretS191",
-          "file_name": "yet-another-config-lib-fabric-3.2.2+1.20.jar",
-          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/DretS191/yet-another-config-lib-fabric-3.2.2%2B1.20.jar",
-          "sha512": "dcfedeb671d5afb1b1816f7c42708544a211aa8bc71e0ec33e2e1157fc12f31a13181255ee2551257aba599c102951f74113cb931e440c87386b435753ca021d",
-          "size": 981831
-        },
-        {
-          "project_id": "Ha28R6CL",
-          "version_id": "5gm6MHc3",
-          "file_name": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-          "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
-          "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
-          "size": 8344584
-        },
-        {
           "project_id": "EsAfCjCV",
           "version_id": "xcauwnEB",
           "file_name": "appleskin-fabric-mc1.20.1-2.5.1.jar",
@@ -3861,6 +3669,14 @@
           "url": "https://cdn.modrinth.com/data/Eps2maQC/versions/nyN0bnCV/blockhighlight-1.20-2.5.jar",
           "sha512": "f08b455b868d9c59b3d012d9532e12e21f2c12c3742a32ac25d18de454af41517c80deafc3875ea58949edcbc47848e775190508619ed61e07b6e47a5239307e",
           "size": 274527
+        },
+        {
+          "project_id": "1eAoo2KR",
+          "version_id": "DretS191",
+          "file_name": "yet-another-config-lib-fabric-3.2.2+1.20.jar",
+          "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/DretS191/yet-another-config-lib-fabric-3.2.2%2B1.20.jar",
+          "sha512": "dcfedeb671d5afb1b1816f7c42708544a211aa8bc71e0ec33e2e1157fc12f31a13181255ee2551257aba599c102951f74113cb931e440c87386b435753ca021d",
+          "size": 981831
         }
       ]
     },
@@ -4624,22 +4440,6 @@
           "size": 910925
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "qUyRV6XT",
-          "file_name": "BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/qUyRV6XT/BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "sha512": "091f9c34d6393bca94f57121a95fbf82fa5cfdebe8f01c1cd743a7e1005499245f4b8e4f6802326ebc986b9b642761f08f047c2ccb4eec6b774651db4fb4ec57",
-          "size": 1704538
-        },
-        {
-          "project_id": "9s6osm5g",
-          "version_id": "BLMp2TRt",
-          "file_name": "cloth-config-6.5.102-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/BLMp2TRt/cloth-config-6.5.102-fabric.jar",
-          "sha512": "0673b8bc2b92b6a93dd63938cbc994f5c0e09a0bab5a4719ca35ff970c14f2476ef0eb431334b28ecfa6821f1daa1fd7511cef4b1a13b50620292df0adf0c7ba",
-          "size": 1150058
-        },
-        {
           "project_id": "LQ3K71Q1",
           "version_id": "maKzAqnY",
           "file_name": "dynamic-fps-3.11.4+minecraft-1.18.0-fabric.jar",
@@ -4717,22 +4517,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/fabric-mc1.18-2.2.0/appleskin-fabric-mc1.18-2.2.0.jar",
           "sha512": "1983bd2560cc36accf150fda8ec9d289e3f48b5e2de157711f657ce9f625ffa07a2bd6b9989c96a6d37e6354fbcf50c9a73211f8f9bafb57296cd39b72e4cb01",
           "size": 910309
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "qUyRV6XT",
-          "file_name": "BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/qUyRV6XT/BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "sha512": "091f9c34d6393bca94f57121a95fbf82fa5cfdebe8f01c1cd743a7e1005499245f4b8e4f6802326ebc986b9b642761f08f047c2ccb4eec6b774651db4fb4ec57",
-          "size": 1704538
-        },
-        {
-          "project_id": "9s6osm5g",
-          "version_id": "BLMp2TRt",
-          "file_name": "cloth-config-6.5.102-fabric.jar",
-          "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/BLMp2TRt/cloth-config-6.5.102-fabric.jar",
-          "sha512": "0673b8bc2b92b6a93dd63938cbc994f5c0e09a0bab5a4719ca35ff970c14f2476ef0eb431334b28ecfa6821f1daa1fd7511cef4b1a13b50620292df0adf0c7ba",
-          "size": 1150058
         },
         {
           "project_id": "LQ3K71Q1",
