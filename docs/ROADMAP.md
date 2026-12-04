@@ -19,15 +19,16 @@ Son güncelleme: 4 Aralık 2026.
 ## Sıradakiler
 
 7. **Kendi kendini güncelleme.** Tauri updater ile, sürümler GitHub'dan dağıtılır. 0.3.0'dan önce gelmesi iyi olur.
-8. **FPS Profilleri'ni bitirmek.** Motor hazır, uygulamaya bağlamak ve arayüzünü yapmak kaldı.
-9. **Oyun süresi ve "son oynananlar".**
-10. **Kütüphane düzeni:** favoriler, oyun gizleme, sıralama (A-Z, son oynanan, süre).
-11. **Windows ile başlama ve kapatınca tepsiye gitme** (ayar olarak).
-12. **Doki'nin kendi hata günlüğü dosyası.**
-13. **Gamepad ile gezinme.**
-14. **Minecraft, 2. aşama:** CurseForge (anahtar onayı bekleniyor), Doki'nin kendi Microsoft girişi (Azure kaydı ve Mojang başvurusu gerekiyor), Rust profili (Horizon, playhorizon.dev).
-15. **Akıcılık motoru:** kare üretme (×2), FSR/NIS büyütme.
-16. **Sosyal kısım:** sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz). Fotoğraf ve video paylaşımı sonraya.
+8. **Discord Rich Presence.** Discord profilinde "Doki Launcher" etkinliği, Doki'nin kendi logosu ve oynanan oyunun adı/ikonu ile (örneğin "Minecraft 1.21.1 · Doki Client"). Discord Developer Portal'da ücretsiz bir uygulama kaydı ve ikon yüklemesi gerekiyor (kullanıcının hesabıyla).
+9. **FPS Profilleri'ni bitirmek.** Motor hazır, uygulamaya bağlamak ve arayüzünü yapmak kaldı.
+10. **Oyun süresi ve "son oynananlar".**
+11. **Kütüphane düzeni:** favoriler, oyun gizleme, sıralama (A-Z, son oynanan, süre).
+12. **Windows ile başlama ve kapatınca tepsiye gitme** (ayar olarak).
+13. **Doki'nin kendi hata günlüğü dosyası.**
+14. **Gamepad ile gezinme.**
+15. **Minecraft, 2. aşama:** CurseForge (anahtar onayı bekleniyor), Doki'nin kendi Microsoft girişi (Azure kaydı ve Mojang başvurusu gerekiyor), Rust profili (Horizon, playhorizon.dev).
+16. **Akıcılık motoru:** kare üretme (×2), FSR/NIS büyütme.
+17. **Sosyal kısım:** sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz). Fotoğraf ve video paylaşımı sonraya.
 
 ## Şimdilik yok
 
