@@ -32,6 +32,23 @@ pub struct ModFile {
     pub size: u64,
 }
 
+/// Bir Modrinth sürümünün özet bilgisi (`version_type`: release / beta / alpha).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct VersionInfo {
+    pub id: String,
+    pub project_id: String,
+    #[serde(default)]
+    pub version_number: String,
+    #[serde(default = "release")]
+    pub version_type: String,
+    #[serde(default)]
+    pub date_published: String,
+}
+
+fn release() -> String {
+    "release".into()
+}
+
 #[derive(Deserialize)]
 struct SearchResp {
     hits: Vec<ModHit>,
@@ -49,6 +66,18 @@ struct Version {
     dependencies: Vec<Dep>,
     #[serde(default)]
     files: Vec<VFile>,
+    #[serde(default = "release")]
+    version_type: String,
+}
+
+/// release < beta < alpha; bilinmeyen tür en sona.
+fn stability(kind: &str) -> u8 {
+    match kind {
+        "release" => 0,
+        "beta" => 1,
+        "alpha" => 2,
+        _ => 3,
+    }
 }
 
 #[derive(Deserialize)]
@@ -197,6 +226,9 @@ impl Modrinth {
 
     /// Mod ve zorunlu bağımlılıkları (kök başta). Kısmi sonuç dönmez.
     /// `installed`: profilde kurulu project_id'ler (uyumsuzluk kontrolü için).
+    /// Sabitlenmemiş her proje için sürüm önceliği: en yeni release, yoksa en
+    /// yeni beta, yoksa en yeni alfa. Sabitlenmiş `version_id` olduğu gibi kalır.
+    /// Bu mc/loader için uyumlu dosya yoksa (sabitlenmiş bağımlılık dahil) `NotFound`.
     pub fn resolve(
         &self,
         project_id: &str,
@@ -230,7 +262,8 @@ impl Modrinth {
                     let ok = (ver.game_versions.is_empty() || ver.game_versions.iter().any(|g| g == mc))
                         && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| x == l));
                     if !ok {
-                        return Err(McError::Invalid(format!(
+                        // Bu mc/loader için uyumlu dosya yok sınıfı: NotFound.
+                        return Err(McError::NotFound(format!(
                             "{} için sabitlenmiş sürüm {mc} {l} desteklemiyor",
                             self.title(&ver.project_id)
                         )));
@@ -248,13 +281,14 @@ impl Modrinth {
                 }
                 (Some(p), None) => {
                     let mut vs = self.versions(p, mc, l)?;
-                    if vs.is_empty() {
+                    // API yeniden eskiye sıralar: en kararlı türün en yenisi.
+                    let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
                         return Err(McError::NotFound(format!(
                             "{} için {mc} {l} sürümü yok",
                             self.title(p)
                         )));
-                    }
-                    vs.remove(0)
+                    };
+                    vs.swap_remove(i)
                 }
                 (None, None) => continue,
             };
@@ -284,6 +318,15 @@ impl Modrinth {
             out.push(to_file(&ver)?);
         }
         Ok(out)
+    }
+
+    /// Sürüm özetleri (tek istek, `/versions?ids=[...]`).
+    pub fn version_infos(&self, ids: &[String]) -> Result<Vec<VersionInfo>, McError> {
+        if ids.is_empty() {
+            return Ok(vec![]);
+        }
+        let ids = serde_json::to_string(ids).map_err(|e| McError::Invalid(e.to_string()))?;
+        self.get_json("/versions", &[("ids", ids)])
     }
 
     /// Modpack projesinin en yeni sürümündeki birincil `.mrpack`.
@@ -503,7 +546,8 @@ mod tests {
         let _m = pinned_root(&mut s, r#"{"id":"vlib","project_id":"lib","game_versions":["1.20.1"],"loaders":["fabric"],"files":[{"url":"u","filename":"l.jar","primary":true,"size":1,"hashes":{"sha512":"x"}}]}"#);
         let _t = title(&mut s, "lib", "Lib");
         let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]);
-        assert!(matches!(r, Err(McError::Invalid(_))), "{r:?}");
+        // "Bu sürüm için uyumlu dosya yok" ile aynı sınıf: NotFound.
+        assert!(matches!(r, Err(McError::NotFound(_))), "{r:?}");
     }
 
     #[test]
@@ -526,5 +570,76 @@ mod tests {
         let _t = title(&mut s, "sodium", "Sodium");
         let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]);
         assert!(matches!(r, Err(McError::Invalid(_))), "{r:?}");
+    }
+
+    fn typed(id: &str, project: &str, kind: &str, deps: &str) -> String {
+        format!(
+            r#"{{"id":"{id}","project_id":"{project}","version_type":"{kind}","version_number":"{id}",
+            "date_published":"2026-01-01T00:00:00Z","dependencies":{deps},
+            "files":[{{"url":"http://x/{id}.jar","filename":"{id}.jar","primary":true,"size":1,"hashes":{{"sha512":"aa"}}}}]}}"#
+        )
+    }
+
+    #[test]
+    fn resolve_prefers_release_over_newer_beta() {
+        let mut s = mockito::Server::new();
+        let dep = r#"[{"project_id":"fabric-api","version_id":null,"dependency_type":"required"}]"#;
+        // API yeniden eskiye sıralar: en yeni beta, sonra release, sonra alfa.
+        let _a = s
+            .mock("GET", "/project/sodium/version")
+            .match_query(Matcher::Any)
+            .with_body(format!(
+                "[{},{},{}]",
+                typed("s-beta", "sodium", "beta", dep),
+                typed("s-rel", "sodium", "release", dep),
+                typed("s-alpha", "sodium", "alpha", dep)
+            ))
+            .create();
+        // Bağımlılıkta release yok: alfadan önce beta seçilir.
+        let _b = s
+            .mock("GET", "/project/fabric-api/version")
+            .match_query(Matcher::Any)
+            .with_body(format!(
+                "[{},{},{}]",
+                typed("f-alpha", "fabric-api", "alpha", "[]"),
+                typed("f-beta", "fabric-api", "beta", "[]"),
+                typed("f-beta-old", "fabric-api", "beta", "[]")
+            ))
+            .create();
+        let r = Modrinth::with_base(s.url()).resolve("sodium", "1.21.1", Loader::Fabric, &[]).unwrap();
+        let ids: Vec<_> = r.iter().map(|f| f.version_id.as_str()).collect();
+        assert_eq!(ids, vec!["s-rel", "f-beta"]);
+    }
+
+    #[test]
+    fn resolve_uses_beta_when_no_release_then_alpha() {
+        let mut s = mockito::Server::new();
+        let _a = s
+            .mock("GET", "/project/a/version")
+            .match_query(Matcher::Any)
+            .with_body(format!("[{},{}]", typed("a-alpha", "a", "alpha", "[]"), typed("a-beta", "a", "beta", "[]")))
+            .create();
+        let _b = s
+            .mock("GET", "/project/b/version")
+            .match_query(Matcher::Any)
+            .with_body(format!("[{}]", typed("b-alpha", "b", "alpha", "[]")))
+            .create();
+        let m = Modrinth::with_base(s.url());
+        assert_eq!(m.resolve("a", "1.21.1", Loader::Fabric, &[]).unwrap()[0].version_id, "a-beta");
+        assert_eq!(m.resolve("b", "1.21.1", Loader::Fabric, &[]).unwrap()[0].version_id, "b-alpha");
+    }
+
+    #[test]
+    fn version_infos_reads_type_and_date() {
+        let mut s = mockito::Server::new();
+        let _v = s
+            .mock("GET", "/versions")
+            .match_query(Matcher::UrlEncoded("ids".into(), r#"["a1","b1"]"#.into()))
+            .with_body(format!("[{},{}]", typed("a1", "a", "beta", "[]"), typed("b1", "b", "release", "[]")))
+            .create();
+        let v = Modrinth::with_base(s.url()).version_infos(&["a1".to_string(), "b1".to_string()]).unwrap();
+        assert_eq!(v.len(), 2);
+        assert_eq!((v[0].id.as_str(), v[0].version_type.as_str(), v[0].version_number.as_str()), ("a1", "beta", "a1"));
+        assert_eq!(v[1].date_published, "2026-01-01T00:00:00Z");
     }
 }

@@ -15,7 +15,6 @@ use crate::{cmp_mc, McError};
 /// Modrinth project id'leri (manifestte slug değil id tutulur).
 pub const FABRIC_API_ID: &str = "P7dR8mSH";
 pub const SODIUM_ID: &str = "AANobbMI";
-pub const ENTITYCULLING_ID: &str = "NNAgCjsB";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct DokiClientVersion {
@@ -55,9 +54,40 @@ pub fn carry_verified(old: &[DokiClientVersion], new: &mut [DokiClientVersion]) 
     }
 }
 
+/// `files` içindekileri `mods`a project_id'ye göre tekil ekler. Aynı proje
+/// farklı sürümle gelirse `is_newer(yeni, mevcut)` true ise yenisi yerine geçer.
+/// Her çakışma için bir kayıt satırı döner.
+pub fn merge_newer(
+    mods: &mut Vec<ModFile>,
+    files: Vec<ModFile>,
+    mut is_newer: impl FnMut(&ModFile, &ModFile) -> Result<bool, McError>,
+) -> Result<Vec<String>, McError> {
+    let mut log = Vec::new();
+    for f in files {
+        match mods.iter_mut().find(|m| m.project_id == f.project_id) {
+            None => mods.push(f),
+            Some(have) if have.version_id == f.version_id => {}
+            Some(have) => {
+                let take = is_newer(&f, have)?;
+                let (keep, drop) = if take { (&f, &*have) } else { (&*have, &f) };
+                log.push(format!(
+                    "çakışma: {} {} ve {}, daha yeni olan {} tutuldu",
+                    f.project_id, drop.version_id, keep.version_id, keep.version_id
+                ));
+                if take {
+                    *have = f;
+                }
+            }
+        }
+    }
+    Ok(log)
+}
+
 /// Taze bir örneğe manifestteki sabitlenmiş dosyaları kurar (`bundled: true`).
-/// Bir indirme başarısız olursa bu çağrının staging'e koyduğu dosyalar silinir;
-/// `mods/` klasörüne dokunulmaz.
+/// Hata olursa bu çağrının staging'de bıraktığı dosyalar silinir. İndirme ya da
+/// snapshot hatasında `mods/` klasörüne hiç dokunulmamıştır. `ModIndex::add`
+/// yarıda kalırsa bazı jar'lar `mods/` içine taşınmış olabilir: çağıran, kısmi
+/// eklemeyi geri almak için `mods::undo_last` çağırmalıdır (snapshot alınmıştır).
 pub fn install_doki_client(v: &DokiClientVersion, instance: &Path, modrinth: &Modrinth) -> Result<(), McError> {
     let staging = mods::staging_dir(instance);
     let mut staged = Vec::new();
@@ -65,15 +95,16 @@ pub fn install_doki_client(v: &DokiClientVersion, instance: &Path, modrinth: &Mo
         for f in &v.mods {
             staged.push(modrinth.download(f, &staging)?);
         }
-        mods::snapshot(instance, "doki-client")
+        mods::snapshot(instance, "doki-client")?;
+        ModIndex::load(instance).add(v.mods.clone(), true)
     })();
-    if let Err(e) = res {
+    if res.is_err() {
+        // add başarıyla taşıdıklarını zaten staging'den çıkarmıştır; kalanlar silinir.
         for p in &staged {
             let _ = std::fs::remove_file(p);
         }
-        return Err(e);
     }
-    ModIndex::load(instance).add(v.mods.clone(), true)
+    res
 }
 
 #[cfg(test)]
@@ -123,12 +154,65 @@ mod tests {
     }
 
     #[test]
-    fn every_version_has_fabric_api_and_sodium_or_is_marked() {
+    fn every_version_has_fabric_api_and_sodium() {
         for d in doki_client_versions() {
             let has = |id: &str| d.mods.iter().any(|m| m.project_id == id);
             assert!(has(FABRIC_API_ID), "{}: fabric-api yok", d.mc);
-            assert!(has(SODIUM_ID) || has(ENTITYCULLING_ID), "{}: FPS modu yok", d.mc);
+            assert!(has(SODIUM_ID), "{}: sodium yok", d.mc);
         }
+    }
+
+    #[test]
+    fn no_version_is_verified_yet() {
+        // Task 10'daki gerçek açılış doğrulamasına kadar hiçbiri true olamaz.
+        let v: Vec<_> = doki_client_versions().into_iter().filter(|d| d.verified).map(|d| d.mc).collect();
+        assert!(v.is_empty(), "doğrulanmış görünen sürümler: {v:?}");
+    }
+
+    #[test]
+    fn merge_keeps_newer_and_reports_conflicts() {
+        let a1 = file("a", "u".into(), "h".into());
+        let mut a2 = a1.clone();
+        a2.version_id = "v-a2".into();
+        let b = file("b", "u".into(), "h".into());
+        let c = file("c", "u".into(), "h".into());
+        let mut out = vec![a1.clone(), b.clone()];
+        // a2, a1'den yeni: değiştirilir. b aynı sürüm: çakışma değil.
+        let log = merge_newer(&mut out, vec![a2.clone(), b.clone(), c.clone()], |new, old| {
+            Ok(new.version_id == "v-a2" && old.version_id == "v-a")
+        })
+        .unwrap();
+        assert_eq!(out, vec![a2.clone(), b.clone(), c.clone()]);
+        assert_eq!(log.len(), 1);
+        assert!(log[0].contains("v-a2") && log[0].contains("v-a"), "{}", log[0]);
+        // Eski sürüm gelirse mevcut (yeni) korunur ama yine kaydedilir.
+        let log = merge_newer(&mut out, vec![a1.clone()], |_, _| Ok(false)).unwrap();
+        assert_eq!(out[0], a2);
+        assert_eq!(log.len(), 1);
+        // Karşılaştırma hatası yayılır.
+        let r = merge_newer(&mut out, vec![a1], |_, _| Err(McError::Invalid("x".into())));
+        assert!(matches!(r, Err(McError::Invalid(_))));
+    }
+
+    #[test]
+    fn failed_add_cleans_staging() {
+        let mut s = mockito::Server::new();
+        let _a = s.mock("GET", "/f/a.jar").with_body("abc").create();
+        let _c = s.mock("GET", "/f/c.jar").with_body("ccc").create();
+        let d = tempfile::tempdir().unwrap();
+        let inst = d.path().join("inst");
+        std::fs::create_dir_all(&inst).unwrap();
+        // İki proje aynı dosya adını kullanıyor: add ilk a.jar'ı taşır, ikincisinde
+        // staging'de dosya kalmadığı için snapshot sonrasında yarıda kalır; c.jar staging'de kalır.
+        let a = file("a", format!("{}/f/a.jar", s.url()), hex512(b"abc"));
+        let mut a2 = a.clone();
+        a2.project_id = "a2".into();
+        let c = file("c", format!("{}/f/c.jar", s.url()), hex512(b"ccc"));
+        let v = ver("1.21.1", false, vec![a, a2, c]);
+        let r = install_doki_client(&v, &inst, &Modrinth::with_base(s.url()));
+        assert!(matches!(r, Err(McError::Io(_))), "{r:?}");
+        let staged = std::fs::read_dir(mods::staging_dir(&inst)).map(|r| r.count()).unwrap_or(0);
+        assert_eq!(staged, 0, "staging temizlenmedi");
     }
 
     #[test]

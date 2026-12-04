@@ -1,5 +1,5 @@
 {
-  "note": "Doki Client aday listesi. Araştırma 2026-12-04 tarihinde Modrinth v2 API (project ve project/<slug>/version?loaders=[\"fabric\"]) ile yapıldı. Kapsama: 1.16.5–26.3 arasındaki 35 release içinde Fabric dosyası olan sürüm sayısı. Dosyalar her zaman Modrinth CDN'den, yazarın yüklediği haliyle indirilir; Doki Launcher jar'ları yeniden barındırmaz veya değiştirmez. Sıra önemlidir: üretici adayları bu sırayla çözer, aynı project_id ikinci kez yazılmaz.",
+  "note": "Doki Client aday listesi. Araştırma 2026-12-04 tarihinde Modrinth v2 API (project ve project/<slug>/version?loaders=[\"fabric\"]) ile yapıldı. Kapsama: 1.16.5–26.3 arasındaki 35 release içinde Fabric dosyası olan sürüm sayısı. Dosyalar her zaman Modrinth CDN'den, yazarın yüklediği haliyle indirilir; Doki Launcher jar'ları yeniden barındırmaz veya değiştirmez. Sıra önemlidir: üretici adayları bu sırayla çözer, aynı project_id ikinci kez yazılmaz. Sürüm seçimi: release > beta > alfa (Modrinth::resolve). Aynı proje iki adaydan farklı sürümle gelirse date_published'i daha yeni olan tutulur.",
   "candidates": [
     {
       "slug": "fabric-api",
@@ -15,7 +15,7 @@
       "license": "LicenseRef-Polyform-Shield-1.0.0",
       "modrinth_distribution": true,
       "coverage": "35/35",
-      "note": "Ana render optimizasyonu. Polyform Shield kullanıma ve değiştirilmemiş kopyaların dağıtımına izin verir; yalnızca Sodium ile rekabet eden ürün yasak. Biz jar'ı Modrinth'ten indiriyoruz, yeniden dağıtmıyoruz. Dikkat: bazı sürümlerde (26.3, 26.2, 26.1.2, 1.21.11, 1.21.5, 1.21.1) en yeni Modrinth dosyası beta; Task 10 doğrulaması bunları kapsamalı."
+      "note": "Ana render optimizasyonu; her sürümde zorunlu (test eder). Polyform Shield kullanıma ve değiştirilmemiş kopyaların dağıtımına izin verir; yalnızca Sodium ile rekabet eden ürün yasak. Biz jar'ı Modrinth'ten indiriyoruz, yeniden dağıtmıyoruz. Çözümleyici release > beta > alfa sırasıyla seçer; release olmayan seçimler üretici çıktısında 'beta:'/'alpha:' satırlarıyla listelenir."
     },
     {
       "slug": "lithium",
@@ -24,14 +24,6 @@
       "modrinth_distribution": true,
       "coverage": "35/35",
       "note": "Oyun mantığı (tick) optimizasyonu, istemci ve sunucu tarafı. LGPL, değiştirilmemiş dağıtıma izin verir. Aktif bakımda."
-    },
-    {
-      "slug": "entityculling",
-      "role": "fps",
-      "license": "LicenseRef-tr7zw-Protective-License",
-      "modrinth_distribution": true,
-      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
-      "note": "Görünmeyen varlıkları çizmez; Sodium'un olmadığı sürümde zorunlu FPS yedeği. tr7zw Protective License kullanım ve derlemeye izin verir, ticari avantaj/para karşılığı kullanımı yasaklar; dağıtım izni açıkça yok, bu yüzden jar'ı biz barındırmıyoruz, yalnızca Modrinth CDN'den indiriyoruz (Modrinth App ve Prism ile aynı yol). Doki Launcher ücretsiz kaldığı sürece uygun."
     },
     {
       "slug": "immediatelyfast",
@@ -47,7 +39,7 @@
       "license": "MIT",
       "modrinth_distribution": true,
       "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
-      "note": "Bellek kullanımını azaltır. MIT. 1.17/1.17.1/1.18 için en yeni dosya beta."
+      "note": "Bellek kullanımını azaltır. MIT."
     },
     {
       "slug": "modmenu",
@@ -55,7 +47,7 @@
       "license": "MIT",
       "modrinth_distribution": true,
       "coverage": "35/35",
-      "note": "Mod listesi ve ayar ekranı. MIT. Yeni sürümlerde placeholder-api zorunlu bağımlılığı var, çözümleyici ekler. 26.1–26.1.2, 1.21.11 ve 1.19.2 için en yeni dosya beta."
+      "note": "Mod listesi ve ayar ekranı. MIT. Yeni sürümlerde placeholder-api zorunlu bağımlılığı var, çözümleyici ekler."
     },
     {
       "slug": "zoomify",
@@ -99,6 +91,12 @@
     }
   ],
   "rejected": [
+    {
+      "slug": "entityculling",
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "coverage": "33/35 (1.21.2 ve 1.20.3 yok)",
+      "note": "Controller kararı R10 ile çıkarıldı: tr7zw Protective License yalnızca kullanım/değiştirme/derlemeye izin veriyor, üçüncü taraf indirme/dağıtım iznini açıkça vermiyor ve ticari avantaj/para karşılığı kullanımı yasaklıyor. Genel kural açık izin gerektirdiği için alınmadı. FPS çekirdeği artık her sürümde Sodium."
+    },
     {
       "slug": "oneconfig",
       "license": "LicenseRef-LGPL-3.0-with-Additional-Terms-Applicable-to-OneConfig",
