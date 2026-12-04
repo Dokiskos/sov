@@ -14,18 +14,20 @@ impl JavaFinder {
     /// Her `runtime` klasöründe `*/windows-x64/*/bin/java.exe` yollarını tarar (bileşen adı ters
     /// sırada: yeni Java önce).
     pub fn from_runtime_dirs(dirs: &[PathBuf]) -> Self {
-        let mut candidates = Vec::new();
+        let mut ranked: Vec<(u32, PathBuf)> = Vec::new();
         for root in dirs {
             for comp in sorted_subdirs(root) {
                 for inner in sorted_subdirs(&comp.join("windows-x64")) {
                     let java = inner.join("bin").join("java.exe");
                     if java.is_file() {
-                        candidates.push(java);
+                        ranked.push((java_major(&inner), java));
                     }
                 }
             }
         }
-        Self { candidates }
+        // En yüksek Java önce; eşitlikte (veya `release` yoksa) ad sırası korunur.
+        ranked.sort_by(|a, b| b.0.cmp(&a.0));
+        Self { candidates: ranked.into_iter().map(|(_, p)| p).collect() }
     }
 
     /// Resmî launcher'ın Java klasörleri, sırayla: `.minecraft`, Store sürümü, eski MSI sürümü.
@@ -46,6 +48,19 @@ impl JavaFinder {
         }
         dirs.push(PathBuf::from(r"C:\Program Files (x86)\Minecraft Launcher\runtime"));
         Self::from_runtime_dirs(&dirs)
+    }
+}
+
+/// `release` dosyasındaki `JAVA_VERSION="21.0.x"` / `"1.8.0_x"` -> ana sürüm; yoksa 0.
+fn java_major(home: &Path) -> u32 {
+    let s = std::fs::read_to_string(home.join("release")).unwrap_or_default();
+    let Some(line) = s.lines().find_map(|l| l.trim().strip_prefix("JAVA_VERSION=")) else { return 0 };
+    let mut parts = line.trim_matches('"').split('.');
+    let first: u32 = parts.next().and_then(|p| p.parse().ok()).unwrap_or(0);
+    if first == 1 {
+        parts.next().and_then(|p| p.parse().ok()).unwrap_or(0)
+    } else {
+        first
     }
 }
 
@@ -83,5 +98,25 @@ mod tests {
         std::fs::write(&j, b"").unwrap();
         let f = JavaFinder::from_runtime_dirs(&[d.path().join("runtime")]);
         assert_eq!(f.find(), Some(j));
+    }
+
+    #[test]
+    fn highest_java_ranked_first() {
+        let d = tempfile::tempdir().unwrap();
+        let mk = |comp: &str, ver: Option<&str>| {
+            let home = d.path().join(format!("runtime/{comp}/windows-x64/{comp}"));
+            std::fs::create_dir_all(home.join("bin")).unwrap();
+            std::fs::write(home.join("bin/java.exe"), b"").unwrap();
+            if let Some(v) = ver {
+                std::fs::write(home.join("release"), format!("IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"{v}\"\n")).unwrap();
+            }
+            home.join("bin/java.exe")
+        };
+        let gamma = mk("java-runtime-gamma", Some("17.0.8"));
+        let delta = mk("java-runtime-delta", Some("21.0.3"));
+        let alpha = mk("java-runtime-alpha", Some("1.8.0_202"));
+        let none = mk("java-runtime-zeta", None);
+        let f = JavaFinder::from_runtime_dirs(&[d.path().join("runtime")]);
+        assert_eq!(f.candidates, vec![delta, gamma, alpha, none]);
     }
 }

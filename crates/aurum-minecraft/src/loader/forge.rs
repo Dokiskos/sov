@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -10,6 +9,8 @@ use crate::{Loader, McError, Official};
 const TIMEOUT: Duration = Duration::from_secs(600);
 
 const NO_JAVA: &str = "Java bulunamadı. Resmî launcher'da bu sürümü bir kez açman gerekiyor, sonra tekrar dene.";
+
+const NO_PROFILES: &str = "launcher_profiles.json bulunamadı. Resmî Minecraft Launcher'ı bir kez açıp kapat, sonra tekrar dene.";
 
 /// Forge: sürüm `<mc>-<forge>` biçiminde. NeoForge: `<X>.<Y>.<build>` (1.X.Y için) veya
 /// `26.<minor>.<patch>.<build>`.
@@ -92,8 +93,12 @@ impl LoaderMeta {
         lv: Option<&str>,
         official: &Official,
         java: &JavaFinder,
+        cache: &Path,
     ) -> Result<String, McError> {
         let java_exe = java.find().ok_or_else(|| McError::NotFound(NO_JAVA.into()))?;
+        if !official.dot_minecraft.join("launcher_profiles.json").is_file() {
+            return Err(McError::NotFound(NO_PROFILES.into()));
+        }
         let lv = match lv {
             Some(v) => v.to_string(),
             None => self
@@ -119,48 +124,55 @@ impl LoaderMeta {
                 "--install-client",
             ),
         };
-        let dir = std::env::temp_dir().join("doki-launcher").join("installers");
+        let dir = cache.join("installers");
         std::fs::create_dir_all(&dir)?;
-        let jar = dir.join(format!("{}-{lv}-installer.jar", if loader == Loader::Forge { "forge" } else { "neoforge" }));
-        let dl = reqwest::blocking::Client::builder().timeout(Duration::from_secs(300)).build()?;
-        let bytes = dl.get(url).send()?.error_for_status()?.bytes()?;
-        aurum_library::write_atomic(&jar, &bytes)?;
+        let stem = format!("{}-{lv}-installer", if loader == Loader::Forge { "forge" } else { "neoforge" });
+        let jar = dir.join(format!("{stem}.jar"));
+        // Daha önce indirilmiş jar varsa yeniden indirilmez.
+        if !jar.is_file() {
+            let dl = reqwest::blocking::Client::builder().timeout(Duration::from_secs(300)).build()?;
+            let bytes = dl.get(url).send()?.error_for_status()?.bytes()?;
+            aurum_library::write_atomic(&jar, &bytes)?;
+        }
 
-        let versions = official.dot_minecraft.join("versions");
-        let before = dir_names(&versions);
-        run_with_timeout(&java_exe, &jar, flag, &official.dot_minecraft, TIMEOUT)?;
-        let after = dir_names(&versions);
-        let new: Vec<&String> = after.difference(&before).collect();
-        let pick = new
-            .iter()
-            .find(|n| n.contains(&lv) || lv.split_once('-').is_some_and(|(_, f)| n.contains(f)))
-            .or(new.first())
-            .map(|s| s.to_string())
-            // Zaten kurulu olabilir: adında sürüm geçen klasör.
-            .or_else(|| {
-                after
-                    .iter()
-                    .find(|n| n.contains(lv.split_once('-').map_or(lv.as_str(), |(_, f)| f)) && n.to_lowercase().contains(if loader == Loader::Forge { "forge" } else { "neoforge" }))
-                    .cloned()
-            });
-        pick.ok_or_else(|| McError::Invalid("Kurulumdan sonra yeni sürüm klasörü bulunamadı".into()))
+        let log = dir.join(format!("{stem}.log"));
+        run_with_timeout(&java_exe, &jar, flag, &official.dot_minecraft, &log, TIMEOUT)?;
+        installed_version_id(&official.dot_minecraft.join("versions"), loader, mc, &lv).ok_or_else(|| {
+            McError::Invalid(format!(
+                "Kurulumdan sonra beklenen sürüm klasörü bulunamadı. Günlük: {}\n{}",
+                log.display(),
+                log_tail(&log)
+            ))
+        })
     }
 }
 
-fn dir_names(dir: &Path) -> HashSet<String> {
-    std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| e.file_name().into_string().ok())
-        .collect()
+/// Kurulumdan sonra resmî launcher'ın kullanacağı sürüm kimliği. Forge `<mc>-forge-<v>`,
+/// NeoForge `neoforge-<v>`; `<id>/<id>.json` mevcut olmalı. Vanilla `<mc>` klasörü kabul edilmez.
+pub(super) fn installed_version_id(versions: &Path, loader: Loader, mc: &str, lv: &str) -> Option<String> {
+    let id = match loader {
+        Loader::Forge => {
+            let v = lv.strip_prefix(&format!("{mc}-")).unwrap_or(lv);
+            format!("{mc}-forge-{v}")
+        }
+        Loader::NeoForge => format!("neoforge-{lv}"),
+        _ => return None,
+    };
+    versions.join(&id).join(format!("{id}.json")).is_file().then_some(id)
 }
 
-/// `java -jar <jar> <flag> <dir>`; süre dolarsa süreç öldürülür.
-fn run_with_timeout(java: &Path, jar: &Path, flag: &str, dir: &Path, limit: Duration) -> Result<(), McError> {
+fn log_tail(log: &Path) -> String {
+    let s = std::fs::read_to_string(log).unwrap_or_default();
+    let lines: Vec<&str> = s.lines().collect();
+    lines[lines.len().saturating_sub(20)..].join("\n")
+}
+
+/// `java -jar <jar> <flag> <dir>`; çıktı `log` dosyasına yazılır; süre dolarsa süreç öldürülür.
+fn run_with_timeout(java: &Path, jar: &Path, flag: &str, dir: &Path, log: &Path, limit: Duration) -> Result<(), McError> {
+    let out = std::fs::File::create(log)?;
+    let err = out.try_clone()?;
     let mut cmd = Command::new(java);
-    cmd.arg("-jar").arg(jar).arg(flag).arg(dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    cmd.arg("-jar").arg(jar).arg(flag).arg(dir).stdin(Stdio::null()).stdout(out).stderr(err);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -173,7 +185,8 @@ fn run_with_timeout(java: &Path, jar: &Path, flag: &str, dir: &Path, limit: Dura
             return if status.success() {
                 Ok(())
             } else {
-                Err(McError::Invalid(format!("Yükleyici hata ile bitti ({status})")))
+                Err(McError::Invalid(format!("Yükleyici hata ile bitti ({status}). Günlük: {}
+{}", log.display(), log_tail(log))))
             };
         }
         if start.elapsed() >= limit {
@@ -182,5 +195,46 @@ fn run_with_timeout(java: &Path, jar: &Path, flag: &str, dir: &Path, limit: Dura
             return Err(McError::Invalid("Yükleyici 10 dakikada bitmedi, durduruldu".into()));
         }
         std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mk(versions: &Path, id: &str, json: bool) {
+        std::fs::create_dir_all(versions.join(id)).unwrap();
+        if json {
+            std::fs::write(versions.join(id).join(format!("{id}.json")), "{}").unwrap();
+        }
+    }
+
+    #[test]
+    fn forge_id_ignores_vanilla_and_neoforge() {
+        let d = tempfile::tempdir().unwrap();
+        let v = d.path();
+        mk(v, "1.21.1", true);
+        mk(v, "neoforge-52.1.0", true);
+        assert_eq!(installed_version_id(v, Loader::Forge, "1.21.1", "1.21.1-52.1.0"), None);
+        mk(v, "1.21.1-forge-52.1.0", true);
+        assert_eq!(
+            installed_version_id(v, Loader::Forge, "1.21.1", "1.21.1-52.1.0").as_deref(),
+            Some("1.21.1-forge-52.1.0")
+        );
+    }
+
+    #[test]
+    fn neoforge_beta_and_json_required() {
+        let d = tempfile::tempdir().unwrap();
+        let v = d.path();
+        mk(v, "1.21.1", true);
+        mk(v, "neoforge-21.1.61-beta", false);
+        assert_eq!(installed_version_id(v, Loader::NeoForge, "1.21.1", "21.1.61-beta"), None);
+        mk(v, "neoforge-21.1.61-beta", true);
+        assert_eq!(
+            installed_version_id(v, Loader::NeoForge, "1.21.1", "21.1.61-beta").as_deref(),
+            Some("neoforge-21.1.61-beta")
+        );
+        assert_eq!(installed_version_id(v, Loader::NeoForge, "1.21.1", "21.1.222"), None);
     }
 }

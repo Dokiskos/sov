@@ -3,6 +3,7 @@ mod forge;
 pub mod java;
 
 use std::cmp::Ordering;
+use std::path::Path;
 
 pub use java::JavaFinder;
 
@@ -56,11 +57,12 @@ impl LoaderMeta {
         lv: Option<&str>,
         official: &Official,
         java: &JavaFinder,
+        cache: &Path,
     ) -> Result<String, McError> {
         match loader {
             Loader::Vanilla => Ok(mc.to_string()),
             Loader::Fabric => self.fabric_install(mc, lv, official),
-            Loader::Forge | Loader::NeoForge => self.run_installer(loader, mc, lv, official, java),
+            Loader::Forge | Loader::NeoForge => self.run_installer(loader, mc, lv, official, java, cache),
         }
     }
 }
@@ -75,8 +77,9 @@ pub fn install(
     lv: Option<&str>,
     official: &Official,
     java: &JavaFinder,
+    cache: &Path,
 ) -> Result<String, McError> {
-    LoaderMeta::new().install(loader, mc, lv, official, java)
+    LoaderMeta::new().install(loader, mc, lv, official, java, cache)
 }
 
 #[cfg(test)]
@@ -126,7 +129,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let o = Official { dot_minecraft: d.path().to_path_buf() };
         let id = meta(&s.url())
-            .install(Loader::Fabric, "1.21.1", Some("0.16.10"), &o, &JavaFinder { candidates: vec![] })
+            .install(Loader::Fabric, "1.21.1", Some("0.16.10"), &o, &JavaFinder { candidates: vec![] }, d.path())
             .unwrap();
         assert_eq!(id, "fabric-loader-0.16.10-1.21.1");
         let f = d.path().join("versions/fabric-loader-0.16.10-1.21.1/fabric-loader-0.16.10-1.21.1.json");
@@ -197,7 +200,7 @@ mod tests {
         let o = Official { dot_minecraft: d.path().to_path_buf() };
         let m = meta("http://127.0.0.1:1");
         assert!(m.loader_versions(Loader::Vanilla, "1.21.1").unwrap().is_empty());
-        let id = m.install(Loader::Vanilla, "1.21.1", None, &o, &JavaFinder { candidates: vec![] }).unwrap();
+        let id = m.install(Loader::Vanilla, "1.21.1", None, &o, &JavaFinder { candidates: vec![] }, d.path()).unwrap();
         assert_eq!(id, "1.21.1");
     }
 
@@ -209,9 +212,27 @@ mod tests {
         let o = Official { dot_minecraft: d.path().to_path_buf() };
         for l in [Loader::Forge, Loader::NeoForge] {
             let e = meta(&s.url())
-                .install(l, "1.20.1", Some("1.20.1-47.3.0"), &o, &JavaFinder { candidates: vec![] })
+                .install(l, "1.20.1", Some("1.20.1-47.3.0"), &o, &JavaFinder { candidates: vec![] }, d.path())
                 .unwrap_err();
             assert!(e.to_string().contains("bir kez aç"), "{e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod precondition_tests {
+    use super::*;
+
+    #[test]
+    fn missing_launcher_profiles_gives_hint_and_creates_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let java = d.path().join("java.exe");
+        std::fs::write(&java, b"").unwrap();
+        let o = Official { dot_minecraft: d.path().join("mc") };
+        let e = LoaderMeta::new()
+            .install(Loader::Forge, "1.20.1", Some("1.20.1-47.3.0"), &o, &JavaFinder { candidates: vec![java] }, d.path())
+            .unwrap_err();
+        assert!(e.to_string().contains("launcher_profiles.json") && e.to_string().contains("bir kez aç"), "{e}");
+        assert!(!o.dot_minecraft.join("launcher_profiles.json").exists());
     }
 }
