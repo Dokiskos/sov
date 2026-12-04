@@ -5,12 +5,14 @@ pub use paths::McPaths;
 pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
 pub mod art;
 pub mod error;
+pub mod loader;
 pub mod mojang;
 pub mod official;
 pub mod version;
 
 pub use art::PatchArt;
 pub use error::McError;
+pub use loader::{install, loader_versions, JavaFinder, LoaderMeta};
 pub use mojang::Mojang;
 pub use official::Official;
 pub use version::cmp_mc;
