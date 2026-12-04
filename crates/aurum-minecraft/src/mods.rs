@@ -7,8 +7,13 @@
 //!   en yeni kayda taşınır; kayıt yoksa `kaldir` etiketli bir kayıt açılır).
 //!
 //! `undo_last`: eksik dosyaları (önce `.disabled` karşılığı yeniden adlandırılarak,
-//! yoksa `jars/` içinden) geri koyar, listede olmayanları siler, `mods.json`
+//! yoksa `jars/` içinden) geri koyar, listede olmayanları `.doki/trash/` içine taşır, `mods.json`
 //! dosyasını yükler ve kullanılan kaydı siler. En yeni 10 kayıt tutulur.
+//!
+//! Başarısız değişiklikten sonra `undo_last` çağrılmalıdır (jar'ları geri koyar);
+//! `discard_last` yalnızca hiçbir şey taşınmadıysa kullanılabilir, `jars/` doluysa
+//! hata verir. Aynı adlı ikinci jar `jars/` yerine çöpe gider (ilk kopya, kayıt
+//! anındaki durumdur).
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -151,7 +156,17 @@ fn to_json<T: Serialize>(v: &T) -> Result<Vec<u8>, McError> {
 /// En yeni kaydı atar (hiçbir şey geri yüklemez). Bkz. modül yorumu.
 pub fn discard_last(instance: &Path) -> Result<(), McError> {
     match snapshots(instance).pop() {
-        Some((_, dir)) => Ok(std::fs::remove_dir_all(dir)?),
+        Some((_, dir)) => {
+            if std::fs::read_dir(dir.join("jars"))
+                .map(|mut r| r.next().is_some())
+                .unwrap_or(false)
+            {
+                return Err(McError::Invalid(
+                    "kayıtta taşınmış jar dosyaları var, atılamaz; geri almayı (undo) kullanın".into(),
+                ));
+            }
+            Ok(std::fs::remove_dir_all(dir)?)
+        }
         None => Ok(()),
     }
 }
@@ -167,14 +182,26 @@ fn stash(instance: &Path, file: &Path) -> Result<(), McError> {
     let jars = dir.join("jars");
     std::fs::create_dir_all(&jars)?;
     let name = file.file_name().expect("dosya adı").to_string_lossy().to_string();
-    let mut target = jars.join(&name);
-    let mut n = 1;
-    // Aynı kayıtta ikinci kez taşınan dosya ilkinin üzerine yazmasın.
-    while target.exists() {
-        target = jars.join(format!("{n}.{name}"));
-        n += 1;
+    let target = jars.join(&name);
+    // İlk kopya kayıt anındaki durumdur; sonrakiler çöpe gider.
+    if target.exists() {
+        return to_trash(instance, file);
     }
     std::fs::rename(file, target)?;
+    Ok(())
+}
+
+fn to_trash(instance: &Path, p: &Path) -> Result<(), McError> {
+    let trash = trash_dir(instance).join(now().to_string());
+    std::fs::create_dir_all(&trash)?;
+    let name = p.file_name().expect("dosya adı").to_string_lossy().to_string();
+    let mut t = trash.join(&name);
+    let mut n = 1;
+    while t.exists() {
+        t = trash.join(format!("{n}.{name}"));
+        n += 1;
+    }
+    std::fs::rename(p, t)?;
     Ok(())
 }
 
@@ -201,19 +228,7 @@ pub fn undo_last(instance: &Path) -> Result<(), McError> {
         }
     }
     std::fs::create_dir_all(&mods)?;
-    let trash = trash_dir(instance).join(now().to_string());
-    let to_trash = |p: &Path| -> Result<(), McError> {
-        std::fs::create_dir_all(&trash)?;
-        let name = p.file_name().expect("dosya adı").to_string_lossy().to_string();
-        let mut t = trash.join(&name);
-        let mut n = 1;
-        while t.exists() {
-            t = trash.join(format!("{n}.{name}"));
-            n += 1;
-        }
-        std::fs::rename(p, t)?;
-        Ok(())
-    };
+    let to_trash = |p: &Path| to_trash(instance, p);
     // 2) Geri koy.
     for name in &listing {
         let target = mods.join(name);
@@ -234,6 +249,10 @@ pub fn undo_last(instance: &Path) -> Result<(), McError> {
         if e.path().is_file() && !listing.contains(&n) {
             to_trash(&e.path())?;
         }
+    }
+    // Kullanılmayan kalan jar'lar da çöpe gider, kayıtla birlikte silinmez.
+    for e in std::fs::read_dir(dir.join("jars"))? {
+        to_trash(&e?.path())?;
     }
     prune(&trash_dir(instance))?;
     let ip = index_path(instance);
@@ -512,5 +531,36 @@ mod tests {
         let s = snapshots(&inst);
         assert_eq!(s.len(), 1);
         assert!(s[0].1.to_string_lossy().ends_with("-one"));
+    }
+
+    #[test]
+    fn discard_last_refuses_when_jars_were_stashed() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        snapshot(&inst, "t").unwrap();
+        idx.remove(&inst, "a").unwrap();
+        assert!(matches!(discard_last(&inst), Err(McError::Invalid(_))));
+        let (_, d) = snapshots(&inst).pop().unwrap();
+        assert_eq!(fs::read(d.join("jars/a.jar")).unwrap(), b"A");
+    }
+
+    #[test]
+    fn two_same_name_replacements_undo_to_original() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "ORIG", false);
+        snapshot(&inst, "t").unwrap();
+        install(&mut idx, &inst, "a", "a.jar", "MID", false);
+        install(&mut idx, &inst, "a", "a.jar", "LAST", false);
+        undo_last(&inst).unwrap();
+        assert_eq!(read(&inst, "a.jar"), b"ORIG");
+        let mut seen: Vec<Vec<u8>> = Vec::new();
+        for (_, d) in ts_dirs(&trash_dir(&inst)) {
+            for e in fs::read_dir(d).unwrap() {
+                seen.push(fs::read(e.unwrap().path()).unwrap());
+            }
+        }
+        assert!(seen.contains(&b"MID".to_vec()) && seen.contains(&b"LAST".to_vec()));
     }
 }
