@@ -14,5 +14,5 @@ pub fn run() {
             commands::close
         ])
         .run(tauri::generate_context!())
-        .expect("Doki Kurulumu başlatılamadı");
+        .expect("Doki Setup failed to start");
 }

@@ -20,12 +20,12 @@ fn resolve_paths(test_root: Option<&Path>) -> Result<(Paths, HkcuRegistry), Stri
         };
         return Ok((paths, HkcuRegistry { key: "DokiLauncherTest".into() }));
     }
-    let env = |n: &str| std::env::var_os(n).map(PathBuf::from).ok_or(format!("{n} tanımlı değil"));
+    let env = |n: &str| std::env::var_os(n).map(PathBuf::from).ok_or(format!("{n} is not set"));
     let roaming = env("APPDATA")?;
     let paths = Paths {
         install_dir: env("LOCALAPPDATA")?.join("Doki Launcher"),
         start_menu_dir: roaming.join(r"Microsoft\Windows\Start Menu\Programs"),
-        desktop_dir: dirs::desktop_dir().ok_or("Masaüstü klasörü bulunamadı")?,
+        desktop_dir: dirs::desktop_dir().ok_or("Desktop folder not found")?,
         user_data_dir: roaming.join("Doki Launcher"),
     };
     Ok((paths, HkcuRegistry { key: "DokiLauncher".into() }))
@@ -106,7 +106,7 @@ pub fn run_install(app: AppHandle, args: InstallArgs) -> Result<(), String> {
 pub fn launch_installed(app: AppHandle) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let (_, reg) = env_paths()?;
-    let dir = reg.read_install_dir().ok_or("Kurulum bulunamadı")?;
+    let dir = reg.read_install_dir().ok_or("Installation not found")?;
     std::process::Command::new(dir.join("Doki Launcher.exe"))
         .current_dir(&dir)
         .creation_flags(0x0000_0008 | 0x0000_0200) // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
@@ -126,7 +126,7 @@ pub fn run_uninstall(args: UninstallArgs) -> Result<Option<String>, String> {
     let (paths, reg) = env_paths()?;
     let done = installer::uninstall(&paths, args.delete_user_data, &reg).map_err(|e| e.to_string())?;
     installer::schedule_self_delete(&done.dir).map_err(|e| e.to_string())?;
-    Ok(done.user_data_error.map(|e| format!("Ayarlar silinemedi: {e}")))
+    Ok(done.user_data_error.map(|e| format!("Could not delete settings: {e}")))
 }
 
 #[tauri::command]

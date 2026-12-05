@@ -9,10 +9,10 @@ type Info = { version: string; size_mb: number; default_dir: string; mode: "inst
 type Progress = { step: "copying" | "shortcuts" | "registering" | "done"; percent: number };
 
 const STEPS: Record<Progress["step"], string> = {
-  copying: "Dosyalar kopyalanıyor",
-  shortcuts: "Kısayollar oluşturuluyor",
-  registering: "Kayıt yapılıyor",
-  done: "Tamamlandı",
+  copying: "Copying files",
+  shortcuts: "Creating shortcuts",
+  registering: "Registering",
+  done: "Done",
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -22,11 +22,11 @@ export async function start(root: HTMLElement) {
     <div class="win">
       <div class="glow"></div>
       <div class="drag" data-tauri-drag-region></div>
-      <button class="x" aria-label="Kapat">✕</button>
+      <button class="x" aria-label="Close">✕</button>
       <div class="logo">${logo}</div>
       <h1 class="title"><b>DOKI</b> LAUNCHER</h1>
       <p class="sub"></p>
-      <p class="ok" hidden>✓ Hazır</p>
+      <p class="ok" hidden>✓ Ready</p>
       <div class="bottom"></div>
     </div>`;
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -60,17 +60,17 @@ export async function start(root: HTMLElement) {
 
   const failed = (message: string, retry: () => void) => {
     busy = false;
-    screen(message, `<button class="btn" id="retry">Tekrar dene</button>`);
+    screen(message, `<button class="btn" id="retry">Try again</button>`);
     sub.classList.add("err");
     on("#retry", retry);
   };
 
   const opening = () => {
     screen(
-      `Sürüm ${info.version} · ${Math.round(info.size_mb)} MB`,
-      `<label class="check"><input type="checkbox" id="desktop" ${desktop ? "checked" : ""}>Masaüstüne kısayol ekle</label>
-       <button class="btn" id="go">KUR</button>
-       <div class="link">Konum: <button class="path" id="pick" title="${esc(dir)}">${esc(dir)}</button></div>`,
+      `Version ${info.version} · ${Math.round(info.size_mb)} MB`,
+      `<label class="check"><input type="checkbox" id="desktop" ${desktop ? "checked" : ""}>Add a desktop shortcut</label>
+       <button class="btn" id="go">INSTALL</button>
+       <div class="link">Location: <button class="path" id="pick" title="${esc(dir)}">${esc(dir)}</button></div>`,
     );
     q<HTMLInputElement>("#desktop").onchange = (e) => (desktop = (e.target as HTMLInputElement).checked);
     on("#go", install);
@@ -96,31 +96,31 @@ export async function start(root: HTMLElement) {
     bar.style.width = `${percent}%`;
     bar.parentElement!.setAttribute("aria-valuenow", String(percent));
     q("#step").textContent = STEPS[step];
-    q("#pct").textContent = `%${percent}`;
+    q("#pct").textContent = `${percent}%`;
   };
 
   const install = () => {
     busy = true;
     started = performance.now();
     screen(
-      "Kuruluyor…",
+      "Installing…",
       `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
-       <div class="prog"><span id="step">${STEPS.copying}</span><span id="pct">%0</span></div>`,
+       <div class="prog"><span id="step">${STEPS.copying}</span><span id="pct">0%</span></div>`,
     );
     invoke("run_install", { args: { dir, desktop } }).catch((e) => failed(String(e), install));
   };
 
   const done = () => {
     busy = false;
-    screen("Kurulum tamamlandı", `<button class="btn" id="launch">BAŞLAT</button>`, true);
+    screen("Installation complete", `<button class="btn" id="launch">LAUNCH</button>`, true);
     on("#launch", () => invoke("launch_installed").catch((e) => failed(String(e), done)));
   };
 
   const uninstall = () => {
     screen(
-      "Doki Launcher kaldırılsın mı?",
-      `<label class="check"><input type="checkbox" id="wipe">Ayarlarımı ve önbelleği de sil</label>
-       <button class="btn" id="go">KALDIR</button>`,
+      "Uninstall Doki Launcher?",
+      `<label class="check"><input type="checkbox" id="wipe">Also delete my settings and cache</label>
+       <button class="btn" id="go">UNINSTALL</button>`,
     );
     on("#go", async () => {
       const wipe = q<HTMLInputElement>("#wipe").checked;
@@ -130,7 +130,7 @@ export async function start(root: HTMLElement) {
       try {
         const warning = await invoke<string | null>("run_uninstall", { args: { delete_user_data: wipe } });
         busy = false;
-        screen(warning ? `Kaldırıldı. ${warning}` : "Kaldırıldı", `<button class="btn" id="close">KAPAT</button>`);
+        screen(warning ? `Uninstalled. ${warning}` : "Uninstalled", `<button class="btn" id="close">CLOSE</button>`);
         on("#close", () => invoke("close"));
       } catch (e) {
         failed(String(e), uninstall);

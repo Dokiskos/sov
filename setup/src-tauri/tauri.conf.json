@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Doki Launcher Kurulumu",
+        "title": "Doki Launcher Setup",
         "width": 404,
         "height": 520,
         "decorations": false,

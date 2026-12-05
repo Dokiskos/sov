@@ -39,13 +39,13 @@ pub enum Step {
 
 #[derive(thiserror::Error, Debug)]
 pub enum InstallError {
-    #[error("Doki Launcher açık. Kapatıp tekrar dene.")]
+    #[error("Doki Launcher is running. Close it and try again.")]
     InUse,
-    #[error("Doki Launcher açık ya da dosyaya erişilemiyor. Kapatıp tekrar dene.")]
+    #[error("Doki Launcher is running or the file cannot be accessed. Close it and try again.")]
     AccessDenied,
-    #[error("Kaldırma durduruldu: {} bir Doki Launcher klasörü değil.", .0.display())]
+    #[error("Uninstall stopped: {} is not a Doki Launcher folder.", .0.display())]
     NotOurDir(PathBuf),
-    #[error("Kurulum klasörüne yazılamadı: {0}")]
+    #[error("Could not write to the install folder: {0}")]
     Io(#[from] io::Error),
 }
 
@@ -340,7 +340,7 @@ mod tests {
         fs::set_permissions(&exe, perms.clone()).unwrap();
         let err = run(&p, &me, true, &reg, b"NEW").unwrap_err();
         assert!(matches!(err, InstallError::AccessDenied), "{err:?}");
-        assert_eq!(err.to_string(), "Doki Launcher açık ya da dosyaya erişilemiyor. Kapatıp tekrar dene.");
+        assert_eq!(err.to_string(), "Doki Launcher is running or the file cannot be accessed. Close it and try again.");
         assert!(!p.install_dir.join("Doki Launcher.exe.tmp").exists());
         assert_eq!(fs::read(&exe).unwrap(), b"OLD");
         #[allow(clippy::permissions_set_readonly_false)]
