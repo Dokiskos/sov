@@ -35,6 +35,7 @@ Only when you use the related feature. Requests to these services are covered by
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
 | GitHub (Dokiskos/doki-launcher releases) | Checking for and downloading Doki updates (can be turned off in Settings) | Doki's version in the request header |
+| Discord app on your computer (Rich Presence) | Showing on your Discord profile that you use Doki and which game you are playing (can be turned off in Settings) | The game's name and when it started; Discord shares this with people who can see your profile |
 
 As with any internet request, your IP address is visible to these services. Doki adds no personal information.
 
@@ -86,6 +87,7 @@ Doki yalnızca ilgili özelliği kullandığında şu servislere bağlanır. Bu 
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
 | GitHub (Dokiskos/doki-launcher sürümleri) | Doki güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Doki'nin sürümü |
+| Bilgisayarındaki Discord uygulaması (Rich Presence) | Discord profilinde Doki'yi kullandığını ve hangi oyunu oynadığını göstermek (Ayarlar'dan kapatılabilir) | Oyunun adı ve başlama zamanı. Discord bunu profilini görebilen kişilere gösterir |
 
 Bu isteklerde, internetin doğası gereği IP adresin ilgili servise görünür. Doki ayrıca hiçbir kişisel bilgi eklemez.
 

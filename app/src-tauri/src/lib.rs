@@ -1,4 +1,5 @@
 mod commands;
+mod discord;
 mod minecraft;
 pub mod updater;
 
@@ -47,6 +48,7 @@ pub fn run() {
             }
             app.manage(mc);
             app.manage(updater::Updater::default());
+            app.manage(discord::start(store.discord_rpc));
             app.manage(Mutex::new(commands::AppState {
                 store,
                 games: vec![],

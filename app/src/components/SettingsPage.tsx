@@ -12,7 +12,7 @@ interface Props {
   notify: Notify;
 }
 
-type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update";
+type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rpc";
 
 export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [saved, setSaved] = useState<Settings>();
@@ -91,6 +91,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         <h2 className="field-label">While playing</h2>
         {toggle("hide_on_launch", "Hide Doki Launcher when a game starts")}
         {toggle("restore_on_exit", "Reopen Doki Launcher when the game closes")}
+        {toggle("discord_rpc", "Show the game on Discord")}
       </section>
 
       <section className="set-card">

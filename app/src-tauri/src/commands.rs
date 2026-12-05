@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use aurum_library::{cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, LibraryStore, SysProcesses, WatchEnd};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
+use crate::discord::{self, Presence};
 
 pub struct AppState {
     pub store: LibraryStore,
@@ -96,6 +97,8 @@ pub struct Settings {
     pub theme: String,
     #[serde(default = "yes")]
     pub auto_update: bool,
+    #[serde(default = "yes")]
+    pub discord_rpc: bool,
 }
 
 fn yes() -> bool {
@@ -110,6 +113,7 @@ impl From<&LibraryStore> for Settings {
             restore_on_exit: s.restore_on_exit,
             theme: s.theme.clone(),
             auto_update: s.auto_update,
+            discord_rpc: s.discord_rpc,
         }
     }
 }
@@ -120,6 +124,7 @@ pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
     store.restore_on_exit = s.restore_on_exit;
     store.theme = s.theme;
     store.auto_update = s.auto_update;
+    store.discord_rpc = s.discord_rpc;
 }
 
 /// Applies settings to a copy and saves it; the caller swaps it in only on success.
@@ -348,6 +353,7 @@ pub fn launch_and_watch(
     on_end: Box<dyn FnOnce(WatchEnd) + Send>,
 ) -> Result<(), String> {
     aurum_library::launch(&game).map_err(|e| e.to_string())?;
+    app.state::<Presence>().send(discord::Msg::Playing(game.name.clone()));
     let id = event_id;
     let cancel = Arc::new(AtomicBool::new(false));
     let (hide, restore) = {
@@ -381,6 +387,7 @@ pub fn launch_and_watch(
             }
         }
         // Before the window comes back, so its new page can already read what on_end recorded.
+        app.state::<Presence>().send(discord::Msg::Idle);
         let end_name = format!("{end:?}");
         on_end(end);
         // Restore off: never show, unminimize or focus the window (game-ended still updates its page).
@@ -489,9 +496,10 @@ pub fn get_settings(state: State<SharedState>) -> Result<Settings, String> {
 }
 
 #[tauri::command]
-pub fn set_settings(settings: Settings, state: State<SharedState>) -> Result<(), String> {
+pub fn set_settings(settings: Settings, state: State<SharedState>, presence: State<Presence>) -> Result<(), String> {
     let mut s = lock(&state)?;
     s.store = save_settings(&s.store, settings, &store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    presence.send(discord::Msg::Enabled(s.store.discord_rpc));
     Ok(())
 }
 
@@ -524,7 +532,7 @@ mod tests {
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
         assert_eq!(Settings::from(&store).theme, "ember");
-        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false };
+        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false };
         apply_settings(&mut store, s);
         let back = Settings::from(&store);
         assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
@@ -547,7 +555,7 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let mut store = aurum_library::LibraryStore::default();
         store.hide_on_launch = true;
-        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true };
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true, discord_rpc: true };
         // The save path's parent is a file, so saving fails.
         assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
         assert!(store.hide_on_launch && store.sgdb_api_key.is_none());

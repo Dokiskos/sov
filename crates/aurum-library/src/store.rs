@@ -26,6 +26,8 @@ pub struct LibraryStore {
     pub theme: String,
     /// Check GitHub for a new Doki version at startup and every 6 hours.
     pub auto_update: bool,
+    /// Show the running game on the user's Discord profile (Rich Presence).
+    pub discord_rpc: bool,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -44,6 +46,7 @@ impl Default for LibraryStore {
             freeze_list: vec![],
             theme: "ember".into(),
             auto_update: true,
+            discord_rpc: true,
             load_failed: false,
         }
     }
@@ -311,7 +314,7 @@ mod tests {
         let path = dir.path().join("library.json");
         std::fs::write(&path, r#"{"theme":"sakura","hide_on_launch":false}"#).unwrap(); // written before updates existed
         let mut s = LibraryStore::load(&path);
-        assert!(s.auto_update);
+        assert!(s.auto_update && s.discord_rpc);
         assert_eq!(s.theme, "sakura");
         s.auto_update = false;
         s.save(&path).unwrap();

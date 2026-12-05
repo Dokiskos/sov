@@ -28,6 +28,7 @@ export interface Settings {
   /** "aurora" | "sunset" | "sakura"; anything else shows as ember. */
   theme: string;
   auto_update: boolean;
+  discord_rpc: boolean;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
