@@ -139,3 +139,6 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-file { align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-mute); font-size: 12.5px; }
 .mc-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .mc .btn-primary:disabled { opacity: 0.5; filter: none; cursor: default; }
+.mc-untested { margin-top: 16px; }
+.mc-untested summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; margin-bottom: 8px; }
+.mc-warn { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 107, 107, 0.35); color: #ff9a9a; font-size: 12.5px; line-height: 1.45; }

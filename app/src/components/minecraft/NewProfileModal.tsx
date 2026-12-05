@@ -130,6 +130,13 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   }
   const req = request();
 
+  const verBtn = (v: McVersionView) => (
+    <button key={v.mc} className={`mc-ver${v.mc === mc ? " on" : ""}`} aria-pressed={v.mc === mc} onClick={() => setMc(v.mc)}>
+      {v.mc}
+      {!v.available && v.mc === mc && <em className="mc-soon">test edilmedi</em>}
+    </button>
+  );
+
   async function create() {
     if (!req) return;
     setCreating(true);
@@ -186,19 +193,19 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         {step === 2 && kind === "doki_client" && (
           <>
             <div className="mc-versions">
-              {versions.map((v) => (
-                <button
-                  key={v.mc}
-                  className={`mc-ver${v.mc === mc ? " on" : ""}`}
-                  disabled={!v.available}
-                  aria-pressed={v.mc === mc}
-                  onClick={() => setMc(v.mc)}
-                >
-                  {v.mc}
-                  {!v.available && <Soon />}
-                </button>
-              ))}
+              {versions.some((v) => v.available) ? (
+                versions.filter((v) => v.available).map(verBtn)
+              ) : (
+                <p className="mc-modal-sub">Henüz doğrulanmış sürüm yok, aşağıdan test edebilirsin.</p>
+              )}
             </div>
+            {versions.some((v) => !v.available) && (
+              <details className="mc-untested">
+                <summary>Test edilmemiş sürümler</summary>
+                <p className="mc-warn">Bu sürümler henüz gerçek bir açılışla denenmedi; oyun açılmayabilir ya da çökebilir.</p>
+                <div className="mc-versions">{versions.filter((v) => !v.available).map(verBtn)}</div>
+              </details>
+            )}
             {optional.length > 0 && (
               <fieldset className="mc-optional">
                 <legend>İsteğe bağlı modlar</legend>

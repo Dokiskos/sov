@@ -37,14 +37,52 @@ test("rust_and_curseforge_are_disabled_yakinda", async () => {
   expect(cf).toHaveTextContent("yakında");
 });
 
-test("unavailable_doki_versions_disabled", async () => {
+const openDoki = () => {
   renderModal();
   fireEvent.click(screen.getByRole("button", { name: /Doki Client/ }));
   fireEvent.click(screen.getByRole("button", { name: "İleri →" }));
-  const soon = await screen.findByRole("button", { name: /26\.3/ });
-  expect(soon).toBeDisabled();
-  expect(soon).toHaveTextContent("yakında");
-  expect(screen.getByRole("button", { name: /1\.21\.1/ })).toBeEnabled();
+};
+
+test("untested_doki_versions_in_collapsed_section", async () => {
+  openDoki();
+  expect(await screen.findByRole("button", { name: "1.21.1" })).toBeEnabled();
+  const details = screen.getByText("Test edilmemiş sürümler").closest("details")!;
+  expect(details.open).toBe(false);
+  expect(screen.getByRole("button", { name: /26\.3/, hidden: true })).toBeEnabled();
+  fireEvent.click(screen.getByText("Test edilmemiş sürümler"));
+  expect(details.open).toBe(true);
+  expect(screen.getByRole("button", { name: /26\.3/ })).toBeVisible();
+  expect(screen.getByText(/oyun açılmayabilir ya da çökebilir/)).toBeVisible();
+  expect(screen.queryByText("yakında")).toBeNull();
+});
+
+test("untested_doki_version_creates_with_doki_source", async () => {
+  openDoki();
+  await screen.findByRole("button", { name: "1.21.1" });
+  fireEvent.click(screen.getByText("Test edilmemiş sürümler"));
+  fireEvent.click(screen.getByRole("button", { name: /26\.3/ }));
+  expect(screen.getByRole("button", { name: /26\.3/ })).toHaveTextContent("test edilmedi");
+  fireEvent.click(screen.getByRole("button", { name: "Oluştur" }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("mc_create", { req: expect.objectContaining({ source: "doki", mc: "26.3" }) }),
+  );
+});
+
+test("untested_section_hidden_when_all_verified", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) =>
+    cmd === "mc_versions" ? [{ mc: "1.21.1", available: true }] : [],
+  );
+  openDoki();
+  await screen.findByRole("button", { name: "1.21.1" });
+  expect(screen.queryByText("Test edilmemiş sürümler")).toBeNull();
+});
+
+test("no_verified_versions_shows_hint", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) =>
+    cmd === "mc_versions" ? [{ mc: "26.3", available: false }] : [],
+  );
+  openDoki();
+  expect(await screen.findByText("Henüz doğrulanmış sürüm yok, aşağıdan test edebilirsin.")).toBeInTheDocument();
 });
 
 test("scratch_sends_create_req", async () => {
