@@ -1,5 +1,6 @@
 mod commands;
 mod minecraft;
+pub mod updater;
 
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
@@ -45,6 +46,7 @@ pub fn run() {
                 let _ = app.asset_protocol_scope().allow_file(art);
             }
             app.manage(mc);
+            app.manage(updater::Updater::default());
             app.manage(Mutex::new(commands::AppState {
                 store,
                 games: vec![],
@@ -77,6 +79,7 @@ pub fn run() {
             tray.build(app)?;
 
             commands::start_initial_scan(app.handle().clone());
+            updater::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -90,6 +93,9 @@ pub fn run() {
             commands::get_profile,
             commands::get_settings,
             commands::set_settings,
+            updater::update_status,
+            updater::update_check,
+            updater::update_apply,
             minecraft::mc_profiles,
             minecraft::mc_versions,
             minecraft::mc_loader_versions,
@@ -112,12 +118,15 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|_, event| {
+        .run(|app, event| match event {
             // Only the close we caused for a game keeps the app in the tray; the user's close (or "Quit") quits.
-            if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            RunEvent::ExitRequested { code: None, api, .. } => {
                 if commands::HIDDEN.swap(false, Ordering::SeqCst) {
                     api.prevent_exit();
                 }
             }
+            // Quitting with an update waiting ("Later") installs it.
+            RunEvent::Exit => updater::apply_on_exit(app),
+            _ => {}
         });
 }

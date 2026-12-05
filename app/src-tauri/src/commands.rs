@@ -94,6 +94,12 @@ pub struct Settings {
     /// Empty when a caller predates themes; the UI shows unknown values as "aurora".
     #[serde(default)]
     pub theme: String,
+    #[serde(default = "yes")]
+    pub auto_update: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl From<&LibraryStore> for Settings {
@@ -103,6 +109,7 @@ impl From<&LibraryStore> for Settings {
             hide_on_launch: s.hide_on_launch,
             restore_on_exit: s.restore_on_exit,
             theme: s.theme.clone(),
+            auto_update: s.auto_update,
         }
     }
 }
@@ -112,6 +119,7 @@ pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
     store.hide_on_launch = s.hide_on_launch;
     store.restore_on_exit = s.restore_on_exit;
     store.theme = s.theme;
+    store.auto_update = s.auto_update;
 }
 
 /// Applies settings to a copy and saves it; the caller swaps it in only on success.
@@ -516,12 +524,20 @@ mod tests {
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
         assert_eq!(Settings::from(&store).theme, "aurora");
-        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into() };
+        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false };
         apply_settings(&mut store, s);
         let back = Settings::from(&store);
         assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
         assert!(!back.hide_on_launch && back.restore_on_exit);
         assert_eq!(back.theme, "sakura");
+        assert!(!back.auto_update);
+    }
+
+    #[test]
+    fn settings_from_an_older_ui_keep_auto_update_on() {
+        let s: Settings = serde_json::from_str(r#"{"sgdb_api_key":null,"hide_on_launch":true,"restore_on_exit":true}"#).unwrap();
+        assert!(s.auto_update);
+        assert!(Settings::from(&aurum_library::LibraryStore::default()).auto_update);
     }
 
     #[test]
@@ -531,7 +547,7 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let mut store = aurum_library::LibraryStore::default();
         store.hide_on_launch = true;
-        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into() };
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true };
         // The save path's parent is a file, so saving fails.
         assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
         assert!(store.hide_on_launch && store.sgdb_api_key.is_none());

@@ -24,6 +24,8 @@ pub struct LibraryStore {
     pub freeze_list: Vec<String>,
     /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "aurora".
     pub theme: String,
+    /// Check GitHub for a new Doki version at startup and every 6 hours.
+    pub auto_update: bool,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -41,6 +43,7 @@ impl Default for LibraryStore {
             profiles: HashMap::new(),
             freeze_list: vec![],
             theme: "aurora".into(),
+            auto_update: true,
             load_failed: false,
         }
     }
@@ -300,6 +303,19 @@ mod tests {
         assert!(s.hide_on_launch && s.restore_on_exit);
         let d = LibraryStore::default();
         assert!(d.hide_on_launch && d.restore_on_exit);
+    }
+
+    #[test]
+    fn auto_update_defaults_on_for_old_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, r#"{"theme":"sakura","hide_on_launch":false}"#).unwrap(); // written before updates existed
+        let mut s = LibraryStore::load(&path);
+        assert!(s.auto_update);
+        assert_eq!(s.theme, "sakura");
+        s.auto_update = false;
+        s.save(&path).unwrap();
+        assert!(!LibraryStore::load(&path).auto_update);
     }
 
     #[test]
