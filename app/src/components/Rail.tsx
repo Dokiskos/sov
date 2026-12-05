@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import logo from "../assets/doki-logo.svg";
 
-export type Page = "library" | "settings";
+export type Page = "library" | "minecraft" | "settings";
 
 interface Props {
   active: Page;
@@ -49,6 +49,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    page: "minecraft",
     label: "Minecraft",
     icon: (
       <>

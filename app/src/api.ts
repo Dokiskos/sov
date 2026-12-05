@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { ask, open } from "@tauri-apps/plugin-dialog";
 
 export type Source =
   | "steam" | "epic" | "gog" | "riot" | "minecraft" | "roblox" | "ubisoft" | "ea" | "battlenet" | "xbox" | "manual";
@@ -77,3 +77,77 @@ export const pickFile = (name: string, extensions: string[]) =>
   open({ multiple: false, directory: false, filters: [{ name, extensions }] });
 export const pickExe = () => pickFile("Uygulama", ["exe"]);
 export const pickImage = () => pickFile("Görsel", ["png", "jpg", "jpeg", "webp"]);
+
+/** Native yes/no dialog. */
+export const confirmDialog = (text: string) => ask(text, { title: "Doki Launcher", kind: "warning" });
+
+// ---------- Minecraft ----------
+
+export type ProfileKind = "doki_client" | "custom" | "rust";
+export type Loader = "vanilla" | "fabric" | "forge" | "neo_forge";
+
+export const LOADER_LABEL: Record<Loader, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge" };
+
+export interface McProfileView {
+  id: string;
+  name: string;
+  kind: ProfileKind;
+  from_modpack: string | null;
+  mc_version: string;
+  loader: Loader;
+  loader_version: string | null;
+  created: number;
+  /** unix seconds */
+  last_played: number | null;
+  art: string | null;
+  ram_mb: number | null;
+  jvm_args: string | null;
+  resolution: [number, number] | null;
+  launcher_version_id: string | null;
+  /** local path: pass through artSrc */
+  art_src: string | null;
+  mod_count: number;
+  installing: boolean;
+  error: string | null;
+}
+export interface McVersionView { mc: string; available: boolean }
+export interface OptionalView { project_id: string; title: string; desc_tr: string; license_note_tr: string }
+export interface ModHit { project_id: string; slug: string; title: string; description: string; icon_url: string | null; downloads: number }
+export interface ModEntry { project_id: string; version_id: string; file_name: string; sha512: string; enabled: boolean; bundled: boolean }
+export interface CreateReq {
+  name: string;
+  kind: ProfileKind;
+  source: "doki" | "scratch" | "mrpack" | "modrinth_pack";
+  mc?: string;
+  loader?: Loader;
+  loader_version?: string;
+  mrpack_path?: string;
+  pack_project_id?: string;
+  optional_mods?: string[];
+}
+/** Absent field = unchanged, null = cleared. */
+export interface McSettingsPatch { name?: string; ram_mb?: number | null; jvm_args?: string | null; resolution?: [number, number] | null; art?: string | null }
+export interface McCrashed { id: string; description: string; suspects: string[] }
+export interface McProgress { id: string; step: "loader" | "mods" | "done" | "error"; percent: number; message?: string }
+
+/** Modrinth search page size (backend `limit`). */
+export const MC_PAGE = 20;
+
+export const mcProfiles = () => invoke<McProfileView[]>("mc_profiles");
+export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_versions", { kind });
+export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
+export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
+export const mcSearchPacks = (query: string, offset: number) => invoke<ModHit[]>("mc_search_packs", { query, offset });
+export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", { req });
+export const mcRetry = (id: string) => invoke<void>("mc_retry", { id });
+export const mcDelete = (id: string) => invoke<void>("mc_delete", { id });
+export const mcUpdate = (id: string, patch: McSettingsPatch) => invoke<McProfileView>("mc_update", { id, patch });
+export const mcSearchMods = (id: string, query: string, offset: number) => invoke<ModHit[]>("mc_search_mods", { id, query, offset });
+export const mcAddMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId });
+export const mcToggleMod = (id: string, projectId: string, on: boolean) => invoke<ModEntry[]>("mc_toggle_mod", { id, projectId, on });
+export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_remove_mod", { id, projectId });
+export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });
+export const mcListMods = (id: string) => invoke<ModEntry[]>("mc_list_mods", { id });
+export const mcOpenFolder = (id: string) => invoke<void>("mc_open_folder", { id });
+export const mcLaunch = (id: string) => invoke<void>("mc_launch", { id });
+export const mcTakeCrash = () => invoke<McCrashed | null>("mc_take_crash");

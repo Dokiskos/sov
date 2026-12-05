@@ -1,0 +1,133 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { artSrc, LOADER_LABEL, type McProfileView } from "../../api";
+
+/** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
+export function kindTag(p: McProfileView): [string, string] {
+  if (p.kind === "doki_client") return ["DOKI CLIENT", "doki"];
+  if (p.kind === "rust") return ["RUST", "rust"];
+  return p.from_modpack ? ["MODPACK", "pack"] : ["ÖZEL", "ozel"];
+}
+
+/** The profile's art, or a kind-colored gradient while there is none (or it fails to load). */
+export function ProfileArt({ profile, className }: { profile: McProfileView; className: string }) {
+  const src = artSrc(profile.art_src);
+  const [broken, setBroken] = useState<string | null>(null);
+  return (
+    <span className={`${className} mc-art-${kindTag(profile)[1]}`} aria-hidden>
+      {src && src !== broken && <img src={src} alt="" decoding="async" onError={() => setBroken(src)} />}
+    </span>
+  );
+}
+
+function lastPlayed(t: number | null) {
+  if (!t) return "hiç";
+  const day = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+  const days = Math.round((day(Date.now()) - day(t * 1000)) / 864e5);
+  return days < 1 ? "bugün" : days === 1 ? "dün" : `${days} gün önce`;
+}
+
+interface Props {
+  profile: McProfileView;
+  /** This profile's game is open. */
+  running: boolean;
+  /** install percent from "mc-progress" */
+  percent?: number;
+  onPlay: () => void;
+  onMods: () => void;
+  onSettings: () => void;
+  onOpenFolder: () => void;
+  onUndo: () => void;
+  onDelete: () => void;
+  /** crash box or an open panel */
+  children?: ReactNode;
+}
+
+/** The selected profile, big: tag, title, info chips and actions. */
+export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onOpenFolder, onUndo, onDelete, children }: Props) {
+  const [menu, setMenu] = useState(false);
+  const [launching, setLaunching] = useState(false);
+  const [tag, tone] = kindTag(p);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  // The official launcher takes a moment to show up; keep the feedback visible briefly.
+  useEffect(() => {
+    if (!launching) return;
+    const t = setTimeout(() => setLaunching(false), 1500);
+    return () => clearTimeout(t);
+  }, [launching]);
+
+  const label = p.installing
+    ? `Kuruluyor… %${percent ?? 0}`
+    : running
+      ? "Oyun açık"
+      : launching
+        ? "BAŞLATILIYOR…"
+        : "OYNA";
+  const item = (text: string, run: () => void) => (
+    <button role="menuitem" onClick={() => { setMenu(false); run(); }}>{text}</button>
+  );
+
+  return (
+    <section className="mc-stage">
+      <ProfileArt profile={p} className="mc-stage-art" />
+      <div className="mc-stage-shade" />
+      <div className="mc-stage-content">
+        {children}
+        <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>
+        <h1 className="mc-title">{p.name}</h1>
+        <div className="mc-chips">
+          <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
+          <span>{p.mod_count} mod</span>
+          <span>Son oynama: {lastPlayed(p.last_played)}</span>
+        </div>
+        {p.error && !p.installing && <p className="mc-error">{p.error}</p>}
+        <div className="mc-actions">
+          <button
+            className="play"
+            disabled={p.installing || running || launching || !p.launcher_version_id}
+            onClick={() => { setLaunching(true); onPlay(); }}
+          >
+            {label}
+          </button>
+          <button className="btn" onClick={onMods}>Modlar</button>
+          <button className="btn" onClick={onSettings}>Ayarlar</button>
+          <div className="mc-more">
+            <button
+              className="btn btn-icon"
+              aria-label="Diğer seçenekler"
+              title="Diğer seçenekler"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onPointerDown={(e) => e.stopPropagation()} // the window listener would close, then the click reopen
+              onClick={() => setMenu((m) => !m)}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden>
+                <circle cx="3" cy="8" r="1.4" />
+                <circle cx="8" cy="8" r="1.4" />
+                <circle cx="13" cy="8" r="1.4" />
+              </svg>
+            </button>
+            {menu && (
+              <div className="ctx mc-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+                {item("Klasörü aç", onOpenFolder)}
+                {item("Son değişikliği geri al", onUndo)}
+                {item("Sil", onDelete)}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -21,6 +21,7 @@ import { filterGames, type SourceFilter } from "./filter";
 import { Ambient } from "./components/Art";
 import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
+import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { Rail, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
@@ -158,7 +159,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Ambient src={ambient} />
+      {page !== "minecraft" && <Ambient src={ambient} />}
       <Rail active={page} onNavigate={setPage} />
       <div className="main">
         <TopBar query={query} onQuery={library ? setQuery : undefined} profile={profile} />
@@ -187,6 +188,8 @@ export default function App() {
               onAddGame={addGame}
             />
           </>
+        ) : page === "minecraft" ? (
+          <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} />
         ) : (
           <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
         )}
