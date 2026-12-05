@@ -90,7 +90,7 @@ fn bad(msg: impl Into<String>) -> McError {
 }
 
 /// Göreli, `/` ayraçlı, kök/`..`/sürücü/UNC/ters eğik çizgi içermeyen yol; bileşenleri döndürür.
-fn safe_components(p: &str) -> Result<Vec<&str>, McError> {
+pub(crate) fn safe_components(p: &str) -> Result<Vec<&str>, McError> {
     let err = || bad(format!("güvenli olmayan yol: {p}"));
     if p.is_empty() || p.contains('\\') || p.contains(':') || p.contains('\0') || p.starts_with('/') {
         return Err(err());

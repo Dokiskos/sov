@@ -116,7 +116,7 @@ const MAX_UNSIZED: u64 = 1024 * 1024 * 1024;
 
 /// `download` ile aynı dosya adı kuralı (ağa çıkmadan önce denetlenebilsin diye ayrı).
 pub(crate) fn check_file_name(name: &str) -> Result<(), McError> {
-    if name.is_empty() || name.contains(['/', '\\']) || name.contains("..") {
+    if name.contains(['/', '\\']) || name.contains("..") || crate::mrpack::safe_components(name).is_err() {
         return Err(McError::Invalid(format!("geçersiz dosya adı: {name}")));
     }
     Ok(())
@@ -460,6 +460,16 @@ mod tests {
         s.mock("GET", format!("/project/{id}").as_str())
             .with_body(format!(r#"{{"title":"{t}","slug":"{id}"}}"#))
             .create()
+    }
+
+    #[test]
+    fn file_name_rule_matches_pack_paths() {
+        for bad in ["", "a/b.jar", "a\\b.jar", "..", "a..b.jar", "C:x.jar", "con.jar", "a<b.jar", "a?.jar", "a\u{1}.jar", "a.jar.", "a.jar "] {
+            assert!(check_file_name(bad).is_err(), "{bad:?}");
+        }
+        for ok in ["sodium-fabric-0.6.0+mc1.21.1.jar", "console.jar", "Mod Name.jar"] {
+            assert!(check_file_name(ok).is_ok(), "{ok:?}");
+        }
     }
 
     #[test]

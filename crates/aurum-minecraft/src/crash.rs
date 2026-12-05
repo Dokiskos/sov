@@ -39,7 +39,11 @@ fn parse(text: &str) -> (String, Vec<String>) {
     let mut suspects: Vec<String> = Vec::new();
     let mut push = |entry: &str| {
         let name = entry.split(" (").next().unwrap_or("").split(", Version:").next().unwrap_or("").trim();
-        if !name.is_empty() && !suspects.iter().any(|s| s == name) {
+        let id = entry.split(" (").nth(1).and_then(|r| r.split(')').next()).unwrap_or("").trim();
+        // Not mods: the game, Java or the loader itself, and "no suspects" placeholders.
+        let not_a_mod = ["none", "unknown", "minecraft", "java", "fabric loader"].contains(&name.to_lowercase().as_str())
+            || ["minecraft", "java", "fabricloader"].contains(&id.to_lowercase().as_str());
+        if !name.is_empty() && !not_a_mod && !suspects.iter().any(|s| s == name) {
             suspects.push(name.to_string());
         }
     };
@@ -135,6 +139,15 @@ mod tests {
         let c = latest_crash(d.path(), t - 10).unwrap();
         assert_eq!((c.description.as_str(), c.report), ("Yeni", newer));
         assert!(c.suspects.is_empty());
+    }
+
+    #[test]
+    fn drops_non_mod_suspects() {
+        let text = "Suspected Mods: NONE\n\
+                    Suspected Mods: unknown\n\
+                    Suspected Mods: Minecraft (minecraft), Java (java), Fabric Loader (fabricloader), x (MINECRAFT)\n\
+                    Suspected Mods:\n\tIris (iris), Version: 1\n\tLoader (fabricloader), Version: 2\n";
+        assert_eq!(parse(text).1, vec!["Iris"]);
     }
 
     #[test]
