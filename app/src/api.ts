@@ -24,6 +24,8 @@ export interface Settings {
   sgdb_api_key: string | null;
   hide_on_launch: boolean;
   restore_on_exit: boolean;
+  /** "aurora" | "sunset" | "sakura"; anything else shows as aurora. */
+  theme: string;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {

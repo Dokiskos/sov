@@ -1,0 +1,35 @@
+export const THEMES = [
+  { id: "aurora", name: "Aurora", note: "Night sky, violet to green" },
+  { id: "sunset", name: "Sunset", note: "Warm dusk, pink to amber" },
+  { id: "sakura", name: "Sakura", note: "The classic Doki pink" },
+] as const;
+
+export type Theme = (typeof THEMES)[number]["id"];
+
+const KEY = "doki-theme";
+
+/** Unknown or missing values mean "aurora". */
+export const toTheme = (t: string | null | undefined): Theme => THEMES.find((x) => x.id === t)?.id ?? "aurora";
+
+/** Sets `data-theme` on <html>; the local copy lets the next start paint the right theme before settings load. */
+export function applyTheme(t: string | null | undefined): Theme {
+  const theme = toTheme(t);
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem(KEY, theme);
+  } catch {
+    // storage blocked: the theme still applies, the next start just paints aurora until settings load
+  }
+  return theme;
+}
+
+/** Applies the theme from the last run, synchronously, before the first paint. */
+export function applyCachedTheme() {
+  let cached: string | null = null;
+  try {
+    cached = localStorage.getItem(KEY);
+  } catch {
+    // see applyTheme
+  }
+  applyTheme(cached);
+}

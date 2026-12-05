@@ -1,5 +1,46 @@
 /* Doki Launcher — Tema A "Sahne". Values from mockups/yeni-a-sahne.html: neutral chrome, color from the games. */
-:root {
+/* Color themes: <html data-theme> picks one (themes.ts); a [data-theme] element (the Settings swatches) gets its own. */
+:root, [data-theme="aurora"] {
+  /* night sky: navy base, lighter indigo panels so cards read as layers */
+  --base: #0b1024;
+  --bg: linear-gradient(165deg, #0b1024 0%, #0e1630 55%, #101a33 100%);
+  --surface: #161f3d;
+  --raised: #1e2a4e;
+  --line: rgba(170, 190, 255, 0.09);
+  --ink: #eef1fa;
+  --ink-soft: #c8cee3;
+  --ink-mute: #9aa2bd; /* >= 4.5:1 on --raised */
+  --ink-dim: #737c99;
+  --brand: #a78bfa; /* solid uses (text, outlines): >= 4.5:1 on --raised */
+  --brand-2: #34d399;
+  --brand-ink: #05040d; /* >= 4.8:1 on both gradient ends */
+  --brand-grad: linear-gradient(115deg, #8b5cf6, #38bdd8 55%, #34d399);
+  --glow:
+    radial-gradient(55% 45% at 18% -8%, rgba(139, 92, 246, 0.26), transparent 70%),
+    radial-gradient(50% 40% at 88% -6%, rgba(52, 211, 153, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(56, 189, 216, 0.1), transparent 70%);
+}
+[data-theme="sunset"] {
+  /* dusk: plum/wine base, warmer panels on top */
+  --base: #1a0d1f;
+  --bg: linear-gradient(165deg, #1a0d1f 0%, #230f20 55%, #2a1220 100%);
+  --surface: #2c1630;
+  --raised: #3a1e3c;
+  --line: rgba(255, 210, 225, 0.09);
+  --ink: #f8eff3;
+  --ink-soft: #e2d0d9;
+  --ink-mute: #b29ca9; /* >= 4.5:1 on --raised */
+  --ink-dim: #8b7581;
+  --brand: #ff5fa2;
+  --brand-2: #ffb547;
+  --brand-ink: #1b0a14;
+  --brand-grad: linear-gradient(115deg, #ff5fa2, #ff8a6e 50%, #ffb547);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(255, 95, 162, 0.2), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(255, 181, 71, 0.14), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(255, 120, 110, 0.09), transparent 70%);
+}
+[data-theme="sakura"] {
   --base: #0b0a0f;
   --surface: #14121b;
   --raised: #1b1924;
@@ -9,8 +50,14 @@
   --ink-mute: #8e889c;
   --ink-dim: #6c6679;
   --brand: #ff5fa2;
+  --brand-2: #ff5fa2;
   --brand-ink: #1b0a14;
+  --brand-grad: linear-gradient(#ff5fa2, #ff5fa2);
+  --bg: #0b0a0f;
+  --glow: none;
+}
 
+:root {
   --display: "Krona One", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --pad: 28px;
@@ -24,7 +71,7 @@ body {
   font-family: var(--body);
   font-size: 14px;
   color: var(--ink);
-  background: var(--base);
+  background: var(--bg);
   overflow: hidden;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -54,8 +101,9 @@ input { font: inherit; user-select: text; }
 /* the selected game's own art, blurred, tints the whole window */
 .ambient { position: absolute; inset: -80px; z-index: -1; filter: blur(70px) saturate(1.4); opacity: 0.55; pointer-events: none; }
 .ambient > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fade-in 0.4s ease-out; }
-.ambient-none { background: var(--base); }
-.ambient::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 10, 15, 0.2), var(--base) 62%); }
+.ambient::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--base) 20%, transparent), var(--base) 62%); }
+/* the theme's static glow: above the game tint (same layer, later), below the content; none in sakura */
+.app::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glow); pointer-events: none; }
 
 /* ---------- rail ---------- */
 .rail {
@@ -64,7 +112,7 @@ input { font: inherit; user-select: text; }
   align-items: center;
   gap: 6px;
   padding: 18px 0;
-  background: rgba(8, 7, 12, 0.55);
+  background: color-mix(in srgb, var(--base) 60%, transparent);
   border-right: 1px solid var(--line);
 }
 .mark { width: 40px; height: 40px; margin-bottom: 18px; pointer-events: none; }
@@ -72,7 +120,9 @@ input { font: inherit; user-select: text; }
 .ri { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: #9d97ab; transition: background 0.15s, color 0.15s; }
 .ri svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .ri:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: #e9e5f2; }
+.ri { position: relative; }
 .ri.on, .ri.on:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ri.on::before { content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-grad); }
 .ri:disabled { opacity: 0.35; }
 .ri.bottom { margin-top: auto; }
 
@@ -81,12 +131,12 @@ input { font: inherit; user-select: text; }
 
 .top { display: flex; align-items: center; gap: 16px; padding: 14px 16px 0 var(--pad); min-height: 52px; }
 .wordmark { margin-right: auto; font: 400 15px var(--display); letter-spacing: 0.14em; color: #d8d2e6; pointer-events: none; }
-.wordmark b { color: var(--brand); font-weight: 400; }
+.wordmark b { font-weight: 400; color: var(--brand); background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 
 .profile { display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .avatar { position: relative; flex-shrink: 0; width: 40px; height: 40px; }
 .avatar img, .avatar-letter { width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
-.avatar-letter { display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); font: 400 17px var(--display); }
+.avatar-letter { display: grid; place-items: center; background: var(--brand-grad); color: var(--brand-ink); font: 400 17px var(--display); }
 .avatar::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: #3ddc84; border: 2px solid var(--base); }
 .profile-name { font: 400 13px var(--display); color: var(--ink); line-height: 1.2; }
 .profile-sub { margin-top: 3px; font-size: 11.5px; color: var(--ink-dim); }
@@ -125,7 +175,7 @@ input { font: inherit; user-select: text; }
   background: var(--surface);
 }
 .feature .art-hero { object-position: center 30%; animation: fade-in 0.4s ease-out; }
-.feature-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 10, 15, 0.92) 0%, rgba(11, 10, 15, 0.55) 38%, rgba(11, 10, 15, 0) 70%); }
+.feature-shade { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--base) 92%, transparent) 0%, color-mix(in srgb, var(--base) 55%, transparent) 38%, transparent 70%); }
 .feature-content { position: absolute; z-index: 1; left: 36px; bottom: 32px; width: min(460px, 60%); }
 .feature-logo {
   display: block; max-width: 340px; max-height: 120px; margin-bottom: 18px;
@@ -148,7 +198,7 @@ input { font: inherit; user-select: text; }
 .dot-battlenet { background: #00aeff; }
 .dot-xbox { background: #107c10; }
 .feature-actions { display: flex; align-items: center; gap: 10px; }
-.feature-empty { border: 1px solid var(--line); background: rgba(20, 18, 27, 0.6); }
+.feature-empty { border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); }
 
 .play {
   min-width: 110px;
@@ -169,7 +219,7 @@ input { font: inherit; user-select: text; }
 .btn { background: rgba(255, 255, 255, 0.1); color: #eee; }
 .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
 .btn:disabled { opacity: 0.5; }
-.btn-primary { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.btn-primary { background: var(--brand-grad); color: var(--brand-ink); font-weight: 600; }
 .btn-primary:hover { filter: brightness(1.06); }
 .feature .btn { padding: 12px 16px; }
 .btn-icon { display: grid; place-items: center; }
@@ -195,7 +245,7 @@ input { font: inherit; user-select: text; }
 .tabs { display: flex; gap: 18px; font-size: 13px; }
 .tab { padding-bottom: 3px; border-bottom: 2px solid transparent; color: var(--ink-mute); transition: color 0.15s; }
 .tab:hover { color: var(--ink-soft); }
-.tab.on { color: #fff; border-bottom-color: var(--brand); }
+.tab.on { color: #fff; border-image: var(--brand-grad) 1; }
 .tab i { margin-left: 5px; font-style: normal; color: var(--ink-dim); }
 
 .grid {
@@ -278,9 +328,21 @@ input { font: inherit; user-select: text; }
 .toggle + .toggle { padding-top: 14px; border-top: 1px solid var(--line); }
 .switch { appearance: none; position: relative; flex-shrink: 0; width: 38px; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, 0.14); cursor: pointer; transition: background 0.15s; }
 .switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.switch:checked { background: var(--brand); }
+.switch:checked { background: var(--brand-grad); }
 .switch:checked::before { transform: translateX(16px); }
 .switch:disabled { opacity: 0.5; cursor: default; }
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.theme-opt { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 10px; border-radius: 11px; background: var(--raised); border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; transition: border-color 0.15s; }
+.theme-opt:hover { border-color: rgba(255, 255, 255, 0.22); }
+.theme-opt:has(:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
+.theme-opt:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.theme-opt:has(:disabled) { cursor: default; opacity: 0.6; }
+.theme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.theme-swatch { position: relative; height: 64px; margin-bottom: 8px; border-radius: 7px; overflow: hidden; background: var(--glow), var(--bg); border: 1px solid var(--line); }
+.theme-swatch i { position: absolute; left: 10px; bottom: 10px; width: 54px; height: 16px; border-radius: 4px; background: var(--brand-grad); }
+.theme-swatch b { position: absolute; left: 10px; top: 10px; right: 30%; height: 18px; border-radius: 4px; background: var(--surface); }
+.theme-name { padding: 0 4px; font: 400 13px var(--display); }
+.theme-note { padding: 0 4px; font-size: 11.5px; color: var(--ink-mute); }
 
 /* ---------- toast ---------- */
 .toast-host { position: fixed; right: 20px; bottom: 20px; z-index: 70; pointer-events: none; }

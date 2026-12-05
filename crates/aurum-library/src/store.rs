@@ -22,6 +22,8 @@ pub struct LibraryStore {
     pub profiles: HashMap<GameId, Profile>,
     /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
     pub freeze_list: Vec<String>,
+    /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "aurora".
+    pub theme: String,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -38,6 +40,7 @@ impl Default for LibraryStore {
             restore_on_exit: true,
             profiles: HashMap::new(),
             freeze_list: vec![],
+            theme: "aurora".into(),
             load_failed: false,
         }
     }
@@ -297,6 +300,19 @@ mod tests {
         assert!(s.hide_on_launch && s.restore_on_exit);
         let d = LibraryStore::default();
         assert!(d.hide_on_launch && d.restore_on_exit);
+    }
+
+    #[test]
+    fn theme_defaults_to_aurora_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, r#"{"sgdb_api_key":"k","hide_on_launch":false}"#).unwrap(); // written before themes existed
+        let mut s = LibraryStore::load(&path);
+        assert_eq!(s.theme, "aurora");
+        assert!(!s.hide_on_launch);
+        s.theme = "sunset".into();
+        s.save(&path).unwrap();
+        assert_eq!(LibraryStore::load(&path).theme, "sunset");
     }
 
     #[test]

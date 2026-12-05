@@ -5,6 +5,7 @@ import {
   artSrc,
   gameStatus,
   getProfile,
+  getSettings,
   launchGame,
   listGames,
   mcTakeCrash,
@@ -20,6 +21,7 @@ import {
   type Profile,
 } from "./api";
 import { filterGames, type SourceFilter } from "./filter";
+import { applyTheme } from "./themes";
 import { Ambient } from "./components/Art";
 import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
@@ -50,6 +52,8 @@ export default function App() {
 
   useEffect(() => {
     getProfile().then(setProfile).catch(() => {}); // cosmetic: the card just stays hidden
+    // The cached theme is already painted (main.tsx); the stored setting is the truth.
+    getSettings().then((s) => applyTheme(s.theme)).catch(() => {});
     // The window is rebuilt on the library page after a game: a crash reported meanwhile is shown here.
     mcTakeCrash()
       .then((c) => {

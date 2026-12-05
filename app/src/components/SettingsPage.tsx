@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSettings, setSettings, type Settings } from "../api";
+import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
 
 interface Props {
@@ -31,9 +32,17 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
       await setSettings(next);
       setSaved(next);
       if (done) notify(done, "info");
+      return true;
     } catch (e) {
       notify(String(e));
+      return false;
     }
+  }
+
+  async function pickTheme(theme: Theme) {
+    if (!saved) return;
+    applyTheme(theme); // live, before the save round-trip
+    if (!(await store({ ...saved, theme }))) applyTheme(saved.theme);
   }
 
   const save = () => saved && store({ ...saved, sgdb_api_key: key.trim() || null }, "Settings saved");
@@ -57,6 +66,31 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   return (
     <section className="settings">
       <h1>Settings</h1>
+
+      <section className="set-card">
+        <h2 className="field-label" id="appearance">Appearance</h2>
+        <p className="field-help">The launcher's colors. Your games keep their own art.</p>
+        <div className="themes" role="radiogroup" aria-labelledby="appearance">
+          {THEMES.map((t) => (
+            <label key={t.id} className="theme-opt">
+              <input
+                type="radio"
+                name="theme"
+                value={t.id}
+                disabled={!saved}
+                checked={toTheme(saved?.theme) === t.id}
+                onChange={() => pickTheme(t.id)}
+              />
+              <span className="theme-swatch" data-theme={t.id} aria-hidden>
+                <i />
+                <b />
+              </span>
+              <span className="theme-name">{t.name}</span>
+              <span className="theme-note">{t.note}</span>
+            </label>
+          ))}
+        </div>
+      </section>
 
       <section className="set-card">
         <h2 className="field-label">While playing</h2>

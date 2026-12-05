@@ -91,11 +91,19 @@ pub struct Settings {
     pub sgdb_api_key: Option<String>,
     pub hide_on_launch: bool,
     pub restore_on_exit: bool,
+    /// Empty when a caller predates themes; the UI shows unknown values as "aurora".
+    #[serde(default)]
+    pub theme: String,
 }
 
 impl From<&LibraryStore> for Settings {
     fn from(s: &LibraryStore) -> Self {
-        Settings { sgdb_api_key: s.sgdb_api_key.clone(), hide_on_launch: s.hide_on_launch, restore_on_exit: s.restore_on_exit }
+        Settings {
+            sgdb_api_key: s.sgdb_api_key.clone(),
+            hide_on_launch: s.hide_on_launch,
+            restore_on_exit: s.restore_on_exit,
+            theme: s.theme.clone(),
+        }
     }
 }
 
@@ -103,6 +111,7 @@ pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
     store.sgdb_api_key = s.sgdb_api_key;
     store.hide_on_launch = s.hide_on_launch;
     store.restore_on_exit = s.restore_on_exit;
+    store.theme = s.theme;
 }
 
 /// Applies settings to a copy and saves it; the caller swaps it in only on success.
@@ -506,10 +515,13 @@ mod tests {
     #[test]
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
-        apply_settings(&mut store, Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true });
+        assert_eq!(Settings::from(&store).theme, "aurora");
+        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into() };
+        apply_settings(&mut store, s);
         let back = Settings::from(&store);
         assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
         assert!(!back.hide_on_launch && back.restore_on_exit);
+        assert_eq!(back.theme, "sakura");
     }
 
     #[test]
@@ -519,7 +531,7 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let mut store = aurum_library::LibraryStore::default();
         store.hide_on_launch = true;
-        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false };
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into() };
         // The save path's parent is a file, so saving fails.
         assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
         assert!(store.hide_on_launch && store.sgdb_api_key.is_none());
