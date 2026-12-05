@@ -836,8 +836,8 @@ fn total_memory_mb() -> u64 {
 fn minecraft_game(app: &AppHandle) -> Option<Game> {
     let scanned = app.state::<SharedState>().lock().ok().and_then(|s| find_game(&s.games, "minecraft:java").cloned());
     scanned.or_else(|| {
-        let (a, p) = (std::env::var_os("APPDATA")?, std::env::var_os("ProgramFiles(x86)")?);
-        let scanner = aurum_library::scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into() };
+        let (a, p, l) = (std::env::var_os("APPDATA")?, std::env::var_os("ProgramFiles(x86)")?, std::env::var_os("LOCALAPPDATA")?);
+        let scanner = aurum_library::scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into(), localappdata: l.into() };
         scanner.scan().ok()?.into_iter().next()
     })
 }
