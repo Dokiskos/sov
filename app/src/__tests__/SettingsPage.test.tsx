@@ -1,12 +1,29 @@
-import { expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SettingsPage } from "../components/SettingsPage";
-import { getSettings, setSettings } from "../api";
+import { getSettings, onUpdateStatus, setSettings, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
-vi.mock("../api", () => ({ getSettings: vi.fn(), setSettings: vi.fn() }));
+vi.mock("../api", () => ({
+  getSettings: vi.fn(),
+  setSettings: vi.fn(),
+  updateStatus: vi.fn(),
+  updateCheck: vi.fn(),
+  onUpdateStatus: vi.fn(),
+}));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora" };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true };
+const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null };
 const noop = () => {};
+let emit: (s: UpdateStatus) => void = noop;
+
+beforeEach(() => {
+  vi.mocked(updateStatus).mockResolvedValue(idle);
+  vi.mocked(updateCheck).mockResolvedValue();
+  vi.mocked(onUpdateStatus).mockImplementation(async (cb) => {
+    emit = cb;
+    return noop;
+  });
+});
 
 test("Appearance offers three themes; picking one saves it and applies it to <html>", async () => {
   vi.mocked(getSettings).mockResolvedValue(stored);
@@ -33,4 +50,25 @@ test("an unknown stored theme shows as Aurora", async () => {
   vi.mocked(getSettings).mockResolvedValue({ ...stored, theme: "neon" });
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
   await waitFor(() => expect(screen.getByRole("radio", { name: /Aurora/ })).toBeChecked());
+});
+
+test("Updates shows the version, saves the toggle and reports a manual check", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+
+  await waitFor(() => expect(screen.getByText("Version 1.3.0")).toBeInTheDocument());
+  const auto = screen.getByRole("switch", { name: "Check automatically" });
+  await waitFor(() => expect(auto).toBeChecked());
+  fireEvent.click(auto);
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, auto_update: false }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+  expect(updateCheck).toHaveBeenCalled();
+  act(() => emit({ ...idle, state: "downloading", version: "1.3.1" }));
+  expect(screen.getByText("Downloading 1.3.1…")).toBeInTheDocument();
+  act(() => emit({ ...idle, state: "uptodate" }));
+  expect(screen.getByText("You're up to date")).toBeInTheDocument();
+  act(() => emit({ ...idle, state: "error", message: "Could not reach GitHub" }));
+  expect(screen.getByText("Could not reach GitHub")).toBeInTheDocument();
 });

@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 
 export type Source =
@@ -26,6 +27,7 @@ export interface Settings {
   restore_on_exit: boolean;
   /** "aurora" | "sunset" | "sakura"; anything else shows as aurora. */
   theme: string;
+  auto_update: boolean;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
@@ -71,6 +73,20 @@ export const setArtOverride = (id: string, hero: string | null, logo: string | n
   invoke<void>("set_art_override", { id, hero, logo });
 export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
+
+/** The updater's state; also the payload of "update-status". */
+export interface UpdateStatus {
+  current: string;
+  state: "idle" | "checking" | "uptodate" | "downloading" | "ready" | "error";
+  version: string | null;
+  message: string | null;
+}
+export const updateStatus = () => invoke<UpdateStatus>("update_status");
+/** Starts a check; the outcome arrives through onUpdateStatus. */
+export const updateCheck = () => invoke<void>("update_check");
+/** Runs the downloaded setup and quits Doki. */
+export const updateApply = () => invoke<void>("update_apply");
+export const onUpdateStatus = (cb: (s: UpdateStatus) => void) => listen<UpdateStatus>("update-status", (e) => cb(e.payload));
 
 export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : null);
 

@@ -30,6 +30,7 @@ import { SettingsPage } from "./components/SettingsPage";
 import { Rail, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Toast, type Notify, type ToastMsg } from "./components/Toast";
+import { UpdateBanner } from "./components/UpdateBanner";
 
 export default function App() {
   const [games, setGames] = useState<Game[]>([]);
@@ -216,6 +217,7 @@ export default function App() {
           <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
         )}
       </div>
+      <UpdateBanner notify={notify} />
       <Toast toast={toast} />
     </div>
   );

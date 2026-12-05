@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getSettings, setSettings, type Settings } from "../api";
+import { getSettings, setSettings, updateCheck, type Settings } from "../api";
+import { statusText, useUpdateStatus } from "../update";
 import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
 
@@ -11,12 +12,14 @@ interface Props {
   notify: Notify;
 }
 
-type Toggle = "hide_on_launch" | "restore_on_exit";
+type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update";
 
 export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [key, setKey] = useState("");
   // What is stored: a toggle saves at once without also saving an unsaved, half-typed key.
   const [saved, setSaved] = useState<Settings>();
+  const update = useUpdateStatus();
+  const checking = update?.state === "checking" || update?.state === "downloading";
 
   useEffect(() => {
     getSettings()
@@ -116,6 +119,18 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             onKeyDown={(e) => e.key === "Enter" && save()}
           />
           <button className="btn-primary" onClick={save}>Save</button>
+        </div>
+      </section>
+
+      <section className="set-card">
+        <h2 className="field-label">Updates</h2>
+        {update && <p className="field-help">Version {update.current}</p>}
+        {toggle("auto_update", "Check automatically")}
+        <div className="field-row">
+          <button className="btn" onClick={() => updateCheck().catch((e) => notify(String(e)))} disabled={checking}>
+            Check now
+          </button>
+          <span className="update-result" role="status">{statusText(update)}</span>
         </div>
       </section>
 
