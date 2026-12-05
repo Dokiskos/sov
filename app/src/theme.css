@@ -1,6 +1,26 @@
 /* Doki Launcher — Tema A "Sahne". Values from mockups/yeni-a-sahne.html: neutral chrome, color from the games. */
 /* Color themes: <html data-theme> picks one (themes.ts); a [data-theme] element (the Settings swatches) gets its own. */
-:root, [data-theme="sunset"] {
+:root, [data-theme="ember"] {
+  /* embers: charcoal-red base, warm panels */
+  --base: #160b0b;
+  --bg: linear-gradient(165deg, #160b0b 0%, #1f0e0d 55%, #281110 100%);
+  --surface: #2a1513;
+  --raised: #3a1d1a;
+  --line: rgba(255, 200, 180, 0.09);
+  --ink: #f8efec;
+  --ink-soft: #e2d0ca;
+  --ink-mute: #b89f98;
+  --ink-dim: #8f7871;
+  --brand: #ff6b5b;
+  --brand-2: #ff9a3c;
+  --brand-ink: #1a0905;
+  --brand-grad: linear-gradient(115deg, #ef4444, #f9693a 55%, #ff9a3c);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(239, 68, 68, 0.22), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(255, 154, 60, 0.14), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(249, 105, 58, 0.08), transparent 70%);
+}
+[data-theme="sunset"] {
   /* dusk: plum/wine base, warmer panels on top */
   --base: #1a0d1f;
   --bg: linear-gradient(165deg, #1a0d1f 0%, #230f20 55%, #2a1220 100%);
@@ -95,26 +115,6 @@
     radial-gradient(55% 45% at 18% -8%, rgba(16, 185, 129, 0.22), transparent 70%),
     radial-gradient(50% 40% at 90% -6%, rgba(163, 230, 53, 0.13), transparent 70%),
     radial-gradient(45% 40% at 100% 105%, rgba(52, 211, 153, 0.08), transparent 70%);
-}
-[data-theme="ember"] {
-  /* embers: charcoal-red base, warm panels */
-  --base: #160b0b;
-  --bg: linear-gradient(165deg, #160b0b 0%, #1f0e0d 55%, #281110 100%);
-  --surface: #2a1513;
-  --raised: #3a1d1a;
-  --line: rgba(255, 200, 180, 0.09);
-  --ink: #f8efec;
-  --ink-soft: #e2d0ca;
-  --ink-mute: #b89f98;
-  --ink-dim: #8f7871;
-  --brand: #ff6b5b;
-  --brand-2: #ff9a3c;
-  --brand-ink: #1a0905;
-  --brand-grad: linear-gradient(115deg, #ef4444, #f9693a 55%, #ff9a3c);
-  --glow:
-    radial-gradient(55% 45% at 15% -8%, rgba(239, 68, 68, 0.22), transparent 70%),
-    radial-gradient(50% 40% at 90% -6%, rgba(255, 154, 60, 0.14), transparent 70%),
-    radial-gradient(45% 40% at 100% 105%, rgba(249, 105, 58, 0.08), transparent 70%);
 }
 [data-theme="midnight"] {
   /* near-black indigo, understated */

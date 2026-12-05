@@ -30,7 +30,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ff9cc8; outline-
 
 .logo { position: absolute; top: 92px; left: 0; right: 0; display: flex; justify-content: center; }
 .logo svg { width: 112px; height: 112px; }
-.logo rect { fill: #141218; stroke: #2a2530; }
 .title {
   position: absolute; top: 226px; left: 0; right: 0; text-align: center;
   font: 400 24px "Krona One", sans-serif; letter-spacing: .02em;

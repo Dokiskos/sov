@@ -13,8 +13,8 @@ export type Theme = (typeof THEMES)[number]["id"];
 
 const KEY = "doki-theme";
 
-/** Unknown or missing values mean "sunset". */
-export const toTheme = (t: string | null | undefined): Theme => THEMES.find((x) => x.id === t)?.id ?? "sunset";
+/** Unknown or missing values mean "ember". */
+export const toTheme = (t: string | null | undefined): Theme => THEMES.find((x) => x.id === t)?.id ?? "ember";
 
 /** Sets `data-theme` on <html>; the local copy lets the next start paint the right theme before settings load. */
 export function applyTheme(t: string | null | undefined): Theme {
@@ -23,7 +23,7 @@ export function applyTheme(t: string | null | undefined): Theme {
   try {
     localStorage.setItem(KEY, theme);
   } catch {
-    // storage blocked: the theme still applies, the next start just paints sunset until settings load
+    // storage blocked: the theme still applies, the next start just paints ember until settings load
   }
   return theme;
 }
