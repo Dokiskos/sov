@@ -111,7 +111,7 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-type.on, .mc-ver.on, .mc-packs button.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; background: color-mix(in srgb, var(--brand) 8%, var(--raised)); }
 .mc-source.on { border-color: #8fd0ff; box-shadow: 0 0 0 1px #8fd0ff inset; }
 .mc-type:disabled, .mc-source:disabled, .mc-ver:disabled { opacity: 0.5; }
-.mc-type { display: flex; flex-direction: column; gap: 6px; min-height: 130px; padding: 14px; text-align: left; }
+.mc-type { display: flex; flex-direction: column; gap: 6px; min-height: 80px; padding: 14px; text-align: left; }
 .mc-type span { color: var(--ink-mute); font-size: 12.5px; line-height: 1.45; }
 .mc-ic { display: block; width: 30px; height: 30px; border-radius: 8px; margin-bottom: 4px; }
 .mc-src-curseforge { background: #f16436; }

@@ -82,7 +82,7 @@ test("no_verified_versions_shows_hint", async () => {
     cmd === "mc_versions" ? [{ mc: "26.3", available: false }] : [],
   );
   openDoki();
-  expect(await screen.findByText("No verified versions yet; you can test one below.")).toBeInTheDocument();
+  expect(await screen.findByText("No verified versions")).toBeInTheDocument();
 });
 
 test("scratch_sends_create_req", async () => {

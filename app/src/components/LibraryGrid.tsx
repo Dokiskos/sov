@@ -52,7 +52,6 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
           ) : (
             <>
               <p className="empty-title">No games found</p>
-              <p className="empty-sub">Steam, Epic, GOG, Riot, Roblox and other installs are found automatically.</p>
               <button className="btn-primary" onClick={onAddGame}>Add game</button>
             </>
           )}

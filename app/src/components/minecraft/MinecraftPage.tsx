@@ -164,7 +164,6 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       ) : (
         <section className="mc-stage mc-empty">
           <p className="empty-title">No profiles yet</p>
-          <p className="empty-sub">Set up a ready-made profile with Doki Client, or bring your own modpack.</p>
           <button className="btn-primary" onClick={() => setAdding(true)}>+ New profile</button>
         </section>
       )}

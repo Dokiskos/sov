@@ -31,7 +31,7 @@ test("mod changes are locked while the game runs", async () => {
     cmd === "mc_list_mods" ? mods : cmd === "mc_search_mods" ? [{ project_id: "N", slug: "n", title: "Nuevo", description: "", icon_url: null, downloads: 1 }] : [],
   );
   render(<ModsPanel profile={profile()} running notify={() => {}} onChange={() => {}} />);
-  expect(await screen.findByText(/Mods cannot be changed while the game is running/)).toBeInTheDocument();
+  expect(await screen.findByText("Close the game to change mods.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove jei-1.21" })).toBeDisabled();
   expect(screen.getByRole("switch", { name: "jei-1.21" })).toBeDisabled();
   fireEvent.change(screen.getByRole("searchbox", { name: "Add mods" }), { target: { value: "nu" } });

@@ -148,16 +148,16 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     }
   }
 
-  const types: [Kind | "rust", string, string][] = [
-    ["doki_client", "Doki Client", "Ready-made FPS + HUD pack. Pick a version and play."],
-    ["custom", "Custom", "Import a modpack or build one from scratch with your own mods."],
-    ["rust", "Rust", "Rust-engine Minecraft 26.3. No mods, raw FPS."],
+  const types: [Kind | "rust", string][] = [
+    ["doki_client", "Doki Client"],
+    ["custom", "Custom"],
+    ["rust", "Rust"],
   ];
-  const origins: [Origin | "curseforge", string, string][] = [
-    ["curseforge", "CurseForge", "search modpacks"],
-    ["modrinth", "Modrinth", "search modpacks"],
-    ["file", "From file", ".mrpack"],
-    ["scratch", "From scratch", "empty profile"],
+  const origins: [Origin | "curseforge", string][] = [
+    ["curseforge", "CurseForge"],
+    ["modrinth", "Modrinth"],
+    ["file", "From file"],
+    ["scratch", "From scratch"],
   ];
 
   return (
@@ -168,13 +168,10 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
           <span className={step === 2 ? "on" : ""} />
         </div>
         <h1 id="mc-new-title">New profile{step === 2 && ` · ${kind === "doki_client" ? "Doki Client" : "Custom"}`}</h1>
-        <p className="mc-modal-sub">
-          {step === 1 ? "Step 1 · What kind of profile?" : kind === "doki_client" ? "Step 2 · Pick a version" : "Step 2 · Where do we start?"}
-        </p>
 
         {step === 1 && (
           <div className="mc-types">
-            {types.map(([k, title, desc]) => (
+            {types.map(([k, title]) => (
               <button
                 key={k}
                 className={`mc-type${k === kind ? " on" : ""}`}
@@ -184,7 +181,6 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
               >
                 <i className={`mc-ic mc-art-${k === "doki_client" ? "doki" : k === "custom" ? "ozel" : "rust"}`} />
                 <b>{title}{k === "rust" && <Soon />}</b>
-                <span>{desc}</span>
               </button>
             ))}
           </div>
@@ -196,7 +192,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
               {versions.some((v) => v.available) ? (
                 versions.filter((v) => v.available).map(verBtn)
               ) : (
-                <p className="mc-modal-sub">No verified versions yet; you can test one below.</p>
+                <p className="mc-modal-sub">No verified versions</p>
               )}
             </div>
             {versions.some((v) => !v.available) && (
@@ -232,7 +228,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         {step === 2 && kind === "custom" && (
           <>
             <div className="mc-sources">
-              {origins.map(([o, title, sub]) => (
+              {origins.map(([o, title]) => (
                 <button
                   key={o}
                   className={`mc-source${o === origin ? " on" : ""}`}
@@ -242,7 +238,6 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 >
                   <i className={`mc-ic mc-src-${o}`} />
                   <b>{title}</b>
-                  <small>{sub}</small>
                   {o === "curseforge" && <Soon />}
                 </button>
               ))}

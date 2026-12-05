@@ -62,7 +62,6 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
           <span className="field-label">RAM: automatic</span>
           <input type="checkbox" role="switch" className="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
         </label>
-        <p className="field-help">Automatic: worked out on every launch from your computer's memory and the number of mods.</p>
         {!auto && (
           <label className="mc-ram">
             <input type="range" min={1024} max={16384} step={512} value={ram} aria-label="RAM (MB)" onChange={(e) => setRam(Number(e.target.value))} />
@@ -78,7 +77,6 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
           <span>×</span>
           <input className="input" inputMode="numeric" aria-label="Height" placeholder="Height" value={height} onChange={(e) => setHeight(e.target.value)} />
         </div>
-        <p className="field-help">Leave empty to use the game's default.</p>
       </div>
 
       <details className="mc-field">

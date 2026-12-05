@@ -82,9 +82,9 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
 
   return (
     <div className="mc-panel-body">
-      {running && <p className="field-help">Mods cannot be changed while the game is running. Close the game first.</p>}
+      {running && <p className="field-help">Close the game to change mods.</p>}
       <h3 className="mc-panel-sub">Installed mods · {mods.length}</h3>
-      {mods.length === 0 && <p className="field-help">This profile has no mods.</p>}
+      {mods.length === 0 && <p className="field-help">No mods.</p>}
       <ul className="mc-mods">
         {mods.map((m) => {
           const name = modName(m);
