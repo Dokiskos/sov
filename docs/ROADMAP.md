@@ -32,6 +32,8 @@ Son güncelleme: 4 Aralık 2026.
 
 18. **Doki asistanı (yerel yapay zeka):** Doki'nin içinde sohbet asistanı. Açık lisanslı (tercihen Apache-2.0) küçük bir model, tamamen bilgisayarda ve internetsiz çalışır (llama.cpp). Yalnızca yazışırken belleğe yüklenir (~4-5 GB), birkaç dakika boşta kalınca bellekten tamamen çıkar; oyun açıkken hiç yüklenmez. Model dosyası ilk kullanımda bir kez indirilir (~4-5 GB disk). Kendi adı ve kişiliği olur (kullanıcı ayarlardan değiştirebilir). Samimi konuşur: argo ve küfür serbest (ayardan kapatılabilir); gruplara yönelik nefret söylemi ve tehlikeli içerik yok. Türkçesi güçlü bir model seçilir. Kullanım sınırı ve ücreti yok; sohbet hafızası modelin bağlam penceresiyle sınırlı (uzun sohbetlerde eski kısımlar özetlenir).
 
+19. **Spotify:** Doki içinden Spotify hesabıyla giriş (resmî Web API, OAuth PKCE). Çalma listelerini görme, şarkı arama, listeye şarkı ekleme/çıkarma; bilgisayardaki Spotify uygulamasını kumanda etme (oynat/durdur/sonraki, Premium gerekir). Sesin Doki'nin içinden çalınması (Web Playback SDK) WebView2'de DRM nedeniyle büyük ihtimalle çalışmaz, denenecek. Spotify Developer Dashboard'da ücretsiz uygulama kaydı gerekir; geliştirme modunda kullanıcılar e-postayla tek tek eklenir (arkadaş grubu için yeterli).
+
 ## Şimdilik yok
 
 - Kod imzalama (ücretli).
