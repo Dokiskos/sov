@@ -1,26 +1,6 @@
 /* Doki Launcher — Tema A "Sahne". Values from mockups/yeni-a-sahne.html: neutral chrome, color from the games. */
 /* Color themes: <html data-theme> picks one (themes.ts); a [data-theme] element (the Settings swatches) gets its own. */
-:root, [data-theme="aurora"] {
-  /* night sky: navy base, lighter indigo panels so cards read as layers */
-  --base: #0b1024;
-  --bg: linear-gradient(165deg, #0b1024 0%, #0e1630 55%, #101a33 100%);
-  --surface: #161f3d;
-  --raised: #1e2a4e;
-  --line: rgba(170, 190, 255, 0.09);
-  --ink: #eef1fa;
-  --ink-soft: #c8cee3;
-  --ink-mute: #9aa2bd; /* >= 4.5:1 on --raised */
-  --ink-dim: #737c99;
-  --brand: #a78bfa; /* solid uses (text, outlines): >= 4.5:1 on --raised */
-  --brand-2: #34d399;
-  --brand-ink: #05040d; /* >= 4.8:1 on both gradient ends */
-  --brand-grad: linear-gradient(115deg, #8b5cf6, #38bdd8 55%, #34d399);
-  --glow:
-    radial-gradient(55% 45% at 18% -8%, rgba(139, 92, 246, 0.26), transparent 70%),
-    radial-gradient(50% 40% at 88% -6%, rgba(52, 211, 153, 0.16), transparent 70%),
-    radial-gradient(45% 40% at 100% 105%, rgba(56, 189, 216, 0.1), transparent 70%);
-}
-[data-theme="sunset"] {
+:root, [data-theme="sunset"] {
   /* dusk: plum/wine base, warmer panels on top */
   --base: #1a0d1f;
   --bg: linear-gradient(165deg, #1a0d1f 0%, #230f20 55%, #2a1220 100%);
@@ -39,6 +19,26 @@
     radial-gradient(55% 45% at 15% -8%, rgba(255, 95, 162, 0.2), transparent 70%),
     radial-gradient(50% 40% at 90% -6%, rgba(255, 181, 71, 0.14), transparent 70%),
     radial-gradient(45% 40% at 100% 105%, rgba(255, 120, 110, 0.09), transparent 70%);
+}
+[data-theme="aurora"] {
+  /* night sky: navy base, lighter indigo panels so cards read as layers */
+  --base: #0b1024;
+  --bg: linear-gradient(165deg, #0b1024 0%, #0e1630 55%, #101a33 100%);
+  --surface: #161f3d;
+  --raised: #1e2a4e;
+  --line: rgba(170, 190, 255, 0.09);
+  --ink: #eef1fa;
+  --ink-soft: #c8cee3;
+  --ink-mute: #9aa2bd; /* >= 4.5:1 on --raised */
+  --ink-dim: #737c99;
+  --brand: #a78bfa; /* solid uses (text, outlines): >= 4.5:1 on --raised */
+  --brand-2: #34d399;
+  --brand-ink: #05040d; /* >= 4.8:1 on both gradient ends */
+  --brand-grad: linear-gradient(115deg, #8b5cf6, #38bdd8 55%, #34d399);
+  --glow:
+    radial-gradient(55% 45% at 18% -8%, rgba(139, 92, 246, 0.26), transparent 70%),
+    radial-gradient(50% 40% at 88% -6%, rgba(52, 211, 153, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(56, 189, 216, 0.1), transparent 70%);
 }
 [data-theme="sakura"] {
   --base: #0b0a0f;

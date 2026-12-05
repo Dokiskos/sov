@@ -52,10 +52,10 @@ test("Appearance offers eight themes; picking one saves it and applies it to <ht
   expect(screen.getByRole("radio", { name: /Sunset/ })).toBeChecked();
 });
 
-test("an unknown stored theme shows as Aurora", async () => {
+test("an unknown stored theme shows as Sunset", async () => {
   vi.mocked(getSettings).mockResolvedValue({ ...stored, theme: "neon" });
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
-  await waitFor(() => expect(screen.getByRole("radio", { name: /Aurora/ })).toBeChecked());
+  await waitFor(() => expect(screen.getByRole("radio", { name: /Sunset/ })).toBeChecked());
 });
 
 test("Updates shows the version, saves the toggle and reports a manual check", async () => {
