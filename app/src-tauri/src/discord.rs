@@ -72,10 +72,10 @@ fn run(rx: Receiver<Msg>, mut enabled: bool) {
                 client = c.connect().is_ok().then_some(c);
             }
             // recv drains Discord's reply, so the pipe never fills up.
-            if let Some(c) = client.as_mut() {
-                if c.set_activity(activity(&shown)).and_then(|_| c.recv()).is_err() {
-                    client = None;
-                }
+            if let Some(c) = client.as_mut()
+                && c.set_activity(activity(&shown)).and_then(|_| c.recv()).is_err()
+            {
+                client = None;
             }
         } else if let Some(mut c) = client.take() {
             let _ = c.clear_activity();
