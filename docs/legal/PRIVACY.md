@@ -34,6 +34,7 @@ Only when you use the related feature. Requests to these services are covered by
 | Fabric, Forge, NeoForge | Mod loader installation | Requested Minecraft and loader version |
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
+| GitHub (Dokiskos/doki-launcher releases) | Checking for and downloading Doki updates (can be turned off in Settings) | Doki's version in the request header |
 
 As with any internet request, your IP address is visible to these services. Doki adds no personal information.
 
@@ -84,6 +85,7 @@ Doki yalnızca ilgili özelliği kullandığında şu servislere bağlanır. Bu 
 | Fabric, Forge, NeoForge | Mod yükleyicisi kurulumu | İstenen Minecraft ve yükleyici sürümü |
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
+| GitHub (Dokiskos/doki-launcher sürümleri) | Doki güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Doki'nin sürümü |
 
 Bu isteklerde, internetin doğası gereği IP adresin ilgili servise görünür. Doki ayrıca hiçbir kişisel bilgi eklemez.
 
