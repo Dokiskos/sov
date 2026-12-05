@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/doki-logo.svg?raw";
 
-type Info = { version: string; size_mb: number; default_dir: string; mode: "install" | "uninstall"; installed_dir: string | null };
+type Info = { version: string; size_mb: number; default_dir: string; mode: "install" | "uninstall" | "update"; installed_dir: string | null };
 type Progress = { step: "copying" | "shortcuts" | "registering" | "done"; percent: number };
 
 const STEPS: Record<Progress["step"], string> = {
@@ -99,19 +99,34 @@ export async function start(root: HTMLElement) {
     q("#pct").textContent = `${percent}%`;
   };
 
-  const install = () => {
+  const working = (text: string) => {
     busy = true;
     started = performance.now();
     screen(
-      "Installing…",
+      text,
       `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
        <div class="prog"><span id="step">${STEPS.copying}</span><span id="pct">0%</span></div>`,
     );
+  };
+
+  const install = () => {
+    working("Installing…");
     invoke("run_install", { args: { dir, desktop } }).catch((e) => failed(String(e), install));
+  };
+
+  // Started by Doki: no questions; the backend waits for the old Doki to quit.
+  const update = () => {
+    working(`Updating to ${info.version}…`);
+    invoke("run_update").catch((e) => failed(String(e), update));
   };
 
   const done = () => {
     busy = false;
+    if (info.mode === "update") {
+      screen("Update complete", "", true);
+      invoke("launch_installed").catch((e) => failed(String(e), done));
+      return;
+    }
     screen("Installation complete", `<button class="btn" id="launch">LAUNCH</button>`, true);
     on("#launch", () => invoke("launch_installed").catch((e) => failed(String(e), done)));
   };
@@ -139,9 +154,10 @@ export async function start(root: HTMLElement) {
   };
 
   await listen<Progress>("setup-progress", (e) => progress(e.payload));
-  await listen<string>("setup-error", (e) => failed(e.payload, install));
+  await listen<string>("setup-error", (e) => failed(e.payload, info.mode === "update" ? update : install));
 
   if (info.mode === "uninstall") uninstall();
+  else if (info.mode === "update") update();
   else opening();
 }
 

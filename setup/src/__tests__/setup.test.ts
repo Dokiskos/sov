@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 import { start } from "../main";
 
-const info = (mode: "install" | "uninstall") => ({
+const info = (mode: "install" | "uninstall" | "update") => ({
   version: "0.2.1",
   size_mb: 12.4,
   default_dir: "C:\\Users\\Çağrı\\AppData\\Local\\Doki Launcher",
@@ -86,4 +86,21 @@ test("error shows retry", async () => {
   button("Try again")!.click();
   expect(invoke).toHaveBeenLastCalledWith("run_install", expect.anything());
   expect(root.textContent).toContain("Installing…");
+});
+
+test("update mode installs at once, then starts Doki", async () => {
+  invoke.mockResolvedValue(undefined);
+  invoke.mockResolvedValueOnce(info("update"));
+  await start(root);
+  expect(invoke).toHaveBeenLastCalledWith("run_update");
+  expect(root.textContent).toContain("Updating to 0.2.1");
+  expect(button("INSTALL")).toBeUndefined();
+  expect(root.querySelector<HTMLButtonElement>(".x")!.disabled).toBe(true);
+
+  listeners["setup-error"]({ payload: "Doki Launcher is running. Close it and try again." });
+  button("Try again")!.click();
+  expect(invoke).toHaveBeenLastCalledWith("run_update");
+
+  listeners["setup-progress"]({ payload: { step: "done", percent: 100 } });
+  await vi.waitFor(() => expect(invoke).toHaveBeenLastCalledWith("launch_installed"), { timeout: 2500 });
 });

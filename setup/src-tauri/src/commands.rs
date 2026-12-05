@@ -35,8 +35,24 @@ fn env_paths() -> Result<(Paths, HkcuRegistry), String> {
     resolve_paths(std::env::var_os(TEST_ROOT_VAR).map(PathBuf::from).as_deref())
 }
 
-fn is_uninstall() -> bool {
-    std::env::args().any(|a| a == "--uninstall")
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Install,
+    Uninstall,
+    /// Started by Doki with a verified new setup: installs over the old app, then starts it.
+    Update,
+}
+
+/// `args` as from `std::env::args()` (the exe path first).
+pub fn mode_of(args: impl IntoIterator<Item = String>) -> Mode {
+    let args: Vec<String> = args.into_iter().skip(1).collect();
+    if args.iter().any(|a| a == "--uninstall") {
+        Mode::Uninstall
+    } else if args.iter().any(|a| a == "--update") {
+        Mode::Update
+    } else {
+        Mode::Install
+    }
 }
 
 #[derive(Serialize)]
@@ -55,7 +71,11 @@ pub fn setup_info() -> Result<SetupInfo, String> {
         version: env!("DOKI_APP_VERSION").into(),
         size_mb: PAYLOAD.len() as f64 / (1024.0 * 1024.0),
         default_dir: paths.install_dir.to_string_lossy().into_owned(),
-        mode: if is_uninstall() { "uninstall" } else { "install" },
+        mode: match mode_of(std::env::args()) {
+            Mode::Install => "install",
+            Mode::Uninstall => "uninstall",
+            Mode::Update => "update",
+        },
         installed_dir: reg.read_install_dir().map(|p| p.to_string_lossy().into_owned()),
     })
 }
@@ -84,9 +104,23 @@ struct Progress {
 pub fn run_install(app: AppHandle, args: InstallArgs) -> Result<(), String> {
     let (mut paths, reg) = env_paths()?;
     paths.install_dir = installer::install_dir_for(Path::new(&args.dir));
+    spawn_install(app, paths, reg, args.desktop, 1)
+}
+
+/// `--update`: installs over the existing app (user data untouched), waiting up to ~30 s for the
+/// old Doki to quit. Reports like `run_install`.
+#[tauri::command]
+pub fn run_update(app: AppHandle) -> Result<(), String> {
+    let (mut paths, reg) = env_paths()?;
+    let (dir, desktop) = installer::update_plan(reg.read_install_dir(), &paths);
+    paths.install_dir = dir;
+    spawn_install(app, paths, reg, desktop, 30)
+}
+
+fn spawn_install(app: AppHandle, paths: Paths, reg: HkcuRegistry, desktop: bool, tries: u32) -> Result<(), String> {
     let self_exe = std::env::current_exe().map_err(|e| e.to_string())?;
     std::thread::spawn(move || {
-        let r = installer::install(PAYLOAD, &self_exe, env!("DOKI_APP_VERSION"), &paths, args.desktop, &reg, &mut |step, percent| {
+        let mut progress = |step, percent| {
             let step = match step {
                 Step::Copying => "copying",
                 Step::Shortcuts => "shortcuts",
@@ -94,6 +128,10 @@ pub fn run_install(app: AppHandle, args: InstallArgs) -> Result<(), String> {
                 Step::Done => "done",
             };
             let _ = app.emit("setup-progress", Progress { step, percent });
+        };
+        let wait = || std::thread::sleep(std::time::Duration::from_secs(1));
+        let r = installer::retry_while_in_use(tries, &wait, || {
+            installer::install(PAYLOAD, &self_exe, env!("DOKI_APP_VERSION"), &paths, desktop, &reg, &mut progress)
         });
         if let Err(e) = r {
             let _ = app.emit("setup-error", e.to_string());
@@ -137,6 +175,17 @@ pub fn close(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mode_comes_from_the_arguments() {
+        let m = |a: &[&str]| mode_of(a.iter().map(|s| s.to_string()));
+        assert_eq!(m(&[r"C:\x\setup.exe"]), Mode::Install);
+        assert_eq!(m(&[r"C:\x\setup.exe", "--uninstall"]), Mode::Uninstall);
+        assert_eq!(m(&[r"C:\x\setup.exe", "--update"]), Mode::Update);
+        assert_eq!(m(&[r"C:\x\--update", "--updates"]), Mode::Install);
+        // Removing is never mistaken for an update.
+        assert_eq!(m(&["setup.exe", "--update", "--uninstall"]), Mode::Uninstall);
+    }
 
     #[test]
     fn test_root_overrides_all_paths() {

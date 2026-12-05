@@ -9,6 +9,7 @@ pub fn run() {
             commands::setup_info,
             commands::pick_dir,
             commands::run_install,
+            commands::run_update,
             commands::launch_installed,
             commands::run_uninstall,
             commands::close

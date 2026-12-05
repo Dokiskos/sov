@@ -125,6 +125,31 @@ pub fn install(
     Ok(())
 }
 
+/// Where `--update` installs: the registered folder (when absolute), else the default one; and
+/// whether to refresh the desktop shortcut (only if the user still has it).
+pub fn update_plan(registered: Option<PathBuf>, paths: &Paths) -> (PathBuf, bool) {
+    let dir = registered.filter(|d| d.is_absolute()).unwrap_or_else(|| paths.install_dir.clone());
+    (dir, paths.desktop_dir.join(LNK).is_file())
+}
+
+/// Runs `f` up to `tries` times, calling `wait` in between, while the old app still holds its exe.
+pub fn retry_while_in_use<T>(
+    tries: u32,
+    wait: &dyn Fn(),
+    mut f: impl FnMut() -> Result<T, InstallError>,
+) -> Result<T, InstallError> {
+    let mut n = 1;
+    loop {
+        match f() {
+            Err(InstallError::InUse | InstallError::AccessDenied) if n < tries => {
+                wait();
+                n += 1;
+            }
+            r => return r,
+        }
+    }
+}
+
 fn remove_file_if_exists(p: PathBuf) -> io::Result<()> {
     match std::fs::remove_file(p) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -421,6 +446,38 @@ mod tests {
         reg.0.borrow_mut().as_mut().unwrap().install_location = PathBuf::new();
         assert_eq!(uninstall(&p, false, &reg).unwrap().dir, p.install_dir);
         assert!(!p.install_dir.exists());
+    }
+
+    #[test]
+    fn update_targets_the_registered_folder_and_keeps_shortcut_choice() {
+        let (_t, p, _) = setup();
+        let custom = PathBuf::from(r"D:\Oyunlar\Doki Launcher");
+        assert_eq!(update_plan(Some(custom.clone()), &p), (custom, false));
+        // No usable registry value: the default folder.
+        assert_eq!(update_plan(None, &p).0, p.install_dir);
+        assert_eq!(update_plan(Some(PathBuf::from("Doki Launcher")), &p).0, p.install_dir);
+        // A desktop shortcut the user kept is refreshed; a deleted one is not brought back.
+        fs::create_dir_all(&p.desktop_dir).unwrap();
+        fs::write(p.desktop_dir.join("Doki Launcher.lnk"), b"").unwrap();
+        assert!(update_plan(None, &p).1);
+    }
+
+    #[test]
+    fn retry_waits_while_the_old_app_holds_its_exe() {
+        let (mut calls, waits) = (0, std::cell::Cell::new(0));
+        let r = retry_while_in_use(30, &|| waits.set(waits.get() + 1), || {
+            calls += 1;
+            if calls < 3 { Err(InstallError::InUse) } else { Ok(calls) }
+        });
+        assert_eq!(r.unwrap(), 3);
+        assert_eq!(waits.get(), 2);
+        // Gives up after `tries`, and never retries other errors.
+        let mut n = 0;
+        assert!(matches!(retry_while_in_use(3, &|| {}, || { n += 1; Err::<(), _>(InstallError::AccessDenied) }), Err(InstallError::AccessDenied)));
+        assert_eq!(n, 3);
+        let mut m = 0;
+        assert!(matches!(retry_while_in_use(3, &|| {}, || { m += 1; Err::<(), _>(InstallError::Io(io::Error::other("disk"))) }), Err(InstallError::Io(_))));
+        assert_eq!(m, 1);
     }
 
     #[test]
