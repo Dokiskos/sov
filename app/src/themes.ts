@@ -7,6 +7,7 @@ export const THEMES = [
   { id: "ember", name: "Ember" },
   { id: "midnight", name: "Midnight" },
   { id: "candy", name: "Candy" },
+  { id: "newyear", name: "New Year" },
 ] as const;
 
 export type Theme = (typeof THEMES)[number]["id"];
