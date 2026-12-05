@@ -162,7 +162,7 @@ pub fn discard_last(instance: &Path) -> Result<(), McError> {
                 .unwrap_or(false)
             {
                 return Err(McError::Invalid(
-                    "kayıtta taşınmış jar dosyaları var, atılamaz; geri almayı (undo) kullanın".into(),
+                    "the record contains moved jar files and cannot be discarded; use undo".into(),
                 ));
             }
             Ok(std::fs::remove_dir_all(dir)?)
@@ -178,7 +178,7 @@ fn stash(instance: &Path, file: &Path) -> Result<(), McError> {
     }
     let (_, dir) = snapshots(instance)
         .pop()
-        .ok_or_else(|| McError::Invalid("mod değişikliğinden önce kayıt alınmamış".into()))?;
+        .ok_or_else(|| McError::Invalid("no record was taken before the mod change".into()))?;
     let jars = dir.join("jars");
     std::fs::create_dir_all(&jars)?;
     let name = file.file_name().expect("dosya adı").to_string_lossy().to_string();
@@ -208,9 +208,9 @@ fn to_trash(instance: &Path, p: &Path) -> Result<(), McError> {
 pub fn undo_last(instance: &Path) -> Result<(), McError> {
     let (_, dir) = snapshots(instance)
         .pop()
-        .ok_or_else(|| McError::NotFound("geri alınacak kayıt yok".into()))?;
+        .ok_or_else(|| McError::NotFound("no record to undo".into()))?;
     let listing: Vec<String> = serde_json::from_slice(&std::fs::read(dir.join("listing.json"))?)
-        .map_err(|e| McError::Invalid(format!("kayıt okunamadı: {e}")))?;
+        .map_err(|e| McError::Invalid(format!("could not read record: {e}")))?;
     let mods = mods_dir(instance);
     let alt_of = |name: &str| match name.strip_suffix(".disabled") {
         Some(base) => mods.join(base),
@@ -223,7 +223,7 @@ pub fn undo_last(instance: &Path) -> Result<(), McError> {
             || alt_of(name).exists();
         if !ok {
             return Err(McError::Invalid(format!(
-                "geri alınamadı, {name} dosyası bulunamıyor; kayıt korundu"
+                "could not undo, file {name} not found; record kept"
             )));
         }
     }
@@ -297,7 +297,7 @@ impl ModIndex {
         let staging = staging_dir(&self.instance);
         for f in &files {
             if !staging.join(&f.file_name).is_file() {
-                return Err(McError::Invalid(format!("{} indirilmemiş", f.file_name)));
+                return Err(McError::Invalid(format!("{} has not been downloaded", f.file_name)));
             }
         }
         let mods = mods_dir(&self.instance);
@@ -327,7 +327,7 @@ impl ModIndex {
             .mods
             .iter_mut()
             .find(|m| m.project_id == project_id)
-            .ok_or_else(|| McError::NotFound(format!("{project_id} kurulu değil")))?;
+            .ok_or_else(|| McError::NotFound(format!("{project_id} is not installed")))?;
         if e.enabled != on {
             let from = mods_dir(instance).join(disk_name(e));
             e.enabled = on;
@@ -344,10 +344,10 @@ impl ModIndex {
             .mods
             .iter()
             .position(|m| m.project_id == project_id)
-            .ok_or_else(|| McError::NotFound(format!("{project_id} kurulu değil")))?;
+            .ok_or_else(|| McError::NotFound(format!("{project_id} is not installed")))?;
         if self.mods[i].bundled {
             return Err(McError::Invalid(
-                "Modpack ile gelen mod kaldırılamaz, yalnızca devre dışı bırakılabilir".into(),
+                "A mod that came with the modpack cannot be removed, only disabled".into(),
             ));
         }
         let e = self.mods.remove(i);

@@ -51,7 +51,7 @@ impl Mojang {
             .send()?
             .error_for_status()?
             .json()
-            .map_err(|e| McError::Invalid(format!("sürüm listesi okunamadı: {e}")))?;
+            .map_err(|e| McError::Invalid(format!("could not read version list: {e}")))?;
         let mut v: Vec<String> = m
             .versions
             .into_iter()

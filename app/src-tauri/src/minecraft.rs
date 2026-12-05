@@ -198,7 +198,7 @@ fn view(app: &AppHandle, p: McProfile, status: Option<Status>) -> McProfileView 
     let installing = matches!(status, Some(Status::Installing));
     let error = match status {
         Some(Status::Error(e)) => Some(e),
-        None if p.launcher_version_id.is_none() => Some("Kurulum yarıda kaldı, yeniden deneyin".into()),
+        None if p.launcher_version_id.is_none() => Some("Setup was interrupted, please try again".into()),
         _ => None,
     };
     McProfileView {
@@ -214,7 +214,7 @@ fn view_of(app: &AppHandle, id: &str) -> Result<McProfileView, String> {
     let (p, s) = {
         let st = app.state::<McState>();
         let g = st.lock()?;
-        (g.store.get(id).cloned().ok_or("Profil bulunamadı")?, g.status.get(id).cloned())
+        (g.store.get(id).cloned().ok_or("Profile not found")?, g.status.get(id).cloned())
     };
     Ok(view(app, p, s))
 }
@@ -238,9 +238,9 @@ impl Drop for Busy {
 fn begin(app: &AppHandle, id: &str) -> Result<(Busy, McProfile), String> {
     let st = app.state::<McState>();
     let mut g = st.lock()?;
-    let p = g.store.get(id).filter(|_| valid_id(id)).cloned().ok_or("Profil bulunamadı")?;
+    let p = g.store.get(id).filter(|_| valid_id(id)).cloned().ok_or("Profile not found")?;
     if !g.busy.insert(id.to_string()) {
-        return Err("Bu profilde başka bir işlem sürüyor".into());
+        return Err("Another operation is in progress on this profile".into());
     }
     Ok((Busy { app: app.clone(), id: id.to_string() }, p))
 }
@@ -315,40 +315,40 @@ impl CreateReq {
 
 pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), String> {
     if req.kind == ProfileKind::Rust {
-        return Err("Rust profili yakında".into());
+        return Err("Rust profile coming soon".into());
     }
     let want = if req.source == Source::Doki { ProfileKind::DokiClient } else { ProfileKind::Custom };
     if req.kind != want {
-        return Err("Profil türü ile kaynak uyuşmuyor".into());
+        return Err("Profile type and source do not match".into());
     }
     if req.name.trim().chars().count() > 64 {
-        return Err("Profil adı en çok 64 karakter olabilir".into());
+        return Err("Profile name can be at most 64 characters".into());
     }
     let mc = || match req.mc() {
         Some(mc) if valid_token(mc) => Ok(mc),
-        Some(mc) => Err(format!("Geçersiz Minecraft sürümü: {mc}")),
-        None => Err("Minecraft sürümü seçilmedi".to_string()),
+        Some(mc) => Err(format!("Invalid Minecraft version: {mc}")),
+        None => Err("No Minecraft version selected".to_string()),
     };
     match req.source {
         Source::Doki => {
             let mc = mc()?;
-            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("Doki Client {mc} sürümünü desteklemiyor"))?;
+            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("Doki Client does not support version {mc}"))?;
             if let Some(o) = req.optional_mods.iter().find(|o| !v.optional.iter().any(|x| &x.project_id == *o)) {
-                return Err(format!("Bu sürümde böyle bir isteğe bağlı mod yok: {o}"));
+                return Err(format!("This version has no such optional mod: {o}"));
             }
         }
         Source::Scratch => {
             mc()?;
         }
         Source::Mrpack => {
-            let p = req.mrpack_path.as_deref().map(str::trim).filter(|p| !p.is_empty()).ok_or("Modpack dosyası seçilmedi")?;
+            let p = req.mrpack_path.as_deref().map(str::trim).filter(|p| !p.is_empty()).ok_or("No modpack file selected")?;
             if !p.to_lowercase().ends_with(".mrpack") {
-                return Err("Dosya .mrpack uzantılı olmalı".into());
+                return Err("File must have the .mrpack extension".into());
             }
         }
         Source::ModrinthPack => {
             if !req.pack_project_id.as_deref().is_some_and(valid_token) {
-                return Err("Modpack seçilmedi".into());
+                return Err("No modpack selected".into());
             }
         }
     }
@@ -412,7 +412,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
     let paths = app.state::<McState>().paths.clone();
     let instance = paths.instance(id);
     let cache = paths.cache();
-    let official = Official::default_windows().ok_or("APPDATA tanımlı değil")?;
+    let official = Official::default_windows().ok_or("APPDATA is not set")?;
     let java = JavaFinder::default_windows();
     let meta = LoaderMeta::new();
     let modrinth = Modrinth::new();
@@ -420,7 +420,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
     match req.source {
         Source::Doki => {
             let mc = req.mc().unwrap_or_default();
-            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("Doki Client sürümü bulunamadı")?;
+            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("Doki Client version not found")?;
             step("loader", 10, "Fabric kuruluyor");
             let lvid = meta.install(Loader::Fabric, &v.mc, Some(&v.fabric_loader), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
@@ -434,10 +434,10 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
                 (Loader::Vanilla, _) => None,
                 (_, Some(v)) => Some(v),
                 (l, None) => Some(
-                    meta.loader_versions(l, &mc).map_err(err)?.into_iter().next().ok_or(format!("{mc} için yükleyici sürümü bulunamadı"))?,
+                    meta.loader_versions(l, &mc).map_err(err)?.into_iter().next().ok_or(format!("No loader version found for {mc}"))?,
                 ),
             };
-            step("loader", 10, "Yükleyici kuruluyor");
+            step("loader", 10, "Installing loader");
             let lvid = meta.install(loader, &mc, lv.as_deref(), &official, &java, &cache).map_err(err)?;
             Ok(Installed { mc, loader, loader_version: lv, pack_name: None, launcher_version_id: lvid })
         }
@@ -451,7 +451,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
                 _ => PathBuf::from(req.mrpack_path.as_deref().unwrap_or_default().trim()),
             };
             let info = mrpack::read_pack(&pack).map_err(err)?;
-            step("loader", 10, "Yükleyici kuruluyor");
+            step("loader", 10, "Installing loader");
             let lvid =
                 meta.install(info.loader, &info.mc, info.loader_version.as_deref(), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
@@ -546,7 +546,7 @@ pub async fn mc_retry(id: String, app: AppHandle) -> Result<(), String> {
         let req: CreateReq = std::fs::read(create_file(&st.paths.instance(&id)))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
-            .ok_or("Kurulum bilgisi bulunamadı; profili silip yeniden oluşturun")?;
+            .ok_or("Setup info not found; delete the profile and create it again")?;
         st.lock()?.status.insert(id.clone(), Status::Installing);
         progress(&app, &id, "loader", 0, None);
         spawn_install(app.clone(), busy, req);
@@ -645,13 +645,13 @@ pub fn apply_patch(p: &mut McProfile, patch: McSettingsPatch) -> Result<(), Stri
     if let Some(n) = patch.name {
         let n = n.trim();
         if n.is_empty() || n.chars().count() > 64 {
-            return Err("Profil adı 1–64 karakter olmalı".into());
+            return Err("Profile name must be 1–64 characters".into());
         }
         p.name = n.to_string();
     }
     if let Some(r) = patch.ram_mb {
         if r.is_some_and(|r| !(1024..=65536).contains(&r)) {
-            return Err("RAM 1024 ile 65536 MB arasında olmalı".into());
+            return Err("RAM must be between 1024 and 65536 MB".into());
         }
         p.ram_mb = r;
     }
@@ -660,13 +660,13 @@ pub fn apply_patch(p: &mut McProfile, patch: McSettingsPatch) -> Result<(), Stri
     }
     if let Some(r) = patch.resolution {
         if r.is_some_and(|(w, h)| !(1..=16384).contains(&w) || !(1..=16384).contains(&h)) {
-            return Err("Geçersiz pencere boyutu".into());
+            return Err("Invalid window size".into());
         }
         p.resolution = r;
     }
     if let Some(a) = patch.art {
         if a.as_deref().is_some_and(|a| !Path::new(a).is_file()) {
-            return Err("Görsel bulunamadı".into());
+            return Err("Image not found".into());
         }
         p.art = a.map(PathBuf::from);
     }
@@ -678,7 +678,7 @@ pub fn mc_update(id: String, patch: McSettingsPatch, app: AppHandle) -> Result<M
     {
         let st = app.state::<McState>();
         let mut g = st.lock()?;
-        let mut p = g.store.get(&id).cloned().ok_or("Profil bulunamadı")?;
+        let mut p = g.store.get(&id).cloned().ok_or("Profile not found")?;
         apply_patch(&mut p, patch)?;
         let old = g.store.get(&id).cloned();
         g.store.upsert(p.clone());
@@ -701,13 +701,13 @@ fn running_id(app: &AppHandle) -> Option<String> {
 pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
     blocking(move || {
         if running_id(&app).as_deref() == Some(id.as_str()) {
-            return Err("Oyun açıkken profil silinemez".into());
+            return Err("A profile cannot be deleted while the game is running".into());
         }
         let (_busy, _) = begin(&app, &id)?;
         let st = app.state::<McState>();
         let instance = st.paths.instance(&id);
         if instance.exists() {
-            std::fs::remove_dir_all(&instance).map_err(|e| format!("Profil klasörü silinemedi: {e}"))?;
+            std::fs::remove_dir_all(&instance).map_err(|e| format!("Could not delete profile folder: {e}"))?;
         }
         {
             let mut g = st.lock()?;
@@ -728,7 +728,7 @@ pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
 pub fn mc_open_folder(id: String, app: AppHandle) -> Result<(), String> {
     let st = app.state::<McState>();
     if !valid_id(&id) || st.lock()?.store.get(&id).is_none() {
-        return Err("Profil bulunamadı".into());
+        return Err("Profile not found".into());
     }
     let dir = st.paths.instance(&id);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -739,7 +739,7 @@ pub fn mc_open_folder(id: String, app: AppHandle) -> Result<(), String> {
 
 fn instance_of(app: &AppHandle, id: &str) -> Result<(McProfile, PathBuf), String> {
     let st = app.state::<McState>();
-    let p = st.lock()?.store.get(id).filter(|_| valid_id(id)).cloned().ok_or("Profil bulunamadı")?;
+    let p = st.lock()?.store.get(id).filter(|_| valid_id(id)).cloned().ok_or("Profile not found")?;
     Ok((p, st.paths.instance(id)))
 }
 
@@ -761,7 +761,7 @@ pub async fn mc_search_mods(id: String, query: String, offset: u32, app: AppHand
 pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     blocking(move || {
         if !valid_token(&project_id) {
-            return Err("Geçersiz mod kimliği".into());
+            return Err("Invalid mod ID".into());
         }
         let (_busy, p) = begin(&app, &id)?;
         let instance = app.state::<McState>().paths.instance(&id);
@@ -852,11 +852,11 @@ pub async fn mc_launch(id: String, app: AppHandle) -> Result<(), String> {
 
 fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     if running_id(app).as_deref() == Some(id) {
-        return Err("Bu profil zaten açık".into());
+        return Err("This profile is already running".into());
     }
     let (_busy, p) = begin(app, id)?;
     if p.launcher_version_id.is_none() {
-        return Err("Profil kurulumu tamamlanmadı".into());
+        return Err("Profile setup is not complete".into());
     }
     let (Some(official), Some(game)) = (Official::default_windows(), minecraft_game(app)) else {
         return Err(LAUNCHER_MISSING.into());
@@ -941,13 +941,13 @@ enum Fail {
 
 fn fail_message(f: &Fail, tail: &str) -> String {
     let head = match f {
-        Fail::NoWinget => "Windows Paket Yöneticisi (winget) bulunamadı".to_string(),
+        Fail::NoWinget => "Windows Package Manager (winget) not found".to_string(),
         Fail::Timeout => "Kurulum 15 dakikada bitmedi, durduruldu".to_string(),
         // winget exit codes are HRESULTs, documented in hex.
-        Fail::Exit(code) => format!("Kurulum başarısız oldu (çıkış kodu {})", code.map_or("yok".into(), |c| format!("{:#x}", c as u32))),
-        Fail::Io(e) => format!("Kurulum başlatılamadı: {e}"),
+        Fail::Exit(code) => format!("Installation failed (exit code {})", code.map_or("none".into(), |c| format!("{:#x}", c as u32))),
+        Fail::Io(e) => format!("Could not start installation: {e}"),
     };
-    let msg = format!("{head}. İndirme sayfası açıldı, Minecraft Launcher'ı oradan kurabilirsin.");
+    let msg = format!("{head}. The download page has been opened; you can install the Minecraft Launcher from there.");
     if tail.is_empty() { msg } else { format!("{msg}\n{tail}") }
 }
 
@@ -1059,7 +1059,7 @@ mod tests {
     #[test]
     fn install_failure_messages() {
         let m = fail_message(&Fail::NoWinget, "");
-        assert!(m.contains("winget") && m.contains("İndirme sayfası açıldı"), "{m}");
+        assert!(m.contains("winget") && m.contains("download page has been opened"), "{m}");
         assert!(!m.ends_with('\n'));
         let m = fail_message(&Fail::Exit(Some(-1978335189)), "satır 1\nHata: paket yok");
         assert!(m.contains("0x8a15002b") && m.ends_with("\nsatır 1\nHata: paket yok"), "{m}");
@@ -1094,17 +1094,17 @@ mod tests {
     #[test]
     fn create_req_validation() {
         let ok = |j: &str| validate(&req(j), &doki());
-        assert_eq!(ok(r#"{"name":"a","kind":"custom","source":"scratch"}"#), Err("Minecraft sürümü seçilmedi".into()));
-        assert_eq!(ok(r#"{"name":"a","kind":"custom","source":"scratch","mc":" "}"#), Err("Minecraft sürümü seçilmedi".into()));
+        assert_eq!(ok(r#"{"name":"a","kind":"custom","source":"scratch"}"#), Err("No Minecraft version selected".into()));
+        assert_eq!(ok(r#"{"name":"a","kind":"custom","source":"scratch","mc":" "}"#), Err("No Minecraft version selected".into()));
         assert!(ok(r#"{"name":"a","kind":"custom","source":"scratch","mc":"1.20.1","loader":"neo_forge"}"#).is_ok());
         assert!(ok(r#"{"name":"a","kind":"custom","source":"scratch","mc":"../x"}"#).is_err());
         assert_eq!(
             ok(r#"{"name":"a","kind":"custom","source":"mrpack","mrpack_path":"C:\\p\\pack.zip"}"#),
-            Err("Dosya .mrpack uzantılı olmalı".into())
+            Err("File must have the .mrpack extension".into())
         );
         assert!(ok(r#"{"name":"a","kind":"custom","source":"mrpack"}"#).is_err());
         assert!(ok(r#"{"name":"","kind":"custom","source":"mrpack","mrpack_path":"C:\\p\\Pack.MRPACK"}"#).is_ok());
-        assert_eq!(ok(r#"{"name":"r","kind":"rust","source":"scratch","mc":"26.3"}"#), Err("Rust profili yakında".into()));
+        assert_eq!(ok(r#"{"name":"r","kind":"rust","source":"scratch","mc":"26.3"}"#), Err("Rust profile coming soon".into()));
         assert!(ok(r#"{"name":"a","kind":"custom","source":"doki","mc":"1.21.1"}"#).is_err());
         assert!(ok(r#"{"name":"a","kind":"doki_client","source":"doki","mc":"1.21.1","optional_mods":["NNAgCjsB"]}"#).is_ok());
         assert!(ok(r#"{"name":"a","kind":"doki_client","source":"doki","mc":"1.21.1","optional_mods":["x"]}"#).is_err());

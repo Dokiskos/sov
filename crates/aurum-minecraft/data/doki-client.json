@@ -8076,22 +8076,22 @@
       "project_id": "NNAgCjsB",
       "slug": "entityculling",
       "title": "Entity Culling",
-      "desc_tr": "Görünmeyen varlıkları ve blok varlıklarını çizmeyerek FPS artırır.",
-      "license_note_tr": "tr7zw Protective License: kişisel kullanım serbest, ticari amaçla kullanılamaz; dağıtım izni açıkça verilmemiş. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
+      "desc_tr": "Increases FPS by not rendering entities and block entities that are out of sight.",
+      "license_note_tr": "tr7zw Protective License: free for personal use, not for commercial use; redistribution is not explicitly permitted. Doki Launcher does not distribute this mod; if you choose it, it is downloaded directly from Modrinth."
     },
     {
       "project_id": "yBW8D80W",
       "slug": "lambdynamiclights",
       "title": "LambDynamicLights",
-      "desc_tr": "Elde tutulan meşale gibi ışık kaynaklarının çevreyi anlık aydınlatmasını sağlar.",
-      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
+      "desc_tr": "Lets held light sources such as torches light up the surroundings dynamically.",
+      "license_note_tr": "Lambda License: sharing of binaries requires the author's written consent. Doki Launcher does not distribute this mod; if you choose it, it is downloaded directly from Modrinth."
     },
     {
       "project_id": "2Uev7LdA",
       "slug": "lambdabettergrass",
       "title": "LambdaBetterGrass",
-      "desc_tr": "Çimen, miselyum ve kar bloklarının yanlarını daha doğal, bağlantılı gösterir.",
-      "license_note_tr": "Lambda License: ikili dosyaların paylaşımı yazarın yazılı onayına bağlı. Doki Launcher bu modu dağıtmaz, seçerseniz doğrudan Modrinth'ten indirilir."
+      "desc_tr": "Makes the sides of grass, mycelium and snow blocks look more natural and connected.",
+      "license_note_tr": "Lambda License: sharing of binaries requires the author's written consent. Doki Launcher does not distribute this mod; if you choose it, it is downloaded directly from Modrinth."
     }
   ]
 }

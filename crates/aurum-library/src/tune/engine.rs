@@ -27,12 +27,12 @@ impl Engine<'_> {
         let mut errs = Vec::new();
         if p.power_plan {
             if let Err(e) = self.raise_power_plan() {
-                errs.push(not_applied("Güç planı", e));
+                errs.push(not_applied("Power plan", e));
             }
         }
         if let (true, Some(exe)) = (p.fso_off, &p.last_exe) {
             if let Err(e) = self.disable_fso(exe) {
-                errs.push(not_applied("Tam ekran ayarı", e));
+                errs.push(not_applied("Fullscreen setting", e));
             }
         }
         if p.ram_saver {
@@ -46,23 +46,23 @@ impl Engine<'_> {
         if p.priority == Priority::Normal {
             return None;
         }
-        self.ops.set_priority(pid, p.priority).err().map(|e| not_applied("İşlemci önceliği", e))
+        self.ops.set_priority(pid, p.priority).err().map(|e| not_applied("CPU priority", e))
     }
 
     /// Undoes the journal newest first, then clears it, even if some steps failed.
     pub fn revert_all(&self) -> Vec<String> {
         let mut errs = Vec::new();
         let changes = self.journal.load().unwrap_or_else(|e| {
-            errs.push(format!("Değişiklik günlüğü okunamadı: {e}"));
+            errs.push(format!("Could not read change log: {e}"));
             vec![]
         });
         for c in changes.iter().rev() {
             if let Err(e) = self.revert(c) {
-                errs.push(format!("{} geri alınamadı: {e}", label(c)));
+                errs.push(format!("Could not revert {}: {e}", label(c)));
             }
         }
         if let Err(e) = self.journal.clear() {
-            errs.push(format!("Değişiklik günlüğü temizlenemedi: {e}"));
+            errs.push(format!("Could not clear change log: {e}"));
         }
         for e in &errs {
             log::warn!("{e}");
@@ -89,7 +89,7 @@ impl Engine<'_> {
         let target = [ULTIMATE_PERFORMANCE, HIGH_PERFORMANCE]
             .into_iter()
             .find(|g| has(g))
-            .ok_or_else(|| io::Error::other("yüksek performans planı bulunamadı"))?;
+            .ok_or_else(|| io::Error::other("high performance plan not found"))?;
         self.journal.append(Change::PowerPlan { previous: current })?;
         self.ops.set_power_plan(target)
     }
@@ -128,7 +128,7 @@ impl Engine<'_> {
     }
 
     fn freeze_one(&self, pid: u32, name: &str) -> io::Result<()> {
-        let start = self.ops.process_start_time(pid).ok_or_else(|| io::Error::other("süreç bilgisi okunamadı"))?;
+        let start = self.ops.process_start_time(pid).ok_or_else(|| io::Error::other("could not read process info"))?;
         self.journal.append(Change::Suspended { pid, start, name: name.into() })?;
         self.ops.suspend(pid)
     }
@@ -147,13 +147,13 @@ impl Engine<'_> {
 const FSO_FLAG: &str = "DISABLEDXMAXIMIZEDWINDOWEDMODE";
 
 fn not_applied(step: &str, e: io::Error) -> String {
-    format!("{step} uygulanamadı: {e}")
+    format!("Could not apply {step}: {e}")
 }
 
 fn label(c: &Change) -> String {
     match c {
-        Change::PowerPlan { .. } => "Güç planı".into(),
-        Change::Layer { .. } => "Tam ekran ayarı".into(),
+        Change::PowerPlan { .. } => "Power plan".into(),
+        Change::Layer { .. } => "Fullscreen setting".into(),
         Change::Suspended { name, .. } => format!("{name} devam ettirme"),
     }
 }
@@ -446,10 +446,10 @@ mod tests {
         let p = Profile { power_plan: true, fso_off: true, ram_saver: true, last_exe: Some(exe.into()), ..Default::default() };
         let errs = e.before_launch(&p, &names(&["Discord.exe"]));
         assert_eq!(errs.len(), 2, "{errs:?}");
-        assert!(errs.iter().all(|m| m.contains("uygulanamadı")), "{errs:?}");
+        assert!(errs.iter().all(|m| m.contains("Could not apply")), "{errs:?}");
         assert_eq!(ops.layers.borrow()[exe], FSO);
         let msg = e.on_game_process(500, &Profile { priority: Priority::High, ..Default::default() });
-        assert!(msg.is_some_and(|m| m.contains("uygulanamadı")));
+        assert!(msg.is_some_and(|m| m.contains("Could not apply")));
         // Revert still runs every step and clears the journal.
         e.revert_all();
         assert!(ops.layers.borrow().is_empty());

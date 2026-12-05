@@ -2,15 +2,15 @@ use std::io;
 
 #[derive(Debug, thiserror::Error)]
 pub enum McError {
-    #[error("Ağ hatası: {0}")]
+    #[error("Network error: {0}")]
     Network(String),
-    #[error("Bulunamadı: {0}")]
+    #[error("Not found: {0}")]
     NotFound(String),
-    #[error("Dosya doğrulanamadı (karma uyuşmuyor): {file}")]
+    #[error("File verification failed (hash mismatch): {file}")]
     Hash { file: String },
-    #[error("Dosya hatası: {0}")]
+    #[error("File error: {0}")]
     Io(#[from] io::Error),
-    #[error("Geçersiz veri: {0}")]
+    #[error("Invalid data: {0}")]
     Invalid(String),
 }
 

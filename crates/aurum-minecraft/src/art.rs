@@ -68,7 +68,7 @@ impl PatchArt {
             .send()?
             .error_for_status()?
             .json()
-            .map_err(|e| McError::Invalid(format!("yama notları okunamadı: {e}")))?;
+            .map_err(|e| McError::Invalid(format!("could not read patch notes: {e}")))?;
         let with_image = |e: &&Entry| e.kind == "release" && e.image.is_some();
         let pick = notes
             .entries

@@ -8,9 +8,9 @@ use crate::{Loader, McError, Official};
 
 const TIMEOUT: Duration = Duration::from_secs(600);
 
-const NO_JAVA: &str = "Java bulunamadı. Resmî launcher'da bu sürümü bir kez açman gerekiyor, sonra tekrar dene.";
+const NO_JAVA: &str = "Java not found. Open this version once in the official launcher, then try again.";
 
-const NO_PROFILES: &str = "launcher_profiles.json bulunamadı. Resmî Minecraft Launcher'ı bir kez açıp kapat, sonra tekrar dene.";
+const NO_PROFILES: &str = "launcher_profiles.json not found. Open the official Minecraft Launcher once and close it, then try again.";
 
 /// Forge: sürüm `<mc>-<forge>` biçiminde. NeoForge: `<X>.<Y>.<build>` (1.X.Y için) veya
 /// `26.<minor>.<patch>.<build>`.
@@ -44,7 +44,7 @@ fn neoforge_prefix(mc: &str) -> Option<String> {
 
 fn maven_versions(url: &str) -> Result<Vec<String>, McError> {
     let body = http()?.get(url).send()?.error_for_status()?.text()?;
-    let doc = roxmltree::Document::parse(&body).map_err(|e| McError::Invalid(format!("maven-metadata okunamadı: {e}")))?;
+    let doc = roxmltree::Document::parse(&body).map_err(|e| McError::Invalid(format!("could not read maven-metadata: {e}")))?;
     Ok(doc
         .descendants()
         .filter(|n| n.has_tag_name("version"))
@@ -105,11 +105,11 @@ impl LoaderMeta {
                 .loader_versions(loader, mc)?
                 .into_iter()
                 .next()
-                .ok_or_else(|| McError::NotFound(format!("{mc} için {loader:?} sürümü yok")))?,
+                .ok_or_else(|| McError::NotFound(format!("no {loader:?} version for {mc}")))?,
         };
         // Sürüm dizin/URL parçası olarak kullanılıyor.
         if lv.is_empty() || lv.contains(['/', '\\', ' ']) || lv.contains("..") {
-            return Err(McError::Invalid("Yükleyici sürümü geçersiz".into()));
+            return Err(McError::Invalid("Invalid loader version".into()));
         }
         // Bayraklar kurucu jar'ının SimpleInstaller sınıfındaki seçenek adlarından alındı
         // (Forge 1.21.1-52.1.0: `installClient`; NeoForge 21.1.222: `install-client`).
@@ -139,7 +139,7 @@ impl LoaderMeta {
         run_locked(official, &jar, || run_with_timeout(&java_exe, &jar, flag, &official.dot_minecraft, &log, TIMEOUT))?;
         installed_version_id(&official.dot_minecraft.join("versions"), loader, mc, &lv).ok_or_else(|| {
             McError::Invalid(format!(
-                "Kurulumdan sonra beklenen sürüm klasörü bulunamadı. Günlük: {}\n{}",
+                "Expected version folder not found after installation. Log: {}\n{}",
                 log.display(),
                 log_tail(&log)
             ))
@@ -198,14 +198,14 @@ fn run_with_timeout(java: &Path, jar: &Path, flag: &str, dir: &Path, log: &Path,
             return if status.success() {
                 Ok(())
             } else {
-                Err(McError::Invalid(format!("Yükleyici hata ile bitti ({status}). Günlük: {}
+                Err(McError::Invalid(format!("Installer failed ({status}). Log: {}
 {}", log.display(), log_tail(log))))
             };
         }
         if start.elapsed() >= limit {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(McError::Invalid("Yükleyici 10 dakikada bitmedi, durduruldu".into()));
+            return Err(McError::Invalid("Installer did not finish within 10 minutes and was stopped".into()));
         }
         std::thread::sleep(Duration::from_millis(200));
     }

@@ -91,7 +91,7 @@ fn bad(msg: impl Into<String>) -> McError {
 
 /// Göreli, `/` ayraçlı, kök/`..`/sürücü/UNC/ters eğik çizgi içermeyen yol; bileşenleri döndürür.
 pub(crate) fn safe_components(p: &str) -> Result<Vec<&str>, McError> {
-    let err = || bad(format!("güvenli olmayan yol: {p}"));
+    let err = || bad(format!("unsafe path: {p}"));
     if p.is_empty() || p.contains('\\') || p.contains(':') || p.contains('\0') || p.starts_with('/') {
         return Err(err());
     }
@@ -118,7 +118,7 @@ fn reserved(component: &str) -> bool {
 fn checked_path(p: &str) -> Result<Vec<&str>, McError> {
     let parts = safe_components(p)?;
     if parts[0].eq_ignore_ascii_case(".doki") {
-        return Err(bad(format!("ayrılmış klasör: {p}")));
+        return Err(bad(format!("reserved folder: {p}")));
     }
     Ok(parts)
 }
@@ -138,7 +138,7 @@ fn ids_from_url(u: &str) -> (String, String) {
 }
 
 fn open(path: &Path) -> Result<zip::ZipArchive<std::fs::File>, McError> {
-    zip::ZipArchive::new(std::fs::File::open(path)?).map_err(|e| bad(format!("paket açılamadı: {e}")))
+    zip::ZipArchive::new(std::fs::File::open(path)?).map_err(|e| bad(format!("could not open package: {e}")))
 }
 
 /// `modrinth.index.json` dosyasını okur ve doğrular.
@@ -150,19 +150,19 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
     let mut zip = open(path)?;
     let mut buf = Vec::new();
     zip.by_name("modrinth.index.json")
-        .map_err(|_| bad("modrinth.index.json bulunamadı"))?
+        .map_err(|_| bad("modrinth.index.json not found"))?
         .take(8 * 1024 * 1024)
         .read_to_end(&mut buf)?;
-    let idx: Index = serde_json::from_slice(&buf).map_err(|e| bad(format!("modrinth.index.json okunamadı: {e}")))?;
+    let idx: Index = serde_json::from_slice(&buf).map_err(|e| bad(format!("could not read modrinth.index.json: {e}")))?;
 
     if idx.dependencies.contains_key("quilt-loader") {
-        return Err(bad("Quilt şimdilik desteklenmiyor"));
+        return Err(bad("Quilt is not supported yet"));
     }
     let mc = idx
         .dependencies
         .get("minecraft")
         .cloned()
-        .ok_or_else(|| bad("pakette minecraft sürümü yok"))?;
+        .ok_or_else(|| bad("package has no minecraft version"))?;
     let found: Vec<(Loader, &String)> = [
         ("fabric-loader", Loader::Fabric),
         ("forge", Loader::Forge),
@@ -172,7 +172,7 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
     .filter_map(|(k, l)| idx.dependencies.get(k).map(|v| (l, v)))
     .collect();
     if found.len() > 1 {
-        return Err(bad("pakette birden çok yükleyici var"));
+        return Err(bad("package has more than one loader"));
     }
     let (loader, loader_version) = match found.first() {
         Some((l, v)) => (*l, Some((*v).clone())),
@@ -184,22 +184,22 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
     for f in &idx.files {
         let parts = checked_path(&f.path)?;
         if parts[0].eq_ignore_ascii_case("mods") && parts.len() != 2 {
-            return Err(bad(format!("mods/ altında alt klasör olamaz: {}", f.path)));
+            return Err(bad(format!("mods/ cannot contain subfolders: {}", f.path)));
         }
         if !seen.insert(f.path.to_lowercase()) {
-            return Err(bad(format!("yol iki kez geçiyor: {}", f.path)));
+            return Err(bad(format!("path appears twice: {}", f.path)));
         }
         if f.env.as_ref().and_then(|e| e.client.as_deref()) == Some("unsupported") {
             continue;
         }
         if f.downloads.is_empty() {
-            return Err(bad(format!("indirme adresi yok: {}", f.path)));
+            return Err(bad(format!("no download URL: {}", f.path)));
         }
         if let Some(u) = f.downloads.iter().find(|u| !allowed_url(u, hosts)) {
             return Err(bad(format!("izin verilmeyen indirme adresi: {u}")));
         }
         if f.hashes.sha512.is_empty() {
-            return Err(bad(format!("sha512 yok: {}", f.path)));
+            return Err(bad(format!("no sha512: {}", f.path)));
         }
         check_file_name(parts[parts.len() - 1])?;
         let url = f.downloads[0].clone();
@@ -229,7 +229,7 @@ fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<Planne
     let mut count = 0usize;
     let mut total = 0u64;
     for i in 0..zip.len() {
-        let e = zip.by_index_raw(i).map_err(|e| bad(format!("paket okunamadı: {e}")))?;
+        let e = zip.by_index_raw(i).map_err(|e| bad(format!("could not read package: {e}")))?;
         let name = e.name().to_string();
         let (rest, client) = if let Some(r) = name.strip_prefix("client-overrides/") {
             (r, true)
@@ -244,13 +244,13 @@ fn plan_overrides(zip: &mut zip::ZipArchive<std::fs::File>) -> Result<Vec<Planne
         count += 1;
         total = total.saturating_add(e.size());
         if count > MAX_OVERRIDE_ENTRIES {
-            return Err(bad("pakette çok fazla dosya var (en çok 50.000)"));
+            return Err(bad("package has too many files (max 50,000)"));
         }
         if total > MAX_OVERRIDE_BYTES {
-            return Err(bad("paket içeriği çok büyük (en çok 4 GiB)"));
+            return Err(bad("package contents too large (max 4 GiB)"));
         }
         if e.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000) {
-            return Err(bad(format!("sembolik bağ reddedildi: {name}")));
+            return Err(bad(format!("symbolic link rejected: {name}")));
         }
         let is_dir = e.is_dir();
         let rel = rest.trim_end_matches('/');
@@ -290,14 +290,14 @@ pub fn extract_overrides(path: &Path, instance: &Path) -> Result<(), McError> {
         if let Some(p) = dest.parent() {
             std::fs::create_dir_all(p)?;
         }
-        let mut src = zip.by_index(i).map_err(|e| bad(format!("paket okunamadı: {e}")))?;
+        let mut src = zip.by_index(i).map_err(|e| bad(format!("could not read package: {e}")))?;
         let part = temp_path(dest.parent().unwrap_or(instance), &dest.file_name().expect("ad").to_string_lossy());
         let res = (|| -> Result<(), McError> {
             let mut out = std::fs::File::create(&part)?;
             // Beyan edilen boyut yalan olabilir: fazlası gelirse dur.
             let n = std::io::copy(&mut src.by_ref().take(size + 1), &mut out)?;
             if n > size {
-                return Err(bad(format!("{rel} beyan edilen boyuttan büyük")));
+                return Err(bad(format!("{rel} is larger than its declared size")));
             }
             Ok(())
         })();

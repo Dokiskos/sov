@@ -83,7 +83,7 @@ const EMBEDDED: &str = include_str!("../data/doki-client.json");
 /// Manifesti okur; yeni sürüm başta.
 pub fn parse_manifest(s: &str) -> Result<Vec<DokiClientVersion>, McError> {
     let mut m: Manifest =
-        serde_json::from_str(s).map_err(|e| McError::Invalid(format!("Doki Client manifesti okunamadı: {e}")))?;
+        serde_json::from_str(s).map_err(|e| McError::Invalid(format!("could not read Doki Client manifest: {e}")))?;
     m.versions.sort_by(|a, b| cmp_mc(&b.mc, &a.mc));
     Ok(m.versions)
 }
@@ -92,7 +92,7 @@ pub fn parse_manifest(s: &str) -> Result<Vec<DokiClientVersion>, McError> {
 pub fn parse_optional_info(s: &str) -> Result<Vec<OptionalInfo>, McError> {
     serde_json::from_str::<Manifest>(s)
         .map(|m| m.optional_info)
-        .map_err(|e| McError::Invalid(format!("Doki Client manifesti okunamadı: {e}")))
+        .map_err(|e| McError::Invalid(format!("could not read Doki Client manifest: {e}")))
 }
 
 /// Gömülü manifestin isteğe bağlı mod bilgileri.
@@ -138,7 +138,7 @@ pub fn merge_newer(
                 let take = is_newer(&f, have)?;
                 let (keep, drop) = if take { (&f, &*have) } else { (&*have, &f) };
                 log.push(format!(
-                    "çakışma: {} {} ve {}, daha yeni olan {} tutuldu",
+                    "conflict: {} {} and {}, kept newer {}",
                     f.project_id, drop.version_id, keep.version_id, keep.version_id
                 ));
                 if take {
@@ -175,7 +175,7 @@ pub fn install_doki_client_with(
             .optional
             .iter()
             .find(|o| &o.project_id == id)
-            .ok_or_else(|| McError::Invalid(format!("{} için isteğe bağlı mod yok: {id}", v.mc)))?;
+            .ok_or_else(|| McError::Invalid(format!("no optional mod {id} for {}", v.mc)))?;
         for f in &o.files {
             let dup = v.mods.iter().chain(&extra).any(|m| m.project_id == f.project_id);
             if !dup {

@@ -23,7 +23,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_from_tray(app)))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let appdata = std::env::var_os("APPDATA").ok_or("APPDATA tanımlı değil")?;
+            let appdata = std::env::var_os("APPDATA").ok_or("APPDATA is not set")?;
             let data_dir = std::path::PathBuf::from(appdata).join("Doki Launcher");
             std::fs::create_dir_all(&data_dir)?;
             // Not "$APPDATA/..." in tauri.conf.json: Tauri 2 resolves that under the app identifier.
@@ -55,8 +55,8 @@ pub fn run() {
                 window_geom: None,
             }));
 
-            let show = MenuItem::with_id(app, "show", "Doki Launcher'ı göster", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Çık", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show Doki Launcher", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("Doki Launcher")
                 .menu(&Menu::with_items(app, &[&show, &quit])?)
@@ -113,7 +113,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|_, event| {
-            // Only the close we caused for a game keeps the app in the tray; the user's close (or "Çık") quits.
+            // Only the close we caused for a game keeps the app in the tray; the user's close (or "Quit") quits.
             if let RunEvent::ExitRequested { code: None, api, .. } = event {
                 if commands::HIDDEN.swap(false, Ordering::SeqCst) {
                     api.prevent_exit();

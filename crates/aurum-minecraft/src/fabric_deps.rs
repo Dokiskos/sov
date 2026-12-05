@@ -180,13 +180,13 @@ pub fn read_jar(bytes: &[u8]) -> Result<Vec<ModMeta>, McError> {
     let mut out = Vec::new();
     collect(bytes, 0, &mut out)?;
     if out.is_empty() {
-        return Err(McError::Invalid("jar içinde fabric.mod.json yok".into()));
+        return Err(McError::Invalid("fabric.mod.json missing in jar".into()));
     }
     Ok(out)
 }
 
 fn invalid(e: impl std::fmt::Display) -> McError {
-    McError::Invalid(format!("jar okunamadı: {e}"))
+    McError::Invalid(format!("could not read jar: {e}"))
 }
 
 fn preds(v: &serde_json::Value) -> Vec<String> {
@@ -213,8 +213,8 @@ fn collect(bytes: &[u8], depth: usize, out: &mut Vec<ModMeta>) -> Result<(), McE
     };
     let text = String::from_utf8_lossy(&raw);
     let j: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-        .map_err(|e| McError::Invalid(format!("fabric.mod.json okunamadı: {e}")))?;
-    let id = j["id"].as_str().ok_or_else(|| McError::Invalid("fabric.mod.json içinde id yok".into()))?;
+        .map_err(|e| McError::Invalid(format!("could not read fabric.mod.json: {e}")))?;
+    let id = j["id"].as_str().ok_or_else(|| McError::Invalid("no id in fabric.mod.json".into()))?;
     out.push(ModMeta {
         id: id.to_string(),
         version: j["version"].as_str().unwrap_or_default().to_string(),

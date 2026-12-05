@@ -100,7 +100,7 @@ mod win {
         let ntdll: Vec<u16> = "ntdll.dll\0".encode_utf16().collect();
         // SAFETY: ntdll is mapped into every process; both strings are NUL-terminated.
         let f = unsafe { GetProcAddress(GetModuleHandleW(ntdll.as_ptr()), func.as_ptr().cast()) }
-            .ok_or_else(|| io::Error::other(format!("ntdll içinde {func:?} yok")))?;
+            .ok_or_else(|| io::Error::other(format!("{func:?} not found in ntdll")))?;
         // SAFETY: both functions take one process HANDLE and return an NTSTATUS.
         let f: unsafe extern "system" fn(HANDLE) -> i32 = unsafe { std::mem::transmute(f) };
         // SAFETY: `h` is a valid handle with PROCESS_SUSPEND_RESUME access.
@@ -132,7 +132,7 @@ impl SystemOps for WindowsOps {
         parse_guids(&powercfg(&["/getactivescheme"])?)
             .into_iter()
             .next()
-            .ok_or_else(|| io::Error::other("etkin güç planı okunamadı"))
+            .ok_or_else(|| io::Error::other("could not read active power plan"))
     }
 
     fn set_power_plan(&self, guid: &str) -> io::Result<()> {
@@ -186,7 +186,7 @@ impl SystemOps for WindowsOps {
     fn suspend(&self, pid: u32) -> io::Result<()> {
         let (parent, exe) = guard_info(pid);
         if suspend_forbidden(pid, std::process::id(), parent, exe.as_deref(), &windows_dir()) {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "korumalı süreç"));
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "protected process"));
         }
         win::nt_process_call(c"NtSuspendProcess", pid)
     }

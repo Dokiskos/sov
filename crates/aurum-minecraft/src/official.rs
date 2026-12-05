@@ -55,7 +55,7 @@ impl Official {
         match std::fs::read(self.file()) {
             Ok(b) => serde_json::from_slice(&b)
                 .map(Some)
-                .map_err(|e| McError::Invalid(format!("{FILE} okunamadı: {e}"))),
+                .map_err(|e| McError::Invalid(format!("could not read {FILE}: {e}"))),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
@@ -81,12 +81,12 @@ impl Official {
     pub fn upsert_profile(&self, p: &McProfile, game_dir: &Path, now_iso: &str) -> Result<(), McError> {
         let _lock = lock();
         let mut root = self.read()?.unwrap_or_else(|| json!({"profiles": {}, "version": 3}));
-        let obj = root.as_object_mut().ok_or_else(|| McError::Invalid(format!("{FILE} bir nesne değil")))?;
+        let obj = root.as_object_mut().ok_or_else(|| McError::Invalid(format!("{FILE} is not an object")))?;
         let profiles = obj
             .entry("profiles")
             .or_insert_with(|| json!({}))
             .as_object_mut()
-            .ok_or_else(|| McError::Invalid("profiles bir nesne değil".into()))?;
+            .ok_or_else(|| McError::Invalid("profiles is not an object".into()))?;
 
         let key = profile_key(&p.id);
         let created = profiles.get(&key).and_then(|e| e.get("created")).cloned().unwrap_or_else(|| json!(now_iso));

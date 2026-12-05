@@ -99,12 +99,12 @@ impl Infos<'_> {
         missing
             .iter()
             .find(|i| !self.cache.contains_key(*i))
-            .map_or(Ok(()), |i| Err(McError::Invalid(format!("sürüm bilgisi gelmedi: {i}"))))
+            .map_or(Ok(()), |i| Err(McError::Invalid(format!("no version info received: {i}"))))
     }
 
     fn published(&self, id: &str) -> Result<OffsetDateTime, McError> {
         let d = &self.cache[id].date_published;
-        OffsetDateTime::parse(d, &Rfc3339).map_err(|e| McError::Invalid(format!("{id} tarihi okunamadı ({d}): {e}")))
+        OffsetDateTime::parse(d, &Rfc3339).map_err(|e| McError::Invalid(format!("could not read date of {id} ({d}): {e}")))
     }
 
     fn is_newer(&mut self, new: &ModFile, old: &ModFile) -> Result<bool, McError> {
@@ -158,7 +158,7 @@ impl Jars<'_> {
 fn run() -> Result<(), McError> {
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     let cands: Candidates = serde_json::from_slice(&std::fs::read(data.join("doki-client-candidates.json"))?)
-        .map_err(|e| McError::Invalid(format!("aday listesi okunamadı: {e}")))?;
+        .map_err(|e| McError::Invalid(format!("could not read candidate list: {e}")))?;
     let out = data.join("doki-client.json");
     let old = std::fs::read_to_string(&out)
         .ok()

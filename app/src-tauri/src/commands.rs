@@ -314,7 +314,7 @@ pub fn show_main(app: &AppHandle) {
 
 #[tauri::command]
 pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
-    let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("oyun bulunamadı")?;
+    let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("game not found")?;
     launch_and_watch(app, game, id.clone(), Box::new(|_| {}))?;
     lock(&state)?.last_played = Some(id);
     Ok(())
@@ -389,9 +389,9 @@ pub fn game_status(state: State<SharedState>) -> Result<GameStatus, String> {
 
 /// The game's install folder, only for known ids and existing folders.
 pub fn folder_of(games: &[Game], id: &str) -> Result<PathBuf, String> {
-    let dir = &find_game(games, id).ok_or("oyun bulunamadı")?.install_dir;
+    let dir = &find_game(games, id).ok_or("game not found")?.install_dir;
     if !dir.is_dir() {
-        return Err(format!("oyun klasörü bulunamadı: {}", dir.display()));
+        return Err(format!("game folder not found: {}", dir.display()));
     }
     Ok(dir.clone())
 }
@@ -435,7 +435,7 @@ pub fn set_art_override(
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
     // Only known ids: the id becomes a cache path below.
-    let gid = find_game(&s.games, &id).ok_or("oyun bulunamadı")?.id.clone();
+    let gid = find_game(&s.games, &id).ok_or("game not found")?.id.clone();
     let new_hero = hero.is_some();
     let o = s.store.art_overrides.entry(gid.clone()).or_default();
     if hero.is_some() {
@@ -491,7 +491,7 @@ pub fn get_profile() -> Profile {
     let steam = aurum_library::scan::steam::SteamScanner::detect().and_then(|s| aurum_library::steam_profile(&s.steam_root));
     match steam {
         Some(p) => Profile { name: p.name, avatar: p.avatar.map(|a| a.to_string_lossy().into_owned()), source: "steam" },
-        None => Profile { name: std::env::var("USERNAME").unwrap_or_else(|_| "Oyuncu".into()), avatar: None, source: "windows" },
+        None => Profile { name: std::env::var("USERNAME").unwrap_or_else(|_| "Player".into()), avatar: None, source: "windows" },
     }
 }
 
@@ -617,7 +617,7 @@ mod tests {
 
     #[test]
     fn folder_of_rejects_unknown_id() {
-        assert_eq!(folder_of(&[game(None, None)], "steam:2"), Err("oyun bulunamadı".to_string()));
+        assert_eq!(folder_of(&[game(None, None)], "steam:2"), Err("game not found".to_string()));
     }
 
     #[test]

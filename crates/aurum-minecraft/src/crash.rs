@@ -78,7 +78,7 @@ fn parse(text: &str) -> (String, Vec<String>) {
         }
     }
     if description.is_empty() {
-        description = "Bilinmeyen çökme".into();
+        description = "Unknown crash".into();
     }
     (description, suspects)
 }

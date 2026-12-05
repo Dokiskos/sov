@@ -45,9 +45,9 @@ impl Default for LibraryStore {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AddError {
-    #[error("zaten kütüphanede: {0}")]
+    #[error("already in the library: {0}")]
     AlreadyInLibrary(String),
-    #[error("dosya bulunamadı")]
+    #[error("file not found")]
     NotFound,
 }
 
@@ -81,7 +81,7 @@ impl LibraryStore {
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if self.load_failed {
             return Err(io::Error::other(format!(
-                "kayıt dosyası okunamadı, üzerine yazılmıyor: {}",
+                "data file could not be read, not overwriting: {}",
                 path.display()
             )));
         }

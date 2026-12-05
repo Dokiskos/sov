@@ -214,7 +214,7 @@ mod tests {
             let e = meta(&s.url())
                 .install(l, "1.20.1", Some("1.20.1-47.3.0"), &o, &JavaFinder { candidates: vec![] }, d.path())
                 .unwrap_err();
-            assert!(e.to_string().contains("bir kez aç"), "{e}");
+            assert!(e.to_string().contains("once in the official launcher"), "{e}");
         }
     }
 }
@@ -232,7 +232,7 @@ mod precondition_tests {
         let e = LoaderMeta::new()
             .install(Loader::Forge, "1.20.1", Some("1.20.1-47.3.0"), &o, &JavaFinder { candidates: vec![java] }, d.path())
             .unwrap_err();
-        assert!(e.to_string().contains("launcher_profiles.json") && e.to_string().contains("bir kez aç"), "{e}");
+        assert!(e.to_string().contains("launcher_profiles.json") && e.to_string().contains("once and close it"), "{e}");
         assert!(!o.dot_minecraft.join("launcher_profiles.json").exists());
     }
 }

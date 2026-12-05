@@ -117,7 +117,7 @@ const MAX_UNSIZED: u64 = 1024 * 1024 * 1024;
 /// `download` ile aynı dosya adı kuralı (ağa çıkmadan önce denetlenebilsin diye ayrı).
 pub(crate) fn check_file_name(name: &str) -> Result<(), McError> {
     if name.contains(['/', '\\']) || name.contains("..") || crate::mrpack::safe_components(name).is_err() {
-        return Err(McError::Invalid(format!("geçersiz dosya adı: {name}")));
+        return Err(McError::Invalid(format!("invalid file name: {name}")));
     }
     Ok(())
 }
@@ -134,7 +134,7 @@ fn loader_name(l: Loader) -> Result<&'static str, McError> {
         Loader::Fabric => Ok("fabric"),
         Loader::Forge => Ok("forge"),
         Loader::NeoForge => Ok("neoforge"),
-        Loader::Vanilla => Err(McError::Invalid("Vanilla profilde mod yüklenemez".into())),
+        Loader::Vanilla => Err(McError::Invalid("Mods cannot be installed on a Vanilla profile".into())),
     }
 }
 
@@ -144,7 +144,7 @@ fn to_file(v: &Version) -> Result<ModFile, McError> {
         .iter()
         .find(|f| f.primary)
         .or_else(|| v.files.first())
-        .ok_or_else(|| McError::Invalid(format!("{} sürümünde dosya yok", v.id)))?;
+        .ok_or_else(|| McError::Invalid(format!("version {} has no files", v.id)))?;
     Ok(ModFile {
         project_id: v.project_id.clone(),
         version_id: v.id.clone(),
@@ -197,7 +197,7 @@ impl Modrinth {
             .send()?
             .error_for_status()?
             .json()
-            .map_err(|e| McError::Invalid(format!("Modrinth yanıtı okunamadı: {e}")))
+            .map_err(|e| McError::Invalid(format!("could not read Modrinth response: {e}")))
     }
 
     fn title(&self, project_id: &str) -> String {
@@ -276,7 +276,7 @@ impl Modrinth {
         let mut queue = std::collections::VecDeque::new();
         queue.push_back((Some(project_id.to_string()), Vec::<String>::new()));
         let conflict = |p: &str| {
-            McError::Invalid(format!("{} için farklı sürümler isteniyor, çözülemedi", self.title(p)))
+            McError::Invalid(format!("different versions requested for {}, could not resolve", self.title(p)))
         };
         while let Some((pid, vids)) = queue.pop_front() {
             if let Some(p) = &pid {
@@ -303,7 +303,7 @@ impl Modrinth {
                 let Some(i) = (0..ok.len()).max_by(|&a, &b| ok[a].date_published.cmp(&ok[b].date_published)) else {
                     // Bu mc/loader için uyumlu dosya yok sınıfı: NotFound.
                     return Err(McError::NotFound(format!(
-                        "{} için sabitlenmiş sürüm {mc} {l} desteklemiyor",
+                        "the pinned version of {} does not support {mc} {l}",
                         self.title(owner.as_deref().unwrap_or_default())
                     )));
                 };
@@ -320,7 +320,7 @@ impl Modrinth {
                 // API yeniden eskiye sıralar: en kararlı türün en yenisi.
                 let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
                     return Err(McError::NotFound(format!(
-                        "{} için {mc} {l} sürümü yok",
+                        "no {mc} {l} version of {}",
                         self.title(p)
                     )));
                 };
@@ -336,7 +336,7 @@ impl Modrinth {
                         if let Some(p) = &d.project_id {
                             if installed.contains(p) {
                                 return Err(McError::Invalid(format!(
-                                    "{}, {} ile uyumsuz",
+                                    "{} is incompatible with {}",
                                     self.title(&ver.project_id),
                                     self.title(p)
                                 )));
@@ -382,7 +382,7 @@ impl Modrinth {
         let vs: Vec<Version> = self.get_json(&format!("/project/{project_id}/version"), &[])?;
         let v = vs
             .first()
-            .ok_or_else(|| McError::NotFound(format!("{} için sürüm yok", self.title(project_id))))?;
+            .ok_or_else(|| McError::NotFound(format!("no version of {}", self.title(project_id))))?;
         let mut f = to_file(v)?;
         if let Some(p) = v.files.iter().find(|f| f.primary && f.filename.ends_with(".mrpack")).or_else(|| v.files.iter().find(|f| f.filename.ends_with(".mrpack"))) {
             f.file_name = p.filename.clone();
@@ -573,7 +573,7 @@ mod tests {
             .resolve("sodium", "1.21.1", Loader::Fabric, &["optifabric".to_string()])
             .unwrap_err();
         match err {
-            McError::Invalid(m) => assert_eq!(m, "Sodium, OptiFabric ile uyumsuz"),
+            McError::Invalid(m) => assert_eq!(m, "Sodium is incompatible with OptiFabric"),
             e => panic!("{e:?}"),
         }
     }
