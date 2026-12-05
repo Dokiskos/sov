@@ -51,29 +51,42 @@ pub struct McProfile {
 #[serde(default)]
 pub struct ProfileStore {
     pub profiles: Vec<McProfile>,
+    /// The file exists but could not be read (or was corrupt and could not be backed up):
+    /// saving would overwrite the real profiles, so `save` refuses until a later load succeeds.
+    #[serde(skip)]
+    pub load_failed: bool,
 }
 
 impl ProfileStore {
     /// Missing file -> empty. Corrupt file -> empty, original kept as `<file>.bak`.
+    /// Any other failure -> empty with `load_failed` set.
     pub fn load(path: &Path) -> Self {
+        let failed = || Self { load_failed: true, ..Self::default() };
         match std::fs::read(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Self::default(),
             Err(e) => {
-                if e.kind() != io::ErrorKind::NotFound {
-                    log::warn!("profil dosyası okunamadı {}: {e}", path.display());
-                }
-                Self::default()
+                log::warn!("profil dosyası okunamadı {}: {e}", path.display());
+                failed()
             }
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
                 log::warn!("bozuk profil dosyası {}: {e}", path.display());
                 let mut bak = path.as_os_str().to_owned();
                 bak.push(".bak");
-                let _ = std::fs::copy(path, bak);
-                Self::default()
+                match std::fs::copy(path, bak) {
+                    Ok(_) => Self::default(),
+                    Err(e) => {
+                        log::warn!("bozuk profil dosyası yedeklenemedi: {e}");
+                        failed()
+                    }
+                }
             }),
         }
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
+        if self.load_failed {
+            return Err(io::Error::other("Profil dosyası okunamadı; Doki'yi yeniden başlatın"));
+        }
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
@@ -156,6 +169,38 @@ mod tests {
         std::fs::write(&path, "{bozuk").unwrap();
         assert!(ProfileStore::load(&path).profiles.is_empty());
         assert_eq!(std::fs::read_to_string(dir.path().join("profiles.json.bak")).unwrap(), "{bozuk");
+    }
+
+    #[test]
+    fn unreadable_store_refuses_to_save() {
+        let dir = tempfile::tempdir().unwrap();
+        // A directory at the file's path: read fails with something other than NotFound.
+        let path = dir.path().join("profiles.json");
+        std::fs::create_dir(&path).unwrap();
+        let mut s = ProfileStore::load(&path);
+        assert!(s.load_failed && s.profiles.is_empty());
+        s.upsert(prof("pa"));
+        let e = s.save(&path).unwrap_err();
+        assert_eq!(e.to_string(), "Profil dosyası okunamadı; Doki'yi yeniden başlatın");
+        assert!(path.is_dir());
+        // Missing and corrupt-with-backup files are fine to overwrite.
+        assert!(!ProfileStore::load(&dir.path().join("yok.json")).load_failed);
+        let bad = dir.path().join("bad.json");
+        std::fs::write(&bad, "{bozuk").unwrap();
+        assert!(!ProfileStore::load(&bad).load_failed);
+    }
+
+    #[test]
+    fn corrupt_store_without_backup_refuses_to_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("profiles.json");
+        std::fs::write(&path, "{bozuk").unwrap();
+        // The backup cannot be written: a directory is in its place.
+        std::fs::create_dir(dir.path().join("profiles.json.bak")).unwrap();
+        let s = ProfileStore::load(&path);
+        assert!(s.load_failed);
+        assert!(s.save(&path).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{bozuk");
     }
 
     #[test]

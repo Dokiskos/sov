@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{json, Map, Value};
 
@@ -21,10 +22,22 @@ pub fn auto_ram_mb(total_mb: u64, mod_count: usize) -> u32 {
         _ => 6144,
     };
     let bonus = if mod_count > 100 { 2048 } else { 0 };
-    (base + bonus).min(total_mb / 2) as u32
+    (base + bonus).min(total_mb / 2).max(1024) as u32
 }
 
 const FILE: &str = "launcher_profiles.json";
+
+/// Held around every read-modify-write of the launcher file and around Forge/NeoForge installers
+/// (which write it too), so neither can lose the other's change.
+static LAUNCHER_FILE: Mutex<()> = Mutex::new(());
+
+/// The official launcher's default GC flags, ahead of the memory flags.
+const DEFAULT_JVM: &str = "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 \
+     -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M";
+
+pub(crate) fn lock() -> MutexGuard<'static, ()> {
+    LAUNCHER_FILE.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 impl Official {
     /// `%APPDATA%\.minecraft`; `None` when APPDATA is unset.
@@ -49,7 +62,7 @@ impl Official {
     }
 
     /// One-time backup of the original file; never overwrites an existing backup.
-    fn backup_once(&self) -> Result<(), McError> {
+    pub(crate) fn backup_once(&self) -> Result<(), McError> {
         let src = self.file();
         let bak = self.dot_minecraft.join(format!("{FILE}.doki-bak"));
         if src.exists() && !bak.exists() {
@@ -66,6 +79,7 @@ impl Official {
     }
 
     pub fn upsert_profile(&self, p: &McProfile, game_dir: &Path, now_iso: &str) -> Result<(), McError> {
+        let _lock = lock();
         let mut root = self.read()?.unwrap_or_else(|| json!({"profiles": {}, "version": 3}));
         let obj = root.as_object_mut().ok_or_else(|| McError::Invalid(format!("{FILE} bir nesne değil")))?;
         let profiles = obj
@@ -76,8 +90,8 @@ impl Official {
 
         let key = profile_key(&p.id);
         let created = profiles.get(&key).and_then(|e| e.get("created")).cloned().unwrap_or_else(|| json!(now_iso));
-        let ram = p.ram_mb.unwrap_or(2048);
-        let mut java_args = format!("-Xmx{ram}M -Xms{}M", ram / 2);
+        let ram = p.ram_mb.filter(|&r| r > 0).unwrap_or(2048);
+        let mut java_args = format!("{DEFAULT_JVM} -Xmx{ram}M -Xms{}M", ram / 2);
         if let Some(extra) = p.jvm_args.as_deref().filter(|s| !s.trim().is_empty()) {
             java_args.push(' ');
             java_args.push_str(extra.trim());
@@ -103,6 +117,7 @@ impl Official {
     }
 
     pub fn remove_profile(&self, id: &str) -> Result<(), McError> {
+        let _lock = lock();
         let Some(mut root) = self.read()? else { return Ok(()) };
         let removed = root
             .get_mut("profiles")
@@ -168,7 +183,11 @@ mod tests {
         assert_eq!(e["name"], "Doki · Deneme");
         assert_eq!(e["type"], "custom");
         assert_eq!(e["lastVersionId"], "fabric-loader-0.16.0-1.21.1");
-        assert_eq!(e["javaArgs"], "-Xmx4096M -Xms2048M -Xss1M");
+        assert_eq!(
+            e["javaArgs"],
+            "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 \
+             -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -Xmx4096M -Xms2048M -Xss1M"
+        );
         assert_eq!(e["resolution"], json!({"width":1280,"height":720}));
         assert_eq!(e["icon"], "Furnace");
         assert!(o.dot_minecraft.join("launcher_profiles.json.doki-bak").exists());
@@ -226,5 +245,17 @@ mod tests {
         assert_eq!(auto_ram_mb(16000, 10), 4096);
         assert_eq!(auto_ram_mb(32768, 150), 8192);
         assert_eq!(auto_ram_mb(6000, 150), 3000);
+        // Never below 1 GB, even on a tiny or unknown (0) memory size.
+        assert_eq!(auto_ram_mb(1500, 0), 1024);
+        assert_eq!(auto_ram_mb(0, 0), 1024);
+    }
+
+    #[test]
+    fn zero_ram_means_automatic_default() {
+        let (_d, o) = setup();
+        let mut p = prof("p1");
+        (p.ram_mb, p.jvm_args) = (Some(0), None);
+        o.upsert_profile(&p, Path::new("g"), "T").unwrap();
+        assert!(read(&o)["profiles"]["doki-p1"]["javaArgs"].as_str().unwrap().ends_with("-Xmx2048M -Xms1024M"));
     }
 }

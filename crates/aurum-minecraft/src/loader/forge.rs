@@ -136,7 +136,7 @@ impl LoaderMeta {
         }
 
         let log = dir.join(format!("{stem}.log"));
-        run_with_timeout(&java_exe, &jar, flag, &official.dot_minecraft, &log, TIMEOUT)?;
+        run_locked(official, &jar, || run_with_timeout(&java_exe, &jar, flag, &official.dot_minecraft, &log, TIMEOUT))?;
         installed_version_id(&official.dot_minecraft.join("versions"), loader, mc, &lv).ok_or_else(|| {
             McError::Invalid(format!(
                 "Kurulumdan sonra beklenen sürüm klasörü bulunamadı. Günlük: {}\n{}",
@@ -145,6 +145,19 @@ impl LoaderMeta {
             ))
         })
     }
+}
+
+/// Kurucu `launcher_profiles.json` dosyasına yazar: dosya kilidi altında, önce tek seferlik yedek
+/// alınarak çalıştırılır. Başarısız çalışmada önbellekteki jar silinir (bozuksa sonsuza dek
+/// yeniden kullanılmasın).
+fn run_locked(official: &Official, jar: &Path, run: impl FnOnce() -> Result<(), McError>) -> Result<(), McError> {
+    let _lock = crate::official::lock();
+    official.backup_once()?;
+    let r = run();
+    if r.is_err() {
+        let _ = std::fs::remove_file(jar);
+    }
+    r
 }
 
 /// Kurulumdan sonra resmî launcher'ın kullanacağı sürüm kimliği. Forge `<mc>-forge-<v>`,
@@ -207,6 +220,25 @@ mod tests {
         if json {
             std::fs::write(versions.join(id).join(format!("{id}.json")), "{}").unwrap();
         }
+    }
+
+    #[test]
+    fn installer_runs_after_backup_and_failed_jar_is_dropped() {
+        let d = tempfile::tempdir().unwrap();
+        let o = Official { dot_minecraft: d.path().to_path_buf() };
+        std::fs::write(d.path().join("launcher_profiles.json"), "{}").unwrap();
+        let jar = d.path().join("forge-x-installer.jar");
+        std::fs::write(&jar, b"jar").unwrap();
+        let bak = d.path().join("launcher_profiles.json.doki-bak");
+        let r = run_locked(&o, &jar, || {
+            assert!(bak.exists(), "yedek kurucudan önce alınmalı");
+            Err(McError::Invalid("bozuk".into()))
+        });
+        assert!(r.is_err() && !jar.exists());
+        // A successful run keeps the cached jar.
+        std::fs::write(&jar, b"jar").unwrap();
+        run_locked(&o, &jar, || Ok(())).unwrap();
+        assert!(jar.exists());
     }
 
     #[test]

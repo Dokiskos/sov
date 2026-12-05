@@ -72,7 +72,10 @@ impl McState {
     }
 
     fn save(&self, g: &McInner) -> Result<(), String> {
-        g.store.save(&self.paths.profiles_file()).map_err(|e| format!("Profiller kaydedilemedi: {e}"))
+        g.store.save(&self.paths.profiles_file()).map_err(|e| match g.store.load_failed {
+            true => e.to_string(),
+            false => format!("Profiller kaydedilemedi: {e}"),
+        })
     }
 }
 
@@ -261,6 +264,16 @@ fn guarded<T>(instance: &Path, f: impl FnOnce() -> Result<T, McError>) -> Result
     r.map_err(err)
 }
 
+/// Installs a fresh instance's mods; its snapshot (of an empty instance) is then dropped so
+/// "undo" can never empty a just-installed profile.
+fn install_fresh<T>(instance: &Path, f: impl FnOnce() -> Result<T, McError>) -> Result<T, String> {
+    let r = guarded(instance, f)?;
+    if let Err(e) = mods::discard_last(instance) {
+        log::warn!("kurulum kaydı atılamadı: {e}");
+    }
+    Ok(r)
+}
+
 // ---------- create ----------
 
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -409,7 +422,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             step("loader", 10, "Fabric kuruluyor");
             let lvid = meta.install(Loader::Fabric, &v.mc, Some(&v.fabric_loader), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
-            guarded(&instance, || install_doki_client_with(&v, &req.optional_mods, &instance, &modrinth))?;
+            install_fresh(&instance, || install_doki_client_with(&v, &req.optional_mods, &instance, &modrinth))?;
             Ok(Installed { mc: v.mc, loader: Loader::Fabric, loader_version: Some(v.fabric_loader), pack_name: None, launcher_version_id: lvid })
         }
         Source::Scratch => {
@@ -440,7 +453,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             let lvid =
                 meta.install(info.loader, &info.mc, info.loader_version.as_deref(), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
-            guarded(&instance, || mrpack::install_pack(&pack, &instance, &modrinth))?;
+            install_fresh(&instance, || mrpack::install_pack(&pack, &instance, &modrinth))?;
             let name = Some(info.name.trim().to_string()).filter(|n| !n.is_empty()).or_else(|| req.pack_project_id.clone());
             Ok(Installed { mc: info.mc, loader: info.loader, loader_version: info.loader_version, pack_name: name, launcher_version_id: lvid })
         }
@@ -770,12 +783,19 @@ pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Resul
 pub async fn mc_toggle_mod(id: String, project_id: String, on: bool, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     blocking(move || {
         let _busy = begin(&app, &id)?;
-        let instance = app.state::<McState>().paths.instance(&id);
-        let mut idx = ModIndex::load(&instance);
-        idx.set_enabled(&instance, &project_id, on).map_err(err)?;
-        Ok(idx.mods)
+        toggle(&app.state::<McState>().paths.instance(&id), &project_id, on)
     })
     .await
+}
+
+/// Snapshot first, so "undo" reverts this toggle rather than the change before it.
+fn toggle(instance: &Path, project_id: &str, on: bool) -> Result<Vec<ModEntry>, String> {
+    let mut idx = ModIndex::load(instance);
+    guarded(instance, || {
+        mods::snapshot(instance, "ac-kapat")?;
+        idx.set_enabled(instance, project_id, on)
+    })?;
+    Ok(idx.mods)
 }
 
 #[tauri::command]
@@ -844,7 +864,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     std::fs::create_dir_all(&instance).map_err(|e| e.to_string())?;
     let mut entry = p.clone();
     // Automatic RAM is computed at each launch and never stored, so it follows mod count and machine.
-    if entry.ram_mb.is_none() {
+    if entry.ram_mb.is_none_or(|r| r == 0) {
         let enabled = ModIndex::load(&instance).mods.iter().filter(|m| m.enabled).count();
         entry.ram_mb = Some(official::auto_ram_mb(total_memory_mb(), enabled));
     }
@@ -956,6 +976,42 @@ mod tests {
     fn ids_and_tokens() {
         assert!(valid_id("pmi3k2x1a") && !valid_id("p") && !valid_id("") && !valid_id("p../") && !valid_id("x1"));
         assert!(valid_token("1.21.1") && valid_token("26.1.2") && !valid_token("../a") && !valid_token("a/b"));
+    }
+
+    #[test]
+    fn fresh_install_leaves_nothing_to_undo() {
+        let d = std::env::temp_dir().join(format!("doki-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let inst = d.as_path();
+        install_fresh(inst, || {
+            mods::snapshot(inst, "doki-client")?;
+            std::fs::create_dir_all(inst.join("mods"))?;
+            std::fs::write(inst.join("mods").join("a.jar"), b"A")?;
+            Ok(())
+        })
+        .unwrap();
+        assert!(matches!(mods::undo_last(inst), Err(McError::NotFound(_))));
+        assert!(inst.join("mods/a.jar").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn undo_after_toggle_reverts_only_the_toggle() {
+        let d = std::env::temp_dir().join(format!("doki-toggle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join(".doki")).unwrap();
+        std::fs::create_dir_all(d.join("mods")).unwrap();
+        std::fs::write(d.join("mods/a.jar"), b"A").unwrap();
+        let entry = r#"{"project_id":"a","version_id":"v","file_name":"a.jar","sha512":"h","enabled":true,"bundled":false}"#;
+        std::fs::write(d.join(".doki/mods.json"), format!(r#"{{"mods":[{entry}]}}"#)).unwrap();
+        mods::snapshot(&d, "ekle").unwrap(); // an earlier change
+        let list = toggle(&d, "a", false).unwrap();
+        assert!(!list[0].enabled && d.join("mods/a.jar.disabled").exists());
+        mods::undo_last(&d).unwrap();
+        assert!(d.join("mods/a.jar").exists() && ModIndex::load(&d).mods[0].enabled);
+        // The earlier change's snapshot is still there.
+        assert!(mods::undo_last(&d).is_ok());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
