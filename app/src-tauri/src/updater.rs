@@ -1,5 +1,5 @@
 //! Self-update from GitHub Releases: check, download, verify (sha256 + ed25519), hand off to the setup.
-//! The setup (`--update`) installs over the old app and starts it again.
+//! The setup (`--update`) installs over the old app and starts it again (not with `--no-launch`).
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::commands::SharedState;
+use crate::minecraft::McState;
 
 const LATEST_URL: &str = "https://api.github.com/repos/Dokiskos/doki-launcher/releases/latest";
 /// Base64 ed25519 public key; the private half lives only on the release machine.
@@ -55,16 +56,51 @@ pub fn parse_latest(bytes: &[u8]) -> Result<LatestJson, String> {
     Ok(l)
 }
 
-/// Checks the sha256 and the ed25519 signature (base64) of `bytes` against `pubkey` (base64).
-pub fn verify(bytes: &[u8], sha256_hex: &str, signature: &str, pubkey: &str) -> Result<(), String> {
-    if !format!("{:x}", Sha256::digest(bytes)).eq_ignore_ascii_case(sha256_hex.trim()) {
+/// What the release key signs: the version and file name too, so an old signed setup can't be
+/// passed off as a newer release (downgrade).
+pub fn signed_message(version: &str, setup: &str, sha256_hex: &str) -> Vec<u8> {
+    format!("doki-update-v1\n{version}\n{setup}\n{sha256_hex}").into_bytes()
+}
+
+/// Checks `bytes` against `l.sha256` and `l.signature` (base64 ed25519 over `signed_message`) with `pubkey` (base64).
+pub fn verify(bytes: &[u8], l: &LatestJson, pubkey: &str) -> Result<(), String> {
+    let sha = format!("{:x}", Sha256::digest(bytes));
+    if !sha.eq_ignore_ascii_case(l.sha256.trim()) {
         return Err("The update download is damaged (checksum mismatch).".into());
     }
     let b64 = base64::engine::general_purpose::STANDARD;
     let key: [u8; 32] = b64.decode(pubkey.trim()).ok().and_then(|k| k.try_into().ok()).ok_or("The update key is invalid.")?;
     let key = VerifyingKey::from_bytes(&key).map_err(|_| "The update key is invalid.")?;
-    let sig: [u8; 64] = b64.decode(signature.trim()).ok().and_then(|s| s.try_into().ok()).ok_or("The update signature is invalid.")?;
-    key.verify_strict(bytes, &Signature::from_bytes(&sig)).map_err(|_| "The update signature does not match.".into())
+    let sig: [u8; 64] = b64.decode(l.signature.trim()).ok().and_then(|s| s.try_into().ok()).ok_or("The update signature is invalid.")?;
+    key.verify_strict(&signed_message(&l.version, &l.setup, &sha), &Signature::from_bytes(&sig))
+        .map_err(|_| "The update signature does not match.".into())
+}
+
+/// Opens `file` so nobody can write, rename or delete it while the handle lives, and verifies the
+/// bytes read through that handle. Keep the handle until the setup has been started.
+pub fn lock_and_verify(file: &Path, l: &LatestJson, pubkey: &str) -> Result<std::fs::File, String> {
+    use std::os::windows::fs::OpenOptionsExt;
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0x1) // FILE_SHARE_READ only
+        .open(file)
+        .map_err(|e| format!("Could not open the update: {e}"))?;
+    let mut bytes = vec![];
+    (&f).take(MAX_SETUP).read_to_end(&mut bytes).map_err(|e| format!("Could not read the update: {e}"))?;
+    verify(&bytes, l, pubkey)?;
+    Ok(f)
+}
+
+/// Removes everything in `dir` but `keep`, so no planted DLL sits beside the setup we run.
+pub fn clear_dir_except(dir: &Path, keep: &Path) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path == keep {
+            continue;
+        }
+        if path.is_dir() { std::fs::remove_dir_all(&path)? } else { std::fs::remove_file(&path)? }
+    }
+    Ok(())
 }
 
 /// A downloaded and verified setup waiting to be run.
@@ -74,44 +110,77 @@ pub struct Pending {
     pub latest: LatestJson,
 }
 
-/// The update to apply now; while a game started by Doki runs it stays pending.
-pub fn take_for_apply(pending: &mut Option<Pending>, game_running: bool) -> Option<Pending> {
-    if game_running { None } else { pending.take() }
+/// The update to run now. Nothing while `blocked` (a game or Minecraft work running: it stays
+/// pending), and nothing once a setup was started (`applied`), so two setups never run at once.
+pub fn take_for_apply(pending: &mut Option<Pending>, blocked: bool, applied: &AtomicBool) -> Option<Pending> {
+    if blocked || pending.is_none() || applied.swap(true, Ordering::SeqCst) {
+        return None;
+    }
+    pending.take()
 }
 
-/// Payload of "update-status" and `update_status`. `state`: idle, checking, uptodate, downloading, ready or error.
+/// Restart: the setup starts Doki again. Quit ("Later"): it just closes.
+pub fn setup_args(relaunch: bool) -> &'static [&'static str] {
+    if relaunch { &["--update"] } else { &["--update", "--no-launch"] }
+}
+
+/// Payload of "update-status" and `update_status`. `state`: idle, checking, uptodate, downloading,
+/// ready or error. `dismissed`: the user chose "Later" for this version.
 #[derive(Clone, Serialize)]
 pub struct Status {
     pub current: &'static str,
     pub state: &'static str,
     pub version: Option<String>,
     pub message: Option<String>,
+    pub dismissed: bool,
 }
 
 pub struct Updater {
     busy: AtomicBool,
+    /// A setup was started (Restart or quit): no second one, no new pending update.
+    applied: AtomicBool,
     status: Mutex<Status>,
     pending: Mutex<Option<Pending>>,
+    /// The version the user said "Later" to; kept for the session, across window rebuilds.
+    later: Mutex<Option<String>>,
 }
 
 impl Default for Updater {
     fn default() -> Self {
-        let status = Status { current: CURRENT, state: "idle", version: None, message: None };
-        Updater { busy: AtomicBool::new(false), status: Mutex::new(status), pending: Mutex::new(None) }
+        let status = Status { current: CURRENT, state: "idle", version: None, message: None, dismissed: false };
+        Updater {
+            busy: AtomicBool::new(false),
+            applied: AtomicBool::new(false),
+            status: Mutex::new(status),
+            pending: Mutex::new(None),
+            later: Mutex::new(None),
+        }
     }
 }
 
-fn set_status(app: &AppHandle, state: &'static str, version: Option<String>, message: Option<String>) {
-    let s = Status { current: CURRENT, state, version, message };
-    if let Ok(mut cur) = app.state::<Updater>().status.lock() {
+fn publish(app: &AppHandle, mut s: Status) {
+    let u = app.state::<Updater>();
+    s.dismissed = s.version.is_some() && u.later.lock().is_ok_and(|l| *l == s.version);
+    if let Ok(mut cur) = u.status.lock() {
         *cur = s.clone();
     }
     let _ = app.emit("update-status", s);
 }
 
-fn game_running(app: &AppHandle) -> bool {
+fn set_status(app: &AppHandle, state: &'static str, version: Option<String>, message: Option<String>) {
+    publish(app, Status { current: CURRENT, state, version, message, dismissed: false });
+}
+
+/// Why an update can't run right now, if it can't.
+fn blocked(app: &AppHandle) -> Option<&'static str> {
     // A poisoned lock counts as running: never risk updating under a game.
-    app.state::<SharedState>().lock().map(|s| s.running.is_some()).unwrap_or(true)
+    if app.state::<SharedState>().lock().map(|s| s.running.is_some()).unwrap_or(true) {
+        return Some("A game is running. The update installs when you quit Doki after playing.");
+    }
+    if app.state::<McState>().is_busy() {
+        return Some("Minecraft is still being set up. Try again when it is done.");
+    }
+    None
 }
 
 /// Checks after a short delay, then every 6 hours, while "Check automatically" is on.
@@ -129,16 +198,28 @@ pub fn start(app: AppHandle) {
 
 /// One check at a time; the outcome arrives as "update-status". Failures are logged, never raised.
 pub fn check_in_background(app: AppHandle) {
-    if app.state::<Updater>().busy.swap(true, Ordering::SeqCst) {
+    let u = app.state::<Updater>();
+    if u.applied.load(Ordering::SeqCst) {
+        return;
+    }
+    // An update already waits: nothing to check until it is applied.
+    let waiting = u.pending.lock().ok().and_then(|p| p.as_ref().map(|p| p.latest.version.clone()));
+    if let Some(v) = waiting {
+        return set_status(&app, "ready", Some(v), None);
+    }
+    if u.busy.swap(true, Ordering::SeqCst) {
         return;
     }
     std::thread::spawn(move || {
         set_status(&app, "checking", None, None);
+        let u = app.state::<Updater>();
         match check(&app) {
             Ok(None) => set_status(&app, "uptodate", None, None),
+            // Started a setup meanwhile: this one is not offered again.
+            Ok(Some(_)) if u.applied.load(Ordering::SeqCst) => {}
             Ok(Some(p)) => {
                 let v = p.latest.version.clone();
-                if let Ok(mut pending) = app.state::<Updater>().pending.lock() {
+                if let Ok(mut pending) = u.pending.lock() {
                     *pending = Some(p);
                 }
                 set_status(&app, "ready", Some(v), None);
@@ -148,7 +229,7 @@ pub fn check_in_background(app: AppHandle) {
                 set_status(&app, "error", None, Some(e));
             }
         }
-        app.state::<Updater>().busy.store(false, Ordering::SeqCst);
+        u.busy.store(false, Ordering::SeqCst);
     });
 }
 
@@ -169,9 +250,6 @@ struct Asset {
 }
 
 fn get(client: &reqwest::blocking::Client, url: &str) -> Result<reqwest::blocking::Response, String> {
-    if !url.starts_with("https://") {
-        return Err(format!("refusing a non-https download: {url}"));
-    }
     client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| format!("Could not reach GitHub: {e}"))
 }
 
@@ -184,14 +262,10 @@ fn copy_capped(r: impl Read, out: &mut impl std::io::Write, cap: u64) -> Result<
     Ok(())
 }
 
-fn verify_file(file: &Path, l: &LatestJson) -> Result<(), String> {
-    let bytes = std::fs::read(file).map_err(|e| format!("Could not read the update: {e}"))?;
-    verify(&bytes, &l.sha256, &l.signature, PUBKEY)
-}
-
 /// The newer release, downloaded and verified; None when this version is the latest.
 fn check(app: &AppHandle) -> Result<Option<Pending>, String> {
     let client = reqwest::blocking::Client::builder()
+        .https_only(true)
         .user_agent(format!("DokiLauncher/{CURRENT}"))
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(600))
@@ -213,17 +287,20 @@ fn check(app: &AppHandle) -> Result<Option<Pending>, String> {
         return Ok(None);
     }
     let file = dir.join(&latest.setup);
+    let save_err = |e: std::io::Error| format!("Could not save the update: {e}");
     // Kept from an earlier check: verifying again is enough.
-    if verify_file(&file, &latest).is_err() {
+    if lock_and_verify(&file, &latest, PUBKEY).is_ok() {
+        clear_dir_except(&dir, &file).map_err(save_err)?;
+    } else {
         let _ = std::fs::remove_dir_all(&dir);
         set_status(app, "downloading", Some(latest.version.clone()), None);
-        std::fs::create_dir_all(&dir).map_err(|e| format!("Could not save the update: {e}"))?;
+        std::fs::create_dir_all(&dir).map_err(save_err)?;
         let part = dir.join(format!("{}.part", latest.setup));
         let r = std::fs::File::create(&part)
-            .map_err(|e| format!("Could not save the update: {e}"))
+            .map_err(save_err)
             .and_then(|mut f| copy_capped(get(&client, &url(&latest.setup)?)?, &mut f, MAX_SETUP))
-            .and_then(|_| verify_file(&part, &latest))
-            .and_then(|_| std::fs::rename(&part, &file).map_err(|e| format!("Could not save the update: {e}")));
+            .and_then(|_| lock_and_verify(&part, &latest, PUBKEY).map(drop))
+            .and_then(|_| std::fs::rename(&part, &file).map_err(save_err));
         if let Err(e) = r {
             let _ = std::fs::remove_file(&part);
             return Err(e);
@@ -232,33 +309,40 @@ fn check(app: &AppHandle) -> Result<Option<Pending>, String> {
     Ok(Some(Pending { file, latest }))
 }
 
-/// Verifies the setup once more (it waited in %TEMP%), then starts it detached with `--update`.
-fn run_setup(p: &Pending) -> Result<(), String> {
+enum ApplyError {
+    /// The file failed verification (and was deleted): this update is gone.
+    Rejected(String),
+    /// The update is still good; only starting it failed.
+    Failed(String),
+}
+
+/// Locks and verifies the setup (it waited in %TEMP%), clears its folder, starts it detached.
+fn run_setup(p: &Pending, relaunch: bool) -> Result<(), ApplyError> {
     use std::os::windows::process::CommandExt;
-    if let Err(e) = verify_file(&p.file, &p.latest) {
+    let lock = lock_and_verify(&p.file, &p.latest, PUBKEY).map_err(|e| {
         let _ = std::fs::remove_file(&p.file);
-        return Err(e);
-    }
+        ApplyError::Rejected(e)
+    })?;
+    let dir = p.file.parent().ok_or(ApplyError::Failed("The update has no folder.".into()))?;
+    clear_dir_except(dir, &p.file).map_err(|e| ApplyError::Failed(format!("Could not prepare the update: {e}")))?;
     std::process::Command::new(&p.file)
-        .arg("--update")
+        .args(setup_args(relaunch))
         .current_dir(std::env::temp_dir())
         .creation_flags(0x0000_0008 | 0x0000_0200) // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         .spawn()
-        .map(drop)
-        .map_err(|e| format!("Could not start the update: {e}"))
+        .map_err(|e| ApplyError::Failed(format!("Could not start the update: {e}")))?;
+    drop(lock); // held until the setup process exists
+    Ok(())
 }
 
-fn take_pending(app: &AppHandle) -> Option<Pending> {
-    let running = game_running(app);
-    take_for_apply(&mut *app.state::<Updater>().pending.lock().ok()?, running)
-}
-
-/// "Later": the app is quitting, so install the waiting update now (unless a game runs).
+/// "Later": the app is quitting, so install the waiting update now (unless something blocks it).
+/// The setup closes when done instead of starting Doki again.
 pub fn apply_on_exit(app: &AppHandle) {
-    if let Some(p) = take_pending(app) {
-        if let Err(e) = run_setup(&p) {
-            log::warn!("update not applied: {e}");
-        }
+    let blocked = blocked(app).is_some();
+    let u = app.state::<Updater>();
+    let Some(p) = u.pending.lock().ok().and_then(|mut g| take_for_apply(&mut g, blocked, &u.applied)) else { return };
+    if let Err(ApplyError::Rejected(e) | ApplyError::Failed(e)) = run_setup(&p, false) {
+        log::warn!("update not applied: {e}");
     }
 }
 
@@ -272,19 +356,48 @@ pub fn update_check(app: AppHandle) {
     check_in_background(app);
 }
 
-/// "Restart to update": starts the setup and quits; the setup starts Doki again.
+/// "Later" for `version`: no banner for it for the rest of this session.
 #[tauri::command]
-pub fn update_apply(app: AppHandle) -> Result<(), String> {
-    if game_running(&app) {
-        return Err("A game is running. The update installs when you quit Doki after playing.".into());
-    }
-    let p = take_pending(&app).ok_or("No update is ready.")?;
-    if let Err(e) = run_setup(&p) {
-        set_status(&app, "error", None, Some(e.clone()));
-        return Err(e);
-    }
-    app.exit(0);
+pub fn update_later(app: AppHandle, version: String) -> Result<(), String> {
+    let u = app.state::<Updater>();
+    *u.later.lock().map_err(|e| e.to_string())? = Some(version);
+    let s = u.status.lock().map_err(|e| e.to_string())?.clone();
+    publish(&app, s);
     Ok(())
+}
+
+/// "Restart to update": starts the setup and quits; the setup starts Doki again.
+/// Off the main thread: verifying reads the whole setup.
+#[tauri::command]
+pub async fn update_apply(app: AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || apply_now(&app)).await.map_err(|e| e.to_string())?
+}
+
+fn apply_now(app: &AppHandle) -> Result<(), String> {
+    if let Some(why) = blocked(app) {
+        return Err(why.into());
+    }
+    let u = app.state::<Updater>();
+    let p = u.pending.lock().ok().and_then(|mut g| take_for_apply(&mut g, false, &u.applied)).ok_or("No update is ready.")?;
+    match run_setup(&p, true) {
+        Ok(()) => {
+            app.exit(0);
+            Ok(())
+        }
+        Err(ApplyError::Failed(e)) => {
+            // Still a good update: keep offering it.
+            if let Ok(mut g) = u.pending.lock() {
+                *g = Some(p);
+            }
+            u.applied.store(false, Ordering::SeqCst);
+            Err(e)
+        }
+        Err(ApplyError::Rejected(e)) => {
+            u.applied.store(false, Ordering::SeqCst);
+            set_status(app, "error", None, Some(e.clone())); // hides the banner
+            Err(e)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -330,34 +443,52 @@ mod tests {
         }
     }
 
-    fn signed(bytes: &[u8]) -> (String, String, String) {
+    const SETUP: &str = "Doki-Launcher-Setup-1.3.1.exe";
+
+    fn b64(b: &[u8]) -> String {
+        base64::engine::general_purpose::STANDARD.encode(b)
+    }
+
+    /// A latest.json for `bytes`, signed by the test key [7; 32].
+    fn signed(bytes: &[u8], version: &str) -> (LatestJson, String) {
         let key = SigningKey::from_bytes(&[7; 32]);
-        let b64 = base64::engine::general_purpose::STANDARD;
-        let sha = format!("{:x}", Sha256::digest(bytes));
-        (sha, b64.encode(key.sign(bytes).to_bytes()), b64.encode(key.verifying_key().to_bytes()))
+        let sha256 = format!("{:x}", Sha256::digest(bytes));
+        let signature = b64(&key.sign(&signed_message(version, SETUP, &sha256)).to_bytes());
+        let l = LatestJson { version: version.into(), notes: String::new(), setup: SETUP.into(), sha256, signature };
+        (l, b64(&key.verifying_key().to_bytes()))
+    }
+
+    #[test]
+    fn signed_message_binds_version_name_and_checksum() {
+        assert_eq!(signed_message("1.3.1", "a.exe", "ab"), b"doki-update-v1\n1.3.1\na.exe\nab".to_vec());
     }
 
     #[test]
     fn verify_accepts_a_good_signature() {
-        let (sha, sig, pk) = signed(b"SETUP");
-        assert_eq!(verify(b"SETUP", &sha, &sig, &pk), Ok(()));
-        assert_eq!(verify(b"SETUP", &sha.to_uppercase(), &sig, &pk), Ok(()));
+        let (l, pk) = signed(b"SETUP", "1.3.1");
+        assert_eq!(verify(b"SETUP", &l, &pk), Ok(()));
+        let upper = LatestJson { sha256: l.sha256.to_uppercase(), ..l };
+        assert_eq!(verify(b"SETUP", &upper, &pk), Ok(()));
     }
 
     #[test]
     fn verify_rejects_tampering() {
-        let (sha, sig, pk) = signed(b"SETUP");
-        let (sha2, sig2, _) = signed(b"EVIL");
+        let (l, pk) = signed(b"SETUP", "1.3.1");
         // Wrong file for the checksum.
-        assert!(verify(b"EVIL", &sha, &sig, &pk).is_err());
+        assert!(verify(b"EVIL", &l, &pk).is_err());
+        // An old signed setup re-labelled as a newer version (downgrade).
+        let (old, _) = signed(b"OLD", "1.2.0");
+        assert!(verify(b"OLD", &LatestJson { version: "9.9.9".into(), ..old.clone() }, &pk).is_err());
+        assert!(verify(b"OLD", &LatestJson { setup: "Other.exe".into(), ..old }, &pk).is_err());
         // Checksum matches the file, but the signature is for another file.
-        assert!(verify(b"EVIL", &sha2, &sig, &pk).is_err());
+        let (evil, _) = signed(b"EVIL", "1.3.1");
+        assert!(verify(b"EVIL", &LatestJson { signature: l.signature.clone(), ..evil.clone() }, &pk).is_err());
         // Signed by another key.
-        let other = base64::engine::general_purpose::STANDARD.encode(SigningKey::from_bytes(&[9; 32]).verifying_key().to_bytes());
-        assert!(verify(b"EVIL", &sha2, &sig2, &other).is_err());
+        let other = b64(&SigningKey::from_bytes(&[9; 32]).verifying_key().to_bytes());
+        assert!(verify(b"EVIL", &evil, &other).is_err());
         // Garbage signature or key.
-        assert!(verify(b"SETUP", &sha, "!!", &pk).is_err());
-        assert!(verify(b"SETUP", &sha, &sig, "").is_err());
+        assert!(verify(b"SETUP", &LatestJson { signature: "!!".into(), ..l.clone() }, &pk).is_err());
+        assert!(verify(b"SETUP", &l, "").is_err());
     }
 
     #[test]
@@ -375,12 +506,61 @@ mod tests {
     }
 
     #[test]
-    fn update_waits_while_a_game_runs() {
+    fn later_closes_the_setup_restart_relaunches() {
+        assert_eq!(setup_args(true), ["--update"]);
+        assert_eq!(setup_args(false), ["--update", "--no-launch"]);
+    }
+
+    #[test]
+    fn update_waits_while_blocked_and_applies_only_once() {
         let p = Pending { file: "x.exe".into(), latest: parse_latest(FULL.as_bytes()).unwrap() };
+        let applied = AtomicBool::new(false);
         let mut pending = Some(p.clone());
-        assert_eq!(take_for_apply(&mut pending, true), None);
-        assert_eq!(pending.as_ref(), Some(&p), "kept for later");
-        assert_eq!(take_for_apply(&mut pending, false), Some(p));
+        // A game or Minecraft work running: kept for later.
+        assert_eq!(take_for_apply(&mut pending, true, &applied), None);
+        assert_eq!(pending.as_ref(), Some(&p));
+        assert!(!applied.load(Ordering::SeqCst));
+        assert_eq!(take_for_apply(&mut pending, false, &applied), Some(p.clone()));
         assert_eq!(pending, None);
+        // Restart ran a setup: the exit path must not start a second one.
+        pending = Some(p);
+        assert_eq!(take_for_apply(&mut pending, false, &applied), None);
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("doki-upd-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn only_the_setup_is_left_beside_it() {
+        let d = scratch("clear");
+        let keep = d.join(SETUP);
+        std::fs::write(&keep, b"SETUP").unwrap();
+        std::fs::write(d.join("version.dll"), b"planted").unwrap();
+        std::fs::create_dir_all(d.join("sub")).unwrap();
+        std::fs::write(d.join("sub").join("x.dll"), b"planted").unwrap();
+        clear_dir_except(&d, &keep).unwrap();
+        let left: Vec<_> = std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().path()).collect();
+        assert_eq!(left, [keep]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn verified_setup_stays_locked_until_released() {
+        let d = scratch("lock");
+        let file = d.join(SETUP);
+        std::fs::write(&file, b"SETUP").unwrap();
+        let (l, pk) = signed(b"SETUP", "1.3.1");
+        let lock = lock_and_verify(&file, &l, &pk).unwrap();
+        assert!(std::fs::write(&file, b"EVIL").is_err(), "no swap while locked");
+        assert!(std::fs::remove_file(&file).is_err(), "no delete while locked");
+        assert!(std::fs::read(&file).is_ok(), "still runnable");
+        drop(lock);
+        std::fs::write(&file, b"EVIL").unwrap();
+        assert!(lock_and_verify(&file, &l, &pk).is_err());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

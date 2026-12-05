@@ -96,6 +96,7 @@ pub fn run() {
             updater::update_status,
             updater::update_check,
             updater::update_apply,
+            updater::update_later,
             minecraft::mc_profiles,
             minecraft::mc_versions,
             minecraft::mc_loader_versions,

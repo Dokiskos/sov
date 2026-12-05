@@ -25,8 +25,8 @@ Copy-Item $built $exe -Force
 $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
 Push-Location $aurum
 try {
-    # Also checks the signature against app/src-tauri/update_pubkey.txt.
-    $sig = cargo run -q -p aurum-app --example doki-sign -- sign $key $exe
+    # Signs version + file name + sha256; also checks it against app/src-tauri/update_pubkey.txt.
+    $sig = cargo run -q -p aurum-app --example doki-sign -- sign $key $exe $version
     if ($LASTEXITCODE) { throw 'signing failed' }
 } finally { Pop-Location }
 

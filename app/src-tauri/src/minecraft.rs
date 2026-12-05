@@ -58,6 +58,11 @@ enum Status {
 }
 
 impl McState {
+    /// An install, launch or mod change is running (a poisoned lock counts as busy).
+    pub fn is_busy(&self) -> bool {
+        self.inner.lock().map(|g| !g.busy.is_empty()).unwrap_or(true)
+    }
+
     pub fn new(root: PathBuf) -> Self {
         let paths = McPaths { root };
         let store = ProfileStore::load(&paths.profiles_file());
