@@ -1,26 +1,22 @@
-import { useEffect, useState } from "react";
-import { updateApply } from "../api";
+import { updateApply, updateLater } from "../api";
 import { useUpdateStatus } from "../update";
 import type { Notify } from "./Toast";
 
 /** Offers a downloaded update; "Later" leaves it to be installed when Doki quits. */
 export function UpdateBanner({ notify }: { notify: Notify }) {
   const status = useUpdateStatus();
-  // Kept once seen: a later periodic check flips the status but the update stays ready.
-  const [ready, setReady] = useState<string | null>(null);
-  const [later, setLater] = useState<string | null>(null);
-  useEffect(() => {
-    if (status?.state === "ready" && status.version) setReady(status.version);
-  }, [status]);
-
-  if (!ready || ready === later) return null;
+  // The backend keeps "ready" while the update is good and remembers "Later" for the session.
+  if (status?.state !== "ready" || !status.version || status.dismissed) return null;
+  const version = status.version;
   return (
     <div className="update-banner" role="status">
-      <span>Doki {ready} is ready</span>
+      <span>Doki {version} is ready</span>
       <button className="btn-primary" onClick={() => updateApply().catch((e) => notify(String(e)))}>
         Restart to update
       </button>
-      <button className="btn" onClick={() => setLater(ready)}>Later</button>
+      <button className="btn" onClick={() => updateLater(version).catch((e) => notify(String(e)))}>
+        Later
+      </button>
     </div>
   );
 }

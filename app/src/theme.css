@@ -444,7 +444,8 @@ input { font: inherit; user-select: text; }
 
 /* ---------- update banner ---------- */
 .update-banner {
-  position: fixed; left: 50%; bottom: 20px; z-index: 70; transform: translateX(-50%);
+  /* Bottom-left, past the 72px rail: toasts own the bottom-right, so the two never meet at 1100px. */
+  position: fixed; left: 92px; bottom: 20px; z-index: 70; max-width: 520px;
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px;
   border-radius: 10px; font-size: 13px; background: var(--raised);
   border: 1px solid var(--line); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8);

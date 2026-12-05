@@ -12,7 +12,7 @@ vi.mock("../api", () => ({
 }));
 
 const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true };
-const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null };
+const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
 

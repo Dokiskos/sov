@@ -80,12 +80,16 @@ export interface UpdateStatus {
   state: "idle" | "checking" | "uptodate" | "downloading" | "ready" | "error";
   version: string | null;
   message: string | null;
+  /** The user chose "Later" for this version (remembered for the session). */
+  dismissed: boolean;
 }
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 /** Starts a check; the outcome arrives through onUpdateStatus. */
 export const updateCheck = () => invoke<void>("update_check");
 /** Runs the downloaded setup and quits Doki. */
 export const updateApply = () => invoke<void>("update_apply");
+/** Hides the banner for `version` for this session; it installs when Doki quits. */
+export const updateLater = (version: string) => invoke<void>("update_later", { version });
 export const onUpdateStatus = (cb: (s: UpdateStatus) => void) => listen<UpdateStatus>("update-status", (e) => cb(e.payload));
 
 export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : null);
