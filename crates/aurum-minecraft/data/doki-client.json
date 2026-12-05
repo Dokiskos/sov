@@ -3,7 +3,7 @@
     {
       "mc": "26.3",
       "fabric_loader": "0.20.1",
-      "verified": false,
+      "verified": true,
       "mods": [
         {
           "project_id": "P7dR8mSH",

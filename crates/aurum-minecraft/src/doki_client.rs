@@ -342,10 +342,10 @@ mod tests {
     }
 
     #[test]
-    fn no_version_is_verified_yet() {
-        // Task 10'daki gerçek açılış doğrulamasına kadar hiçbiri true olamaz.
+    fn only_really_launched_versions_are_verified() {
+        // Yalnızca gerçek bir açılışla (Görev 10) denenen sürümler true olabilir; listeyi denemeyle birlikte güncelle.
         let v: Vec<_> = doki_client_versions().into_iter().filter(|d| d.verified).map(|d| d.mc).collect();
-        assert!(v.is_empty(), "doğrulanmış görünen sürümler: {v:?}");
+        assert_eq!(v, ["26.3"], "doğrulanmış görünen sürümler: {v:?}");
     }
 
     #[test]
