@@ -23,6 +23,8 @@ pub trait Registry {
     fn write_uninstall(&self, e: &UninstallEntry) -> io::Result<()>;
     fn delete_uninstall(&self) -> io::Result<()>;
     fn read_install_dir(&self) -> Option<PathBuf>;
+    /// The installed version (DisplayVersion), if recorded.
+    fn read_version(&self) -> Option<String>;
 }
 
 pub struct HkcuRegistry {
@@ -130,6 +132,23 @@ pub fn install(
 pub fn update_plan(registered: Option<PathBuf>, paths: &Paths) -> (PathBuf, bool) {
     let dir = registered.filter(|d| d.is_absolute()).unwrap_or_else(|| paths.install_dir.clone());
     (dir, paths.desktop_dir.join(LNK).is_file())
+}
+
+/// "1.3.1" as numbers; anything else (prereleases included) is None.
+fn parse_version(v: &str) -> Option<[u64; 3]> {
+    let mut parts = v.trim().trim_start_matches('v').split('.').map(|p| p.parse::<u64>().ok());
+    let r = [parts.next()??, parts.next()??, parts.next()??];
+    parts.next().is_none().then_some(r)
+}
+
+/// `--update` installs only a newer version than the recorded one, so an old (validly signed)
+/// setup can't downgrade. With no readable recorded version there is nothing to protect.
+pub fn update_allowed(own: &str, installed: Option<&str>) -> bool {
+    match (parse_version(own), installed.and_then(parse_version)) {
+        (Some(own), Some(installed)) => own > installed,
+        (own, None) => own.is_some(),
+        (None, Some(_)) => false,
+    }
 }
 
 /// Runs `f` up to `tries` times, calling `wait` in between, while the old app still holds its exe.
@@ -250,6 +269,10 @@ impl Registry for HkcuRegistry {
         let k = RegKey::predef(HKEY_CURRENT_USER).open_subkey(self.path()).ok()?;
         k.get_value::<String, _>("InstallLocation").ok().filter(|s| !s.is_empty()).map(PathBuf::from)
     }
+    fn read_version(&self) -> Option<String> {
+        use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+        RegKey::predef(HKEY_CURRENT_USER).open_subkey(self.path()).ok()?.get_value("DisplayVersion").ok()
+    }
 }
 
 #[cfg(test)]
@@ -272,6 +295,9 @@ mod tests {
         }
         fn read_install_dir(&self) -> Option<PathBuf> {
             self.0.borrow().as_ref().map(|e| e.install_location.clone())
+        }
+        fn read_version(&self) -> Option<String> {
+            self.0.borrow().as_ref().map(|e| e.display_version.clone())
         }
     }
 
@@ -460,6 +486,26 @@ mod tests {
         fs::create_dir_all(&p.desktop_dir).unwrap();
         fs::write(p.desktop_dir.join("Doki Launcher.lnk"), b"").unwrap();
         assert!(update_plan(None, &p).1);
+    }
+
+    #[test]
+    fn update_only_moves_forward() {
+        assert!(update_allowed("1.3.1", Some("1.3.0")));
+        assert!(update_allowed("1.10.0", Some("1.9.9")));
+        // An old (validly signed) setup never replaces a newer install.
+        assert!(!update_allowed("1.3.0", Some("1.3.1")));
+        assert!(!update_allowed("1.3.0", Some("1.3.0")));
+        assert!(!update_allowed("1.3.0-beta", Some("1.2.0")));
+        // No recorded version (registry entry missing or odd): nothing to protect.
+        assert!(update_allowed("1.3.0", None));
+        assert!(update_allowed("1.3.0", Some("")));
+    }
+
+    #[test]
+    fn registry_reports_the_installed_version() {
+        let (_t, p, reg) = installed();
+        assert_eq!(reg.read_version().as_deref(), Some("1.2.3"));
+        let _ = p;
     }
 
     #[test]

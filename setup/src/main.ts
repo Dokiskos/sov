@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/doki-logo.svg?raw";
 
-type Info = { version: string; size_mb: number; default_dir: string; mode: "install" | "uninstall" | "update"; installed_dir: string | null };
+type Info = { version: string; size_mb: number; default_dir: string; mode: "install" | "uninstall" | "update"; installed_dir: string | null; relaunch: boolean };
 type Progress = { step: "copying" | "shortcuts" | "registering" | "done"; percent: number };
 
 const STEPS: Record<Progress["step"], string> = {
@@ -117,14 +117,18 @@ export async function start(root: HTMLElement) {
   // Started by Doki: no questions; the backend waits for the old Doki to quit.
   const update = () => {
     working(`Updating to ${info.version}…`);
-    invoke("run_update").catch((e) => failed(String(e), update));
+    // false: not newer than what is installed, so nothing was done.
+    invoke<boolean>("run_update")
+      .then((ran) => ran || done())
+      .catch((e) => failed(String(e), update));
   };
 
   const done = () => {
     busy = false;
     if (info.mode === "update") {
       screen("Update complete", "", true);
-      invoke("launch_installed").catch((e) => failed(String(e), done));
+      // After "Later" the user had quit Doki: just close.
+      invoke(info.relaunch ? "launch_installed" : "close").catch((e) => failed(String(e), done));
       return;
     }
     screen("Installation complete", `<button class="btn" id="launch">LAUNCH</button>`, true);

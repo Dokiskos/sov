@@ -39,8 +39,9 @@ fn env_paths() -> Result<(Paths, HkcuRegistry), String> {
 pub enum Mode {
     Install,
     Uninstall,
-    /// Started by Doki with a verified new setup: installs over the old app, then starts it.
-    Update,
+    /// Started by Doki with a verified new setup: installs over the old app, then starts it
+    /// again unless `--no-launch` (the user had quit Doki).
+    Update { launch: bool },
 }
 
 /// `args` as from `std::env::args()` (the exe path first).
@@ -49,7 +50,7 @@ pub fn mode_of(args: impl IntoIterator<Item = String>) -> Mode {
     if args.iter().any(|a| a == "--uninstall") {
         Mode::Uninstall
     } else if args.iter().any(|a| a == "--update") {
-        Mode::Update
+        Mode::Update { launch: !args.iter().any(|a| a == "--no-launch") }
     } else {
         Mode::Install
     }
@@ -62,21 +63,25 @@ pub struct SetupInfo {
     default_dir: String,
     mode: &'static str,
     installed_dir: Option<String>,
+    /// Update mode: start Doki when done (false: just close).
+    relaunch: bool,
 }
 
 #[tauri::command]
 pub fn setup_info() -> Result<SetupInfo, String> {
     let (paths, reg) = env_paths()?;
+    let mode = mode_of(std::env::args());
     Ok(SetupInfo {
         version: env!("DOKI_APP_VERSION").into(),
         size_mb: PAYLOAD.len() as f64 / (1024.0 * 1024.0),
         default_dir: paths.install_dir.to_string_lossy().into_owned(),
-        mode: match mode_of(std::env::args()) {
+        mode: match mode {
             Mode::Install => "install",
             Mode::Uninstall => "uninstall",
-            Mode::Update => "update",
+            Mode::Update { .. } => "update",
         },
         installed_dir: reg.read_install_dir().map(|p| p.to_string_lossy().into_owned()),
+        relaunch: mode == Mode::Update { launch: true },
     })
 }
 
@@ -108,13 +113,18 @@ pub fn run_install(app: AppHandle, args: InstallArgs) -> Result<(), String> {
 }
 
 /// `--update`: installs over the existing app (user data untouched), waiting up to ~30 s for the
-/// old Doki to quit. Reports like `run_install`.
+/// old Doki to quit. Reports like `run_install`. False (nothing done) when this setup is not newer
+/// than the installed version.
 #[tauri::command]
-pub fn run_update(app: AppHandle) -> Result<(), String> {
+pub fn run_update(app: AppHandle) -> Result<bool, String> {
     let (mut paths, reg) = env_paths()?;
+    if !installer::update_allowed(env!("DOKI_APP_VERSION"), reg.read_version().as_deref()) {
+        return Ok(false);
+    }
     let (dir, desktop) = installer::update_plan(reg.read_install_dir(), &paths);
     paths.install_dir = dir;
-    spawn_install(app, paths, reg, desktop, 30)
+    spawn_install(app, paths, reg, desktop, 30)?;
+    Ok(true)
 }
 
 fn spawn_install(app: AppHandle, paths: Paths, reg: HkcuRegistry, desktop: bool, tries: u32) -> Result<(), String> {
@@ -181,7 +191,10 @@ mod tests {
         let m = |a: &[&str]| mode_of(a.iter().map(|s| s.to_string()));
         assert_eq!(m(&[r"C:\x\setup.exe"]), Mode::Install);
         assert_eq!(m(&[r"C:\x\setup.exe", "--uninstall"]), Mode::Uninstall);
-        assert_eq!(m(&[r"C:\x\setup.exe", "--update"]), Mode::Update);
+        assert_eq!(m(&[r"C:\x\setup.exe", "--update"]), Mode::Update { launch: true });
+        // "Later": Doki was quit on purpose, so the setup only closes.
+        assert_eq!(m(&[r"C:\x\setup.exe", "--update", "--no-launch"]), Mode::Update { launch: false });
+        assert_eq!(m(&[r"C:\x\setup.exe", "--no-launch"]), Mode::Install);
         assert_eq!(m(&[r"C:\x\--update", "--updates"]), Mode::Install);
         // Removing is never mistaken for an update.
         assert_eq!(m(&["setup.exe", "--update", "--uninstall"]), Mode::Uninstall);

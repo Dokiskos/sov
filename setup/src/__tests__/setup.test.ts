@@ -18,6 +18,7 @@ const info = (mode: "install" | "uninstall" | "update") => ({
   default_dir: "C:\\Users\\Çağrı\\AppData\\Local\\Doki Launcher",
   mode,
   installed_dir: null,
+  relaunch: true,
 });
 
 let root: HTMLElement;
@@ -89,7 +90,7 @@ test("error shows retry", async () => {
 });
 
 test("update mode installs at once, then starts Doki", async () => {
-  invoke.mockResolvedValue(undefined);
+  invoke.mockResolvedValue(true);
   invoke.mockResolvedValueOnce(info("update"));
   await start(root);
   expect(invoke).toHaveBeenLastCalledWith("run_update");
@@ -103,4 +104,19 @@ test("update mode installs at once, then starts Doki", async () => {
 
   listeners["setup-progress"]({ payload: { step: "done", percent: 100 } });
   await vi.waitFor(() => expect(invoke).toHaveBeenLastCalledWith("launch_installed"), { timeout: 2500 });
+});
+test("update after quitting (no relaunch) closes when done", async () => {
+  invoke.mockResolvedValue(true);
+  invoke.mockResolvedValueOnce({ ...info("update"), relaunch: false });
+  await start(root);
+  listeners["setup-progress"]({ payload: { step: "done", percent: 100 } });
+  await vi.waitFor(() => expect(invoke).toHaveBeenLastCalledWith("close"), { timeout: 2500 });
+  expect(invoke).not.toHaveBeenCalledWith("launch_installed");
+});
+
+test("an update that is not newer installs nothing and goes straight to the end", async () => {
+  invoke.mockResolvedValue(undefined);
+  invoke.mockResolvedValueOnce(info("update")).mockResolvedValueOnce(false);
+  await start(root);
+  await vi.waitFor(() => expect(invoke).toHaveBeenLastCalledWith("launch_installed"));
 });
