@@ -1,4 +1,5 @@
 mod commands;
+mod minecraft;
 
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
@@ -39,6 +40,11 @@ pub fn run() {
                 app.asset_protocol_scope().allow_directory(dir, true)?;
                 app.asset_protocol_scope().allow_directory(steam.steam_root.join("config").join("avatarcache"), true)?;
             }
+            let mc = minecraft::McState::new(data_dir.join("minecraft"));
+            for art in mc.user_art() {
+                let _ = app.asset_protocol_scope().allow_file(art);
+            }
+            app.manage(mc);
             app.manage(Mutex::new(commands::AppState {
                 store,
                 games: vec![],
@@ -83,7 +89,25 @@ pub fn run() {
             commands::set_art_override,
             commands::get_profile,
             commands::get_settings,
-            commands::set_settings
+            commands::set_settings,
+            minecraft::mc_profiles,
+            minecraft::mc_versions,
+            minecraft::mc_loader_versions,
+            minecraft::mc_optional_mods,
+            minecraft::mc_search_packs,
+            minecraft::mc_create,
+            minecraft::mc_retry,
+            minecraft::mc_delete,
+            minecraft::mc_update,
+            minecraft::mc_search_mods,
+            minecraft::mc_add_mod,
+            minecraft::mc_toggle_mod,
+            minecraft::mc_remove_mod,
+            minecraft::mc_list_mods,
+            minecraft::mc_undo,
+            minecraft::mc_open_folder,
+            minecraft::mc_launch,
+            minecraft::mc_take_crash
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

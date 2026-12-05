@@ -301,9 +301,12 @@ name = "aurum-app"
 version = "0.2.1"
 dependencies = [
  "aurum-library",
+ "aurum-minecraft",
  "env_logger",
  "log",
  "serde",
+ "serde_json",
+ "sysinfo",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

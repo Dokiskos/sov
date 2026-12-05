@@ -233,6 +233,20 @@ impl Modrinth {
         Ok(r.hits)
     }
 
+    /// Modpack araması (sürüm/yükleyici süzgeci yok; paket kendi sürümünü getirir).
+    pub fn search_packs(&self, query: &str, offset: u32) -> Result<Vec<ModHit>, McError> {
+        let r: SearchResp = self.get_json(
+            "/search",
+            &[
+                ("query", query.to_string()),
+                ("facets", r#"[["project_type:modpack"]]"#.to_string()),
+                ("limit", "20".into()),
+                ("offset", offset.to_string()),
+            ],
+        )?;
+        Ok(r.hits)
+    }
+
     fn versions(&self, project_id: &str, mc: &str, l: &str) -> Result<Vec<Version>, McError> {
         self.get_json(
             &format!("/project/{project_id}/version"),
@@ -468,6 +482,24 @@ mod tests {
         m.assert();
         assert_eq!(hits[0].title, "Sodium");
         assert_eq!(hits[0].downloads, 5);
+    }
+
+    #[test]
+    fn search_packs_uses_modpack_facet_only() {
+        let mut s = mockito::Server::new();
+        let m = s
+            .mock("GET", "/search")
+            .match_query(Matcher::AllOf(vec![
+                Matcher::UrlEncoded("query".into(), "fabulously".into()),
+                Matcher::UrlEncoded("facets".into(), r#"[["project_type:modpack"]]"#.into()),
+                Matcher::UrlEncoded("limit".into(), "20".into()),
+                Matcher::UrlEncoded("offset".into(), "40".into()),
+            ]))
+            .with_body(r#"{"hits":[{"project_id":"1KVo5zza","slug":"fabulously-optimized","title":"Fabulously Optimized","description":"d","icon_url":null,"downloads":9}]}"#)
+            .create();
+        let hits = Modrinth::with_base(s.url()).search_packs("fabulously", 40).unwrap();
+        m.assert();
+        assert_eq!(hits[0].project_id, "1KVo5zza");
     }
 
     #[test]

@@ -315,14 +315,30 @@ pub fn show_main(app: &AppHandle) {
 #[tauri::command]
 pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
     let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("oyun bulunamadı")?;
+    launch_and_watch(app, game, id.clone(), Box::new(|_| {}))?;
+    lock(&state)?.last_played = Some(id);
+    Ok(())
+}
+
+/// Starts `game`, marks `event_id` as running and watches the game on a thread: hides the main
+/// window if set, and when the game ends clears `running`, runs `on_end`, brings the window back if
+/// set and emits "game-ended" with `event_id`. Nothing of that runs when a later launch cancelled
+/// this watch. Errs (and changes nothing) when the game could not be started.
+pub fn launch_and_watch(
+    app: AppHandle,
+    game: Game,
+    event_id: String,
+    on_end: Box<dyn FnOnce(WatchEnd) + Send>,
+) -> Result<(), String> {
     aurum_library::launch(&game).map_err(|e| e.to_string())?;
+    let id = event_id;
     let cancel = Arc::new(AtomicBool::new(false));
     let (hide, restore) = {
+        let state = app.state::<SharedState>();
         let mut s = lock(&state)?;
         if let Some((_, old)) = s.running.replace((id.clone(), cancel.clone())) {
             old.store(true, Ordering::Relaxed);
         }
-        s.last_played = Some(id.clone());
         (s.store.hide_on_launch, s.store.restore_on_exit)
     };
     std::thread::spawn(move || {
@@ -347,11 +363,14 @@ pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Res
                 s.running = None;
             }
         }
+        // Before the window comes back, so its new page can already read what on_end recorded.
+        let end_name = format!("{end:?}");
+        on_end(end);
         // Restore off: never show, unminimize or focus the window (game-ended still updates its page).
         if restore {
             show_main(&app);
         }
-        let _ = app.emit("game-ended", GameEnded { id, end: format!("{end:?}") });
+        let _ = app.emit("game-ended", GameEnded { id, end: end_name });
     });
     Ok(())
 }
