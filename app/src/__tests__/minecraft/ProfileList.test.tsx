@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset:/
 
 const list = [
   profile({ id: "pa", name: "Doki Client 26.3", kind: "doki_client" }),
-  profile({ id: "pb", name: "Saf FPS", kind: "rust", mc_version: "26.3", loader: "vanilla", mod_count: 0 }),
+  profile({ id: "pb", name: "Pure FPS", kind: "rust", mc_version: "26.3", loader: "vanilla", mod_count: 0 }),
   profile({ id: "pc", name: "Survival" }),
 ];
 
@@ -19,30 +19,30 @@ function renderList(over: Partial<Parameters<typeof ProfileList>[0]> = {}) {
 
 test("groups_doki_and_mine", () => {
   renderList();
-  expect(screen.getByRole("button", { name: "+ Yeni profil" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "+ New profile" })).toBeInTheDocument();
   const doki = screen.getByRole("group", { name: "Doki Client" });
-  const mine = screen.getByRole("group", { name: "Benim profillerim" });
+  const mine = screen.getByRole("group", { name: "My profiles" });
   expect(within(doki).getByText("Doki Client 26.3")).toBeInTheDocument();
   expect(within(doki).queryByText("Survival")).toBeNull();
   expect(within(mine).getByText("Survival")).toBeInTheDocument();
-  expect(within(mine).getByText("Saf FPS")).toBeInTheDocument();
-  expect(within(mine).getByText("Fabric · 12 mod")).toBeInTheDocument();
+  expect(within(mine).getByText("Pure FPS")).toBeInTheDocument();
+  expect(within(mine).getByText("Fabric · 12 mods")).toBeInTheDocument();
 });
 
 test("rust_subtitle_is_orange_and_named_rust", () => {
   renderList();
-  const sub = screen.getByText("Rust motoru · 26.3");
+  const sub = screen.getByText("Rust engine · 26.3");
   expect(sub).toHaveClass("mc-sub-rust");
 });
 
 test("installing shows progress, error shows retry", () => {
   const onRetry = vi.fn();
   renderList({
-    profiles: [profile({ id: "pi", name: "Kurulan", installing: true }), profile({ id: "pe", name: "Bozuk", error: "ağ hatası" })],
+    profiles: [profile({ id: "pi", name: "Kurulan", installing: true }), profile({ id: "pe", name: "Bozuk", error: "network error" })],
     progress: { pi: 40 },
     onRetry,
   });
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
-  screen.getByRole("button", { name: "Yeniden dene" }).click();
+  screen.getByRole("button", { name: "Retry" }).click();
   expect(onRetry).toHaveBeenCalledWith("pe");
 });

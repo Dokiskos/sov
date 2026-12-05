@@ -47,22 +47,22 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         jvm_args: jvm.trim() || null,
         resolution: w > 0 && h > 0 ? [w, h] : null,
       },
-      "Ayarlar kaydedildi",
+      "Settings saved",
     );
 
   return (
     <div className="mc-panel-body mc-settings">
       <label className="mc-field">
-        <span className="field-label">Ad</span>
+        <span className="field-label">Name</span>
         <input className="input" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
       </label>
 
       <div className="mc-field">
         <label className="toggle">
-          <span className="field-label">RAM: otomatik</span>
+          <span className="field-label">RAM: automatic</span>
           <input type="checkbox" role="switch" className="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
         </label>
-        <p className="field-help">Otomatik: bilgisayarın belleğine ve mod sayısına göre her açılışta hesaplanır.</p>
+        <p className="field-help">Automatic: worked out on every launch from your computer's memory and the number of mods.</p>
         {!auto && (
           <label className="mc-ram">
             <input type="range" min={1024} max={16384} step={512} value={ram} aria-label="RAM (MB)" onChange={(e) => setRam(Number(e.target.value))} />
@@ -72,37 +72,37 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
       </div>
 
       <div className="mc-field">
-        <span className="field-label">Çözünürlük</span>
+        <span className="field-label">Resolution</span>
         <div className="mc-res">
-          <input className="input" inputMode="numeric" aria-label="Genişlik" placeholder="Genişlik" value={width} onChange={(e) => setWidth(e.target.value)} />
+          <input className="input" inputMode="numeric" aria-label="Width" placeholder="Width" value={width} onChange={(e) => setWidth(e.target.value)} />
           <span>×</span>
-          <input className="input" inputMode="numeric" aria-label="Yükseklik" placeholder="Yükseklik" value={height} onChange={(e) => setHeight(e.target.value)} />
+          <input className="input" inputMode="numeric" aria-label="Height" placeholder="Height" value={height} onChange={(e) => setHeight(e.target.value)} />
         </div>
-        <p className="field-help">Boş bırakılırsa oyunun varsayılanı kullanılır.</p>
+        <p className="field-help">Leave empty to use the game's default.</p>
       </div>
 
       <details className="mc-field">
-        <summary className="field-label">Gelişmiş</summary>
+        <summary className="field-label">Advanced</summary>
         <label className="mc-field">
-          <span className="field-help">Ek JVM argümanları</span>
+          <span className="field-help">Extra JVM arguments</span>
           <textarea className="input mc-jvm" spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
         </label>
       </details>
 
       <div className="field-row">
-        <button className="btn-primary" onClick={save}>Kaydet</button>
+        <button className="btn-primary" onClick={save}>Save</button>
       </div>
 
       <div className="mc-field">
-        <span className="field-label">Görsel</span>
+        <span className="field-label">Image</span>
         <div className="field-row">
-          <button className="btn" onClick={chooseArt}>Görsel seç</button>
-          {p.art && <button className="btn" onClick={() => update({ art: null })}>Varsayılana dön</button>}
+          <button className="btn" onClick={chooseArt}>Choose image</button>
+          {p.art && <button className="btn" onClick={() => update({ art: null })}>Reset to default</button>}
         </div>
       </div>
 
       <div className="mc-field">
-        <button className="btn mc-danger" onClick={onDelete}>Profili sil</button>
+        <button className="btn mc-danger" onClick={onDelete}>Delete profile</button>
       </div>
     </div>
   );

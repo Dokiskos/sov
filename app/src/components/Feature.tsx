@@ -97,16 +97,16 @@ export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeA
         </p>
         <div className="feature-actions">
           <button className="play" onClick={play} disabled={launching || running}>
-            {launching ? "BAŞLATILIYOR…" : running ? "Oyun açık" : "OYNA"}
+            {launching ? "LAUNCHING…" : running ? "Game running" : "PLAY"}
           </button>
           <button className="btn" onClick={() => onOpenFolder(game)}>
-            Klasörü aç
+            Open folder
           </button>
           <button
             ref={moreRef}
             className="btn btn-icon"
-            aria-label="Diğer seçenekler"
-            title="Diğer seçenekler"
+            aria-label="More options"
+            title="More options"
             aria-haspopup="menu"
             aria-expanded={menu !== null}
             onPointerDown={(e) => e.stopPropagation()} // the window listener would close, then the click reopen
@@ -134,8 +134,8 @@ export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeA
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={moveFocus}
         >
-          <button role="menuitem" onClick={() => pick("hero")}>Arka planı değiştir</button>
-          <button role="menuitem" onClick={() => pick("logo")}>Logoyu değiştir</button>
+          <button role="menuitem" onClick={() => pick("hero")}>Change background</button>
+          <button role="menuitem" onClick={() => pick("logo")}>Change logo</button>
         </div>
       )}
     </section>

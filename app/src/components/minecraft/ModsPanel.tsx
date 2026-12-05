@@ -82,9 +82,9 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
 
   return (
     <div className="mc-panel-body">
-      {running && <p className="field-help">Oyun açıkken modlar değiştirilemez. Önce oyunu kapatın.</p>}
-      <h3 className="mc-panel-sub">Yüklü modlar · {mods.length}</h3>
-      {mods.length === 0 && <p className="field-help">Bu profilde mod yok.</p>}
+      {running && <p className="field-help">Mods cannot be changed while the game is running. Close the game first.</p>}
+      <h3 className="mc-panel-sub">Installed mods · {mods.length}</h3>
+      {mods.length === 0 && <p className="field-help">This profile has no mods.</p>}
       <ul className="mc-mods">
         {mods.map((m) => {
           const name = modName(m);
@@ -96,8 +96,8 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
               ) : (
                 <button
                   className="mc-x"
-                  aria-label={`${name} kaldır`}
-                  title="Kaldır"
+                  aria-label={`Remove ${name}`}
+                  title="Remove"
                   disabled={locked}
                   onClick={() => change(m.project_id, () => mcRemoveMod(id, m.project_id))}
                 >
@@ -118,12 +118,12 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
         })}
       </ul>
 
-      <h3 className="mc-panel-sub">Mod ekle</h3>
+      <h3 className="mc-panel-sub">Add mods</h3>
       <input
         type="search"
         className="search mc-search"
-        aria-label="Mod ekle"
-        placeholder="Modrinth'te ara"
+        aria-label="Add mods"
+        placeholder="Search Modrinth"
         spellCheck={false}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -140,12 +140,12 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
               disabled={installed.has(h.project_id) || locked}
               onClick={() => change(h.project_id, () => mcAddMod(id, h.project_id))}
             >
-              {installed.has(h.project_id) ? "Yüklü" : busy === h.project_id ? "Ekleniyor…" : "Ekle"}
+              {installed.has(h.project_id) ? "Installed" : busy === h.project_id ? "Adding…" : "Add"}
             </button>
           </li>
         ))}
       </ul>
-      {more && <button className="btn mc-more-btn" onClick={loadMore}>Daha fazla</button>}
+      {more && <button className="btn mc-more-btn" onClick={loadMore}>Load more</button>}
     </div>
   );
 }

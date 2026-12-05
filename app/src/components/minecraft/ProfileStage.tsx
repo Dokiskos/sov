@@ -5,7 +5,7 @@ import { artSrc, LOADER_LABEL, type McProfileView } from "../../api";
 export function kindTag(p: McProfileView): [string, string] {
   if (p.kind === "doki_client") return ["DOKI CLIENT", "doki"];
   if (p.kind === "rust") return ["RUST", "rust"];
-  return p.from_modpack ? ["MODPACK", "pack"] : ["ÖZEL", "ozel"];
+  return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }
 
 /** The profile's art, or a kind-colored gradient while there is none (or it fails to load). */
@@ -20,10 +20,10 @@ export function ProfileArt({ profile, className }: { profile: McProfileView; cla
 }
 
 function lastPlayed(t: number | null) {
-  if (!t) return "hiç";
+  if (!t) return "never";
   const day = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
   const days = Math.round((day(Date.now()) - day(t * 1000)) / 864e5);
-  return days < 1 ? "bugün" : days === 1 ? "dün" : `${days} gün önce`;
+  return days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }
 
 interface Props {
@@ -68,12 +68,12 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
   }, [launching]);
 
   const label = p.installing
-    ? `Kuruluyor… %${percent ?? 0}`
+    ? `Installing… ${percent ?? 0}%`
     : running
-      ? "Oyun açık"
+      ? "Game running"
       : launching
-        ? "BAŞLATILIYOR…"
-        : "OYNA";
+        ? "LAUNCHING…"
+        : "PLAY";
   const item = (text: string, run: () => void, disabled = false) => (
     <button role="menuitem" disabled={disabled} onClick={() => { setMenu(false); run(); }}>{text}</button>
   );
@@ -88,8 +88,8 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
         <h1 className="mc-title">{p.name}</h1>
         <div className="mc-chips">
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
-          <span>{p.mod_count} mod</span>
-          <span>Son oynama: {lastPlayed(p.last_played)}</span>
+          <span>{p.mod_count} {p.mod_count === 1 ? "mod" : "mods"}</span>
+          <span>Last played: {lastPlayed(p.last_played)}</span>
         </div>
         {p.error && !p.installing && <p className="mc-error">{p.error}</p>}
         <div className="mc-actions">
@@ -100,13 +100,13 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
           >
             {label}
           </button>
-          <button className="btn" onClick={onMods}>Modlar</button>
-          <button className="btn" onClick={onSettings}>Ayarlar</button>
+          <button className="btn" onClick={onMods}>Mods</button>
+          <button className="btn" onClick={onSettings}>Settings</button>
           <div className="mc-more">
             <button
               className="btn btn-icon"
-              aria-label="Diğer seçenekler"
-              title="Diğer seçenekler"
+              aria-label="More options"
+              title="More options"
               aria-haspopup="menu"
               aria-expanded={menu}
               onPointerDown={(e) => e.stopPropagation()} // the window listener would close, then the click reopen
@@ -120,9 +120,9 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
             </button>
             {menu && (
               <div className="ctx mc-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-                {item("Klasörü aç", onOpenFolder)}
-                {item("Son değişikliği geri al", onUndo, running)}
-                {item("Sil", onDelete)}
+                {item("Open folder", onOpenFolder)}
+                {item("Undo last change", onUndo, running)}
+                {item("Delete", onDelete)}
               </div>
             )}
           </div>

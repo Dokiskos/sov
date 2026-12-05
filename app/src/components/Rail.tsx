@@ -18,7 +18,7 @@ interface Item {
 const ITEMS: Item[] = [
   {
     page: "library",
-    label: "Kütüphane",
+    label: "Library",
     icon: (
       <>
         <rect x="4" y="4" width="7" height="7" rx="1.5" />
@@ -29,7 +29,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: "FPS Profilleri",
+    label: "FPS Profiles",
     icon: (
       <>
         <path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" />
@@ -39,7 +39,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: "Akıcılık (Kare Üretme)",
+    label: "Smoothness (Frame Generation)",
     icon: (
       <>
         <rect x="3.5" y="8.5" width="11" height="11" rx="1.5" />
@@ -59,7 +59,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: "Arkadaşlar",
+    label: "Friends",
     icon: (
       <>
         <circle cx="9" cy="8.5" r="3.5" />
@@ -70,7 +70,7 @@ const ITEMS: Item[] = [
   },
   {
     page: "settings",
-    label: "Ayarlar",
+    label: "Settings",
     icon: (
       <>
         <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
@@ -87,7 +87,7 @@ export function Rail({ active, onNavigate }: Props) {
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
       {ITEMS.map(({ page, label, icon }) => {
-        const name = page ? label : `${label} (yakında)`;
+        const name = page ? label : `${label} (coming soon)`;
         const on = page === active;
         return (
           <button

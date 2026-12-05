@@ -14,7 +14,7 @@ export function Profile({ profile }: { profile: ProfileData }) {
       <div>
         <div className="profile-name">{profile.name}</div>
         <div className="profile-sub">
-          <b>Çevrimiçi</b>
+          <b>Online</b>
           {profile.source === "steam" && " · Steam"}
         </div>
       </div>

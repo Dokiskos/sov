@@ -26,7 +26,7 @@ interface Props {
   notify: Notify;
 }
 
-const Soon = () => <em className="mc-soon">yakında</em>;
+const Soon = () => <em className="mc-soon">coming soon</em>;
 
 /** Two steps: the kind of profile, then where it comes from. */
 export function NewProfileModal({ onClose, onCreated, notify }: Props) {
@@ -133,7 +133,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const verBtn = (v: McVersionView) => (
     <button key={v.mc} className={`mc-ver${v.mc === mc ? " on" : ""}`} aria-pressed={v.mc === mc} onClick={() => setMc(v.mc)}>
       {v.mc}
-      {!v.available && v.mc === mc && <em className="mc-soon">test edilmedi</em>}
+      {!v.available && v.mc === mc && <em className="mc-soon">untested</em>}
     </button>
   );
 
@@ -149,15 +149,15 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   }
 
   const types: [Kind | "rust", string, string][] = [
-    ["doki_client", "Doki Client", "Hazır FPS + HUD paketi. Sürümü seç, oyna."],
-    ["custom", "Özel", "Modpack içe aktar ya da kendi modlarınla sıfırdan kur."],
-    ["rust", "Rust", "Rust motorlu Minecraft 26.3. Mod yok, ham FPS."],
+    ["doki_client", "Doki Client", "Ready-made FPS + HUD pack. Pick a version and play."],
+    ["custom", "Custom", "Import a modpack or build one from scratch with your own mods."],
+    ["rust", "Rust", "Rust-engine Minecraft 26.3. No mods, raw FPS."],
   ];
   const origins: [Origin | "curseforge", string, string][] = [
-    ["curseforge", "CurseForge", "modpack ara"],
-    ["modrinth", "Modrinth", "modpack ara"],
-    ["file", "Dosyadan", ".mrpack"],
-    ["scratch", "Sıfırdan", "boş profil"],
+    ["curseforge", "CurseForge", "search modpacks"],
+    ["modrinth", "Modrinth", "search modpacks"],
+    ["file", "From file", ".mrpack"],
+    ["scratch", "From scratch", "empty profile"],
   ];
 
   return (
@@ -167,9 +167,9 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">Yeni profil{step === 2 && ` · ${kind === "doki_client" ? "Doki Client" : "Özel"}`}</h1>
+        <h1 id="mc-new-title">New profile{step === 2 && ` · ${kind === "doki_client" ? "Doki Client" : "Custom"}`}</h1>
         <p className="mc-modal-sub">
-          {step === 1 ? "Adım 1 · Ne tür bir profil?" : kind === "doki_client" ? "Adım 2 · Sürüm seç" : "Adım 2 · Nereden başlayalım?"}
+          {step === 1 ? "Step 1 · What kind of profile?" : kind === "doki_client" ? "Step 2 · Pick a version" : "Step 2 · Where do we start?"}
         </p>
 
         {step === 1 && (
@@ -196,19 +196,19 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
               {versions.some((v) => v.available) ? (
                 versions.filter((v) => v.available).map(verBtn)
               ) : (
-                <p className="mc-modal-sub">Henüz doğrulanmış sürüm yok, aşağıdan test edebilirsin.</p>
+                <p className="mc-modal-sub">No verified versions yet; you can test one below.</p>
               )}
             </div>
             {versions.some((v) => !v.available) && (
               <details className="mc-untested">
-                <summary>Test edilmemiş sürümler</summary>
-                <p className="mc-warn">Bu sürümler henüz gerçek bir açılışla denenmedi; oyun açılmayabilir ya da çökebilir.</p>
+                <summary>Untested versions</summary>
+                <p className="mc-warn">These versions haven't been tried with a real launch yet; the game may not start or may crash.</p>
                 <div className="mc-versions">{versions.filter((v) => !v.available).map(verBtn)}</div>
               </details>
             )}
             {optional.length > 0 && (
               <fieldset className="mc-optional">
-                <legend>İsteğe bağlı modlar</legend>
+                <legend>Optional mods</legend>
                 {optional.map((o) => (
                   <label key={o.project_id}>
                     <input
@@ -253,8 +253,8 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 <input
                   type="search"
                   className="search mc-search"
-                  aria-label="Modpack ara"
-                  placeholder="Modpack ara"
+                  aria-label="Search modpacks"
+                  placeholder="Search modpacks"
                   spellCheck={false}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -274,15 +274,15 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
 
             {origin === "file" && (
               <div className="field-row">
-                <button className="btn" onClick={chooseFile}>Dosya seç</button>
-                <span className="mc-file" title={file ?? undefined}>{file ?? "Dosya seçilmedi"}</span>
+                <button className="btn" onClick={chooseFile}>Choose file</button>
+                <span className="mc-file" title={file ?? undefined}>{file ?? "No file chosen"}</span>
               </div>
             )}
 
             {origin === "scratch" && (
               <div className="mc-fields">
                 <label>
-                  <span>Ad</span>
+                  <span>Name</span>
                   <input className="input" value={name} maxLength={64} placeholder={mc ? `Minecraft ${mc}` : ""} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label>
@@ -294,7 +294,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   </select>
                 </label>
                 <label>
-                  <span>Yükleyici</span>
+                  <span>Loader</span>
                   <select className="input" value={loader} onChange={(e) => setLoader(e.target.value as Loader)}>
                     {(Object.keys(LOADER_LABEL) as Loader[]).map((l) => (
                       <option key={l} value={l}>{LOADER_LABEL[l]}</option>
@@ -303,7 +303,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 </label>
                 {loader !== "vanilla" && (
                   <label>
-                    <span>Yükleyici sürümü</span>
+                    <span>Loader version</span>
                     <select className="input" value={loaderVersion} onChange={(e) => setLoaderVersion(e.target.value)}>
                       {loaderVersions.map((v) => (
                         <option key={v} value={v}>{v}</option>
@@ -319,14 +319,14 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         <div className="mc-foot">
           {step === 1 ? (
             <>
-              <button className="btn" onClick={onClose}>Vazgeç</button>
-              <button className="btn-primary" onClick={() => setStep(2)}>İleri →</button>
+              <button className="btn" onClick={onClose}>Cancel</button>
+              <button className="btn-primary" onClick={() => setStep(2)}>Next →</button>
             </>
           ) : (
             <>
-              <button className="btn" onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>← Geri</button>
+              <button className="btn" onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>← Back</button>
               <button className="btn-primary" disabled={!req || creating} onClick={create}>
-                {creating ? "Oluşturuluyor…" : "Oluştur"}
+                {creating ? "Creating…" : "Create"}
               </button>
             </>
           )}

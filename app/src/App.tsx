@@ -127,7 +127,7 @@ export default function App() {
       setFilter("all");
       setQuery("");
       setPage("library");
-      notify(`${game.name} kütüphaneye eklendi`, "info");
+      notify(`${game.name} added to your library`, "info");
     } catch (e) {
       notify(String(e));
     }
@@ -138,7 +138,8 @@ export default function App() {
     try {
       // Lists arrive only via "library-updated": this reply is unfilled and may be older than an emitted list.
       const list = await rescan();
-      notify(`Tarama tamamlandı · ${filterGames(list, "all", "").length} oyun`, "info");
+      const n = filterGames(list, "all", "").length;
+      notify(`Scan complete · ${n} ${n === 1 ? "game" : "games"}`, "info");
     } catch (e) {
       setBusy(false);
       notify(String(e));

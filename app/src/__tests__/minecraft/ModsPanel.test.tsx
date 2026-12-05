@@ -21,8 +21,8 @@ test("bundled_mod_has_no_remove", async () => {
   render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
   expect(await screen.findByText("sodium-fabric-0.6")).toBeInTheDocument();
   expect(screen.getByText("Doki Client")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "sodium-fabric-0.6 kaldır" })).toBeNull();
-  expect(screen.getByRole("button", { name: "jei-1.21 kaldır" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Remove sodium-fabric-0.6" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Remove jei-1.21" })).toBeInTheDocument();
   expect(screen.getByRole("switch", { name: "jei-1.21" })).not.toBeChecked();
 });
 
@@ -31,18 +31,18 @@ test("mod changes are locked while the game runs", async () => {
     cmd === "mc_list_mods" ? mods : cmd === "mc_search_mods" ? [{ project_id: "N", slug: "n", title: "Nuevo", description: "", icon_url: null, downloads: 1 }] : [],
   );
   render(<ModsPanel profile={profile()} running notify={() => {}} onChange={() => {}} />);
-  expect(await screen.findByText(/Oyun açıkken/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "jei-1.21 kaldır" })).toBeDisabled();
+  expect(await screen.findByText(/Mods cannot be changed while the game is running/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Remove jei-1.21" })).toBeDisabled();
   expect(screen.getByRole("switch", { name: "jei-1.21" })).toBeDisabled();
-  fireEvent.change(screen.getByRole("searchbox", { name: "Mod ekle" }), { target: { value: "nu" } });
-  expect(await screen.findByRole("button", { name: "Ekle" })).toBeDisabled();
+  fireEvent.change(screen.getByRole("searchbox", { name: "Add mods" }), { target: { value: "nu" } });
+  expect(await screen.findByRole("button", { name: "Add" })).toBeDisabled();
 });
 
 test("search_is_debounced", async () => {
   vi.useFakeTimers();
   render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
   await act(async () => {});
-  const box = screen.getByRole("searchbox", { name: "Mod ekle" });
+  const box = screen.getByRole("searchbox", { name: "Add mods" });
   fireEvent.change(box, { target: { value: "s" } });
   await act(async () => vi.advanceTimersByTime(200));
   fireEvent.change(box, { target: { value: "sod" } });

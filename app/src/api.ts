@@ -37,7 +37,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   ea: "EA",
   battlenet: "Battle.net",
   xbox: "Xbox",
-  manual: "Elle eklendi",
+  manual: "Added manually",
 };
 
 /** The watched game (if any) and the last launched one; survives the window being recreated. */
@@ -75,8 +75,8 @@ export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : nu
 /** Opens a single-file picker; resolves to null when the user cancels. */
 export const pickFile = (name: string, extensions: string[]) =>
   open({ multiple: false, directory: false, filters: [{ name, extensions }] });
-export const pickExe = () => pickFile("Uygulama", ["exe"]);
-export const pickImage = () => pickFile("Görsel", ["png", "jpg", "jpeg", "webp"]);
+export const pickExe = () => pickFile("Application", ["exe"]);
+export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"]);
 
 /** Native yes/no dialog. */
 export const confirmDialog = (text: string) => ask(text, { title: "Doki Launcher", kind: "warning" });

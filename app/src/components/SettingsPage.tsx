@@ -36,7 +36,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     }
   }
 
-  const save = () => saved && store({ ...saved, sgdb_api_key: key.trim() || null }, "Ayarlar kaydedildi");
+  const save = () => saved && store({ ...saved, sgdb_api_key: key.trim() || null }, "Settings saved");
 
   function toggle(field: Toggle, label: string) {
     return (
@@ -56,20 +56,20 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
   return (
     <section className="settings">
-      <h1>Ayarlar</h1>
+      <h1>Settings</h1>
 
       <section className="set-card">
-        <h2 className="field-label">Oyun sırasında</h2>
+        <h2 className="field-label">While playing</h2>
         <p className="field-help">
-          Gizlenen Doki Launcher belleği oyuna bırakır; oyun açıkken görev çubuğundaki tepsi simgesinden açabilirsiniz.
+          A hidden Doki Launcher leaves its memory to the game; while the game runs you can open it from the tray icon on the taskbar.
         </p>
-        {toggle("hide_on_launch", "Oyun açılınca Doki Launcher'ı gizle")}
-        {toggle("restore_on_exit", "Oyun kapanınca Doki Launcher'ı geri aç")}
+        {toggle("hide_on_launch", "Hide Doki Launcher when a game starts")}
+        {toggle("restore_on_exit", "Reopen Doki Launcher when the game closes")}
       </section>
 
       <section className="set-card">
-        <label className="field-label" htmlFor="sgdb">SteamGridDB API anahtarı</label>
-        <p className="field-help">Steam dışı oyunların logoları için. steamgriddb.com → Profil → Preferences → API</p>
+        <label className="field-label" htmlFor="sgdb">SteamGridDB API key</label>
+        <p className="field-help">For logos of non-Steam games. steamgriddb.com → Profile → Preferences → API</p>
         <div className="field-row">
           <input
             id="sgdb"
@@ -81,17 +81,17 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             onChange={(e) => setKey(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && save()}
           />
-          <button className="btn-primary" onClick={save}>Kaydet</button>
+          <button className="btn-primary" onClick={save}>Save</button>
         </div>
       </section>
 
       <section className="set-card">
-        <h2 className="field-label">Kütüphane</h2>
-        <p className="field-help">Otomatik bulunmayan bir oyunu .exe dosyasıyla ekleyin ya da kurulu oyunları yeniden tarayın.</p>
+        <h2 className="field-label">Library</h2>
+        <p className="field-help">Add a game that wasn't found automatically by its .exe file, or rescan your installed games.</p>
         <div className="field-row">
-          <button className="btn" onClick={onAddGame}>Oyun ekle (.exe)</button>
+          <button className="btn" onClick={onAddGame}>Add game (.exe)</button>
           <button className="btn" onClick={onRescan} disabled={scanning}>
-            {scanning ? "Taranıyor…" : "Yeniden tara"}
+            {scanning ? "Scanning…" : "Rescan"}
           </button>
         </div>
       </section>

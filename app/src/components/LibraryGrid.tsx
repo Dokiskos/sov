@@ -15,18 +15,18 @@ interface Props {
 }
 
 const TABS: { value: SourceFilter; label: string }[] = [
-  { value: "all", label: "Tümü" },
+  { value: "all", label: "All" },
   { value: "steam", label: "Steam" },
   { value: "epic", label: "Epic" },
-  { value: "other", label: "Diğer" },
+  { value: "other", label: "Other" },
 ];
 
 export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame }: Props) {
   return (
     <section className="shelf">
       <div className="shelf-head">
-        <h2>Kütüphane</h2>
-        <div className="tabs" role="radiogroup" aria-label="Kaynak">
+        <h2>Library</h2>
+        <div className="tabs" role="radiogroup" aria-label="Source">
           {TABS.map((t) => (
             <button
               key={t.value}
@@ -47,19 +47,19 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
           {scanning ? (
             <>
               <div className="spinner" />
-              <p className="empty-sub">Oyunlar taranıyor…</p>
+              <p className="empty-sub">Scanning for games…</p>
             </>
           ) : (
             <>
-              <p className="empty-title">Hiç oyun bulunamadı</p>
-              <p className="empty-sub">Steam, Epic, GOG, Riot, Roblox ve diğer kurulumlar otomatik bulunur.</p>
-              <button className="btn-primary" onClick={onAddGame}>Oyun ekle</button>
+              <p className="empty-title">No games found</p>
+              <p className="empty-sub">Steam, Epic, GOG, Riot, Roblox and other installs are found automatically.</p>
+              <button className="btn-primary" onClick={onAddGame}>Add game</button>
             </>
           )}
         </div>
       ) : shown.length === 0 ? (
         <div className="empty">
-          <p className="empty-sub">Eşleşen oyun yok.</p>
+          <p className="empty-sub">No matching games.</p>
         </div>
       ) : (
         <div className="grid">

@@ -98,7 +98,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   async function play(p: McProfileView) {
     if (!localStorage.getItem(HINT_KEY)) {
       localStorage.setItem(HINT_KEY, "1");
-      notify("Resmî Minecraft Launcher açılacak, orada Oyna'ya bas", "info");
+      notify("The official Minecraft Launcher will open; press Play there", "info");
     }
     await launch(p, false);
   }
@@ -112,14 +112,14 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     } catch (e) {
       if (e !== LAUNCHER_MISSING) notify(String(e));
       else if (!retried) setMissing(p);
-      else notify("Minecraft Launcher kuruldu ama bulunamadı, Doki'yi yeniden başlatmayı dene");
+      else notify("Minecraft Launcher was installed but could not be found; try restarting Doki");
     }
   }
 
   async function remove(p: McProfileView) {
-    if (!(await confirmDialog(`"${p.name}" profili ve tüm dosyaları (dünyalar dahil) silinsin mi? Bu geri alınamaz.`))) return;
+    if (!(await confirmDialog(`Delete the "${p.name}" profile and all its files (including worlds)? This cannot be undone.`))) return;
     setPanel(null);
-    await run(mcDelete(p.id), "Profil silindi");
+    await run(mcDelete(p.id), "Profile deleted");
   }
 
   return (
@@ -147,15 +147,15 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
-          onUndo={() => run(mcUndo(selected.id), "Son değişiklik geri alındı")}
+          onUndo={() => run(mcUndo(selected.id), "Last change undone")}
           onDelete={() => remove(selected)}
         >
           {crash?.id === selected.id && (
             <CrashBox
               crash={crash}
               notify={notify}
-              onUndo={() => run(mcUndo(crash.id), "Son değişiklik geri alındı")}
-              onDisable={(m) => run(mcToggleMod(crash.id, m.project_id, false), "Mod kapatıldı")}
+              onUndo={() => run(mcUndo(crash.id), "Last change undone")}
+              onDisable={(m) => run(mcToggleMod(crash.id, m.project_id, false), "Mod disabled")}
               onOpenFolder={() => run(mcOpenFolder(crash.id))}
               onClose={() => setCrash(null)}
             />
@@ -163,17 +163,17 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         </ProfileStage>
       ) : (
         <section className="mc-stage mc-empty">
-          <p className="empty-title">Henüz profil yok</p>
-          <p className="empty-sub">Doki Client ile hazır bir profil kurun ya da kendi modpack'inizi getirin.</p>
-          <button className="btn-primary" onClick={() => setAdding(true)}>+ Yeni profil</button>
+          <p className="empty-title">No profiles yet</p>
+          <p className="empty-sub">Set up a ready-made profile with Doki Client, or bring your own modpack.</p>
+          <button className="btn-primary" onClick={() => setAdding(true)}>+ New profile</button>
         </section>
       )}
 
       {selected && panel && (
-        <aside className="mc-panel" aria-label={panel === "mods" ? "Modlar" : "Ayarlar"}>
+        <aside className="mc-panel" aria-label={panel === "mods" ? "Mods" : "Settings"}>
           <header>
-            <h2>{panel === "mods" ? "Modlar" : "Ayarlar"}</h2>
-            <button className="mc-x" aria-label="Kapat" onClick={() => setPanel(null)}>×</button>
+            <h2>{panel === "mods" ? "Mods" : "Settings"}</h2>
+            <button className="mc-x" aria-label="Close" onClick={() => setPanel(null)}>×</button>
           </header>
           {panel === "mods" ? (
             <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
@@ -188,7 +188,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onClose={() => setMissing(null)}
           onInstalled={() => {
             setMissing(null);
-            notify("Launcher kuruldu. İlk açılışta Microsoft hesabınla giriş yap.", "info");
+            notify("Launcher installed. Sign in with your Microsoft account the first time it opens.", "info");
             launch(missing, true);
           }}
         />
@@ -230,16 +230,16 @@ function InstallLauncherModal({ onClose, onInstalled }: { onClose: () => void; o
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !installing && onClose()}>
       <div className="mc-modal mc-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mc-launcher-title">
-        <h1 id="mc-launcher-title">Minecraft Launcher kurulu değil</h1>
+        <h1 id="mc-launcher-title">Minecraft Launcher is not installed</h1>
         <p className="mc-modal-sub">
-          Doki, Microsoft'un resmî ve ücretsiz Minecraft Launcher'ını senin için kurabilir. Kurarak Minecraft Launcher'ın
-          Microsoft lisans koşullarını kabul etmiş olursun.
+          Doki can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the
+          Microsoft license terms for the Minecraft Launcher.
         </p>
-        {installing && <p role="status">Minecraft Launcher kuruluyor…</p>}
+        {installing && <p role="status">Installing Minecraft Launcher…</p>}
         {error && <p className="mc-modal-error" role="alert">{error}</p>}
         <div className="mc-foot">
-          <button className="btn" disabled={installing} onClick={onClose}>Vazgeç</button>
-          <button className="btn-primary" disabled={installing} onClick={install}>Kur</button>
+          <button className="btn" disabled={installing} onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={installing} onClick={install}>Install</button>
         </div>
       </div>
     </div>
@@ -280,15 +280,15 @@ function CrashBox({ crash, notify, onUndo, onDisable, onOpenFolder, onClose }: C
   return (
     <div className="mc-crash" role="alert">
       <div className="mc-crash-head">
-        <b>Oyun çöktü</b>
-        <button className="mc-x" aria-label="Kapat" onClick={onClose}>×</button>
+        <b>The game crashed</b>
+        <button className="mc-x" aria-label="Close" onClick={onClose}>×</button>
       </div>
       <p>{crash.description}</p>
-      {crash.suspects.length > 0 && <p className="mc-crash-sus">Şüpheli modlar: {crash.suspects.join(", ")}</p>}
+      {crash.suspects.length > 0 && <p className="mc-crash-sus">Suspected mods: {crash.suspects.join(", ")}</p>}
       <div className="field-row">
-        <button className="btn" onClick={() => { onClose(); onUndo(); }}>Son değişikliği geri al</button>
-        {suspect && <button className="btn" onClick={() => { onClose(); onDisable(suspect); }}>Kapat: {suspect.file_name}</button>}
-        <button className="btn" onClick={onOpenFolder}>Klasörü aç</button>
+        <button className="btn" onClick={() => { onClose(); onUndo(); }}>Undo last change</button>
+        {suspect && <button className="btn" onClick={() => { onClose(); onDisable(suspect); }}>Disable: {suspect.file_name}</button>}
+        <button className="btn" onClick={onOpenFolder}>Open folder</button>
       </div>
     </div>
   );
