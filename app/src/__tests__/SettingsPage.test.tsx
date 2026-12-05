@@ -75,6 +75,6 @@ test("Updates shows the version, saves the toggle and reports a manual check", a
   expect(screen.getByText("Downloading 1.3.1…")).toBeInTheDocument();
   act(() => emit({ ...idle, state: "uptodate" }));
   expect(screen.getByText("You're up to date")).toBeInTheDocument();
-  act(() => emit({ ...idle, state: "error", message: "Could not reach GitHub" }));
-  expect(screen.getByText("Could not reach GitHub")).toBeInTheDocument();
+  act(() => emit({ ...idle, state: "error", message: "Couldn't check for updates" }));
+  expect(screen.getByText("Couldn't check for updates")).toBeInTheDocument();
 });

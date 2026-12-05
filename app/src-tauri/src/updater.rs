@@ -22,6 +22,16 @@ pub const PUBKEY: &str = include_str!("../update_pubkey.txt");
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const MAX_SETUP: u64 = 200 * 1024 * 1024;
 const MAX_JSON: u64 = 1024 * 1024;
+const CHECK_FAILED: &str = "Couldn't check for updates";
+const DOWNLOAD_FAILED: &str = "Update download failed";
+const BAD_SIGNATURE: &str = "Update check failed: invalid signature";
+const START_FAILED: &str = "Couldn't start the update";
+
+/// Logs the detail and returns the short text the user sees.
+fn failed(user: &str, detail: impl std::fmt::Display) -> String {
+    log::warn!("{user}: {detail}");
+    user.into()
+}
 
 /// "1.3.1" or "v1.3.1"; anything else (prereleases like "1.4.0-beta" included) is None.
 pub fn parse_version(v: &str) -> Option<[u64; 3]> {
@@ -225,7 +235,6 @@ pub fn check_in_background(app: AppHandle) {
                 set_status(&app, "ready", Some(v), None);
             }
             Err(e) => {
-                log::warn!("update check failed: {e}");
                 set_status(&app, "error", None, Some(e));
             }
         }
@@ -249,15 +258,25 @@ struct Asset {
     browser_download_url: String,
 }
 
-fn get(client: &reqwest::blocking::Client, url: &str) -> Result<reqwest::blocking::Response, String> {
-    client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| format!("Could not reach GitHub: {e}"))
+fn get(client: &reqwest::blocking::Client, url: &str, user: &str) -> Result<reqwest::blocking::Response, String> {
+    client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| failed(user, e))
+}
+
+/// Maps the status of `releases/latest`: Ok(true) read the release, Ok(false) no release is
+/// published yet (GitHub answers 404), anything else failed.
+fn latest_status(code: u16) -> Result<bool, String> {
+    match code {
+        200..=299 => Ok(true),
+        404 => Ok(false),
+        _ => Err(failed(CHECK_FAILED, format!("releases/latest answered HTTP {code}"))),
+    }
 }
 
 /// Reads at most `cap` bytes from `r` into `out`; more is an error.
-fn copy_capped(r: impl Read, out: &mut impl std::io::Write, cap: u64) -> Result<(), String> {
-    let n = std::io::copy(&mut r.take(cap + 1), out).map_err(|e| format!("Download failed: {e}"))?;
+fn copy_capped(r: impl Read, out: &mut impl std::io::Write, cap: u64, user: &str) -> Result<(), String> {
+    let n = std::io::copy(&mut r.take(cap + 1), out).map_err(|e| failed(user, e))?;
     if n > cap {
-        return Err("The update download is too large.".into());
+        return Err(failed(user, "download is too large"));
     }
     Ok(())
 }
@@ -270,24 +289,28 @@ fn check(app: &AppHandle) -> Result<Option<Pending>, String> {
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(600))
         .build()
-        .map_err(|e| e.to_string())?;
-    let rel: Release = get(&client, LATEST_URL)?.json().map_err(|e| format!("Unexpected answer from GitHub: {e}"))?;
+        .map_err(|e| failed(CHECK_FAILED, e))?;
+    let resp = client.get(LATEST_URL).send().map_err(|e| failed(CHECK_FAILED, e))?;
+    if !latest_status(resp.status().as_u16())? {
+        return Ok(None);
+    }
+    let rel: Release = resp.json().map_err(|e| failed(CHECK_FAILED, e))?;
     if rel.draft || rel.prerelease {
         return Ok(None);
     }
     let url = |name: &str| {
-        rel.assets.iter().find(|a| a.name == name).map(|a| a.browser_download_url.clone()).ok_or(format!("The release has no {name}."))
+        rel.assets.iter().find(|a| a.name == name).map(|a| a.browser_download_url.clone()).ok_or_else(|| failed(CHECK_FAILED, format!("the release has no {name}")))
     };
     let mut json = vec![];
-    copy_capped(get(&client, &url("latest.json")?)?, &mut json, MAX_JSON)?;
-    let latest = parse_latest(&json)?;
+    copy_capped(get(&client, &url("latest.json")?, CHECK_FAILED)?, &mut json, MAX_JSON, CHECK_FAILED)?;
+    let latest = parse_latest(&json).map_err(|e| failed(CHECK_FAILED, e))?;
     let dir = std::env::temp_dir().join("doki-update");
     if !is_newer(&latest.version, CURRENT) {
         let _ = std::fs::remove_dir_all(&dir); // the setup of the update now running
         return Ok(None);
     }
     let file = dir.join(&latest.setup);
-    let save_err = |e: std::io::Error| format!("Could not save the update: {e}");
+    let save_err = |e: std::io::Error| failed(DOWNLOAD_FAILED, e);
     // Kept from an earlier check: verifying again is enough.
     if lock_and_verify(&file, &latest, PUBKEY).is_ok() {
         clear_dir_except(&dir, &file).map_err(save_err)?;
@@ -298,8 +321,8 @@ fn check(app: &AppHandle) -> Result<Option<Pending>, String> {
         let part = dir.join(format!("{}.part", latest.setup));
         let r = std::fs::File::create(&part)
             .map_err(save_err)
-            .and_then(|mut f| copy_capped(get(&client, &url(&latest.setup)?)?, &mut f, MAX_SETUP))
-            .and_then(|_| lock_and_verify(&part, &latest, PUBKEY).map(drop))
+            .and_then(|mut f| copy_capped(get(&client, &url(&latest.setup)?, DOWNLOAD_FAILED)?, &mut f, MAX_SETUP, DOWNLOAD_FAILED))
+            .and_then(|_| lock_and_verify(&part, &latest, PUBKEY).map(drop).map_err(|e| failed(BAD_SIGNATURE, e)))
             .and_then(|_| std::fs::rename(&part, &file).map_err(save_err));
         if let Err(e) = r {
             let _ = std::fs::remove_file(&part);
@@ -321,16 +344,16 @@ fn run_setup(p: &Pending, relaunch: bool) -> Result<(), ApplyError> {
     use std::os::windows::process::CommandExt;
     let lock = lock_and_verify(&p.file, &p.latest, PUBKEY).map_err(|e| {
         let _ = std::fs::remove_file(&p.file);
-        ApplyError::Rejected(e)
+        ApplyError::Rejected(failed(BAD_SIGNATURE, e))
     })?;
-    let dir = p.file.parent().ok_or(ApplyError::Failed("The update has no folder.".into()))?;
-    clear_dir_except(dir, &p.file).map_err(|e| ApplyError::Failed(format!("Could not prepare the update: {e}")))?;
+    let dir = p.file.parent().ok_or_else(|| ApplyError::Failed(failed(START_FAILED, "the update has no folder")))?;
+    clear_dir_except(dir, &p.file).map_err(|e| ApplyError::Failed(failed(START_FAILED, e)))?;
     std::process::Command::new(&p.file)
         .args(setup_args(relaunch))
         .current_dir(std::env::temp_dir())
         .creation_flags(0x0000_0008 | 0x0000_0200) // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         .spawn()
-        .map_err(|e| ApplyError::Failed(format!("Could not start the update: {e}")))?;
+        .map_err(|e| ApplyError::Failed(failed(START_FAILED, e)))?;
     drop(lock); // held until the setup process exists
     Ok(())
 }
@@ -341,9 +364,7 @@ pub fn apply_on_exit(app: &AppHandle) {
     let blocked = blocked(app).is_some();
     let u = app.state::<Updater>();
     let Some(p) = u.pending.lock().ok().and_then(|mut g| take_for_apply(&mut g, blocked, &u.applied)) else { return };
-    if let Err(ApplyError::Rejected(e) | ApplyError::Failed(e)) = run_setup(&p, false) {
-        log::warn!("update not applied: {e}");
-    }
+    let _ = run_setup(&p, false); // failures are logged inside
 }
 
 #[tauri::command]
@@ -500,9 +521,25 @@ mod tests {
     #[test]
     fn capped_copy_refuses_oversized_downloads() {
         let mut out = vec![];
-        assert!(copy_capped(&b"12345"[..], &mut out, 5).is_ok());
-        assert!(copy_capped(&b"123456"[..], &mut vec![], 5).is_err());
+        assert!(copy_capped(&b"12345"[..], &mut out, 5, DOWNLOAD_FAILED).is_ok());
+        assert_eq!(copy_capped(&b"123456"[..], &mut vec![], 5, DOWNLOAD_FAILED), Err(DOWNLOAD_FAILED.into()));
         assert_eq!(out, b"12345");
+    }
+
+    #[test]
+    fn no_release_yet_is_up_to_date_and_failures_are_short() {
+        assert_eq!(latest_status(200), Ok(true));
+        assert_eq!(latest_status(404), Ok(false));
+        for code in [403, 500, 503] {
+            assert_eq!(latest_status(code), Err(CHECK_FAILED.into()));
+        }
+    }
+
+    #[test]
+    fn network_errors_map_to_the_short_text() {
+        let client = reqwest::blocking::Client::new();
+        // Port 1 on localhost refuses the connection.
+        assert_eq!(get(&client, "http://127.0.0.1:1/", CHECK_FAILED).err(), Some(CHECK_FAILED.into()));
     }
 
     #[test]
