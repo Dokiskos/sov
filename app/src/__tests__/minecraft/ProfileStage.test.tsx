@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ProfileStage } from "../../components/minecraft/ProfileStage";
 import { profile } from "./fixtures";
 
@@ -17,6 +17,12 @@ test("play is disabled while the game is open, modpack tag shown", () => {
   render(<ProfileStage profile={profile({ from_modpack: "Create" })} running {...handlers} />);
   expect(screen.getByRole("button", { name: "Oyun açık" })).toBeDisabled();
   expect(screen.getByText("MODPACK")).toBeInTheDocument();
+});
+
+test("undo is disabled while the game is open", () => {
+  render(<ProfileStage profile={profile()} running {...handlers} />);
+  fireEvent.click(screen.getByRole("button", { name: "Diğer seçenekler" }));
+  expect(screen.getByRole("menuitem", { name: "Son değişikliği geri al" })).toBeDisabled();
 });
 
 test("ready profile plays", () => {

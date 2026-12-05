@@ -7,6 +7,7 @@ import {
   getProfile,
   launchGame,
   listGames,
+  mcTakeCrash,
   openFolder,
   pickExe,
   pickImage,
@@ -15,6 +16,7 @@ import {
   type Game,
   type GameEnded,
   type LibraryUpdate,
+  type McCrashed,
   type Profile,
 } from "./api";
 import { filterGames, type SourceFilter } from "./filter";
@@ -38,6 +40,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [profile, setProfile] = useState<Profile>();
   const [toast, setToast] = useState<ToastMsg | null>(null);
+  const [crash, setCrash] = useState<McCrashed | null>(null);
 
   const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text, kind }), []);
   const publish = useCallback((list: Game[]) => {
@@ -47,6 +50,14 @@ export default function App() {
 
   useEffect(() => {
     getProfile().then(setProfile).catch(() => {}); // cosmetic: the card just stays hidden
+    // The window is rebuilt on the library page after a game: a crash reported meanwhile is shown here.
+    mcTakeCrash()
+      .then((c) => {
+        if (!c) return;
+        setCrash(c);
+        setPage("minecraft");
+      })
+      .catch(() => {}); // the Minecraft page asks again when opened
   }, []);
 
   // The window is recreated after a game: pick up the played game and whether it still runs.
@@ -160,7 +171,13 @@ export default function App() {
   return (
     <div className="app">
       {page !== "minecraft" && <Ambient src={ambient} />}
-      <Rail active={page} onNavigate={setPage} />
+      <Rail
+        active={page}
+        onNavigate={(p) => {
+          setCrash(null); // shown once: reopening the page must not bring a closed crash box back
+          setPage(p);
+        }}
+      />
       <div className="main">
         <TopBar query={query} onQuery={library ? setQuery : undefined} profile={profile} />
         {library ? (
@@ -189,7 +206,7 @@ export default function App() {
             />
           </>
         ) : page === "minecraft" ? (
-          <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} />
+          <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (
           <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
         )}

@@ -17,12 +17,14 @@ export const modName = (m: ModEntry) => m.file_name.replace(/\.jar(\.disabled)?$
 
 interface Props {
   profile: McProfileView;
+  /** This profile's game is open: its mod files are in use, so changes are locked. */
+  running: boolean;
   notify: Notify;
   /** the mod list changed (mod count on the profile) */
   onChange: () => void;
 }
 
-export function ModsPanel({ profile, notify, onChange }: Props) {
+export function ModsPanel({ profile, running, notify, onChange }: Props) {
   const id = profile.id;
   const [mods, setMods] = useState<ModEntry[]>([]);
   const [query, setQuery] = useState("");
@@ -76,9 +78,11 @@ export function ModsPanel({ profile, notify, onChange }: Props) {
   }
 
   const installed = new Set(mods.map((m) => m.project_id));
+  const locked = running || busy !== null;
 
   return (
     <div className="mc-panel-body">
+      {running && <p className="field-help">Oyun açıkken modlar değiştirilemez. Önce oyunu kapatın.</p>}
       <h3 className="mc-panel-sub">Yüklü modlar · {mods.length}</h3>
       {mods.length === 0 && <p className="field-help">Bu profilde mod yok.</p>}
       <ul className="mc-mods">
@@ -94,7 +98,7 @@ export function ModsPanel({ profile, notify, onChange }: Props) {
                   className="mc-x"
                   aria-label={`${name} kaldır`}
                   title="Kaldır"
-                  disabled={busy !== null}
+                  disabled={locked}
                   onClick={() => change(m.project_id, () => mcRemoveMod(id, m.project_id))}
                 >
                   ×
@@ -106,7 +110,7 @@ export function ModsPanel({ profile, notify, onChange }: Props) {
                 className="switch"
                 aria-label={name}
                 checked={m.enabled}
-                disabled={busy !== null}
+                disabled={locked}
                 onChange={(e) => change(m.project_id, () => mcToggleMod(id, m.project_id, e.target.checked))}
               />
             </li>
@@ -133,7 +137,7 @@ export function ModsPanel({ profile, notify, onChange }: Props) {
             </span>
             <button
               className="btn"
-              disabled={installed.has(h.project_id) || busy !== null}
+              disabled={installed.has(h.project_id) || locked}
               onClick={() => change(h.project_id, () => mcAddMod(id, h.project_id))}
             >
               {installed.has(h.project_id) ? "Yüklü" : busy === h.project_id ? "Ekleniyor…" : "Ekle"}

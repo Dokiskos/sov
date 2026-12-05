@@ -74,8 +74,8 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
       : launching
         ? "BAŞLATILIYOR…"
         : "OYNA";
-  const item = (text: string, run: () => void) => (
-    <button role="menuitem" onClick={() => { setMenu(false); run(); }}>{text}</button>
+  const item = (text: string, run: () => void, disabled = false) => (
+    <button role="menuitem" disabled={disabled} onClick={() => { setMenu(false); run(); }}>{text}</button>
   );
 
   return (
@@ -121,7 +121,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
             {menu && (
               <div className="ctx mc-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
                 {item("Klasörü aç", onOpenFolder)}
-                {item("Son değişikliği geri al", onUndo)}
+                {item("Son değişikliği geri al", onUndo, running)}
                 {item("Sil", onDelete)}
               </div>
             )}

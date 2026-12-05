@@ -33,15 +33,18 @@ interface Props {
   running: string | null;
   onLaunched: (id: string) => void;
   notify: Notify;
+  /** a crash App already took from the backend (mc_take_crash hands it out once) */
+  initialCrash?: McCrashed | null;
 }
 
-export function MinecraftPage({ running, onLaunched, notify }: Props) {
+export function MinecraftPage({ running, onLaunched, notify, initialCrash = null }: Props) {
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [panel, setPanel] = useState<"mods" | "settings" | null>(null);
   const [adding, setAdding] = useState(false);
-  const [crash, setCrash] = useState<McCrashed | null>(null);
+  const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
+  const [tookCrash] = useState(initialCrash !== null); // read once at mount
 
   const reload = useCallback(() => {
     mcProfiles().then(setProfiles).catch((e) => notify(String(e)));
@@ -66,14 +69,15 @@ export function MinecraftPage({ running, onLaunched, notify }: Props) {
     offs
       .then(() => {
         reload();
-        return mcTakeCrash(); // a crash may have been reported while this window was closed
+        // A crash may have been reported while this page was closed (unless App already took it).
+        return tookCrash ? null : mcTakeCrash();
       })
       .then(showCrash)
       .catch((e) => notify(String(e)));
     return () => {
       offs.then((l) => l.forEach((off) => off())).catch(() => {});
     };
-  }, [reload, notify]);
+  }, [reload, notify, tookCrash]);
 
   const selected = profiles.find((p) => p.id === selectedId) ?? profiles[0];
 
@@ -102,7 +106,7 @@ export function MinecraftPage({ running, onLaunched, notify }: Props) {
   }
 
   async function remove(p: McProfileView) {
-    if (!(await confirmDialog(`"${p.name}" profili ve tüm dosyaları silinsin mi? Bu geri alınamaz.`))) return;
+    if (!(await confirmDialog(`"${p.name}" profili ve tüm dosyaları (dünyalar dahil) silinsin mi? Bu geri alınamaz.`))) return;
     setPanel(null);
     await run(mcDelete(p.id), "Profil silindi");
   }
@@ -161,7 +165,7 @@ export function MinecraftPage({ running, onLaunched, notify }: Props) {
             <button className="mc-x" aria-label="Kapat" onClick={() => setPanel(null)}>×</button>
           </header>
           {panel === "mods" ? (
-            <ModsPanel key={selected.id} profile={selected} notify={notify} onChange={reload} />
+            <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
           ) : (
             <ProfileSettings key={selected.id} profile={selected} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}
@@ -185,8 +189,19 @@ export function MinecraftPage({ running, onLaunched, notify }: Props) {
 }
 
 // shortcut: crash reports name mods by display name and the index keeps only file names, so the
-// suspect is matched by a normalized substring; upgrade when the mod index stores titles.
+// suspect is matched by its normalized name; upgrade when the mod index stores titles.
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The one enabled mod whose file starts with the suspect, else the only one containing it; none if ambiguous. */
+function suspectMod(mods: ModEntry[], suspect: string): ModEntry | undefined {
+  const s = norm(suspect);
+  if (!s) return undefined;
+  const on = mods.filter((m) => m.enabled);
+  const starts = on.filter((m) => norm(m.file_name).startsWith(s));
+  const contains = on.filter((m) => norm(m.file_name).includes(s));
+  const pick = starts.length > 0 ? starts : contains;
+  return pick.length === 1 ? pick[0] : undefined;
+}
 
 interface CrashProps {
   crash: McCrashed;
@@ -202,8 +217,7 @@ function CrashBox({ crash, notify, onUndo, onDisable, onOpenFolder, onClose }: C
   useEffect(() => {
     if (crash.suspects.length === 1) mcListMods(crash.id).then(setMods).catch((e) => notify(String(e)));
   }, [crash, notify]);
-  const one = crash.suspects.length === 1 ? norm(crash.suspects[0]) : "";
-  const suspect = one ? mods.find((m) => m.enabled && norm(m.file_name).includes(one)) : undefined;
+  const suspect = crash.suspects.length === 1 ? suspectMod(mods, crash.suspects[0]) : undefined;
 
   return (
     <div className="mc-crash" role="alert">
@@ -215,7 +229,7 @@ function CrashBox({ crash, notify, onUndo, onDisable, onOpenFolder, onClose }: C
       {crash.suspects.length > 0 && <p className="mc-crash-sus">Şüpheli modlar: {crash.suspects.join(", ")}</p>}
       <div className="field-row">
         <button className="btn" onClick={() => { onClose(); onUndo(); }}>Son değişikliği geri al</button>
-        {suspect && <button className="btn" onClick={() => { onClose(); onDisable(suspect); }}>Modu kapat</button>}
+        {suspect && <button className="btn" onClick={() => { onClose(); onDisable(suspect); }}>Kapat: {suspect.file_name}</button>}
         <button className="btn" onClick={onOpenFolder}>Klasörü aç</button>
       </div>
     </div>
