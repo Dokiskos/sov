@@ -3,7 +3,9 @@ import { listen } from "@tauri-apps/api/event";
 import {
   artSrc,
   confirmDialog,
+  LAUNCHER_MISSING,
   mcDelete,
+  mcInstallLauncher,
   mcLaunch,
   mcListMods,
   mcOpenFolder,
@@ -45,6 +47,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   const [adding, setAdding] = useState(false);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
+  /** profile whose launch found no official launcher (install dialog open) */
+  const [missing, setMissing] = useState<McProfileView | null>(null);
 
   const reload = useCallback(() => {
     mcProfiles().then(setProfiles).catch((e) => notify(String(e)));
@@ -96,12 +100,19 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       localStorage.setItem(HINT_KEY, "1");
       notify("Resmî Minecraft Launcher açılacak, orada Oyna'ya bas", "info");
     }
+    await launch(p, false);
+  }
+
+  /** `retried`: the launcher was just installed, so a missing one is not offered again. */
+  async function launch(p: McProfileView, retried: boolean) {
     try {
       await mcLaunch(p.id);
       onLaunched(p.id);
       reload(); // last played
     } catch (e) {
-      notify(String(e));
+      if (e !== LAUNCHER_MISSING) notify(String(e));
+      else if (!retried) setMissing(p);
+      else notify("Minecraft Launcher kuruldu ama bulunamadı, Doki'yi yeniden başlatmayı dene");
     }
   }
 
@@ -172,6 +183,17 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         </aside>
       )}
 
+      {missing && (
+        <InstallLauncherModal
+          onClose={() => setMissing(null)}
+          onInstalled={() => {
+            setMissing(null);
+            notify("Launcher kuruldu. İlk açılışta Microsoft hesabınla giriş yap.", "info");
+            launch(missing, true);
+          }}
+        />
+      )}
+
       {adding && (
         <NewProfileModal
           notify={notify}
@@ -184,6 +206,42 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Offers to install the official launcher with winget (mc_install_launcher). */
+function InstallLauncherModal({ onClose, onInstalled }: { onClose: () => void; onInstalled: () => void }) {
+  const [installing, setInstalling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function install() {
+    setInstalling(true);
+    setError(null);
+    try {
+      await mcInstallLauncher();
+      onInstalled();
+    } catch (e) {
+      setError(String(e));
+      setInstalling(false);
+    }
+  }
+
+  return (
+    <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !installing && onClose()}>
+      <div className="mc-modal mc-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mc-launcher-title">
+        <h1 id="mc-launcher-title">Minecraft Launcher kurulu değil</h1>
+        <p className="mc-modal-sub">
+          Doki, Microsoft'un resmî ve ücretsiz Minecraft Launcher'ını senin için kurabilir. Kurarak Minecraft Launcher'ın
+          Microsoft lisans koşullarını kabul etmiş olursun.
+        </p>
+        {installing && <p role="status">Minecraft Launcher kuruluyor…</p>}
+        {error && <p className="mc-modal-error" role="alert">{error}</p>}
+        <div className="mc-foot">
+          <button className="btn" disabled={installing} onClick={onClose}>Vazgeç</button>
+          <button className="btn-primary" disabled={installing} onClick={install}>Kur</button>
+        </div>
+      </div>
     </div>
   );
 }

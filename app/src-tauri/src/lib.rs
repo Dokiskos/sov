@@ -107,6 +107,7 @@ pub fn run() {
             minecraft::mc_undo,
             minecraft::mc_open_folder,
             minecraft::mc_launch,
+            minecraft::mc_install_launcher,
             minecraft::mc_take_crash
         ])
         .build(tauri::generate_context!())

@@ -233,7 +233,7 @@ fn lock(state: &SharedState) -> Result<std::sync::MutexGuard<'_, AppState>, Stri
 
 /// Scans, publishes the list, then fills missing art in the background and publishes again.
 /// While a scan runs, returns the current list without starting another.
-fn scan_and_publish(app: &AppHandle) -> Vec<Game> {
+pub(crate) fn scan_and_publish(app: &AppHandle) -> Vec<Game> {
     let state = app.state::<SharedState>();
     let (snapshot, r) = {
         let Ok(mut s) = state.lock() else { return vec![] };

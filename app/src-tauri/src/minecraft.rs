@@ -10,8 +10,10 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aurum_library::scan::Scanner;
 use aurum_library::Game;
@@ -836,8 +838,9 @@ fn total_memory_mb() -> u64 {
 fn minecraft_game(app: &AppHandle) -> Option<Game> {
     let scanned = app.state::<SharedState>().lock().ok().and_then(|s| find_game(&s.games, "minecraft:java").cloned());
     scanned.or_else(|| {
-        let (a, p, l) = (std::env::var_os("APPDATA")?, std::env::var_os("ProgramFiles(x86)")?, std::env::var_os("LOCALAPPDATA")?);
-        let scanner = aurum_library::scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into(), localappdata: l.into() };
+        let (a, p) = (std::env::var_os("APPDATA")?, std::env::var_os("ProgramFiles(x86)")?);
+        let package_full_names = aurum_library::scan::xbox::package_full_names_from_registry();
+        let scanner = aurum_library::scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into(), package_full_names };
         scanner.scan().ok()?.into_iter().next()
     })
 }
@@ -856,8 +859,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         return Err("Profil kurulumu tamamlanmadı".into());
     }
     let (Some(official), Some(game)) = (Official::default_windows(), minecraft_game(app)) else {
-        let _ = std::process::Command::new("explorer.exe").arg(DOWNLOAD_URL).spawn();
-        return Err("Resmî Minecraft Launcher kurulu değil".into());
+        return Err(LAUNCHER_MISSING.into());
     };
     let st = app.state::<McState>();
     let instance = st.paths.instance(id);
@@ -894,6 +896,127 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- official launcher install ----------
+
+/// `mc_launch` error when the official launcher is not installed; the page offers `mc_install_launcher`.
+pub const LAUNCHER_MISSING: &str = "launcher_missing";
+const INSTALL_LIMIT: Duration = Duration::from_secs(15 * 60);
+
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+
+/// Held while winget runs; a second install is refused until it drops.
+struct InstallGuard;
+
+impl InstallGuard {
+    fn take() -> Option<Self> {
+        (!INSTALLING.swap(true, Ordering::SeqCst)).then_some(InstallGuard)
+    }
+}
+
+impl Drop for InstallGuard {
+    fn drop(&mut self) {
+        INSTALLING.store(false, Ordering::SeqCst);
+    }
+}
+
+fn winget_command() -> Command {
+    let mut cmd = Command::new("winget");
+    cmd.args(["install", "--id", "Mojang.MinecraftLauncher", "-e", "--source", "winget"])
+        .args(["--accept-package-agreements", "--accept-source-agreements", "--silent"])
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
+enum Fail {
+    NoWinget,
+    Timeout,
+    Exit(Option<i32>),
+    Io(std::io::Error),
+}
+
+fn fail_message(f: &Fail, tail: &str) -> String {
+    let head = match f {
+        Fail::NoWinget => "Windows Paket Yöneticisi (winget) bulunamadı".to_string(),
+        Fail::Timeout => "Kurulum 15 dakikada bitmedi, durduruldu".to_string(),
+        // winget exit codes are HRESULTs, documented in hex.
+        Fail::Exit(code) => format!("Kurulum başarısız oldu (çıkış kodu {})", code.map_or("yok".into(), |c| format!("{:#x}", c as u32))),
+        Fail::Io(e) => format!("Kurulum başlatılamadı: {e}"),
+    };
+    let msg = format!("{head}. İndirme sayfası açıldı, Minecraft Launcher'ı oradan kurabilirsin.");
+    if tail.is_empty() { msg } else { format!("{msg}\n{tail}") }
+}
+
+/// Last 20 non-blank lines; winget redraws its progress with `\r` and may write in the OEM code page.
+fn log_tail(log: &Path) -> String {
+    let bytes = std::fs::read(log).unwrap_or_default();
+    let text = String::from_utf8_lossy(&bytes);
+    let lines: Vec<&str> = text.split(['\r', '\n']).map(str::trim_end).filter(|l| !l.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(20)..].join("\n")
+}
+
+fn run_winget(log: &Path) -> Result<(), Fail> {
+    let out = std::fs::File::create(log).map_err(Fail::Io)?;
+    let err = out.try_clone().map_err(Fail::Io)?;
+    let mut child = winget_command().stdout(out).stderr(err).spawn().map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => Fail::NoWinget,
+        _ => Fail::Io(e),
+    })?;
+    let start = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().map_err(Fail::Io)? {
+            return if status.success() { Ok(()) } else { Err(Fail::Exit(status.code())) };
+        }
+        if start.elapsed() >= INSTALL_LIMIT {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(Fail::Timeout);
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+#[derive(Clone, Serialize)]
+struct LauncherInstall<'a> {
+    step: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<&'a str>,
+}
+
+/// Installs the official launcher with winget, then rescans so `minecraft:java` appears.
+/// On failure the download page is opened and the error carries the winget log tail.
+#[tauri::command]
+pub async fn mc_install_launcher(app: AppHandle) -> Result<(), String> {
+    blocking(move || install_launcher(&app)).await
+}
+
+fn install_launcher(app: &AppHandle) -> Result<(), String> {
+    let Some(_guard) = InstallGuard::take() else {
+        return Err("Minecraft Launcher zaten kuruluyor".into());
+    };
+    let emit = |step: &str, message: Option<&str>| {
+        let _ = app.emit("mc-launcher-install", LauncherInstall { step, message });
+    };
+    emit("start", None);
+    let cache = app.state::<McState>().paths.cache();
+    let _ = std::fs::create_dir_all(&cache);
+    let log = cache.join("launcher-install.log");
+    if let Err(f) = run_winget(&log) {
+        let _ = std::process::Command::new("explorer.exe").arg(DOWNLOAD_URL).spawn();
+        let msg = fail_message(&f, &log_tail(&log));
+        log::warn!("minecraft launcher kurulamadı: {msg}");
+        emit("error", Some(&msg));
+        return Err(msg);
+    }
+    crate::commands::scan_and_publish(app);
+    emit("done", None);
+    Ok(())
+}
+
 /// The last crash summary, once (the page may have missed `mc-crashed` while its window was closed).
 #[tauri::command]
 pub fn mc_take_crash(app: AppHandle) -> Result<Option<McCrashed>, String> {
@@ -917,6 +1040,55 @@ mod tests {
             mods: vec![],
             optional: vec![OptionalMod { project_id: "NNAgCjsB".into(), files: vec![] }],
         }]
+    }
+
+    #[test]
+    fn launcher_missing_is_a_stable_code() {
+        assert_eq!(LAUNCHER_MISSING, "launcher_missing");
+    }
+
+    #[test]
+    fn winget_command_line() {
+        let cmd = winget_command();
+        assert_eq!(cmd.get_program(), "winget");
+        let args: Vec<_> = cmd.get_args().map(|a| a.to_str().unwrap()).collect();
+        let want = ["install", "--id", "Mojang.MinecraftLauncher", "-e", "--source", "winget"];
+        assert_eq!(args, [&want[..], &["--accept-package-agreements", "--accept-source-agreements", "--silent"]].concat());
+    }
+
+    #[test]
+    fn install_failure_messages() {
+        let m = fail_message(&Fail::NoWinget, "");
+        assert!(m.contains("winget") && m.contains("İndirme sayfası açıldı"), "{m}");
+        assert!(!m.ends_with('\n'));
+        let m = fail_message(&Fail::Exit(Some(-1978335189)), "satır 1\nHata: paket yok");
+        assert!(m.contains("0x8a15002b") && m.ends_with("\nsatır 1\nHata: paket yok"), "{m}");
+        assert!(fail_message(&Fail::Timeout, "").contains("15 dakika"));
+        assert!(fail_message(&Fail::Io(std::io::Error::other("erişim yok")), "").contains("erişim yok"));
+    }
+
+    #[test]
+    fn install_log_tail_skips_progress_noise() {
+        let log = std::env::temp_dir().join(format!("doki-tail-{}.log", std::process::id()));
+        let _ = std::fs::remove_file(&log);
+        assert_eq!(log_tail(&log), "");
+        let mut s = String::new();
+        for i in 0..30 {
+            s += &format!("satır {i}\r\n");
+        }
+        s += "  - \r  \\ \r\r\nBitti\n";
+        std::fs::write(&log, s).unwrap();
+        let tail = log_tail(&log);
+        let _ = std::fs::remove_file(&log);
+        assert!(tail.starts_with("satır 13\n") && tail.ends_with("\\\nBitti"), "{tail}");
+    }
+
+    #[test]
+    fn only_one_launcher_install_at_a_time() {
+        let a = InstallGuard::take().unwrap();
+        assert!(InstallGuard::take().is_none());
+        drop(a);
+        assert!(InstallGuard::take().is_some());
     }
 
     #[test]

@@ -48,14 +48,15 @@ pub fn default_scanners() -> Vec<Box<dyn Scanner>> {
     if let Some(pd) = std::env::var_os("ProgramData") {
         v.push(Box::new(scan::riot::RiotScanner { programdata: pd.into() }));
     }
-    if let (Some(a), Some(p), Some(l)) = (std::env::var_os("APPDATA"), std::env::var_os("ProgramFiles(x86)"), std::env::var_os("LOCALAPPDATA")) {
-        v.push(Box::new(scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into(), localappdata: l.into() }));
+    let packages = scan::xbox::package_full_names_from_registry();
+    if let (Some(a), Some(p)) = (std::env::var_os("APPDATA"), std::env::var_os("ProgramFiles(x86)")) {
+        v.push(Box::new(scan::minecraft::MinecraftScanner { appdata: a.into(), program_files_x86: p.into(), package_full_names: packages.clone() }));
     }
     v.push(Box::new(scan::ubisoft::UbisoftScanner { entries: scan::ubisoft::ubisoft_entries_from_registry() }));
     let uninstall = scan::uninstall_entries_from_registry();
     v.push(Box::new(scan::ea::EaScanner { entries: uninstall.clone() }));
     v.push(Box::new(scan::battlenet::BattlenetScanner { entries: uninstall }));
-    v.push(Box::new(scan::xbox::XboxScanner { roots: scan::xbox::xbox_roots(), package_full_names: scan::xbox::package_full_names_from_registry() }));
+    v.push(Box::new(scan::xbox::XboxScanner { roots: scan::xbox::xbox_roots(), package_full_names: packages }));
     if let Some(l) = std::env::var_os("LOCALAPPDATA") {
         v.push(Box::new(scan::roblox::RobloxScanner { localappdata: l.into() }));
     }
