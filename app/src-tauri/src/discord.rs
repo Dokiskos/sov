@@ -115,7 +115,8 @@ mod tests {
         let (_, reply) = c.recv().unwrap();
         println!("{reply}");
         assert_ne!(reply["evt"], "ERROR", "{reply}");
-        std::thread::sleep(Duration::from_secs(20));
+        let secs = std::env::var("DOKI_LIVE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(20);
+        std::thread::sleep(Duration::from_secs(secs));
     }
 
     #[test]
