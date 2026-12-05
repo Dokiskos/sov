@@ -25,7 +25,7 @@ beforeEach(() => {
   });
 });
 
-test("Appearance offers three themes; picking one saves it and applies it to <html>", async () => {
+test("Appearance offers eight themes; picking one saves it and applies it to <html>", async () => {
   vi.mocked(getSettings).mockResolvedValue(stored);
   vi.mocked(setSettings).mockResolvedValue();
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
@@ -36,7 +36,13 @@ test("Appearance offers three themes; picking one saves it and applies it to <ht
     expect.stringContaining("Aurora"),
     expect.stringContaining("Sunset"),
     expect.stringContaining("Sakura"),
+    expect.stringContaining("Ocean"),
+    expect.stringContaining("Forest"),
+    expect.stringContaining("Ember"),
+    expect.stringContaining("Midnight"),
+    expect.stringContaining("Candy"),
   ]);
+  expect(options).toHaveLength(8);
   expect(group).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("radio", { name: /Aurora/ })).toBeChecked());
 

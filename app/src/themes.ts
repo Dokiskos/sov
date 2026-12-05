@@ -1,7 +1,12 @@
 export const THEMES = [
-  { id: "aurora", name: "Aurora", note: "Night sky, violet to green" },
-  { id: "sunset", name: "Sunset", note: "Warm dusk, pink to amber" },
-  { id: "sakura", name: "Sakura", note: "The classic Doki pink" },
+  { id: "aurora", name: "Aurora" },
+  { id: "sunset", name: "Sunset" },
+  { id: "sakura", name: "Sakura" },
+  { id: "ocean", name: "Ocean" },
+  { id: "forest", name: "Forest" },
+  { id: "ember", name: "Ember" },
+  { id: "midnight", name: "Midnight" },
+  { id: "candy", name: "Candy" },
 ] as const;
 
 export type Theme = (typeof THEMES)[number]["id"];
