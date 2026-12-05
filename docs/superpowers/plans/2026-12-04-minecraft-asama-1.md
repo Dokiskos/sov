@@ -392,6 +392,7 @@ Kullanıcının gerçek `launcher_profiles.json` dosyasına ve oyun verisine dok
   - Sıfırdan NeoForge 1.21.1 kur.
   - Bir `.mrpack` içe aktar.
   - Bir modu bilerek bozup çöktür: çökme kutusu çıkmalı ve "geri al" çalışmalı.
+- [ ] **Step 4b (genel incelemeden):** İki Forge/NeoForge profilini aynı anda kur; bir Doki Client sürümünde bütün isteğe bağlı modları işaretleyip aç; yeni bir profilde çökmeden hemen sonra "geri al"a bas (paket modları silinmemeli); `hide_on_launch` açıkken çökme kutusunun pencere geri gelince göründüğünü doğrula; Forge/NeoForge kurucu bayraklarının (`--installClient`, `--install-client`) gerçekten çalıştığını doğrula.
 - [ ] **Step 5:** Ağ kapalıyken profil oluşturmayı dene: açık hata mesajı ve "Yeniden dene" görünmeli. Ağ açılınca tamamlanmalı.
 - [ ] **Step 6:** `launcher_profiles.json` içinde yalnızca `doki-*` kayıtlarının eklendiğini kontrol et. Diğer alanlar yedekle aynı olmalı.
 - [ ] **Step 7:** Sürümü `1.3.0` yap (arayüzde "1.3" olarak gösterilir; kullanıcının kararı) (`tauri.conf.json`, `package.json`, `Cargo.toml`) ve `scripts/build-installer.ps1` ile kurulum paketini üret.
