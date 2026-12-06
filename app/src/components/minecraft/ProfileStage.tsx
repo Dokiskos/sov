@@ -3,7 +3,7 @@ import { artSrc, LOADER_LABEL, type McProfileView } from "../../api";
 
 /** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
 export function kindTag(p: McProfileView): [string, string] {
-  if (p.kind === "doki_client") return ["DOKI CLIENT", "doki"];
+  if (p.kind === "doki_client") return ["SOVEREIGN CLIENT", "doki"];
   if (p.kind === "rust") return ["RUST", "rust"];
   return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }

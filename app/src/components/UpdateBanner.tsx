@@ -2,7 +2,7 @@ import { updateApply, updateLater } from "../api";
 import { useUpdateStatus } from "../update";
 import type { Notify } from "./Toast";
 
-/** Offers a downloaded update; "Later" leaves it to be installed when Doki quits. */
+/** Offers a downloaded update; "Later" leaves it to be installed when the app quits. */
 export function UpdateBanner({ notify }: { notify: Notify }) {
   const status = useUpdateStatus();
   // The backend keeps "ready" while the update is good and remembers "Later" for the session.

@@ -53,7 +53,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Doki Client versions, or every release for a scratch profile.
+  // Sovereign Client versions, or every release for a scratch profile.
   const needVersions = step === 2 && (kind === "doki_client" || origin === "scratch");
   useEffect(() => {
     if (!needVersions) return;

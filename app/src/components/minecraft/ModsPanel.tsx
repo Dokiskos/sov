@@ -1,8 +1,22 @@
 import { useEffect, useState } from "react";
-import { MC_PAGE, mcAddMod, mcListMods, mcRemoveMod, mcSearchMods, mcToggleMod, type McProfileView, type ModEntry, type ModHit } from "../../api";
+import {
+  MC_PAGE,
+  mcAddMod,
+  mcAddPack,
+  mcListMods,
+  mcListPacks,
+  mcRemoveMod,
+  mcRemovePack,
+  mcSearchMods,
+  mcToggleMod,
+  type ContentKind,
+  type McProfileView,
+  type ModEntry,
+  type ModHit,
+  type PackEntry,
+} from "../../api";
 import type { Notify } from "../Toast";
 
-/** "sodium-fabric-0.6.jar" -> "sodium-fabric-0.6" (the index keeps no titles). */
 /** `value` once it has stopped changing for `ms` (search boxes). */
 export function useDebounced<T>(value: T, ms = 300) {
   const [settled, setSettled] = useState(value);
@@ -13,7 +27,16 @@ export function useDebounced<T>(value: T, ms = 300) {
   return settled;
 }
 
+/** "sodium-fabric-0.6.jar" -> "sodium-fabric-0.6" (the index keeps no titles). */
 export const modName = (m: ModEntry) => m.file_name.replace(/\.jar(\.disabled)?$/i, "");
+
+const KINDS: { kind: ContentKind; label: string }[] = [
+  { kind: "mod", label: "Mods" },
+  { kind: "resourcepack", label: "Resource packs" },
+  { kind: "shader", label: "Shaders" },
+];
+
+const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 interface Props {
   profile: McProfileView;
@@ -26,7 +49,11 @@ interface Props {
 
 export function ModsPanel({ profile, running, notify, onChange }: Props) {
   const id = profile.id;
+  const vanilla = profile.loader === "vanilla";
+  const [pick, setKind] = useState<ContentKind>("mod");
+  const kind: ContentKind = vanilla && pick === "mod" ? "resourcepack" : pick; // a vanilla profile has no mods
   const [mods, setMods] = useState<ModEntry[]>([]);
+  const [packs, setPacks] = useState<PackEntry[]>([]);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ModHit[]>([]);
   const [more, setMore] = useState(false);
@@ -34,16 +61,15 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
 
   useEffect(() => {
     mcListMods(id).then(setMods).catch((e) => notify(String(e)));
+    mcListPacks(id).then(setPacks).catch((e) => notify(String(e)));
   }, [id, notify]);
 
+  // An empty box browses the most popular content.
   const q = useDebounced(query.trim());
   useEffect(() => {
-    if (!q) {
-      setHits([]);
-      return;
-    }
     let stale = false;
-    mcSearchMods(id, q, 0)
+    setHits([]);
+    mcSearchMods(id, kind, q, 0)
       .then((r) => {
         if (stale) return;
         setHits(r);
@@ -53,11 +79,11 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
     return () => {
       stale = true;
     };
-  }, [id, q, notify]);
+  }, [id, kind, q, notify]);
 
   async function loadMore() {
     try {
-      const r = await mcSearchMods(id, q, hits.length);
+      const r = await mcSearchMods(id, kind, q, hits.length);
       setHits((h) => [...h, ...r]);
       setMore(r.length === MC_PAGE);
     } catch (e) {
@@ -65,85 +91,144 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
     }
   }
 
-  async function change(projectId: string, run: () => Promise<ModEntry[]>) {
+  async function change<T>(projectId: string, run: () => Promise<T>, done: (r: T) => void) {
     setBusy(projectId);
     try {
-      setMods(await run());
-      onChange();
+      done(await run());
     } catch (e) {
       notify(String(e));
     } finally {
       setBusy(null);
     }
   }
+  const changeMods = (projectId: string, run: () => Promise<ModEntry[]>) =>
+    change(projectId, run, (r) => {
+      setMods(r);
+      onChange();
+    });
 
-  const installed = new Set(mods.map((m) => m.project_id));
-  const locked = running || busy !== null;
+  const isMods = kind === "mod";
+  const label = KINDS.find((k) => k.kind === kind)!.label.toLowerCase();
+  const shownPacks = packs.filter((p) => p.kind === kind);
+  const installed = new Set(isMods ? mods.map((m) => m.project_id) : shownPacks.map((p) => p.project_id));
+  // Mod jars are in use while the game runs; packs are only read, but a busy change still locks.
+  const locked = (isMods && running) || busy !== null;
 
   return (
     <div className="mc-panel-body">
-      {running && <p className="field-help">Close the game to change mods.</p>}
-      <h3 className="mc-panel-sub">Installed mods · {mods.length}</h3>
-      {mods.length === 0 && <p className="field-help">No mods.</p>}
-      <ul className="mc-mods">
-        {mods.map((m) => {
-          const name = modName(m);
-          return (
-            <li key={m.project_id} className={m.enabled ? "" : "off"}>
-              <span className="mc-mod-name" title={m.file_name}>{name}</span>
-              {m.bundled ? (
-                <span className="mc-badge">Sovereign Client</span>
-              ) : (
-                <button
-                  className="mc-x"
-                  aria-label={`Remove ${name}`}
-                  title="Remove"
-                  disabled={locked}
-                  onClick={() => change(m.project_id, () => mcRemoveMod(id, m.project_id))}
-                >
-                  ×
-                </button>
-              )}
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                aria-label={name}
-                checked={m.enabled}
-                disabled={locked}
-                onChange={(e) => change(m.project_id, () => mcToggleMod(id, m.project_id, e.target.checked))}
-              />
-            </li>
-          );
-        })}
-      </ul>
+      <div className="tabs mc-kinds" role="radiogroup" aria-label="Content">
+        {KINDS.filter((k) => !(vanilla && k.kind === "mod")).map((k) => (
+          <button
+            key={k.kind}
+            role="radio"
+            aria-checked={kind === k.kind}
+            className={`tab${kind === k.kind ? " on" : ""}`}
+            onClick={() => setKind(k.kind)}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
 
-      <h3 className="mc-panel-sub">Add mods</h3>
+      {isMods ? (
+        <>
+          {running && <p className="field-help">Close the game to change mods.</p>}
+          <h3 className="mc-panel-sub">Installed mods · {mods.length}</h3>
+          <ul className="mc-mods">
+            {mods.map((m) => {
+              const name = modName(m);
+              return (
+                <li key={m.project_id} className={m.enabled ? "" : "off"}>
+                  <span className="mc-mod-name" title={m.file_name}>{name}</span>
+                  {m.bundled ? (
+                    <span className="mc-badge">Sovereign Client</span>
+                  ) : (
+                    <button
+                      className="mc-x"
+                      aria-label={`Remove ${name}`}
+                      title="Remove"
+                      disabled={locked}
+                      onClick={() => changeMods(m.project_id, () => mcRemoveMod(id, m.project_id))}
+                    >
+                      ×
+                    </button>
+                  )}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    aria-label={name}
+                    checked={m.enabled}
+                    disabled={locked}
+                    onChange={(e) => changeMods(m.project_id, () => mcToggleMod(id, m.project_id, e.target.checked))}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        shownPacks.length > 0 && (
+          <>
+            <h3 className="mc-panel-sub">Installed {label} · {shownPacks.length}</h3>
+            <ul className="mc-mods">
+              {shownPacks.map((p) => (
+                <li key={p.project_id}>
+                  <span className="mc-mod-name" title={p.file_name}>{p.title}</span>
+                  <button
+                    className="mc-x"
+                    aria-label={`Remove ${p.title}`}
+                    title="Remove"
+                    disabled={locked}
+                    onClick={() => change(p.project_id, () => mcRemovePack(id, p.project_id), setPacks)}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      )}
+
       <input
         type="search"
         className="search mc-search"
-        aria-label="Add mods"
-        placeholder="Search Modrinth"
+        aria-label={`Search ${label}`}
+        placeholder={`Search ${label} on Modrinth`}
         spellCheck={false}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <ul className="mc-hits">
-        {hits.map((h) => (
-          <li key={h.project_id}>
-            <span className="mc-hit-text">
-              <b>{h.title}</b>
-              <small>{h.description}</small>
-            </span>
-            <button
-              className="btn"
-              disabled={installed.has(h.project_id) || locked}
-              onClick={() => change(h.project_id, () => mcAddMod(id, h.project_id))}
-            >
-              {installed.has(h.project_id) ? "Installed" : busy === h.project_id ? "Adding…" : "Add"}
-            </button>
-          </li>
-        ))}
+      <ul className="mc-cards">
+        {hits.map((h) => {
+          const have = installed.has(h.project_id);
+          const add = () =>
+            isMods
+              ? changeMods(h.project_id, () => mcAddMod(id, h.project_id))
+              : change(h.project_id, () => mcAddPack(id, kind, h.project_id, h.title), setPacks);
+          return (
+            <li key={h.project_id} className="mc-card">
+              <div className="mc-card-banner">
+                {(h.featured_gallery ?? h.icon_url) && (
+                  <img src={h.featured_gallery ?? h.icon_url ?? ""} alt="" loading="lazy" className={h.featured_gallery ? "" : "blur"} />
+                )}
+              </div>
+              <div className="mc-card-body">
+                {h.icon_url ? <img className="mc-card-icon" src={h.icon_url} alt="" loading="lazy" /> : <span className="mc-card-icon" />}
+                <b className="mc-card-title" title={h.title}>{h.title}</b>
+                <small className="mc-card-meta">
+                  {h.author && `${h.author} · `}
+                  {count.format(h.downloads)} downloads
+                </small>
+                <p className="mc-card-desc">{h.description}</p>
+                <button className="btn" disabled={have || locked} onClick={add}>
+                  {have ? "Installed" : busy === h.project_id ? "Adding…" : "Add"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {more && <button className="btn mc-more-btn" onClick={loadMore}>Load more</button>}
     </div>

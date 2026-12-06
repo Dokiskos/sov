@@ -20,6 +20,7 @@ use aurum_library::Game;
 use aurum_minecraft::modrinth::{ModHit, Modrinth};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
 use aurum_minecraft::official::{self, Official};
+use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
     doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
     DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PatchArt, ProfileKind,
@@ -754,10 +755,42 @@ pub fn mc_list_mods(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String>
 }
 
 #[tauri::command]
-pub async fn mc_search_mods(id: String, query: String, offset: u32, app: AppHandle) -> Result<Vec<ModHit>, String> {
+/// `kind`: "mod", "resourcepack" or "shader" (Modrinth project types).
+pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32, app: AppHandle) -> Result<Vec<ModHit>, String> {
     blocking(move || {
         let (p, _) = instance_of(&app, &id)?;
-        Modrinth::new().search(&query, &p.mc_version, p.loader, "mod", offset).map_err(err)
+        Modrinth::new().search(&query, &p.mc_version, p.loader, &kind, offset).map_err(err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn mc_list_packs(id: String, app: AppHandle) -> Result<Vec<PackEntry>, String> {
+    Ok(packs::list(&instance_of(&app, &id)?.1))
+}
+
+#[tauri::command]
+pub async fn mc_add_pack(id: String, kind: String, project_id: String, title: String, app: AppHandle) -> Result<Vec<PackEntry>, String> {
+    blocking(move || {
+        if !valid_token(&project_id) {
+            return Err("Invalid project ID".into());
+        }
+        let pack_kind = PackKind::parse(&kind).ok_or("Unknown content type")?;
+        let (_busy, p) = begin(&app, &id)?;
+        let instance = app.state::<McState>().paths.instance(&id);
+        let modrinth = Modrinth::new();
+        let file = modrinth.pack_file(&project_id, &p.mc_version, &kind).map_err(err)?;
+        let title: String = title.chars().take(80).collect();
+        packs::install(&instance, pack_kind, &title, &file, |f, d| modrinth.download(f, d)).map_err(err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn mc_remove_pack(id: String, project_id: String, app: AppHandle) -> Result<Vec<PackEntry>, String> {
+    blocking(move || {
+        let _busy = begin(&app, &id)?;
+        packs::remove(&app.state::<McState>().paths.instance(&id), &project_id).map_err(err)
     })
     .await
 }

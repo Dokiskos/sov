@@ -135,7 +135,19 @@ export interface McProfileView {
 }
 export interface McVersionView { mc: string; available: boolean }
 export interface OptionalView { project_id: string; title: string; desc_tr: string; license_note_tr: string }
-export interface ModHit { project_id: string; slug: string; title: string; description: string; icon_url: string | null; downloads: number }
+export interface ModHit {
+  project_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  icon_url: string | null;
+  downloads: number;
+  author: string;
+  featured_gallery: string | null;
+}
+/** Modrinth project types the profile browser offers. */
+export type ContentKind = "mod" | "resourcepack" | "shader";
+export interface PackEntry { project_id: string; kind: "resourcepack" | "shader"; title: string; file_name: string }
 export interface ModEntry { project_id: string; version_id: string; file_name: string; sha512: string; enabled: boolean; bundled: boolean }
 export interface CreateReq {
   name: string;
@@ -165,7 +177,12 @@ export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", {
 export const mcRetry = (id: string) => invoke<void>("mc_retry", { id });
 export const mcDelete = (id: string) => invoke<void>("mc_delete", { id });
 export const mcUpdate = (id: string, patch: McSettingsPatch) => invoke<McProfileView>("mc_update", { id, patch });
-export const mcSearchMods = (id: string, query: string, offset: number) => invoke<ModHit[]>("mc_search_mods", { id, query, offset });
+export const mcSearchMods = (id: string, kind: ContentKind, query: string, offset: number) =>
+  invoke<ModHit[]>("mc_search_mods", { id, kind, query, offset });
+export const mcListPacks = (id: string) => invoke<PackEntry[]>("mc_list_packs", { id });
+export const mcAddPack = (id: string, kind: ContentKind, projectId: string, title: string) =>
+  invoke<PackEntry[]>("mc_add_pack", { id, kind, projectId, title });
+export const mcRemovePack = (id: string, projectId: string) => invoke<PackEntry[]>("mc_remove_pack", { id, projectId });
 export const mcAddMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId });
 export const mcToggleMod = (id: string, projectId: string, on: boolean) => invoke<ModEntry[]>("mc_toggle_mod", { id, projectId, on });
 export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_remove_mod", { id, projectId });

@@ -20,6 +20,11 @@ pub struct ModHit {
     pub description: String,
     pub icon_url: Option<String>,
     pub downloads: u64,
+    #[serde(default)]
+    pub author: String,
+    /// The project's banner image, when it has one.
+    #[serde(default)]
+    pub featured_gallery: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -214,13 +219,15 @@ impl Modrinth {
         project_type: &str,
         offset: u32,
     ) -> Result<Vec<ModHit>, McError> {
-        let l = loader_name(loader)?;
-        let facets = serde_json::json!([
-            [format!("categories:{l}")],
-            [format!("versions:{mc}")],
-            [format!("project_type:{project_type}")]
-        ])
-        .to_string();
+        let mut facets = vec![vec![format!("versions:{mc}")], vec![format!("project_type:{project_type}")]];
+        match project_type {
+            "mod" => facets.insert(0, vec![format!("categories:{}", loader_name(loader)?)]),
+            // Iris runs OptiFine-format shaders too.
+            "shader" => facets.insert(0, vec!["categories:iris".into(), "categories:optifine".into()]),
+            "resourcepack" => {}
+            _ => return Err(McError::Invalid(format!("unknown content type: {project_type}"))),
+        }
+        let facets = serde_json::json!(facets).to_string();
         let r: SearchResp = self.get_json(
             "/search",
             &[
@@ -368,6 +375,23 @@ impl Modrinth {
         Ok(out)
     }
 
+    /// The newest, most stable file of a resource pack or shader for `mc` (they have no dependencies).
+    pub fn pack_file(&self, project_id: &str, mc: &str, project_type: &str) -> Result<ModFile, McError> {
+        let loaders = match project_type {
+            "resourcepack" => r#"["minecraft"]"#,
+            "shader" => r#"["iris","optifine"]"#,
+            _ => return Err(McError::Invalid(format!("unknown content type: {project_type}"))),
+        };
+        let mut vs: Vec<Version> = self.get_json(
+            &format!("/project/{project_id}/version"),
+            &[("loaders", loaders.to_string()), ("game_versions", format!(r#"["{mc}"]"#))],
+        )?;
+        let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
+            return Err(McError::NotFound(format!("no {mc} version of {}", self.title(project_id))));
+        };
+        to_file(&vs.swap_remove(i))
+    }
+
     /// Sürüm özetleri (tek istek, `/versions?ids=[...]`).
     pub fn version_infos(&self, ids: &[String]) -> Result<Vec<VersionInfo>, McError> {
         if ids.is_empty() {
@@ -492,6 +516,23 @@ mod tests {
         m.assert();
         assert_eq!(hits[0].title, "Sodium");
         assert_eq!(hits[0].downloads, 5);
+    }
+
+    #[test]
+    fn shader_search_asks_for_iris_or_optifine_and_works_without_a_loader() {
+        let mut s = mockito::Server::new();
+        let m = s
+            .mock("GET", "/search")
+            .match_query(Matcher::UrlEncoded(
+                "facets".into(),
+                r#"[["categories:iris","categories:optifine"],["versions:1.21.1"],["project_type:shader"]]"#.into(),
+            ))
+            .with_body(r#"{"hits":[{"project_id":"S","slug":"c","title":"Complementary","description":"d","icon_url":null,"downloads":5,"author":"EminGT","featured_gallery":"https://cdn/x.png"}]}"#)
+            .create();
+        let hits = Modrinth::with_base(s.url()).search("", "1.21.1", Loader::Vanilla, "shader", 0).unwrap();
+        m.assert();
+        assert_eq!((hits[0].author.as_str(), hits[0].featured_gallery.as_deref()), ("EminGT", Some("https://cdn/x.png")));
+        assert!(Modrinth::with_base(s.url()).search("", "1.21.1", Loader::Vanilla, "world", 0).is_err());
     }
 
     #[test]
