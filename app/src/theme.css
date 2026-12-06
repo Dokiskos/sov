@@ -723,13 +723,20 @@ select.input option { background: var(--raised); color: var(--ink); }
 .chess-last .mk { width: 16px; height: 16px; font-size: 9px; margin-right: 2px; }
 .mkt-brilliant { color: #1ba8a0; } .mkt-great { color: #4f86d8; } .mkt-best, .mkt-excellent { color: #78b13f; } .mkt-good { color: #8c9b72; }
 .mkt-inaccuracy { color: #e3ae1c; } .mkt-mistake { color: #e8823a; } .mkt-miss { color: #e25c55; } .mkt-blunder { color: #cf3434; }
+.chess-steps { display: flex; gap: 6px; order: 3; width: 100%; max-width: min(560px, calc(100vh - 170px)); justify-content: center; }
+.chess-steps .btn-icon { min-width: 44px; }
+.chess-past { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--brand); border-radius: 8px; }
+.chess-moves li { display: flex; gap: 4px; }
+.chess-no { min-width: 26px; color: var(--ink-dim); }
+.chess-ply { min-width: 76px; padding: 1px 6px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.chess-ply:hover { background: var(--raised); }
+.chess-ply.on { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--ink); }
 .chess-side { display: flex; flex-direction: column; gap: 10px; width: 260px; }
 .chess-player { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); }
 .chess-player.on { border-color: var(--brand); color: var(--ink); }
 .chess-clock { font: 600 22px var(--display); font-variant-numeric: tabular-nums; color: var(--ink); }
-.chess-moves { flex: 1; min-height: 160px; max-height: 320px; overflow-y: auto; margin: 0; padding: 8px 14px 8px 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.chess-moves { flex: 1; min-height: 160px; max-height: 320px; overflow-y: auto; margin: 0; padding: 8px 10px; list-style: none; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .chess-moves li { padding: 2px 0; }
-.chess-moves li span { display: inline-block; min-width: 72px; }
 .chess-board .mk { position: absolute; top: 3%; right: 3%; width: 34%; height: 34%; font-size: min(13px, 1.8vh); z-index: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); animation: pop 0.2s ease both; }
 .mk { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 800 10px/1 var(--body, system-ui); font-style: normal; color: #fff; vertical-align: middle; letter-spacing: -0.04em; }
 .mk-brilliant { background: #1ba8a0; }

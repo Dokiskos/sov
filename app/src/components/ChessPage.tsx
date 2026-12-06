@@ -3,6 +3,7 @@ import { chessBestMove, chessEngineInstall, chessEngineReady, onChessEngineProgr
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
 import { stockfishEval, uci } from "../chess/stockfish";
 import { PieceSvg } from "../chess/pieces";
+import { playSound, soundFor } from "../chess/sound";
 import { bestMove, botDelay, type Level } from "../chess/bot";
 import type { Req } from "../chess/bot.worker";
 import {
@@ -94,6 +95,8 @@ export interface Game {
   moves: string[];
   /** every move played, in order */
   played: Move[];
+  /** the position after each move; [0] is the start */
+  positions: State[];
   last: Move | null;
   over: Result;
   you: Color;
@@ -114,6 +117,7 @@ export function newGame(s: Setup, rng = Math.random): Game {
     seen: [positionKey(st)],
     moves: [],
     played: [],
+    positions: [st],
     last: null,
     over: { over: false },
     you: s.color === "random" ? (rng() < 0.5 ? "w" : "b") : s.color,
@@ -130,7 +134,7 @@ export function play(g: Game, m: Move): Game {
   const seen = [...g.seen, positionKey(st)];
   const inc = CLOCKS[g.clock]?.inc ?? 0;
   const time = { ...g.time, [g.st.turn]: g.time[g.st.turn] + inc };
-  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], played: [...g.played, m], marks: [...g.marks, null], last: m, over: result(st, seen), time };
+  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], played: [...g.played, m], positions: [...g.positions, st], marks: [...g.marks, null], last: m, over: result(st, seen), time };
 }
 
 /** Work for the worker (bot move, move analysis); where workers don't exist (tests) it runs here. */
@@ -236,6 +240,24 @@ export function ChessPage() {
 
   const legal = useMemo(() => (g ? legalMoves(g.st) : []), [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
   const yourTurn = !!g && !g.over.over && g.st.turn === g.you;
+  // Looking back at an earlier position (null = the live one).
+  const [view, setView] = useState<number | null>(null);
+  const viewing = !!g && view !== null && view < g.positions.length - 1;
+  const step = (to: number) => g && setView(to >= g.positions.length - 1 ? null : Math.max(0, to));
+
+  useEffect(() => {
+    if (!g) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest("input, textarea, select")) return;
+      const now = view ?? g.positions.length - 1;
+      if (e.key === "ArrowLeft") step(now - 1);
+      else if (e.key === "ArrowRight") step(now + 1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   function start() {
     try {
@@ -245,6 +267,7 @@ export function ChessPage() {
     }
     setSel(null);
     setPromo(null);
+    setView(null);
     setG(newGame(setup));
   }
 
@@ -265,6 +288,12 @@ export function ChessPage() {
       live = false;
     };
   }, [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A sound for each move, and one when the game ends.
+  useEffect(() => {
+    if (!g?.last) return;
+    playSound(soundFor(!!g.last.captured, inCheck(g.st), g.over.over));
+  }, [g?.moves.length, g?.over.over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every move gets its mark once the analysis (in a worker) finishes.
   useEffect(() => {
@@ -342,6 +371,7 @@ export function ChessPage() {
     return { x: e.clientX - r.left, y: e.clientY - r.top, size: r.width / 8 };
   };
   function down(sq: number, e: React.PointerEvent) {
+    if (viewing) return setView(null); // back to the game first
     if (!g || !yourTurn || e.button !== 0) return;
     if (sel !== null && sel !== sq && tryMove(sel, sq)) return;
     if (g.st.board[sq]?.c !== g.you) return setSel(null);
@@ -407,8 +437,13 @@ export function ChessPage() {
   }
 
   const order = squareOrder(g.you);
+  const shown = viewing ? g.positions[view!] : g.st;
+  const shownLast = viewing ? (view! > 0 ? g.played[view! - 1] : null) : g.last;
+  const cursor = view ?? g.positions.length - 1;
   const targets = new Set(sel === null ? [] : legal.filter((m) => m.from === sel).map((m) => m.to));
-  const checked = !g.over.over || g.over.reason === "checkmate" ? kingInCheck(g) : -1;
+  const checked = viewing
+    ? inCheck(shown) ? shown.board.findIndex((p) => p?.c === shown.turn && p.k === "k") : -1
+    : !g.over.over || g.over.reason === "checkmate" ? kingInCheck(g) : -1;
   const bot = g.you === "w" ? "b" : "w";
   const timed = !!CLOCKS[g.clock];
   const status = g.over.over ? outcome(g.over, g.you) : "";
@@ -418,7 +453,11 @@ export function ChessPage() {
     const i = [n - 1, n - 2].find((i) => i >= 0 && (i % 2 === 0 ? "w" : "b") === side);
     return i === undefined ? null : { sq: g.played[i].to, mark: g.marks[i], side };
   };
-  const badges = [latest("w"), latest("b")].filter((b) => b?.mark && g.st.board[b.sq]?.c === b.side);
+  const badges = viewing
+    ? view! > 0 && g.marks[view! - 1]
+      ? [{ sq: g.played[view! - 1].to, mark: g.marks[view! - 1], side: (view! - 1) % 2 === 0 ? "w" : "b" }]
+      : []
+    : [latest("w"), latest("b")].filter((b) => b?.mark && g.st.board[b.sq]?.c === b.side);
   const lastOf = (side: Color) => latest(side)?.mark ?? null;
 
   return (
@@ -435,13 +474,13 @@ export function ChessPage() {
           onPointerCancel={() => setDrag(null)}
         >
           {order.map((sq) => {
-            const p = g.st.board[sq];
+            const p = shown.board[sq];
             const light = ((sq & 7) + (sq >> 3)) % 2 === 1;
             const cls = [
               "sq",
               light ? "light" : "dark",
               sq === sel && "sel",
-              g.last && (sq === g.last.from || sq === g.last.to) && "last",
+              shownLast && (sq === shownLast.from || sq === shownLast.to) && "last",
               targets.has(sq) && (p ? "capture" : "target"),
               sq === checked && "check",
             ]
@@ -460,6 +499,7 @@ export function ChessPage() {
               </button>
             );
           })}
+          {viewing && <div className="chess-past" aria-hidden />}
           {drag && g.st.board[drag.from] && (
             <div className="chess-drag" style={{ left: drag.x - drag.size / 2, top: drag.y - drag.size / 2, width: drag.size, height: drag.size }}>
               <PieceSvg c={g.st.board[drag.from]!.c} k={g.st.board[drag.from]!.k} />
@@ -484,6 +524,13 @@ export function ChessPage() {
           )}
         </div>
 
+        <div className="chess-steps" role="group" aria-label={t("Moves")}>
+          <button className="btn btn-icon" aria-label={t("First move")} disabled={cursor === 0} onClick={() => step(0)}>⏮</button>
+          <button className="btn btn-icon" aria-label={t("Previous move")} disabled={cursor === 0} onClick={() => step(cursor - 1)}>◀</button>
+          <button className="btn btn-icon" aria-label={t("Next move")} disabled={!viewing} onClick={() => step(cursor + 1)}>▶</button>
+          <button className="btn btn-icon" aria-label={t("Last move")} disabled={!viewing} onClick={() => step(Infinity)}>⏭</button>
+        </div>
+
         <aside className="chess-side">
           {downloading}
           <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
@@ -496,14 +543,18 @@ export function ChessPage() {
           <ol className="chess-moves" aria-label={t("Moves")}>
             {g.moves
               .filter((_, i) => i % 2 === 0)
-              .map((w, i) => (
+              .map((_, i) => (
                 <li key={i}>
-                  <span>
-                    {w} {g.marks[i * 2] && <Badge mark={g.marks[i * 2]!} />}
-                  </span>
-                  <span>
-                    {g.moves[i * 2 + 1] ?? ""} {g.marks[i * 2 + 1] && <Badge mark={g.marks[i * 2 + 1]!} />}
-                  </span>
+                  <span className="chess-no">{i + 1}.</span>
+                  {[i * 2, i * 2 + 1].map((ply) =>
+                    g.moves[ply] === undefined ? (
+                      <span key={ply} />
+                    ) : (
+                      <button key={ply} className={`chess-ply${cursor === ply + 1 ? " on" : ""}`} onClick={() => step(ply + 1)}>
+                        {g.moves[ply]} {g.marks[ply] && <Badge mark={g.marks[ply]!} />}
+                      </button>
+                    ),
+                  )}
                 </li>
               ))}
           </ol>

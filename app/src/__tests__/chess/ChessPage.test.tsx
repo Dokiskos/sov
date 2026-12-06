@@ -35,3 +35,15 @@ test("tally_counts_marks_per_side", () => {
   expect(t.best).toEqual([1, 1]);
   expect(t.blunder).toEqual([1, 0]);
 });
+
+test("stepping_back_shows_the_earlier_position", async () => {
+  localStorage.setItem("sovereign-chess", JSON.stringify({ level: "easy", color: "w", clock: "none" }));
+  render(<ChessPage />);
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  fireEvent.click(screen.getByRole("button", { name: "e2 white pawn" }));
+  fireEvent.click(screen.getByRole("button", { name: "e4" }));
+  fireEvent.click(screen.getByRole("button", { name: "First move" }));
+  expect(screen.getByRole("button", { name: "e2 white pawn" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Last move" }));
+  expect(screen.getByRole("button", { name: "e4 white pawn" })).toBeInTheDocument();
+});
