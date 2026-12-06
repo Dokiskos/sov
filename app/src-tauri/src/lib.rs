@@ -39,6 +39,11 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             // Not "$APPDATA/..." in tauri.conf.json: Tauri 2 resolves that under the app identifier.
             app.asset_protocol_scope().allow_directory(&data_dir, true)?;
+            // FPS-profile changes left by a crash (power plan, frozen apps) are undone first.
+            let journal = aurum_library::tune::Journal::new(commands::tune_journal(&data_dir));
+            if aurum_library::tune::Engine::new(&aurum_library::tune::WindowsOps, &journal).recover_on_startup() {
+                log::warn!("reverted FPS profile changes left from the last run");
+            }
             let store = LibraryStore::load(&commands::store_path(&data_dir));
             // User-picked art can live anywhere; the dialog grants it for one session only.
             for art in store.art_overrides.values() {
@@ -116,6 +121,9 @@ pub fn run() {
             commands::reset_art,
             commands::open_logs,
             commands::open_doc,
+            commands::tune_get,
+            commands::tune_set_profile,
+            commands::tune_set_freeze_list,
             commands::hidden_games,
             commands::unhide_game,
             commands::launch_game,

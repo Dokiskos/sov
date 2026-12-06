@@ -13,6 +13,7 @@ pub fn exit_grace(source: Source) -> Duration {
 
 #[derive(Clone, Debug)]
 pub struct ProcInfo {
+    pub pid: u32,
     pub exe: PathBuf,
     /// Owns at least one visible top-level window (minimized counts).
     pub has_window: bool,
@@ -33,7 +34,9 @@ impl ProcessList for SysProcesses {
         let windowed = visible_window_pids();
         sys.processes()
             .iter()
-            .filter_map(|(pid, p)| Some(ProcInfo { exe: p.exe()?.to_path_buf(), has_window: windowed.contains(&pid.as_u32()) }))
+            .filter_map(|(pid, p)| {
+                Some(ProcInfo { pid: pid.as_u32(), exe: p.exe()?.to_path_buf(), has_window: windowed.contains(&pid.as_u32()) })
+            })
             .collect()
     }
 }
@@ -123,6 +126,7 @@ pub fn watch_game(
     clock: &dyn Fn() -> Instant,
     sleep: &dyn Fn(Duration),
     cancel: &AtomicBool,
+    on_found: &mut dyn FnMut(&ProcInfo),
 ) -> WatchEnd {
     let start = clock();
     let grace = exit_grace(game.source);
@@ -132,7 +136,10 @@ pub fn watch_game(
             return WatchEnd::Cancelled;
         }
         let now = clock();
-        if procs.processes().iter().any(|p| is_game(p, game)) {
+        if let Some(p) = procs.processes().iter().find(|p| is_game(p, game)) {
+            if last_seen.is_none() {
+                on_found(p); // once: the first sighting (CPU priority, remembering the exe)
+            }
             last_seen = Some(now);
         }
         match last_seen {
@@ -158,7 +165,7 @@ mod tests {
     }
 
     fn proc(exe: &str, has_window: bool) -> ProcInfo {
-        ProcInfo { exe: exe.into(), has_window }
+        ProcInfo { pid: 7, exe: exe.into(), has_window }
     }
 
     /// Scripted process list: the nth call returns the nth entry (last one repeats).
@@ -174,7 +181,7 @@ mod tests {
     fn run_on(g: &Game, script: Vec<Vec<ProcInfo>>, cancel: &AtomicBool) -> (WatchEnd, Duration) {
         let t0 = Instant::now();
         let now = Cell::new(t0);
-        let end = watch_game(g, &Script(RefCell::new(script)), &|| now.get(), &|d| now.set(now.get() + d), cancel);
+        let end = watch_game(g, &Script(RefCell::new(script)), &|| now.get(), &|d| now.set(now.get() + d), cancel, &mut |_| {});
         (end, now.get() - t0)
     }
 
@@ -325,5 +332,19 @@ mod tests {
         let (end, elapsed) = run_on(&g, vec![vec![proc(r"C:\Games\Fifa\fifa.exe", true)], vec![]], &AtomicBool::new(false));
         assert_eq!(end, WatchEnd::Exited);
         assert!(elapsed >= Duration::from_secs(30), "{elapsed:?}");
+    }
+
+    #[test]
+    fn the_game_is_reported_once_when_first_seen() {
+        let g = steam("C:/games/x");
+        let t0 = Instant::now();
+        let now = Cell::new(t0);
+        let seen = RefCell::new(vec![]);
+        let script = vec![vec![], vec![proc("C:/games/x/x.exe", true)], vec![proc("C:/games/x/x.exe", true)], vec![]];
+        let end = watch_game(&g, &Script(RefCell::new(script)), &|| now.get(), &|d| now.set(now.get() + d), &AtomicBool::new(false), &mut |p| {
+            seen.borrow_mut().push(p.exe.clone())
+        });
+        assert_eq!(end, WatchEnd::Exited);
+        assert_eq!(*seen.borrow(), [std::path::PathBuf::from("C:/games/x/x.exe")]);
     }
 }

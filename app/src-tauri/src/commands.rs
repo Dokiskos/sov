@@ -4,8 +4,9 @@ use std::sync::{Arc, Mutex};
 
 use aurum_library::{
     cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, GameId, HiddenGame, LibraryStore, PlayStats,
-    SysProcesses, WatchEnd,
+    ProcInfo, SysProcesses, WatchEnd,
 };
+use aurum_library::tune::{is_protected_process, Engine, Journal, Profile as TuneProfile, WindowsOps};
 use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
@@ -307,6 +308,70 @@ pub fn list_games(state: State<SharedState>) -> Result<Vec<Game>, String> {
     Ok(lock(&state)?.games.clone())
 }
 
+/// Undo log of FPS-profile changes; whatever it still holds is reverted at the next start.
+pub fn tune_journal(data_dir: &Path) -> PathBuf {
+    data_dir.join("tune-journal.json")
+}
+
+/// The game's exe as the watcher saw it: "fullscreen optimizations" needs it from the next launch on.
+fn remember_exe(app: &AppHandle, id: &GameId, exe: &Path) {
+    let state = app.state::<SharedState>();
+    let Ok(mut s) = state.lock() else { return };
+    if s.store.profiles.get(id).and_then(|p| p.last_exe.as_deref()) == Some(exe) {
+        return;
+    }
+    let mut next = s.store.clone();
+    next.profiles.entry(id.clone()).or_default().last_exe = Some(exe.to_path_buf());
+    match next.save(&store_path(&s.data_dir)) {
+        Ok(()) => s.store = next,
+        Err(e) => log::warn!("game exe not saved: {e}"),
+    }
+}
+
+/// Every game's FPS profile and the apps frozen while a game runs (RAM saver).
+#[derive(Serialize)]
+pub struct TuneView {
+    profiles: HashMap<GameId, TuneProfile>,
+    freeze_list: Vec<String>,
+}
+
+fn tune_view(s: &AppState) -> TuneView {
+    TuneView { profiles: s.store.profiles.clone(), freeze_list: s.store.freeze_list.clone() }
+}
+
+#[tauri::command]
+pub fn tune_get(state: State<SharedState>) -> Result<TuneView, String> {
+    Ok(tune_view(&*lock(&state)?))
+}
+
+/// Saves a game's profile; the exe the watcher remembered is kept.
+#[tauri::command]
+pub fn tune_set_profile(id: String, profile: TuneProfile, state: State<SharedState>) -> Result<TuneView, String> {
+    let mut s = lock(&state)?;
+    let gid = find_game(&s.games, &id).ok_or("game not found")?.id.clone();
+    let mut next = s.store.clone();
+    let slot = next.profiles.entry(gid).or_default();
+    *slot = TuneProfile { last_exe: slot.last_exe.take(), ..profile };
+    next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    s.store = next;
+    Ok(tune_view(&s))
+}
+
+/// Process names (like "Discord.exe") to freeze; system, own and anti-cheat processes are refused.
+#[tauri::command]
+pub fn tune_set_freeze_list(list: Vec<String>, state: State<SharedState>) -> Result<TuneView, String> {
+    let list: Vec<String> = list.iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect();
+    if let Some(bad) = list.iter().find(|n| is_protected_process(n) || n.contains(['/', '\\'])) {
+        return Err(format!("{bad} cannot be frozen"));
+    }
+    let mut s = lock(&state)?;
+    let mut next = s.store.clone();
+    next.freeze_list = list;
+    next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    s.store = next;
+    Ok(tune_view(&s))
+}
+
 fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
@@ -491,7 +556,21 @@ pub fn launch_and_watch(
     event_id: String,
     on_end: Box<dyn FnOnce(WatchEnd) + Send>,
 ) -> Result<(), String> {
-    aurum_library::launch(&game).map_err(|e| e.to_string())?;
+    // The game's FPS profile goes on before it starts (power plan, fullscreen flag, frozen apps).
+    let (tune, journal_path) = {
+        let state = app.state::<SharedState>();
+        let s = lock(&state)?;
+        (s.store.profiles.get(&game.id).cloned().filter(TuneProfile::is_active).map(|p| (p, s.store.freeze_list.clone())), tune_journal(&s.data_dir))
+    };
+    if let Some((p, freeze)) = &tune {
+        for e in Engine::new(&WindowsOps, &Journal::new(&journal_path)).before_launch(p, freeze) {
+            log::warn!("{e}");
+        }
+    }
+    if let Err(e) = aurum_library::launch(&game) {
+        Engine::new(&WindowsOps, &Journal::new(&journal_path)).revert_all();
+        return Err(e.to_string());
+    }
     app.state::<Presence>().send(discord::Msg::Playing(game.name.clone()));
     let id = event_id;
     let cancel = Arc::new(AtomicBool::new(false));
@@ -515,11 +594,20 @@ pub fn launch_and_watch(
                 HIDDEN.store(false, Ordering::SeqCst);
             }
         }
-        let end = watch_game(&game, &SysProcesses, &std::time::Instant::now, &std::thread::sleep, &cancel);
+        let journal = Journal::new(&journal_path);
+        let mut on_found = |p: &ProcInfo| {
+            if let Some(e) = tune.as_ref().and_then(|(t, _)| Engine::new(&WindowsOps, &journal).on_game_process(p.pid, t)) {
+                log::warn!("{e}");
+            }
+            remember_exe(&app, &game.id, &p.exe);
+        };
+        let end = watch_game(&game, &SysProcesses, &std::time::Instant::now, &std::thread::sleep, &cancel, &mut on_found);
         // Re-checked: a second launch may have cancelled this watch right as it finished.
+        // (Its changes stay: the launch that replaced it reverts everything when it ends.)
         if end == WatchEnd::Cancelled || cancel.load(Ordering::Relaxed) {
             return;
         }
+        Engine::new(&WindowsOps, &journal).revert_all();
         // Cleared before the window comes back, so the new page reads "not running".
         if let Ok(mut s) = app.state::<SharedState>().lock() {
             if s.running.as_ref().is_some_and(|(_, c)| Arc::ptr_eq(c, &cancel)) {
