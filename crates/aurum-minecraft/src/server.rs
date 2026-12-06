@@ -100,7 +100,8 @@ pub fn prepare(instance: &Path, mc: &str, loader_version: &str, fabric_base: &st
     // e4mc, unless the profile already has it.
     let mut keep = Vec::new();
     if !on.iter().any(|m| m.project_id == E4MC) {
-        let have: Vec<String> = on.iter().map(|m| m.project_id.clone()).collect();
+        // Only what goes on the server counts (a client-only mod is not there to clash with).
+        let have: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) == Some(&true)).map(|m| m.project_id.clone()).collect();
         for f in modrinth.resolve(E4MC, mc, Loader::Fabric, &have)? {
             if !dir.join("mods").join(&f.file_name).is_file() {
                 modrinth.download(&f, &dir.join("mods"))?;
