@@ -9,6 +9,13 @@ use crate::model::{Art, Game, GameId, LaunchTarget, Source};
 use crate::scan::Scanner;
 use crate::tune::Profile;
 
+/// A game the user hid; the name is kept so Settings can list it while it is out of the library.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HiddenGame {
+    pub id: GameId,
+    pub name: String,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LibraryStore {
@@ -28,6 +35,8 @@ pub struct LibraryStore {
     pub auto_update: bool,
     /// Show the running game on the user's Discord profile (Rich Presence).
     pub discord_rpc: bool,
+    /// Left out of every scan until shown again.
+    pub hidden: Vec<HiddenGame>,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -47,6 +56,7 @@ impl Default for LibraryStore {
             theme: "imperial".into(),
             auto_update: true,
             discord_rpc: true,
+            hidden: vec![],
             load_failed: false,
         }
     }
@@ -136,7 +146,7 @@ pub fn scan_all(scanners: &[Box<dyn Scanner>], store: &LibraryStore) -> Vec<Game
     }
     games.extend(store.manual.iter().cloned());
     let mut seen = HashSet::new();
-    games.retain(|g| seen.insert(g.id.clone()));
+    games.retain(|g| seen.insert(g.id.clone()) && !store.hidden.iter().any(|h| h.id == g.id));
     for g in &mut games {
         if let Some(o) = store.art_overrides.get(&g.id) {
             if o.hero.is_some() {
@@ -196,6 +206,19 @@ mod tests {
         let r = scan_all(&s, &LibraryStore::default());
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].name, "A");
+    }
+
+    #[test]
+    fn hidden_games_stay_out_of_scans_and_survive_a_reload() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        let mut store = LibraryStore::default();
+        store.hidden.push(HiddenGame { id: GameId("steam:2".into()), name: "Oops".into() });
+        store.save(&path).unwrap();
+        let store = LibraryStore::load(&path);
+        let s = vec![boxed(Ok(vec![game("steam:1", "A", "C:/a"), game("steam:2", "Oops", "C:/o")]))];
+        let names: Vec<_> = scan_all(&s, &store).into_iter().map(|g| g.name).collect();
+        assert_eq!(names, ["A"]);
     }
 
     #[test]

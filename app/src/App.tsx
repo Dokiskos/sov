@@ -6,6 +6,7 @@ import {
   gameStatus,
   getProfile,
   getSettings,
+  hideGame,
   launchGame,
   listGames,
   mcTakeCrash,
@@ -187,6 +188,16 @@ export default function App() {
     }
   }
 
+  async function hide(game: Game) {
+    try {
+      await hideGame(game.id); // the shorter list arrives via "library-updated"
+      setSelectedId(undefined);
+      notify(`${game.name} hidden. Settings › Library shows it again.`, "info");
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
   async function showFolder(game: Game) {
     try {
       await openFolder(game.id);
@@ -231,6 +242,7 @@ export default function App() {
                 onPlay={play}
                 onOpenFolder={showFolder}
                 onChangeArt={changeArt}
+                onHide={hide}
               />
             ) : (
               games.length > 0 && <div className="feature feature-empty" />

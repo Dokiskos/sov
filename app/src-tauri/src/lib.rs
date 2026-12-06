@@ -87,6 +87,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::list_games,
             commands::rescan,
+            commands::hide_game,
+            commands::hidden_games,
+            commands::unhide_game,
             commands::launch_game,
             commands::game_status,
             commands::open_folder,

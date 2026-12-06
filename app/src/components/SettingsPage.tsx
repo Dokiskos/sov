@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSettings, setSettings, updateCheck, type Settings } from "../api";
+import { getSettings, hiddenGames, setSettings, unhideGame, updateCheck, type HiddenGame, type Settings } from "../api";
 import { statusText, useUpdateStatus } from "../update";
 import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
@@ -16,10 +16,12 @@ type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rp
 
 export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [saved, setSaved] = useState<Settings>();
+  const [hidden, setHidden] = useState<HiddenGame[]>([]);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
   useEffect(() => {
+    hiddenGames().then(setHidden).catch(() => {}); // the list just stays empty
     getSettings()
       .then((s) => {
         setSaved(s);
@@ -114,6 +116,21 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             {scanning ? "Scanning…" : "Rescan"}
           </button>
         </div>
+        {hidden.length > 0 && (
+          <>
+            <h3 className="field-label">Hidden games</h3>
+            <ul className="hidden-games">
+              {hidden.map((g) => (
+                <li key={g.id}>
+                  <span>{g.name}</span>
+                  <button className="btn" onClick={() => unhideGame(g.id).then(setHidden).catch((e) => notify(String(e)))}>
+                    Show
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
     </section>
   );

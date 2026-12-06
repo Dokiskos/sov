@@ -2,7 +2,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use aurum_library::{cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, LibraryStore, SysProcesses, WatchEnd};
+use aurum_library::{
+    cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, HiddenGame, LibraryStore, SysProcesses, WatchEnd,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
 use crate::discord::{self, Presence};
@@ -293,6 +295,45 @@ pub fn start_initial_scan(app: AppHandle) {
 #[tauri::command]
 pub fn list_games(state: State<SharedState>) -> Result<Vec<Game>, String> {
     Ok(lock(&state)?.games.clone())
+}
+
+/// Takes a game out of the library (and every later scan) until it is shown again.
+#[tauri::command]
+pub fn hide_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
+    let (games, scanning) = {
+        let mut s = lock(&state)?;
+        let g = find_game(&s.games, &id).cloned().ok_or("game not found")?;
+        let mut next = s.store.clone();
+        if !next.hidden.iter().any(|h| h.id == g.id) {
+            next.hidden.push(HiddenGame { id: g.id.clone(), name: g.name });
+        }
+        next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+        s.store = next;
+        s.games.retain(|x| x.id != g.id);
+        (s.games.clone(), s.scanning)
+    };
+    emit_library(&app, &games, scanning);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn hidden_games(state: State<SharedState>) -> Result<Vec<HiddenGame>, String> {
+    Ok(lock(&state)?.store.hidden.clone())
+}
+
+/// Shows a hidden game again; a rescan brings it back into the library.
+#[tauri::command]
+pub fn unhide_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<Vec<HiddenGame>, String> {
+    let left = {
+        let mut s = lock(&state)?;
+        let mut next = s.store.clone();
+        next.hidden.retain(|h| h.id.0 != id);
+        next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+        s.store = next;
+        s.store.hidden.clone()
+    };
+    start_initial_scan(app);
+    Ok(left)
 }
 
 #[tauri::command]

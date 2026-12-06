@@ -69,6 +69,10 @@ export const rescan = () => invoke<Game[]>("rescan");
 export const launchGame = (id: string) => invoke<void>("launch_game", { id });
 export const gameStatus = () => invoke<GameStatus>("game_status");
 export const openFolder = (id: string) => invoke<void>("open_folder", { id });
+export interface HiddenGame { id: string; name: string }
+export const hideGame = (id: string) => invoke<void>("hide_game", { id });
+export const hiddenGames = () => invoke<HiddenGame[]>("hidden_games");
+export const unhideGame = (id: string) => invoke<HiddenGame[]>("unhide_game", { id });
 export const addManualGame = (exePath: string) => invoke<Game>("add_manual_game", { exePath });
 export const setArtOverride = (id: string, hero: string | null, logo: string | null) =>
   invoke<void>("set_art_override", { id, hero, logo });

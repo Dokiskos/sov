@@ -12,10 +12,11 @@ interface Props {
   onPlay: (game: Game) => Promise<void>;
   onOpenFolder: (game: Game) => void;
   onChangeArt: (game: Game, kind: ArtKind) => void;
+  onHide: (game: Game) => void;
 }
 
 /** The selected game as a full-width banner with its actions. */
-export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeArt }: Props) {
+export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeArt, onHide }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [launching, setLaunching] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -136,6 +137,15 @@ export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeA
         >
           <button role="menuitem" onClick={() => pick("hero")}>Change background</button>
           <button role="menuitem" onClick={() => pick("logo")}>Change logo</button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              onHide(game);
+            }}
+          >
+            Hide from library
+          </button>
         </div>
       )}
     </section>

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SettingsPage } from "../components/SettingsPage";
-import { getSettings, onUpdateStatus, setSettings, updateCheck, updateStatus, type UpdateStatus } from "../api";
+import { getSettings, hiddenGames, onUpdateStatus, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
   getSettings: vi.fn(),
@@ -9,6 +9,8 @@ vi.mock("../api", () => ({
   updateStatus: vi.fn(),
   updateCheck: vi.fn(),
   onUpdateStatus: vi.fn(),
+  hiddenGames: vi.fn(async () => []),
+  unhideGame: vi.fn(),
 }));
 
 const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true };
@@ -82,4 +84,15 @@ test("Updates shows the version, saves the toggle and reports a manual check", a
   expect(screen.getByText("You're up to date")).toBeInTheDocument();
   act(() => emit({ ...idle, state: "error", message: "Couldn't check for updates" }));
   expect(screen.getByText("Couldn't check for updates")).toBeInTheDocument();
+});
+
+test("Library lists hidden games and shows one again", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(hiddenGames).mockResolvedValue([{ id: "steam:9", name: "Oops" }]);
+  vi.mocked(unhideGame).mockResolvedValue([]);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  expect(await screen.findByText("Oops")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show" }));
+  await waitFor(() => expect(screen.queryByText("Oops")).toBeNull());
+  expect(unhideGame).toHaveBeenCalledWith("steam:9");
 });
