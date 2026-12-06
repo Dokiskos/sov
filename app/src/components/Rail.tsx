@@ -14,6 +14,8 @@ interface Props {
 
 interface Item {
   label: string;
+  /** shown under the icon */
+  short: string;
   icon: ReactNode;
   page?: Page; // no page = later plan, shown disabled as "(coming soon)"
   half?: Half; // no half = shown in both
@@ -24,6 +26,7 @@ const ITEMS: Item[] = [
     page: "library",
     half: "games",
     label: "Library",
+    short: "Library",
     icon: (
       <>
         <rect x="4" y="4" width="7" height="7" rx="1.5" />
@@ -36,6 +39,7 @@ const ITEMS: Item[] = [
   {
     page: "tune",
     label: "FPS Profiles",
+    short: "FPS",
     half: "games",
     icon: (
       <>
@@ -47,6 +51,7 @@ const ITEMS: Item[] = [
   },
   {
     label: "Smoothness (Frame Generation)",
+    short: "Smooth",
     half: "games",
     icon: (
       <>
@@ -60,6 +65,7 @@ const ITEMS: Item[] = [
     page: "minecraft",
     half: "minecraft",
     label: "Profiles",
+    short: "Profiles",
     icon: (
       <>
         <path d="M12 3 19.5 7.25v9.5L12 21l-7.5-4.25v-9.5z" />
@@ -69,6 +75,7 @@ const ITEMS: Item[] = [
   },
   {
     label: "Friends",
+    short: "Friends",
     icon: (
       <>
         <circle cx="9" cy="8.5" r="3.5" />
@@ -80,6 +87,7 @@ const ITEMS: Item[] = [
   {
     page: "settings",
     label: "Settings",
+    short: "Settings",
     icon: (
       <>
         <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
@@ -95,7 +103,7 @@ export function Rail({ active, half, onNavigate }: Props) {
   return (
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
-      {ITEMS.filter((i) => !i.half || i.half === half).map(({ page, label, icon }) => {
+      {ITEMS.filter((i) => !i.half || i.half === half).map(({ page, label, short, icon }) => {
         const name = page ? label : `${label} (coming soon)`;
         const on = page === active;
         return (
@@ -110,6 +118,7 @@ export function Rail({ active, half, onNavigate }: Props) {
             onClick={() => page && onNavigate(page)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>{icon}</svg>
+            <span className="ri-label" aria-hidden>{short}</span>
           </button>
         );
       })}
