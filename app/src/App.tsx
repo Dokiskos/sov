@@ -27,10 +27,20 @@ import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
 import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
-import { Rail, type Page } from "./components/Rail";
+import { Rail, type Half, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Toast, type Notify, type ToastMsg } from "./components/Toast";
 import { UpdateBanner } from "./components/UpdateBanner";
+
+const HALF_KEY = "sovereign-half";
+
+function storedHalf(): Half {
+  try {
+    return localStorage.getItem(HALF_KEY) === "minecraft" ? "minecraft" : "games";
+  } catch {
+    return "games";
+  }
+}
 
 export default function App() {
   const [games, setGames] = useState<Game[]>([]);
@@ -38,12 +48,27 @@ export default function App() {
   const [busy, setBusy] = useState(false); // a backend scan (list + art) is still running
   const [selectedId, setSelectedId] = useState<string>();
   const [runningId, setRunningId] = useState<string | null>(null);
-  const [page, setPage] = useState<Page>("library");
+  // Opens on the half used last; Settings belongs to both.
+  const [half, setHalf] = useState<Half>(storedHalf);
+  const [page, setPage] = useState<Page>(() => (storedHalf() === "minecraft" ? "minecraft" : "library"));
   const [filter, setFilter] = useState<SourceFilter>("all");
   const [query, setQuery] = useState("");
   const [profile, setProfile] = useState<Profile>();
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const [crash, setCrash] = useState<McCrashed | null>(null);
+
+  /** Opens `p`; the library and Minecraft pages also pick (and remember) their half. */
+  function go(p: Page) {
+    setPage(p);
+    const h: Half | null = p === "library" ? "games" : p === "minecraft" ? "minecraft" : null;
+    if (!h) return;
+    setHalf(h);
+    try {
+      localStorage.setItem(HALF_KEY, h);
+    } catch {
+      // storage blocked: the app just opens on Games next time
+    }
+  }
 
   const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text, kind }), []);
   const publish = useCallback((list: Game[]) => {
@@ -60,7 +85,7 @@ export default function App() {
       .then((c) => {
         if (!c) return;
         setCrash(c);
-        setPage("minecraft");
+        go("minecraft");
       })
       .catch(() => {}); // the Minecraft page asks again when opened
   }, []);
@@ -131,7 +156,7 @@ export default function App() {
       setSelectedId(game.id);
       setFilter("all");
       setQuery("");
-      setPage("library");
+      go("library");
       notify(`${game.name} added to your library`, "info");
     } catch (e) {
       notify(String(e));
@@ -179,13 +204,23 @@ export default function App() {
       {page !== "minecraft" && <Ambient src={ambient} />}
       <Rail
         active={page}
+        half={half}
         onNavigate={(p) => {
           setCrash(null); // shown once: reopening the page must not bring a closed crash box back
-          setPage(p);
+          go(p);
         }}
       />
       <div className="main">
-        <TopBar query={query} onQuery={library ? setQuery : undefined} profile={profile} />
+        <TopBar
+          query={query}
+          onQuery={library ? setQuery : undefined}
+          profile={profile}
+          half={half}
+          onHalf={(h) => {
+            setCrash(null);
+            go(h === "minecraft" ? "minecraft" : "library");
+          }}
+        />
         {library ? (
           <>
             {selected ? (

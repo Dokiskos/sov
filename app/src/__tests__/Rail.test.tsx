@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Rail } from "../components/Rail";
 
 test("Rail shows coming-soon items disabled", () => {
-  render(<Rail active="library" onNavigate={() => {}} />);
+  render(<Rail active="library" half="games" onNavigate={() => {}} />);
   const soon = ["FPS Profiles", "Smoothness (Frame Generation)", "Friends"].map((n) =>
     screen.getByRole("button", { name: `${n} (coming soon)` }),
   );
@@ -18,11 +18,16 @@ test("Rail shows coming-soon items disabled", () => {
   expect(screen.getByRole("button", { name: "Library" })).toHaveAttribute("aria-current", "page");
 });
 
-test("Rail opens the Minecraft page", () => {
+test("each half shows its own items; Settings is in both", () => {
   const onNavigate = vi.fn();
-  render(<Rail active="library" onNavigate={onNavigate} />);
-  const mc = screen.getByRole("button", { name: "Minecraft" });
-  expect(mc).toBeEnabled();
-  fireEvent.click(mc);
+  const { rerender } = render(<Rail active="library" half="games" onNavigate={onNavigate} />);
+  expect(screen.queryByRole("button", { name: "Profiles" })).toBeNull();
+  rerender(<Rail active="minecraft" half="minecraft" onNavigate={onNavigate} />);
+  expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "FPS Profiles (coming soon)" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Settings" })).toBeEnabled();
+  const profiles = screen.getByRole("button", { name: "Profiles" });
+  expect(profiles).toHaveAttribute("aria-current", "page");
+  fireEvent.click(profiles);
   expect(onNavigate).toHaveBeenCalledWith("minecraft");
 });

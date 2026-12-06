@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Profile as ProfileData } from "../api";
 import { Profile } from "./Profile";
+import type { Half } from "./Rail";
 
 const win = () => getCurrentWindow();
 
@@ -9,14 +10,34 @@ interface Props {
   /** Absent on pages without a game list: the search box is hidden. */
   onQuery?: (q: string) => void;
   profile?: ProfileData;
+  half: Half;
+  onHalf: (h: Half) => void;
 }
 
-export function TopBar({ query, onQuery, profile }: Props) {
+const HALVES: { half: Half; label: string }[] = [
+  { half: "games", label: "Games" },
+  { half: "minecraft", label: "Minecraft" },
+];
+
+export function TopBar({ query, onQuery, profile, half, onHalf }: Props) {
   return (
     <header className="top" data-tauri-drag-region>
       <span className="wordmark">
         <b>SOVEREIGN</b> CLIENT
       </span>
+      <div className="halves" role="radiogroup" aria-label="Mode">
+        {HALVES.map((h) => (
+          <button
+            key={h.half}
+            role="radio"
+            aria-checked={half === h.half}
+            className={`half${half === h.half ? " on" : ""}`}
+            onClick={() => onHalf(h.half)}
+          >
+            {h.label}
+          </button>
+        ))}
+      </div>
       {profile && <Profile profile={profile} />}
       {onQuery && (
         <input

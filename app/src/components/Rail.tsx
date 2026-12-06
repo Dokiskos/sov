@@ -3,21 +3,26 @@ import type { ReactNode } from "react";
 import logo from "../assets/doki-logo.svg";
 
 export type Page = "library" | "minecraft" | "settings";
+/** The two halves of the app; the top bar switches between them. */
+export type Half = "games" | "minecraft";
 
 interface Props {
   active: Page;
+  half: Half;
   onNavigate: (page: Page) => void;
 }
 
 interface Item {
   label: string;
   icon: ReactNode;
-  page?: Page; // no page = later plan, shown disabled as "(yakında)"
+  page?: Page; // no page = later plan, shown disabled as "(coming soon)"
+  half?: Half; // no half = shown in both
 }
 
 const ITEMS: Item[] = [
   {
     page: "library",
+    half: "games",
     label: "Library",
     icon: (
       <>
@@ -30,6 +35,7 @@ const ITEMS: Item[] = [
   },
   {
     label: "FPS Profiles",
+    half: "games",
     icon: (
       <>
         <path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" />
@@ -40,6 +46,7 @@ const ITEMS: Item[] = [
   },
   {
     label: "Smoothness (Frame Generation)",
+    half: "games",
     icon: (
       <>
         <rect x="3.5" y="8.5" width="11" height="11" rx="1.5" />
@@ -50,7 +57,8 @@ const ITEMS: Item[] = [
   },
   {
     page: "minecraft",
-    label: "Minecraft",
+    half: "minecraft",
+    label: "Profiles",
     icon: (
       <>
         <path d="M12 3 19.5 7.25v9.5L12 21l-7.5-4.25v-9.5z" />
@@ -82,11 +90,11 @@ const ITEMS: Item[] = [
   },
 ];
 
-export function Rail({ active, onNavigate }: Props) {
+export function Rail({ active, half, onNavigate }: Props) {
   return (
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
-      {ITEMS.map(({ page, label, icon }) => {
+      {ITEMS.filter((i) => !i.half || i.half === half).map(({ page, label, icon }) => {
         const name = page ? label : `${label} (coming soon)`;
         const on = page === active;
         return (
