@@ -604,7 +604,7 @@ pub async fn mc_retry(id: String, app: AppHandle) -> Result<(), String> {
         let (busy, p) = begin(&app, &id)?;
         let st = app.state::<McState>();
         if p.launcher_version_id.is_some() {
-            return Err("Profil zaten kurulu".into());
+            return Err("Profile is already installed".into());
         }
         let req: CreateReq = std::fs::read(create_file(&st.paths.instance(&id)))
             .ok()
@@ -1091,7 +1091,7 @@ pub async fn mc_install_launcher(app: AppHandle) -> Result<(), String> {
 
 fn install_launcher(app: &AppHandle) -> Result<(), String> {
     let Some(_guard) = InstallGuard::take() else {
-        return Err("Minecraft Launcher zaten kuruluyor".into());
+        return Err("Minecraft Launcher is already being installed".into());
     };
     let emit = |step: &str, message: Option<&str>| {
         let _ = app.emit("mc-launcher-install", LauncherInstall { step, message });

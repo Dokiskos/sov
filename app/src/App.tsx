@@ -103,7 +103,8 @@ export default function App() {
   }, []);
   useGamepad(padHalf);
 
-  const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text, kind }), []);
+  // Backend messages arrive in English: shown through the table too (unknown ones stay as they are).
+  const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text: t(text), kind }), []);
   const publish = useCallback((list: Game[]) => {
     setGames(list);
     setScanning(false);
