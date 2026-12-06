@@ -85,6 +85,10 @@ impl McState {
         self.inner.lock().map_err(|e| e.to_string())
     }
 
+    pub(crate) fn profile(&self, id: &str) -> Result<McProfile, String> {
+        self.lock()?.store.get(id).filter(|_| valid_id(id)).cloned().ok_or_else(|| "Profile not found".into())
+    }
+
     fn save(&self, g: &McInner) -> Result<(), String> {
         g.store.save(&self.paths.profiles_file()).map_err(|e| match g.store.load_failed {
             true => e.to_string(),
@@ -923,7 +927,7 @@ pub async fn mc_undo(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String
 
 // ---------- launch ----------
 
-fn total_memory_mb() -> u64 {
+pub(crate) fn total_memory_mb() -> u64 {
     let mut s = sysinfo::System::new();
     s.refresh_memory();
     s.total_memory() / 1024 / 1024

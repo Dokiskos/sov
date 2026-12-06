@@ -435,6 +435,21 @@ impl Modrinth {
 
     /// Benzersiz geçici dosya -> boyut sınırı + sha512 doğrula -> yeniden adlandır.
     /// `f.size > 0` ise gövde tam bu boyutta olmalı; 0 ise en çok 1 GiB.
+/// For each project: does it run on a dedicated server (Modrinth's `server_side` is not "unsupported").
+    pub fn runs_on_server(&self, ids: &[String]) -> Result<HashMap<String, bool>, McError> {
+        #[derive(Deserialize)]
+        struct Sides {
+            id: String,
+            server_side: String,
+        }
+        let mut out = HashMap::new();
+        for chunk in ids.chunks(100) {
+            let list: Vec<Sides> = self.get_json("/projects", &[("ids", serde_json::to_string(chunk).unwrap_or_default())])?;
+            out.extend(list.into_iter().map(|p| (p.id, p.server_side != "unsupported")));
+        }
+        Ok(out)
+    }
+
     pub fn download(&self, f: &ModFile, dest_dir: &Path) -> Result<PathBuf, McError> {
         check_file_name(&f.file_name)?;
         std::fs::create_dir_all(dest_dir)?;

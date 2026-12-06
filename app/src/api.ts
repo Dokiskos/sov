@@ -89,6 +89,12 @@ export interface TuneProfile {
 export interface PingResult { samples: number[]; lost: number }
 export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host });
 
+export interface ServerView { running: boolean; starting: boolean; address: string | null; log: string[]; eula: boolean; busy: boolean }
+export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_status", { id });
+export const mcServerStart = (id: string, accept: boolean) => invoke<void>("mc_server_start", { id, accept });
+export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
+export const mcServerStop = (id: string) => invoke<void>("mc_server_stop", { id });
+
 /** One Stockfish line: first move (UCI) and score for the side to move. */
 export interface EngineLine { mv: string; cp: number | null; mate: number | null }
 export const chessEngineReady = () => invoke<boolean>("chess_engine_ready");
@@ -102,7 +108,7 @@ export interface TuneView { profiles: Record<string, TuneProfile>; freeze_list: 
 export const tuneGet = () => invoke<TuneView>("tune_get");
 export const tuneSetProfile = (id: string, profile: TuneProfile) => invoke<TuneView>("tune_set_profile", { id, profile });
 export const tuneSetFreezeList = (list: string[]) => invoke<TuneView>("tune_set_freeze_list", { list });
-export const openDoc = (doc: "terms" | "privacy") => invoke<void>("open_doc", { doc });
+export const openDoc = (doc: "terms" | "privacy" | "minecraft-eula") => invoke<void>("open_doc", { doc });
 export interface HiddenGame { id: string; name: string }
 export interface PlayStats { seconds: number; last: number }
 export interface LibraryMeta {

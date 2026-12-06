@@ -15,6 +15,7 @@ pub mod mods;
 pub mod mojang;
 pub mod mrpack;
 pub mod packs;
+pub mod server;
 pub mod official;
 pub mod version;
 

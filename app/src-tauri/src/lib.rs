@@ -3,6 +3,7 @@ mod chess;
 mod commands;
 mod discord;
 mod logfile;
+mod mcserver;
 mod minecraft;
 pub mod updater;
 
@@ -64,6 +65,7 @@ pub fn run() {
             app.manage(mc);
             app.manage(updater::Updater::default());
             app.manage(chess::Engine::default());
+            app.manage(mcserver::McServer::default());
             app.manage(discord::start(store.discord_rpc));
             if store.start_with_windows {
                 // Rewritten each start: the exe path could have moved.
@@ -119,6 +121,10 @@ pub fn run() {
             chess::chess_engine_install,
             chess::chess_eval,
             chess::chess_bestmove,
+            mcserver::mc_server_status,
+            mcserver::mc_server_start,
+            mcserver::mc_server_command,
+            mcserver::mc_server_stop,
             commands::list_games,
             commands::rescan,
             commands::hide_game,
@@ -181,7 +187,10 @@ pub fn run() {
                 }
             }
             // Quitting with an update waiting ("Later") installs it.
-            RunEvent::Exit => updater::apply_on_exit(app),
+            RunEvent::Exit => {
+                mcserver::stop_on_exit(app);
+                updater::apply_on_exit(app);
+            }
             _ => {}
         });
 }

@@ -52,6 +52,7 @@ interface Props {
   onPlay: () => void;
   onMods: () => void;
   onSettings: () => void;
+  onServer: () => void;
   onOpenFolder: () => void;
   onUndo: () => void;
   onDelete: () => void;
@@ -60,7 +61,7 @@ interface Props {
 }
 
 /** The selected profile, big: tag, title, info chips and actions. */
-export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onOpenFolder, onUndo, onDelete, children }: Props) {
+export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onServer, onOpenFolder, onUndo, onDelete, children }: Props) {
   const [menu, setMenu] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tag, tone] = kindTag(p);
@@ -119,6 +120,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
           </button>
           <button className="btn" onClick={onMods}>{t("Mods")}</button>
           <button className="btn" onClick={onSettings}>{t("Settings")}</button>
+          {(p.loader === "fabric" || p.loader === "vanilla") && <button className="btn" onClick={onServer}>{t("Server")}</button>}
           <div className="mc-more">
             <button
               className="btn btn-icon"

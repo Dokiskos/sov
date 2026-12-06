@@ -22,6 +22,7 @@ import {
 import { Ambient } from "../Art";
 import type { Notify } from "../Toast";
 import { ModsPanel } from "./ModsPanel";
+import { ServerPanel } from "./ServerPanel";
 import { NewProfileModal } from "./NewProfileModal";
 import { ProfileList } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
@@ -40,11 +41,13 @@ interface Props {
   initialCrash?: McCrashed | null;
 }
 
+const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server" } as const;
+
 export function MinecraftPage({ running, onLaunched, notify, initialCrash = null }: Props) {
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
-  const [panel, setPanel] = useState<"mods" | "settings" | null>(null);
+  const [panel, setPanel] = useState<"mods" | "settings" | "server" | null>(null);
   const [adding, setAdding] = useState(false);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
@@ -147,6 +150,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onPlay={() => play(selected)}
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
+          onServer={() => setPanel(panel === "server" ? null : "server")}
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
           onUndo={() => run(mcUndo(selected.id), "Last change undone")}
           onDelete={() => remove(selected)}
@@ -170,13 +174,15 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       )}
 
       {selected && panel && (
-        <aside className="mc-panel" aria-label={panel === "mods" ? t("Mods") : t("Settings")}>
+        <aside className="mc-panel" aria-label={t(PANEL_TITLE[panel])}>
           <header>
-            <h2>{panel === "mods" ? t("Mods") : t("Settings")}</h2>
+            <h2>{t(PANEL_TITLE[panel])}</h2>
             <button className="mc-x" aria-label={t("Close")} onClick={() => setPanel(null)}>×</button>
           </header>
           {panel === "mods" ? (
             <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
+          ) : panel === "server" ? (
+            <ServerPanel key={selected.id} profile={selected} notify={notify} />
           ) : (
             <ProfileSettings key={selected.id} profile={selected} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}

@@ -1,0 +1,249 @@
+//! A Minecraft server for a profile, run on this PC (free: no hosting). One at a time. Friends join
+//! through e4mc's public address, which is read from the server's output.
+
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::process::{ChildStdin, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, server_dir};
+use aurum_minecraft::{JavaFinder, Loader, LoaderMeta};
+use aurum_minecraft::modrinth::Modrinth;
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+
+use crate::minecraft::{total_memory_mb, McState};
+
+const LOG_LINES: usize = 500;
+
+#[derive(Default)]
+pub struct McServer(Arc<Mutex<Shared>>);
+
+#[derive(Default)]
+struct Shared {
+    /// the profile whose server is (or was last) running
+    id: Option<String>,
+    running: bool,
+    starting: bool,
+    stdin: Option<ChildStdin>,
+    pid: Option<u32>,
+    address: Option<String>,
+    log: VecDeque<String>,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct ServerView {
+    pub running: bool,
+    pub starting: bool,
+    pub address: Option<String>,
+    pub log: Vec<String>,
+    pub eula: bool,
+    /// another profile's server is running
+    pub busy: bool,
+}
+
+/// e4mc's public address in a line of server output, if there is one.
+pub fn find_address(line: &str) -> Option<String> {
+    line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-'))
+        .map(|w| w.trim_matches('.'))
+        .find(|w| w.ends_with(".e4mc.link") && w.len() > ".e4mc.link".len())
+        .map(str::to_string)
+}
+
+fn push(sh: &Arc<Mutex<Shared>>, line: String) {
+    if let Ok(mut s) = sh.lock() {
+        if s.address.is_none() {
+            s.address = find_address(&line);
+        }
+        if s.log.len() >= LOG_LINES {
+            s.log.pop_front();
+        }
+        s.log.push_back(line);
+    }
+}
+
+fn read_lines(sh: Arc<Mutex<Shared>>, r: impl Read + Send + 'static) {
+    std::thread::spawn(move || {
+        for line in BufReader::new(r).lines().map_while(Result::ok) {
+            push(&sh, line);
+        }
+    });
+}
+
+#[tauri::command]
+pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String> {
+    let dir = server_dir(&app.state::<McState>().paths.instance(&id));
+    let s = app.state::<McServer>();
+    let s = s.0.lock().map_err(|e| e.to_string())?;
+    let mine = s.id.as_deref() == Some(id.as_str());
+    Ok(ServerView {
+        running: mine && s.running,
+        starting: mine && s.starting,
+        address: if mine && s.running { s.address.clone() } else { None },
+        log: if mine { s.log.iter().cloned().collect() } else { vec![] },
+        eula: eula_accepted(&dir),
+        busy: !mine && (s.running || s.starting),
+    })
+}
+
+#[tauri::command]
+pub async fn mc_server_start(id: String, accept: bool, app: AppHandle) -> Result<(), String> {
+    let sh = app.state::<McServer>().0.clone();
+    {
+        let mut s = sh.lock().map_err(|e| e.to_string())?;
+        if s.running || s.starting {
+            return Err("A server is already running".into());
+        }
+        *s = Shared { id: Some(id.clone()), starting: true, ..Shared::default() };
+    }
+    let result = tauri::async_runtime::spawn_blocking({
+        let (app, sh, id) = (app.clone(), sh.clone(), id.clone());
+        move || start(&app, &sh, &id, accept)
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r);
+    if let Ok(mut s) = sh.lock() {
+        s.starting = false;
+        if let Err(e) = &result {
+            s.log.push_back(e.clone());
+        }
+    }
+    result
+}
+
+fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool) -> Result<(), String> {
+    let mc = app.state::<McState>();
+    let p = mc.profile(id)?;
+    let instance = mc.paths.instance(id);
+    let dir = server_dir(&instance);
+    if !eula_accepted(&dir) {
+        if !accept {
+            return Err("Accept the Minecraft EULA to start a server".into());
+        }
+        accept_eula(&dir).map_err(|e| e.to_string())?;
+    }
+    let meta = LoaderMeta::new();
+    let loader = match p.loader {
+        Loader::Fabric => p.loader_version.clone(),
+        Loader::Vanilla => None,
+        _ => return Err("Servers work with Fabric and vanilla profiles".into()),
+    };
+    let loader = match loader {
+        Some(v) => v,
+        None => meta
+            .loader_versions(Loader::Fabric, &p.mc_version)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .next()
+            .ok_or("No Fabric version for this Minecraft version")?,
+    };
+    push(sh, format!("Preparing the server for Minecraft {}…", p.mc_version));
+    let jar = prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new()).map_err(|e| e.to_string())?;
+    let java = JavaFinder::default_windows()
+        .find()
+        .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
+    // A quarter of the PC's memory, between 2 and 6 GB: the game itself may run beside it.
+    let ram = (total_memory_mb() / 4).clamp(2048, 6144);
+    let mut cmd = Command::new(java);
+    cmd.args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
+        .arg(&jar)
+        .arg("nogui")
+        .current_dir(&dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("Server could not start: {e}"))?;
+    read_lines(sh.clone(), child.stdout.take().ok_or("no output")?);
+    read_lines(sh.clone(), child.stderr.take().ok_or("no output")?);
+    {
+        let mut s = sh.lock().map_err(|e| e.to_string())?;
+        s.stdin = child.stdin.take();
+        s.pid = Some(child.id());
+        s.running = true;
+    }
+    log::info!("minecraft server started for {id}");
+    let sh = sh.clone();
+    std::thread::spawn(move || {
+        let code = child.wait().ok().and_then(|s| s.code());
+        if let Ok(mut s) = sh.lock() {
+            s.running = false;
+            s.stdin = None;
+            s.pid = None;
+            s.address = None;
+            s.log.push_back(format!("Server stopped{}", code.map(|c| format!(" (code {c})")).unwrap_or_default()));
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn mc_server_command(id: String, line: String, app: AppHandle) -> Result<(), String> {
+    let line = line.trim();
+    if line.is_empty() || line.len() > 256 || line.contains(['\n', '\r']) {
+        return Err("Invalid command".into());
+    }
+    let s = app.state::<McServer>();
+    let mut s = s.0.lock().map_err(|e| e.to_string())?;
+    if s.id.as_deref() != Some(id.as_str()) || !s.running {
+        return Err("The server is not running".into());
+    }
+    s.log.push_back(format!("> {line}"));
+    let w = s.stdin.as_mut().ok_or("The server is not running")?;
+    writeln!(w, "{line}").and_then(|_| w.flush()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn mc_server_stop(id: String, app: AppHandle) -> Result<(), String> {
+    let sh = app.state::<McServer>().0.clone();
+    let pid = {
+        let mut s = sh.lock().map_err(|e| e.to_string())?;
+        if s.id.as_deref() != Some(id.as_str()) || !s.running {
+            return Ok(());
+        }
+        if let Some(w) = s.stdin.as_mut() {
+            let _ = writeln!(w, "stop").and_then(|_| w.flush());
+        }
+        s.pid
+    };
+    // "stop" saves the world; a server that hangs is ended after a minute.
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(60));
+        let still = sh.lock().is_ok_and(|s| s.running && s.pid == pid);
+        if let (true, Some(pid)) = (still, pid) {
+            log::warn!("minecraft server did not stop, ending it");
+            let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).status();
+        }
+    });
+    Ok(())
+}
+
+/// When the app quits: ask the server to save and stop (it finishes on its own).
+pub fn stop_on_exit(app: &AppHandle) {
+    if let Ok(mut s) = app.state::<McServer>().0.lock() {
+        if let (true, Some(w)) = (s.running, s.stdin.as_mut()) {
+            let _ = writeln!(w, "stop").and_then(|_| w.flush());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn e4mc_address_from_output() {
+        assert_eq!(
+            find_address("[12:00:01] [e4mc/INFO]: Domain assigned: [bright-fox-42.eu.e4mc.link]").as_deref(),
+            Some("bright-fox-42.eu.e4mc.link")
+        );
+        assert_eq!(find_address("[12:00] Done (3.2s)! For help, type \"help\""), None);
+        assert_eq!(find_address("see e4mc.link"), None);
+    }
+}

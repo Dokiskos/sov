@@ -187,3 +187,16 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-pack-cards .mc-card.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 .mc-pick { display: flex; flex: 1; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .mc-pick .mc-card-desc { margin-bottom: 0; }
+
+/* Server panel */
+.mc-server { display: flex; flex-direction: column; gap: 12px; }
+.mc-server-head { display: flex; align-items: center; gap: 8px; }
+.mc-server-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-dim); }
+.mc-server-dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.mc-server-dot.wait { background: var(--brand); animation: pulse-dot 1s ease-in-out infinite alternate; }
+@keyframes pulse-dot { to { opacity: 0.35; } }
+.mc-server-address { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--brand); }
+.mc-server-address code { flex: 1; overflow: hidden; text-overflow: ellipsis; font: 600 13px ui-monospace, Consolas, monospace; color: var(--ink); user-select: all; }
+.mc-eula { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.mc-eula .link { padding: 0; border: 0; background: none; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }
+.mc-console { max-height: 280px; overflow: auto; margin: 0; padding: 10px; border-radius: 8px; background: #08080a; border: 1px solid var(--line); color: #c9c6bd; font: 11.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }

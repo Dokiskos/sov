@@ -421,6 +421,7 @@ pub fn open_doc(doc: String) -> Result<(), String> {
     let url = match doc.as_str() {
         "terms" => "https://github.com/Dokiskos/sovereign-client/blob/main/TERMS.md",
         "privacy" => "https://github.com/Dokiskos/sovereign-client/blob/main/PRIVACY.md",
+        "minecraft-eula" => "https://aka.ms/MinecraftEULA",
         _ => return Err("unknown document".into()),
     };
     std::process::Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
