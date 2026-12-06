@@ -599,3 +599,4 @@ select.input option { background: var(--raised); color: var(--ink); }
 /* library: sort menu at the end of the tab row, favorite star on cards */
 .shelf-head .sort { margin-left: auto; width: auto; height: 30px; padding: 0 10px; font-size: 12.5px; }
 .card-fav { position: absolute; top: 8px; right: 10px; color: var(--brand); font-size: 15px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); pointer-events: none; }
+.settings .toggle select.input { min-width: 180px; max-width: 320px; }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import logo from "../assets/doki-logo.svg";
 
-export type Page = "library" | "minecraft" | "settings";
+export type Page = "library" | "tune" | "minecraft" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -34,6 +34,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    page: "tune",
     label: "FPS Profiles",
     half: "games",
     icon: (

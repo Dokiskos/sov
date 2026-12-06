@@ -72,6 +72,12 @@ export const launchGame = (id: string) => invoke<void>("launch_game", { id });
 export const gameStatus = () => invoke<GameStatus>("game_status");
 export const openFolder = (id: string) => invoke<void>("open_folder", { id });
 export const openLogs = () => invoke<void>("open_logs");
+export type Priority = "normal" | "above_normal" | "high";
+export interface TuneProfile { power_plan: boolean; priority: Priority; fso_off: boolean; ram_saver: boolean; last_exe: string | null }
+export interface TuneView { profiles: Record<string, TuneProfile>; freeze_list: string[] }
+export const tuneGet = () => invoke<TuneView>("tune_get");
+export const tuneSetProfile = (id: string, profile: TuneProfile) => invoke<TuneView>("tune_set_profile", { id, profile });
+export const tuneSetFreezeList = (list: string[]) => invoke<TuneView>("tune_set_freeze_list", { list });
 export const openDoc = (doc: "terms" | "privacy") => invoke<void>("open_doc", { doc });
 export interface HiddenGame { id: string; name: string }
 export interface PlayStats { seconds: number; last: number }
