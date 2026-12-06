@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   mcCreate,
   mcCfInstances,
@@ -22,6 +22,8 @@ import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
 import sovereignArt from "../../assets/art/sovereign.svg";
 import { t } from "../../i18n";
+
+const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 /** Our own pictures for the three kinds of profile. */
 const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
@@ -274,15 +276,27 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <ul className="mc-hits mc-packs">
-                  {packs.map((h) => (
-                    <li key={h.project_id}>
-                      <button className={h.project_id === pack?.project_id ? "on" : ""} aria-pressed={h.project_id === pack?.project_id} onClick={() => setPack(h)}>
-                        <b>{h.title}</b>
-                        <small>{h.description}</small>
-                      </button>
-                    </li>
-                  ))}
+                <ul className="mc-cards mc-pack-cards">
+                  {packs.map((h, i) => {
+                    const on = h.project_id === pack?.project_id;
+                    return (
+                      <li key={h.project_id} className={`mc-card${on ? " on" : ""}`} style={{ "--i": Math.min(i, 20) } as CSSProperties}>
+                        <button className="mc-pick" aria-pressed={on} onClick={() => setPack(h)}>
+                          <div className="mc-card-banner">
+                            {(h.featured_gallery ?? h.icon_url) && (
+                              <img src={h.featured_gallery ?? h.icon_url ?? ""} alt="" loading="lazy" className={h.featured_gallery ? "" : "blur"} />
+                            )}
+                          </div>
+                          <div className="mc-card-body">
+                            {h.icon_url ? <img className="mc-card-icon" src={h.icon_url} alt="" loading="lazy" /> : <span className="mc-card-icon" />}
+                            <b className="mc-card-title" title={h.title}>{h.title}</b>
+                            <small className="mc-card-meta">{t("{n} downloads", { n: count.format(h.downloads) })}</small>
+                            <p className="mc-card-desc">{h.description}</p>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}
