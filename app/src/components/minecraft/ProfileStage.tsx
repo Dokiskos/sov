@@ -14,7 +14,8 @@ export function kindTag(p: McProfileView): [string, string] {
  * shown sharp at about its own size on the right, over a blurred copy, instead of stretched. */
 export function ProfileArt({ profile, className, big = false }: { profile: McProfileView; className: string; big?: boolean }) {
   // Sovereign Client profiles wear our own art unless the user picked a picture.
-  const src = profile.kind === "doki_client" && !profile.art ? sovereignArt : artSrc(profile.art_src);
+  const own = profile.kind === "doki_client" && !profile.art;
+  const src = own ? sovereignArt : artSrc(profile.art_src);
   const [broken, setBroken] = useState<string | null>(null);
   const [square, setSquare] = useState(false);
   const ok = src && src !== broken;
@@ -23,7 +24,7 @@ export function ProfileArt({ profile, className, big = false }: { profile: McPro
     <span className={`${className} mc-art-${kindTag(profile)[1]}`} aria-hidden>
       {ok && (
         <img
-          className={split ? "backdrop" : undefined}
+          className={split ? "backdrop" : own ? "own" : undefined}
           src={src}
           alt=""
           decoding="async"
