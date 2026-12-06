@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-  artSrc,
   mcCreate,
   mcCfInstances,
-  mcKindArt,
   mcLoaderVersions,
   mcOptionalMods,
   mcSearchPacks,
@@ -12,7 +10,6 @@ import {
   LOADER_LABEL,
   type CfInstance,
   type CreateReq,
-  type KindArt,
   type Loader,
   type McProfileView,
   type McVersionView,
@@ -21,6 +18,12 @@ import {
 } from "../../api";
 import type { Notify } from "../Toast";
 import { useDebounced } from "./ModsPanel";
+import customArt from "../../assets/art/custom.svg";
+import rustArt from "../../assets/art/rust.svg";
+import sovereignArt from "../../assets/art/sovereign.svg";
+
+/** Our own pictures for the three kinds of profile. */
+const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
 
 type Kind = "doki_client" | "custom";
 type Origin = "curseforge" | "modrinth" | "file" | "scratch";
@@ -51,13 +54,9 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [pack, setPack] = useState<ModHit | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [kindArt, setKindArt] = useState<KindArt | null>(null);
   const [cfList, setCfList] = useState<CfInstance[] | null>(null);
   const [cf, setCf] = useState<CfInstance | null>(null);
 
-  useEffect(() => {
-    mcKindArt().then(setKindArt).catch(() => {}); // the cards keep their color while there is no picture
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -200,9 +199,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 onClick={() => k !== "rust" && setKind(k)}
               >
                 <span className={`mc-type-pic mc-art-${k === "doki_client" ? "doki" : k === "custom" ? "ozel" : "rust"}`}>
-                  {kindArt && artSrc(kindArt[k === "doki_client" ? "doki" : k]) && (
-                    <img src={artSrc(kindArt[k === "doki_client" ? "doki" : k])!} alt="" />
-                  )}
+                  <img src={KIND_ART[k]} alt="" />
                 </span>
                 <b>{title}{k === "rust" && <Soon />}</b>
               </button>

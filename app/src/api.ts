@@ -189,9 +189,6 @@ export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_ver
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
 export const mcSearchPacks = (query: string, offset: number) => invoke<ModHit[]>("mc_search_packs", { query, offset });
-/** Pictures for the New profile cards; null until one could be downloaded. */
-export interface KindArt { doki: string | null; custom: string | null; rust: string | null }
-export const mcKindArt = () => invoke<KindArt>("mc_kind_art");
 export interface CfInstance { name: string; dir: string; mc: string; loader: Loader; loader_version: string | null; mods: number }
 export const mcCfInstances = () => invoke<CfInstance[]>("mc_cf_instances");
 export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", { req });

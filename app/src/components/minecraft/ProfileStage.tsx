@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { artSrc, LOADER_LABEL, type McProfileView } from "../../api";
+import sovereignArt from "../../assets/art/sovereign.svg";
 
 /** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
 export function kindTag(p: McProfileView): [string, string] {
@@ -12,7 +13,8 @@ export function kindTag(p: McProfileView): [string, string] {
  * `big`: a square picture (Mojang's 540 px fallback, used when the wiki has no wide banner) is
  * shown sharp at about its own size on the right, over a blurred copy, instead of stretched. */
 export function ProfileArt({ profile, className, big = false }: { profile: McProfileView; className: string; big?: boolean }) {
-  const src = artSrc(profile.art_src);
+  // Sovereign Client profiles wear our own art unless the user picked a picture.
+  const src = profile.kind === "doki_client" && !profile.art ? sovereignArt : artSrc(profile.art_src);
   const [broken, setBroken] = useState<string | null>(null);
   const [square, setSquare] = useState(false);
   const ok = src && src !== broken;
