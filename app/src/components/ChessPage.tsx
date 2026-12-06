@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bestMove, type Level } from "../chess/bot";
+import { bestMove, botDelay, type Level } from "../chess/bot";
 import {
   inCheck,
   legalMoves,
@@ -147,10 +147,10 @@ export function ChessPage() {
     const began = Date.now();
     let live = true;
     think(at, g.level, Math.max(150, left / 30)).then((m) => {
-      // A short pause so even instant answers feel like a move, not a reflex.
+      // Thinks like a person would: a pause that includes the search time already spent.
       setTimeout(() => {
         if (live && m) setG((cur) => (cur && cur.st === at && !cur.over.over ? play(cur, m) : cur));
-      }, Math.max(0, 350 - (Date.now() - began)));
+      }, Math.max(0, botDelay(g.level, left) - (Date.now() - began)));
     });
     return () => {
       live = false;

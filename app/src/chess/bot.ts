@@ -52,6 +52,8 @@ class Timeout extends Error {}
 interface Search {
   deadline: number;
   nodes: number;
+  /** follow captures past the last ply; without it the bot misjudges trades */
+  quiet: boolean;
 }
 
 function quiesce(st: State, alpha: number, beta: number, s: Search, depth = 0): number {
@@ -72,7 +74,7 @@ function negamax(st: State, depth: number, alpha: number, beta: number, ply: num
   const moves = legalMoves(st);
   if (moves.length === 0) return inCheck(st) ? -MATE + ply : 0;
   if (st.half >= 100) return 0;
-  if (depth === 0) return quiesce(st, alpha, beta, s);
+  if (depth === 0) return s.quiet ? quiesce(st, alpha, beta, s) : evaluate(st);
   for (const m of ordered(moves)) {
     const v = -negamax(makeMove(st, m), depth - 1, -beta, -alpha, ply + 1, s);
     if (v >= beta) return beta;
@@ -81,18 +83,26 @@ function negamax(st: State, depth: number, alpha: number, beta: number, ply: num
   return alpha;
 }
 
-const SETTINGS: Record<Level, { depth: number; ms: number; noise: number }> = {
-  easy: { depth: 1, ms: 300, noise: 120 },
-  medium: { depth: 2, ms: 800, noise: 25 },
-  hard: { depth: 5, ms: 1800, noise: 0 },
+/** noise: random error added to each move's score; blunder: chance of a random legal move. */
+const SETTINGS: Record<Level, { depth: number; ms: number; noise: number; quiet: boolean; blunder: number }> = {
+  easy: { depth: 1, ms: 300, noise: 200, quiet: false, blunder: 0.2 },
+  medium: { depth: 2, ms: 600, noise: 70, quiet: false, blunder: 0.05 },
+  hard: { depth: 5, ms: 1800, noise: 0, quiet: true, blunder: 0 },
 };
+
+/** How long the bot seems to think, in ms: longer for stronger bots, shorter on a low clock. */
+export function botDelay(level: Level, clockLeft: number, rng: () => number = Math.random): number {
+  const [min, max] = { easy: [700, 1800], medium: [1000, 2800], hard: [1200, 3500] }[level];
+  return Math.min(min + rng() * (max - min), clockLeft / 40);
+}
 
 /** The bot's move. `rng` returns 0..1 (Math.random in play, fixed in tests). */
 export function bestMove(st: State, level: Level, rng: () => number = Math.random, msCap = Infinity): Move | null {
   const moves = ordered(legalMoves(st));
   if (moves.length === 0) return null;
   const cfg = SETTINGS[level];
-  const s: Search = { deadline: Date.now() + Math.min(cfg.ms, msCap), nodes: 0 };
+  if (rng() < cfg.blunder) return moves[Math.floor(rng() * moves.length)];
+  const s: Search = { deadline: Date.now() + Math.min(cfg.ms, msCap), nodes: 0, quiet: cfg.quiet };
   let scored = moves.map((m) => ({ m, v: 0 }));
   // Iterative deepening: each finished depth re-orders the moves; a timeout keeps the last finished one.
   for (let depth = 1; depth <= cfg.depth; depth++) {
