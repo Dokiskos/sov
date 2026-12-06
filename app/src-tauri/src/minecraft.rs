@@ -67,7 +67,12 @@ impl McState {
 
     pub fn new(root: PathBuf) -> Self {
         let paths = McPaths { root };
-        let store = ProfileStore::load(&paths.profiles_file());
+        let mut store = ProfileStore::load(&paths.profiles_file());
+        if rename_old_defaults(&mut store) {
+            if let Err(e) = store.save(&paths.profiles_file()) {
+                log::warn!("could not save renamed profiles: {e}");
+            }
+        }
         McState { paths, inner: Mutex::new(McInner { store, ..Default::default() }) }
     }
 
@@ -86,6 +91,19 @@ impl McState {
             false => format!("Profiller kaydedilemedi: {e}"),
         })
     }
+}
+
+/// "Doki Client 26.3" -> "Sovereign Client 26.3" for profiles still on their default name from
+/// before the rename; a name the user typed is never touched. True when something changed.
+fn rename_old_defaults(store: &mut ProfileStore) -> bool {
+    let mut changed = false;
+    for p in store.profiles.iter_mut().filter(|p| p.kind == ProfileKind::DokiClient) {
+        if p.name == format!("Doki Client {}", p.mc_version) {
+            p.name = format!("Sovereign Client {}", p.mc_version);
+            changed = true;
+        }
+    }
+    changed
 }
 
 fn err(e: McError) -> String {
@@ -1220,6 +1238,17 @@ mod tests {
         assert!(ok(r#"{"name":"a","kind":"doki_client","source":"doki","mc":"1.8.9"}"#).is_err());
         assert!(ok(r#"{"name":"a","kind":"custom","source":"modrinth_pack","pack_project_id":"1KVo5zza"}"#).is_ok());
         assert!(ok(r#"{"name":"a","kind":"custom","source":"modrinth_pack"}"#).is_err());
+    }
+
+    #[test]
+    fn only_untouched_old_default_names_are_renamed() {
+        let mut store = ProfileStore::default();
+        let mk = |name: &str, kind: &str| new_profile(&req(&format!(r#"{{"name":"{name}","kind":"{kind}","source":"{}","mc":"26.3"}}"#, if kind == "custom" { "scratch" } else { "doki" })), "p".into(), 0);
+        store.profiles = vec![mk("Doki Client 26.3", "doki_client"), mk("Doki Client best", "doki_client"), mk("Doki Client 26.3", "custom")];
+        assert!(rename_old_defaults(&mut store));
+        let names: Vec<_> = store.profiles.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Sovereign Client 26.3", "Doki Client best", "Doki Client 26.3"]);
+        assert!(!rename_old_defaults(&mut store));
     }
 
     #[test]

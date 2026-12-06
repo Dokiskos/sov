@@ -8,13 +8,18 @@ export function kindTag(p: McProfileView): [string, string] {
   return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }
 
-/** The profile's art, or a kind-colored gradient while there is none (or it fails to load). */
-export function ProfileArt({ profile, className }: { profile: McProfileView; className: string }) {
+/** The profile's art, or a kind-colored gradient while there is none (or it fails to load).
+ * `big`: Mojang's version art is only 540 px square, so a large stage shows it sharp at about
+ * its own size on the right, over a blurred copy, instead of stretching it. */
+export function ProfileArt({ profile, className, big = false }: { profile: McProfileView; className: string; big?: boolean }) {
   const src = artSrc(profile.art_src);
   const [broken, setBroken] = useState<string | null>(null);
+  const ok = src && src !== broken;
+  const split = big && !profile.art; // a picture the user chose is shown whole
   return (
     <span className={`${className} mc-art-${kindTag(profile)[1]}`} aria-hidden>
-      {src && src !== broken && <img src={src} alt="" decoding="async" onError={() => setBroken(src)} />}
+      {ok && <img className={split ? "backdrop" : undefined} src={src} alt="" decoding="async" onError={() => setBroken(src)} />}
+      {ok && split && <img className="sharp" src={src} alt="" decoding="async" />}
     </span>
   );
 }
@@ -80,7 +85,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
 
   return (
     <section className="mc-stage">
-      <ProfileArt profile={p} className="mc-stage-art" />
+      <ProfileArt profile={p} className="mc-stage-art" big />
       <div className="mc-stage-shade" />
       <div className="mc-stage-content">
         {children}
