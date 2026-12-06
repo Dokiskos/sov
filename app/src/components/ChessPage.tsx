@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { analyse, MARKS, type Mark } from "../chess/analysis";
+import { chessEngineInstall, chessEngineReady, onChessEngineProgress } from "../api";
+import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
+import { stockfishEval } from "../chess/stockfish";
 import { bestMove, botDelay, type Level } from "../chess/bot";
 import type { Req } from "../chess/bot.worker";
 import {
@@ -178,6 +180,31 @@ export function ChessPage() {
   const [sel, setSel] = useState<number | null>(null);
   const [promo, setPromo] = useState<Move[] | null>(null);
   const tick = useRef(0);
+  // Stockfish (for the marks) is fetched the first time Chess opens; until then our own engine marks.
+  const [engine, setEngine] = useState<"checking" | "downloading" | "ready" | "none">("checking");
+  const [got, setGot] = useState(0);
+  const engineRef = useRef(engine);
+  engineRef.current = engine;
+
+  useEffect(() => {
+    let live = true;
+    let off: (() => void) | undefined;
+    (async () => {
+      try {
+        if (await chessEngineReady()) return void (live && setEngine("ready"));
+        if (live) setEngine("downloading");
+        off = await onChessEngineProgress((p) => live && setGot(p.total ? p.done / p.total : 0));
+        await chessEngineInstall();
+        if (live) setEngine("ready");
+      } catch {
+        if (live) setEngine("none");
+      }
+    })();
+    return () => {
+      live = false;
+      off?.();
+    };
+  }, []);
 
   const legal = useMemo(() => (g ? legalMoves(g.st) : []), [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
   const yourTurn = !!g && !g.over.over && g.st.turn === g.you;
@@ -218,7 +245,14 @@ export function ChessPage() {
     const ply = g.moves.length - 1;
     const mover = before.turn;
     const prevWp = g.wp[mover];
-    ask({ kind: "analyse", fen: toFen(before), move: last, prevWp }, () => analyse(before, last, prevWp, 300)).then((r) =>
+    const own = () => ask({ kind: "analyse", fen: toFen(before), move: last, prevWp }, () => analyse(before, last, prevWp, 300));
+    const run =
+      engineRef.current === "ready"
+        ? stockfishEval(before, last)
+            .then((e) => classify(before, last, e, prevWp))
+            .catch(own)
+        : own();
+    run.then((r) =>
       setG((cur) =>
         cur && cur.id === id && cur.marks.length > ply
           ? { ...cur, marks: cur.marks.map((m, i) => (i === ply ? r.mark : m)), wp: { ...cur.wp, [mover]: r.wp } }
@@ -262,12 +296,19 @@ export function ChessPage() {
     setSel(g.st.board[sq]?.c === g.you && sq !== sel ? sq : null);
   }
 
+  const downloading = engine === "downloading" && (
+    <p className="chess-engine" role="status">
+      {t("Downloading chess engine… {pct}%", { pct: Math.round(got * 100) })}
+    </p>
+  );
+
   if (!g) {
     const pick = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((s) => ({ ...s, [k]: v }));
     return (
       <section className="settings chess">
         <h1>{t("Chess")}</h1>
         <section className="set-card chess-setup">
+          {downloading}
           <label className="toggle">
             <span>{t("Bot")}</span>
             <select className="input" value={setup.level} onChange={(e) => pick("level", e.target.value as Level)}>
@@ -363,6 +404,7 @@ export function ChessPage() {
         </div>
 
         <aside className="chess-side">
+          {downloading}
           <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
             <span>{t("Bot")} · {t(LEVEL_LABEL[g.level])}</span>
             {timed && <b className="chess-clock">{fmtClock(g.time[bot])}</b>}

@@ -30,15 +30,35 @@ test("a_rook_left_to_a_pawn_is_a_sacrifice", () => {
   expect(isSacrifice(quiet.s, quiet.m)).toBe(false);
 });
 
-test("thresholds", () => {
+test("chess_com_bands", () => {
   const { s, m } = move("4k3/8/8/8/8/8/8/3RK3 w - - 0 1", "Rd2");
-  const other = legalMoves(s).find((x) => san(s, x) === "Rd8+")!;
-  const scored = (v: number) => [{ m: other, v: 0 }, { m, v }];
-  expect(classify(s, m, scored(-10)).mark).toBe("excellent");
-  expect(classify(s, m, scored(-40)).mark).toBe("good");
-  expect(classify(s, m, scored(-80)).mark).toBe("inaccuracy");
-  expect(classify(s, m, scored(-180)).mark).toBe("mistake");
-  expect(classify(s, m, scored(-600)).mark).toBe("blunder");
-  // Opponent had just blundered (we were at 50%, now the best move gives ~85%), and we let it pass.
-  expect(classify(s, m, [{ m: other, v: 500 }, { m, v: 0 }], 50).mark).toBe("miss");
+  const e = (playedV: number) => ({ bestV: 0, playedV, playedIsBest: false });
+  expect(classify(s, m, { bestV: 0, playedV: 0, playedIsBest: true }).mark).toBe("best");
+  expect(classify(s, m, e(-10)).mark).toBe("excellent");
+  expect(classify(s, m, e(-40)).mark).toBe("good");
+  expect(classify(s, m, e(-80)).mark).toBe("inaccuracy");
+  expect(classify(s, m, e(-180)).mark).toBe("mistake");
+  expect(classify(s, m, e(-600)).mark).toBe("blunder");
+});
+
+test("great_is_the_only_good_move_or_the_punishing_one", () => {
+  const { s, m } = move("4k3/8/8/8/8/8/8/3RK3 w - - 0 1", "Rd2");
+  expect(classify(s, m, { bestV: 0, secondV: -300, playedV: 0, playedIsBest: true }).mark).toBe("great");
+  // We were at 50%, the opponent erred, and we found the move that takes it.
+  expect(classify(s, m, { bestV: 500, secondV: 480, playedV: 500, playedIsBest: true }, 50).mark).toBe("great");
+  expect(classify(s, m, { bestV: 0, secondV: -20, playedV: 0, playedIsBest: true }).mark).toBe("best");
+});
+
+test("miss_lets_the_opponents_mistake_go", () => {
+  const { s, m } = move("4k3/8/8/8/8/8/8/3RK3 w - - 0 1", "Rd2");
+  expect(classify(s, m, { bestV: 500, playedV: 0, playedIsBest: false }, 50).mark).toBe("miss");
+});
+
+test("brilliant_needs_a_sound_sacrifice", () => {
+  const { s, m } = move("4k3/8/2p5/8/8/8/8/3RK3 w - - 0 1", "Rd5");
+  expect(classify(s, m, { bestV: 200, playedV: 200, playedIsBest: true }).mark).toBe("brilliant");
+  // Same sacrifice when it leaves us worse: just best.
+  expect(classify(s, m, { bestV: -200, playedV: -200, playedIsBest: true }).mark).toBe("best");
+  // Already completely winning before: not brilliant.
+  expect(classify(s, m, { bestV: 2000, playedV: 2000, playedIsBest: true }, 99).mark).not.toBe("brilliant");
 });

@@ -88,6 +88,14 @@ export interface TuneProfile {
 }
 export interface PingResult { samples: number[]; lost: number }
 export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host });
+
+/** One Stockfish line: first move (UCI) and score for the side to move. */
+export interface EngineLine { mv: string; cp: number | null; mate: number | null }
+export const chessEngineReady = () => invoke<boolean>("chess_engine_ready");
+export const chessEngineInstall = () => invoke<void>("chess_engine_install");
+export const chessEval = (fen: string, multipv: number, depth: number) => invoke<EngineLine[]>("chess_eval", { fen, multipv, depth });
+export const onChessEngineProgress = (f: (p: { done: number; total: number }) => void) =>
+  listen<{ done: number; total: number }>("chess-engine-progress", (e) => f(e.payload));
 export interface TuneView { profiles: Record<string, TuneProfile>; freeze_list: string[] }
 export const tuneGet = () => invoke<TuneView>("tune_get");
 export const tuneSetProfile = (id: string, profile: TuneProfile) => invoke<TuneView>("tune_set_profile", { id, profile });

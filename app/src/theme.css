@@ -748,6 +748,7 @@ select.input option { background: var(--raised); color: var(--ink); }
 .chess-tally .row-blunder td { color: #cf3434; }
 .chess-tally td .mk { color: #fff; }
 .chess-tally .row-inaccuracy td .mk { color: #1b1505; }
+.chess-engine { margin: 0 0 6px; color: var(--ink-mute); font-size: 13px; }
 .chess-result { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--ink); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {

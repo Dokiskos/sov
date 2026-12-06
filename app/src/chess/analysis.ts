@@ -1,9 +1,20 @@
-// Move marks (brilliant … blunder): how much of the mover's winning chance a move kept.
-import { rootScores, VALUE, type Scored } from "./bot";
+// Move marks the way chess.com describes them: an "expected points" (winning chance) loss decides
+// Best … Blunder; Brilliant, Great and Miss are the special cases on top.
+import { rootScores, VALUE } from "./bot";
 import { attacked, legalMoves, makeMove, type Move, type State } from "./rules";
 
 export type Mark = "brilliant" | "great" | "best" | "excellent" | "good" | "inaccuracy" | "mistake" | "miss" | "blunder";
 export const MARKS: Mark[] = ["brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
+export const MATE = 100000;
+
+/** Engine view of one move, all scores in centipawns for the mover. */
+export interface Eval {
+  bestV: number;
+  /** the second-best move, when known (finds "only moves") */
+  secondV?: number;
+  playedV: number;
+  playedIsBest: boolean;
+}
 
 /** Winning chance in percent for a score in centipawns (the usual logistic curve). */
 export function winPct(cp: number): number {
@@ -25,31 +36,39 @@ export function isSacrifice(before: State, m: Move): boolean {
 }
 
 /**
- * Mark for move `m` from `before`. `scored`: every move's score (rootScores, exact), best first.
- * `prevWp`: the mover's winning chance after their own previous move, if known (finds misses).
+ * chess.com's bands of expected-points loss: Best 0, Excellent ≤ 2, Good ≤ 5, Inaccuracy ≤ 10,
+ * Mistake ≤ 20, Blunder above (in percent here). `prevWp`: the mover's winning chance after their own
+ * previous move, if known.
  */
-export function classify(before: State, m: Move, scored: Scored[], prevWp?: number): { mark: Mark; wp: number } {
-  const best = scored[0];
-  const played = scored.find((s) => same(s.m, m)) ?? best;
-  const wpBest = winPct(best.v);
-  const wp = winPct(played.v);
-  const loss = wpBest - wp;
+export function classify(before: State, m: Move, e: Eval, prevWp?: number): { mark: Mark; wp: number } {
+  const wpBest = winPct(e.bestV);
+  const wp = winPct(e.playedV);
+  const loss = Math.max(0, wpBest - wp);
+  // The opponent's last move handed over this much.
+  const gift = prevWp === undefined ? 0 : wpBest - prevWp;
   if (loss <= 2) {
-    if (wp >= 45 && isSacrifice(before, m)) return { mark: "brilliant", wp };
-    // The only good move: every other one loses a lot.
-    if (scored.length > 1 && wpBest - winPct(scored[1].v) >= 15 && same(best.m, m)) return { mark: "great", wp };
-    return { mark: same(best.m, m) ? "best" : "excellent", wp };
+    // Brilliant: a good piece sacrifice, not left worse off, and not already completely winning.
+    if (isSacrifice(before, m) && wp >= 50 && (prevWp ?? 0) < 97) return { mark: "brilliant", wp };
+    // Great: the critical move: the only good one, or the one that punishes the opponent's mistake.
+    const only = e.secondV !== undefined && wpBest - winPct(e.secondV) >= 10;
+    if (e.playedIsBest && (only || gift >= 15)) return { mark: "great", wp };
+    return { mark: e.playedIsBest ? "best" : "excellent", wp };
   }
   if (loss <= 5) return { mark: "good", wp };
-  // The opponent just gave something away and this move didn't take it, without losing ground either.
-  if (prevWp !== undefined && wpBest - prevWp >= 15 && wp >= prevWp - 5) return { mark: "miss", wp };
+  // Miss: the opponent had just erred and this move let it go, without losing ground either.
+  if (gift >= 15 && wp >= (prevWp ?? 0) - 5) return { mark: "miss", wp };
   if (loss <= 10) return { mark: "inaccuracy", wp };
   if (loss <= 20) return { mark: "mistake", wp };
   return { mark: "blunder", wp };
 }
 
-/** Full analysis of one move (worker side): scores every move, then classifies. */
-export function analyse(before: State, m: Move, prevWp?: number, ms = 1500) {
+/** Our own engine's view of a move (used when Stockfish isn't available). */
+export function ownEval(before: State, m: Move, ms = 1500): Eval {
   const scored = rootScores(before, { depth: 4, ms, quiet: true, exact: true });
-  return classify(before, m, scored, prevWp);
+  const played = scored.find((s) => same(s.m, m)) ?? scored[0];
+  return { bestV: scored[0].v, secondV: scored[1]?.v, playedV: played.v, playedIsBest: same(scored[0].m, m) };
+}
+
+export function analyse(before: State, m: Move, prevWp?: number, ms = 1500) {
+  return classify(before, m, ownEval(before, m, ms), prevWp);
 }

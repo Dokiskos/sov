@@ -1,4 +1,5 @@
 mod autostart;
+mod chess;
 mod commands;
 mod discord;
 mod logfile;
@@ -62,6 +63,7 @@ pub fn run() {
             }
             app.manage(mc);
             app.manage(updater::Updater::default());
+            app.manage(chess::Engine::default());
             app.manage(discord::start(store.discord_rpc));
             if store.start_with_windows {
                 // Rewritten each start: the exe path could have moved.
@@ -113,6 +115,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            chess::chess_engine_ready,
+            chess::chess_engine_install,
+            chess::chess_eval,
             commands::list_games,
             commands::rescan,
             commands::hide_game,
