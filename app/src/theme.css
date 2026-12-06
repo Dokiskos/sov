@@ -327,9 +327,9 @@ input { font: inherit; user-select: text; }
 .wordmark b { font-weight: 400; color: var(--brand); background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* Games | Minecraft: the two halves of the app; takes the slack so the rest sits right */
 .halves { display: flex; gap: 2px; margin: 0 auto 0 22px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
-.half { padding: 5px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-mute); transition: color 0.15s; }
+.half { padding: 5px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-mute); transition: color 0.2s, box-shadow 0.25s; }
 .half:hover { color: var(--ink-soft); }
-.half.on { color: var(--brand-ink); background: var(--brand-grad); }
+.half.on { color: var(--brand-ink); background: var(--brand-grad); box-shadow: 0 2px 12px -4px var(--brand); animation: pop 0.2s ease-out; }
 
 .profile { display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .avatar { position: relative; flex-shrink: 0; width: 40px; height: 40px; }
@@ -411,7 +411,7 @@ select.input option { background: var(--raised); color: var(--ink); }
   box-shadow: 0 10px 30px -10px var(--accent);
   transition: filter 0.15s, transform 0.1s;
 }
-.play:hover:not(:disabled) { filter: brightness(1.08); }
+.play:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 6px 24px -6px var(--accent, var(--brand)); }
 .play:active:not(:disabled) { transform: translateY(1px); }
 .play:disabled { cursor: progress; filter: saturate(0.75); }
 
@@ -474,9 +474,9 @@ select.input option { background: var(--raised); color: var(--ink); }
   border-radius: 8px;
   overflow: hidden;
   background: var(--raised);
-  transition: transform 0.18s ease, filter 0.18s ease;
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.22s ease, box-shadow 0.22s ease;
 }
-.card:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.card:hover { transform: translateY(-4px) scale(1.015); filter: brightness(1.1); box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--accent) 70%, transparent); }
 .card.sel { outline: 2px solid #fff; outline-offset: 2px; }
 .card:focus-visible { outline-color: var(--brand); }
 .card-logo {
@@ -590,7 +590,7 @@ select.input option { background: var(--raised); color: var(--ink); }
 @keyframes snow { to { transform: translateY(720px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 
 .hidden-games { list-style: none; margin-top: 6px; }
@@ -603,3 +603,13 @@ select.input option { background: var(--raised); color: var(--ink); }
 
 /* gamepad: the focused control gets a clear ring until the mouse moves */
 html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+/* motion: a page's content rises in when it opens; cards follow one after another (--i is the
+   card's place, capped); "reduce motion" in Windows turns all of it off (rule above) */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.settings, .shelf, .feature-content, .mc { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.grid .card { animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 28ms); }
+.set-card { animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.set-card:nth-of-type(2) { animation-delay: 40ms; }
+.set-card:nth-of-type(3) { animation-delay: 80ms; }
+.set-card:nth-of-type(n + 4) { animation-delay: 120ms; }

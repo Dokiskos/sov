@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   MC_PAGE,
   mcAddMod,
@@ -201,14 +201,14 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
         onChange={(e) => setQuery(e.target.value)}
       />
       <ul className="mc-cards">
-        {hits.map((h) => {
+        {hits.map((h, i) => {
           const have = installed.has(h.project_id);
           const add = () =>
             isMods
               ? changeMods(h.project_id, () => mcAddMod(id, h.project_id))
               : change(h.project_id, () => mcAddPack(id, kind, h.project_id, h.title), setPacks);
           return (
-            <li key={h.project_id} className="mc-card">
+            <li key={h.project_id} className="mc-card" style={{ "--i": Math.min(i, 20) } as CSSProperties}>
               <div className="mc-card-banner">
                 {(h.featured_gallery ?? h.icon_url) && (
                   <img src={h.featured_gallery ?? h.icon_url ?? ""} alt="" loading="lazy" className={h.featured_gallery ? "" : "blur"} />

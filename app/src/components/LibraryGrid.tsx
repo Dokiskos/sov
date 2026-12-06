@@ -70,8 +70,8 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
         </div>
       ) : (
         <div className="grid">
-          {shown.map((g) => (
-            <GameCard key={g.id} game={g} selected={g.id === selectedId} onSelect={onSelect} favorite={favorites.includes(g.id)} />
+          {shown.map((g, i) => (
+            <GameCard key={g.id} game={g} selected={g.id === selectedId} onSelect={onSelect} favorite={favorites.includes(g.id)} index={i} />
           ))}
         </div>
       )}

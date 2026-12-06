@@ -8,7 +8,8 @@
   gap: 14px;
   padding: 14px var(--pad) var(--pad);
 }
-.mc.with-panel { grid-template-columns: 240px minmax(0, 1fr) 360px; }
+/* the side panel takes a real share of the window, so its cards get two or three columns */
+.mc.with-panel { grid-template-columns: 240px minmax(0, 1fr) clamp(380px, 42vw, 760px); }
 
 /* kind colors: art placeholders and tags */
 .mc-art-doki { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand-2) 45%, #000)); }
@@ -156,7 +157,7 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 
 /* content browser: tabs, then image cards */
 .mc-kinds { margin-bottom: 10px; }
-.mc-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+.mc-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; }
 .mc-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .mc-card-banner { position: relative; height: 92px; overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 35%, var(--raised)), var(--raised)); }
 .mc-card-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -167,3 +168,15 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-card-meta { font-size: 11px; color: var(--ink-mute); }
 .mc-card-desc { flex: 1; margin: 4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mc-card .btn { align-self: flex-start; }
+
+/* motion: the side panel slides in, content cards rise one after another and lift on hover */
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+.mc-panel { animation: slide-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.mc-card { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 25ms); transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.2s, box-shadow 0.2s; }
+.mc-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: 0 12px 26px -14px var(--brand); }
+.mc-card-banner img { transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.mc-card:hover .mc-card-banner img { transform: scale(1.05); }
+.mc-type { transition: border-color 0.15s, background 0.15s, transform 0.2s; }
+.mc-type:hover:not(:disabled) { transform: translateY(-2px); }
+.mc-type-pic img { transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.mc-type:hover:not(:disabled) .mc-type-pic img { transform: scale(1.06); }

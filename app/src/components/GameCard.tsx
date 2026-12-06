@@ -8,13 +8,15 @@ interface Props {
   selected: boolean;
   onSelect: (game: Game) => void;
   favorite?: boolean;
+  /** place in the grid, for the staggered entrance */
+  index?: number;
 }
 
-export function GameCard({ game, selected, onSelect, favorite = false }: Props) {
+export function GameCard({ game, selected, onSelect, favorite = false, index = 0 }: Props) {
   return (
     <button
       className={`card${selected ? " sel" : ""}`}
-      style={{ "--accent": game.art.accent ?? ACCENT_FALLBACK } as CSSProperties}
+      style={{ "--accent": game.art.accent ?? ACCENT_FALLBACK, "--i": Math.min(index, 24) } as CSSProperties}
       onClick={() => onSelect(game)}
       aria-pressed={selected}
       title={game.name}
