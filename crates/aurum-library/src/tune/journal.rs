@@ -6,6 +6,8 @@ use std::path::PathBuf;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Change {
     PowerPlan { previous: String },
+    /// Windows' power mode slider (used where only the Balanced plan exists).
+    PowerOverlay { previous: String },
     Layer { exe: PathBuf, previous: Option<String> },
     /// `start` (process creation time) guards against resuming a different process that reused the pid.
     Suspended { pid: u32, start: u64, name: String },

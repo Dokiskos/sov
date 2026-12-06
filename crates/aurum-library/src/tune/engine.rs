@@ -7,6 +7,8 @@ use std::path::Path;
 
 pub const HIGH_PERFORMANCE: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 pub const ULTIMATE_PERFORMANCE: &str = "e9a42b02-d5df-448d-aa00-03f14749eb61";
+/// Settings > Power mode > Best performance.
+pub const BEST_PERFORMANCE_MODE: &str = "ded574b5-45a0-4f42-8737-46345c09c238";
 
 /// Applies a profile around a game launch and undoes it from the journal.
 pub struct Engine<'a> {
@@ -86,12 +88,21 @@ impl Engine<'_> {
         }
         let plans = self.ops.available_power_plans()?;
         let has = |g: &str| plans.iter().any(|p| p.eq_ignore_ascii_case(g));
-        let target = [ULTIMATE_PERFORMANCE, HIGH_PERFORMANCE]
-            .into_iter()
-            .find(|g| has(g))
-            .ok_or_else(|| io::Error::other("high performance plan not found"))?;
+        // Newer laptops keep only Balanced: there the power mode slider does the job.
+        let Some(target) = [ULTIMATE_PERFORMANCE, HIGH_PERFORMANCE].into_iter().find(|g| has(g)) else {
+            return self.raise_power_mode();
+        };
         self.journal.append(Change::PowerPlan { previous: current })?;
         self.ops.set_power_plan(target)
+    }
+
+    fn raise_power_mode(&self) -> io::Result<()> {
+        let current = self.ops.power_overlay()?;
+        if current.eq_ignore_ascii_case(BEST_PERFORMANCE_MODE) {
+            return Ok(()); // already the user's own choice
+        }
+        self.journal.append(Change::PowerOverlay { previous: current })?;
+        self.ops.set_power_overlay(BEST_PERFORMANCE_MODE)
     }
 
     fn disable_fso(&self, exe: &Path) -> io::Result<()> {
@@ -136,6 +147,7 @@ impl Engine<'_> {
     fn revert(&self, c: &Change) -> io::Result<()> {
         match c {
             Change::PowerPlan { previous } => self.ops.set_power_plan(previous),
+            Change::PowerOverlay { previous } => self.ops.set_power_overlay(previous),
             Change::Layer { exe, previous } => self.ops.set_layer(exe, previous.as_deref()),
             // Gone, or the pid now belongs to another process: never resume a stranger.
             Change::Suspended { pid, start, .. } if self.ops.process_start_time(*pid) != Some(*start) => Ok(()),
@@ -153,6 +165,7 @@ fn not_applied(step: &str, e: io::Error) -> String {
 fn label(c: &Change) -> String {
     match c {
         Change::PowerPlan { .. } => "Power plan".into(),
+        Change::PowerOverlay { .. } => "Power mode".into(),
         Change::Layer { .. } => "Fullscreen setting".into(),
         Change::Suspended { name, .. } => format!("{name} devam ettirme"),
     }
@@ -173,6 +186,7 @@ mod tests {
     #[derive(Default)]
     struct Fake {
         active: RefCell<String>,
+        overlay: RefCell<String>,
         plans: Vec<&'static str>,
         layers: RefCell<HashMap<PathBuf, String>>,
         /// pid -> (name, start time)
@@ -219,6 +233,14 @@ mod tests {
         }
         fn available_power_plans(&self) -> io::Result<Vec<String>> {
             Ok(self.plans.iter().map(|s| s.to_string()).collect())
+        }
+        fn power_overlay(&self) -> io::Result<String> {
+            Ok(self.overlay.borrow().clone())
+        }
+        fn set_power_overlay(&self, guid: &str) -> io::Result<()> {
+            self.change("set_power_overlay", guid.into())?;
+            *self.overlay.borrow_mut() = guid.into();
+            Ok(())
         }
         fn set_priority(&self, pid: u32, p: Priority) -> io::Result<()> {
             self.change("set_priority", pid.to_string())?;
@@ -280,6 +302,25 @@ mod tests {
     }
 
     #[test]
+    fn only_balanced_uses_the_best_performance_power_mode_and_reverts_it() {
+        let (_d, j) = journal();
+        let zero = "00000000-0000-0000-0000-000000000000";
+        let ops = Fake::new(BALANCED, &[BALANCED]);
+        *ops.overlay.borrow_mut() = zero.into();
+        let e = Engine::new(&ops, &j);
+        assert!(e.before_launch(&power(), &[]).is_empty());
+        assert_eq!((ops.active.borrow().as_str(), ops.overlay.borrow().as_str()), (BALANCED, BEST_PERFORMANCE_MODE));
+        assert_eq!(j.load().unwrap(), [Change::PowerOverlay { previous: zero.into() }]);
+        assert!(e.revert_all().is_empty());
+        assert_eq!(*ops.overlay.borrow(), zero);
+        // Already on Best performance: the user's choice is left alone.
+        let ops = Fake::new(BALANCED, &[BALANCED]);
+        *ops.overlay.borrow_mut() = BEST_PERFORMANCE_MODE.into();
+        assert!(Engine::new(&ops, &j).before_launch(&power(), &[]).is_empty());
+        assert!(ops.calls().is_empty() && j.load().unwrap().is_empty());
+    }
+
+    #[test]
     fn applies_power_plan_and_reverts() {
         let (_d, j) = journal();
         let ops = Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE]);
@@ -317,11 +358,6 @@ mod tests {
         assert_eq!(*ops.active.borrow(), ULTIMATE_PERFORMANCE);
         e.revert_all();
         assert_eq!(*ops.active.borrow(), BALANCED);
-        // No high-performance plan at all (some laptops): reported, nothing journaled.
-        let ops = Fake::new(BALANCED, &[BALANCED]);
-        let errs = Engine::new(&ops, &j).before_launch(&power(), &[]);
-        assert_eq!(errs.len(), 1);
-        assert!(j.load().unwrap().is_empty() && ops.calls().is_empty());
     }
 
     #[test]
