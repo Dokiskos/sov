@@ -6,7 +6,7 @@ use aurum_library::{
     cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, GameId, HiddenGame, LibraryStore, PlayStats,
     ProcInfo, SysProcesses, WatchEnd,
 };
-use aurum_library::tune::{is_protected_process, Engine, Journal, Profile as TuneProfile, WindowsOps};
+use aurum_library::tune::{is_protected_process, Engine, Journal, Priority, Profile as TuneProfile, WindowsOps};
 use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
@@ -580,7 +580,7 @@ pub fn show_main(app: &AppHandle) {
 #[tauri::command]
 pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
     let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("game not found")?;
-    launch_and_watch(app, game, id.clone(), Box::new(|_| {}))?;
+    launch_and_watch(app, game, id.clone(), false, Box::new(|_| {}))?;
     lock(&state)?.last_played = Some(id);
     Ok(())
 }
@@ -593,13 +593,16 @@ pub fn launch_and_watch(
     app: AppHandle,
     game: Game,
     event_id: String,
+    auto_tune: bool,
     on_end: Box<dyn FnOnce(WatchEnd) + Send>,
 ) -> Result<(), String> {
     // The game's FPS profile goes on before it starts (power plan, fullscreen flag, frozen apps).
     let (tune, journal_path) = {
         let state = app.state::<SharedState>();
         let s = lock(&state)?;
-        (s.store.profiles.get(&game.id).cloned().filter(TuneProfile::is_active).map(|p| (p, s.store.freeze_list.clone())), tune_journal(&s.data_dir))
+        let stored = s.store.profiles.get(&game.id).cloned();
+        let profile = stored.clone().filter(TuneProfile::is_active).or_else(|| auto_tune.then(|| max_profile(stored)));
+        (profile.map(|p| (p, s.store.freeze_list.clone())), tune_journal(&s.data_dir))
     };
     if let Some((p, freeze)) = &tune {
         for e in Engine::new(&WindowsOps, &Journal::new(&journal_path)).before_launch(p, freeze) {
@@ -801,6 +804,22 @@ pub fn get_profile() -> Profile {
     }
 }
 
+/// Everything that adds speed without touching the picture or the user's apps (no freezing,
+/// mouse left alone); used when the user has set no profile of their own.
+fn max_profile(stored: Option<TuneProfile>) -> TuneProfile {
+    TuneProfile {
+        power_plan: true,
+        priority: Priority::High,
+        gpu_high: true,
+        windowed_opt: true,
+        max_refresh: true,
+        game_dvr_off: true,
+        wifi_power_off: true,
+        last_exe: stored.and_then(|p| p.last_exe),
+        ..TuneProfile::default()
+    }
+}
+
 /// True for the launcher's own exe and anything beside it (the uninstaller).
 fn in_own_folder(exe: &Path, me: &Path) -> bool {
     let low = |p: &Path| p.to_string_lossy().to_lowercase();
@@ -815,6 +834,13 @@ mod tests {
     fn ping_hosts_are_checked() {
         assert!(valid_host("1.1.1.1") && valid_host("eu.riot.net") && valid_host("::1"));
         assert!(!valid_host("") && !valid_host("a b") && !valid_host("x;calc") && !valid_host(&"a".repeat(254)));
+    }
+
+    #[test]
+    fn max_profile_keeps_the_known_exe_and_leaves_apps_and_mouse_alone() {
+        let p = max_profile(Some(TuneProfile { last_exe: Some("C:/j/javaw.exe".into()), ..TuneProfile::default() }));
+        assert!(p.is_active() && p.gpu_high && p.priority == Priority::High);
+        assert!(!p.ram_saver && !p.mouse_accel_off && p.last_exe.is_some());
     }
 
     #[test]

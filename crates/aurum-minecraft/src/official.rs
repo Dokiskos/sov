@@ -33,7 +33,8 @@ static LAUNCHER_FILE: Mutex<()> = Mutex::new(());
 
 /// The official launcher's default GC flags, ahead of the memory flags.
 const DEFAULT_JVM: &str = "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 \
-     -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M";
+     -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled \
+     -XX:+DisableExplicitGC -XX:MaxTenuringThreshold=1";
 
 pub(crate) fn lock() -> MutexGuard<'static, ()> {
     LAUNCHER_FILE.lock().unwrap_or_else(|e| e.into_inner())
@@ -186,7 +187,8 @@ mod tests {
         assert_eq!(
             e["javaArgs"],
             "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 \
-             -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -Xmx4096M -Xms2048M -Xss1M"
+             -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC \
+             -XX:MaxTenuringThreshold=1 -Xmx4096M -Xms2048M -Xss1M"
         );
         assert_eq!(e["resolution"], json!({"width":1280,"height":720}));
         assert_eq!(e["icon"], "Furnace");

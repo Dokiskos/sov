@@ -965,6 +965,11 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         let enabled = ModIndex::load(&instance).mods.iter().filter(|m| m.enabled).count();
         entry.ram_mb = Some(official::auto_ram_mb(total_memory_mb(), enabled));
     }
+    if p.kind == ProfileKind::DokiClient {
+        if let Err(e) = aurum_minecraft::doki_client::uncap_fps(&instance) {
+            log::warn!("FPS limit not lifted: {e}");
+        }
+    }
     let now = now_unix();
     official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
 
@@ -979,7 +984,8 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
             let _ = app.emit("mc-crashed", ev);
         })
     };
-    launch_and_watch(app.clone(), game, id.to_string(), on_end)?;
+    // Sovereign Client profiles get the full FPS profile unless the user set one for Minecraft.
+    launch_and_watch(app.clone(), game, id.to_string(), p.kind == ProfileKind::DokiClient, on_end)?;
 
     let mut g = st.lock()?;
     if let Some(p) = g.store.profiles.iter_mut().find(|p| p.id == id) {

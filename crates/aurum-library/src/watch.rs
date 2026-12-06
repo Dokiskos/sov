@@ -131,16 +131,27 @@ pub fn watch_game(
     let start = clock();
     let grace = exit_grace(game.source);
     let mut last_seen: Option<Instant> = None;
+    let is_java = |p: &ProcInfo| p.exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("javaw.exe"));
+    let mut java_seen = false;
     loop {
         if cancel.load(Ordering::Relaxed) {
             return WatchEnd::Cancelled;
         }
         let now = clock();
-        if let Some(p) = procs.processes().iter().find(|p| is_game(p, game)) {
+        let list = procs.processes();
+        if let Some(p) = list.iter().find(|p| is_game(p, game)) {
             if last_seen.is_none() {
                 on_found(p); // once: the first sighting (CPU priority, remembering the exe)
+                java_seen = is_java(p);
             }
             last_seen = Some(now);
+        }
+        // Minecraft's launcher shows up first; the game itself is the javaw that starts later.
+        if game.source == Source::Minecraft && !java_seen {
+            if let Some(j) = list.iter().find(|p| is_java(p) && is_game(p, game)) {
+                on_found(j);
+                java_seen = true;
+            }
         }
         match last_seen {
             Some(t) if now - t >= grace => return WatchEnd::Exited,
@@ -346,5 +357,21 @@ mod tests {
         });
         assert_eq!(end, WatchEnd::Exited);
         assert_eq!(*seen.borrow(), [std::path::PathBuf::from("C:/games/x/x.exe")]);
+    }
+
+    #[test]
+    fn minecraft_java_is_reported_after_the_launcher() {
+        let exe = r"C:\Program Files (x86)\Minecraft Launcher\MinecraftLauncher.exe";
+        let g = game(Source::Minecraft, r"C:\Users\u\AppData\Roaming\.minecraft", LaunchTarget::Exe { path: exe.into(), args: vec![] });
+        let launcher = proc(exe, true);
+        let java = proc(r"C:\Users\u\AppData\Roaming\.minecraft\runtime\bin\javaw.exe", true);
+        let script = vec![vec![launcher.clone()], vec![launcher.clone(), java.clone()], vec![launcher, java], vec![]];
+        let t0 = Instant::now();
+        let now = Cell::new(t0);
+        let seen = RefCell::new(vec![]);
+        watch_game(&g, &Script(RefCell::new(script)), &|| now.get(), &|d| now.set(now.get() + d), &AtomicBool::new(false), &mut |p| {
+            seen.borrow_mut().push(p.exe.file_name().unwrap().to_string_lossy().into_owned())
+        });
+        assert_eq!(*seen.borrow(), ["MinecraftLauncher.exe", "javaw.exe"]);
     }
 }

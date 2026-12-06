@@ -206,8 +206,60 @@ pub fn install_doki_client_with(
     res
 }
 
+/// Lifts the game's 120 FPS cap and turns VSync off, once per instance and only where
+/// options.txt still holds the game's default, so a choice the user made is never undone.
+pub fn uncap_fps(instance: &Path) -> std::io::Result<()> {
+    let marker = instance.join(".doki").join("fps-uncapped");
+    if marker.exists() {
+        return Ok(());
+    }
+    let path = instance.join("options.txt");
+    let old = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    // (key, game default, ours); 260 is the slider's "Unlimited".
+    let wanted = [("maxFps", "120", "260"), ("enableVsync", "true", "false")];
+    let mut lines: Vec<String> = old.lines().map(str::to_string).collect();
+    for (key, default, ours) in wanted {
+        match lines.iter_mut().find(|l| l.split_once(':').is_some_and(|(k, _)| k == key)) {
+            Some(l) if l.split_once(':').is_some_and(|(_, v)| v == default) => *l = format!("{key}:{ours}"),
+            Some(_) => {}
+            None => lines.push(format!("{key}:{ours}")),
+        }
+    }
+    let tmp = instance.join("options.txt.doki-tmp");
+    std::fs::write(&tmp, lines.join("\n") + "\n")?;
+    std::fs::rename(&tmp, &path)?;
+    std::fs::create_dir_all(marker.parent().unwrap())?;
+    std::fs::write(marker, "")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fps_is_uncapped_once_and_user_choices_stay() {
+        let t = tempfile::tempdir().unwrap();
+        let opt = t.path().join("options.txt");
+        std::fs::write(&opt, "version:4000\nmaxFps:120\nenableVsync:true\nfov:0.5\n").unwrap();
+        super::uncap_fps(t.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(&opt).unwrap(), "version:4000\nmaxFps:260\nenableVsync:false\nfov:0.5\n");
+        // The user turns VSync back on: a later launch leaves it.
+        std::fs::write(&opt, "maxFps:260\nenableVsync:true\n").unwrap();
+        super::uncap_fps(t.path()).unwrap();
+        assert!(std::fs::read_to_string(&opt).unwrap().contains("enableVsync:true"));
+
+        let u = tempfile::tempdir().unwrap();
+        std::fs::write(u.path().join("options.txt"), "maxFps:144\n").unwrap();
+        super::uncap_fps(u.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(u.path().join("options.txt")).unwrap(), "maxFps:144\nenableVsync:false\n");
+
+        let v = tempfile::tempdir().unwrap();
+        super::uncap_fps(v.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(v.path().join("options.txt")).unwrap(), "maxFps:260\nenableVsync:false\n");
+    }
+
     use super::*;
     use sha2::{Digest, Sha512};
 
