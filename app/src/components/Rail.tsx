@@ -76,6 +76,7 @@ const ITEMS: Item[] = [
   },
   {
     page: "chess",
+    half: "games",
     label: t("Chess"),
     short: t("Chess"),
     icon: (
