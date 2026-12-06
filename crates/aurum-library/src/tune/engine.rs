@@ -1,4 +1,4 @@
-use super::journal::{Change, Journal};
+use super::journal::{Change, Journal, RegData};
 use super::ops::SystemOps;
 use super::profile::{is_protected_process, Priority, Profile};
 use std::collections::HashSet;
@@ -9,6 +9,12 @@ pub const HIGH_PERFORMANCE: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 pub const ULTIMATE_PERFORMANCE: &str = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 /// Settings > Power mode > Best performance.
 pub const BEST_PERFORMANCE_MODE: &str = "ded574b5-45a0-4f42-8737-46345c09c238";
+const GPU_PREFS: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";
+const GAME_CONFIG: &str = r"System\GameConfigStore";
+const GAME_DVR: &str = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+/// Power plan > Wireless Adapter Settings > Power Saving Mode (0 = maximum performance).
+const WIFI_SUB: &str = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
+const WIFI_POWER: &str = "12bbebe6-58d6-4636-95bb-3217ef867c1a";
 
 /// Applies a profile around a game launch and undoes it from the journal.
 pub struct Engine<'a> {
@@ -40,7 +46,94 @@ impl Engine<'_> {
         if p.ram_saver {
             self.freeze(freeze_list, &mut errs);
         }
+        let mut step = |on: bool, name: &str, f: &dyn Fn() -> io::Result<()>| {
+            if on {
+                if let Err(e) = f() {
+                    errs.push(not_applied(name, e));
+                }
+            }
+        };
+        if let Some(exe) = &p.last_exe {
+            step(p.gpu_high || p.windowed_opt, "Graphics preference", &|| self.graphics_prefs(exe, p));
+        }
+        step(p.max_refresh, "Refresh rate", &|| self.raise_refresh());
+        step(p.game_dvr_off, "Game DVR", &|| {
+            self.reg_dword(GAME_CONFIG, "GameDVR_Enabled", 0)?;
+            self.reg_dword(GAME_DVR, "AppCaptureEnabled", 0)
+        });
+        step(p.mouse_accel_off, "Mouse acceleration", &|| self.flat_mouse());
+        step(p.wifi_power_off, "Wi-Fi power saving", &|| self.wifi_full_power());
         errs
+    }
+
+    /// Per-exe graphics settings: dedicated GPU, windowed-game optimizations and VRR. Other
+    /// settings the user keeps in the same value are left as they are.
+    fn graphics_prefs(&self, exe: &Path, p: &Profile) -> io::Result<()> {
+        let name = exe.to_string_lossy();
+        let previous = self.ops.get_reg(GPU_PREFS, &name)?;
+        let mut pairs: Vec<(String, String)> = match &previous {
+            Some(RegData::Sz(s)) => s
+                .split(';')
+                .filter_map(|kv| kv.split_once('='))
+                .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+                .collect(),
+            _ => vec![],
+        };
+        let mut put = |k: &str, v: &str| match pairs.iter_mut().find(|(pk, _)| pk == k) {
+            Some(slot) => slot.1 = v.to_string(),
+            None => pairs.push((k.to_string(), v.to_string())),
+        };
+        if p.gpu_high {
+            put("GpuPreference", "2");
+        }
+        if p.windowed_opt {
+            put("SwapEffectUpgradeEnable", "1");
+            put("VRROptimizeEnable", "1");
+        }
+        let value = RegData::Sz(pairs.iter().map(|(k, v)| format!("{k}={v};")).collect());
+        if previous.as_ref() == Some(&value) {
+            return Ok(());
+        }
+        self.journal.append(Change::Reg { key: GPU_PREFS.into(), name: name.into_owned(), previous })?;
+        self.ops.set_reg(GPU_PREFS, &exe.to_string_lossy(), Some(&value))
+    }
+
+    fn reg_dword(&self, key: &str, name: &str, value: u32) -> io::Result<()> {
+        let previous = self.ops.get_reg(key, name)?;
+        if previous == Some(RegData::Dword(value)) {
+            return Ok(());
+        }
+        self.journal.append(Change::Reg { key: key.into(), name: name.into(), previous })?;
+        self.ops.set_reg(key, name, Some(&RegData::Dword(value)))
+    }
+
+    fn raise_refresh(&self) -> io::Result<()> {
+        // Every display (a 240 Hz monitor next to a 144 Hz laptop screen gets each its own best).
+        for (device, current, best) in self.ops.display_refresh()? {
+            if best > current {
+                self.journal.append(Change::Display { device: device.clone() })?;
+                self.ops.set_display_refresh(&device, best)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn flat_mouse(&self) -> io::Result<()> {
+        let previous = self.ops.mouse()?;
+        if previous[2] == 0 {
+            return Ok(());
+        }
+        self.journal.append(Change::Mouse { previous })?;
+        self.ops.set_mouse([0, 0, 0])
+    }
+
+    fn wifi_full_power(&self) -> io::Result<()> {
+        let (ac, dc) = self.ops.power_setting(WIFI_SUB, WIFI_POWER)?;
+        if (ac, dc) == (0, 0) {
+            return Ok(());
+        }
+        self.journal.append(Change::PowerSetting { sub: WIFI_SUB.into(), setting: WIFI_POWER.into(), ac, dc })?;
+        self.ops.set_power_setting(WIFI_SUB, WIFI_POWER, 0, 0)
     }
 
     /// CPU priority. Not journaled: it ends with the process.
@@ -148,6 +241,10 @@ impl Engine<'_> {
         match c {
             Change::PowerPlan { previous } => self.ops.set_power_plan(previous),
             Change::PowerOverlay { previous } => self.ops.set_power_overlay(previous),
+            Change::Reg { key, name, previous } => self.ops.set_reg(key, name, previous.as_ref()),
+            Change::Display { device } => self.ops.reset_display(device),
+            Change::Mouse { previous } => self.ops.set_mouse(*previous),
+            Change::PowerSetting { sub, setting, ac, dc } => self.ops.set_power_setting(sub, setting, *ac, *dc),
             Change::Layer { exe, previous } => self.ops.set_layer(exe, previous.as_deref()),
             // Gone, or the pid now belongs to another process: never resume a stranger.
             Change::Suspended { pid, start, .. } if self.ops.process_start_time(*pid) != Some(*start) => Ok(()),
@@ -166,6 +263,10 @@ fn label(c: &Change) -> String {
     match c {
         Change::PowerPlan { .. } => "Power plan".into(),
         Change::PowerOverlay { .. } => "Power mode".into(),
+        Change::Reg { name, .. } => format!("setting {name}"),
+        Change::Display { .. } => "Refresh rate".into(),
+        Change::Mouse { .. } => "Mouse acceleration".into(),
+        Change::PowerSetting { .. } => "Wi-Fi power saving".into(),
         Change::Layer { .. } => "Fullscreen setting".into(),
         Change::Suspended { name, .. } => format!("{name} devam ettirme"),
     }
@@ -187,6 +288,11 @@ mod tests {
     struct Fake {
         active: RefCell<String>,
         overlay: RefCell<String>,
+        regs: RefCell<HashMap<(String, String), RegData>>,
+        /// (device, current Hz, best Hz, saved Hz)
+        hz: RefCell<Vec<(String, u32, u32, u32)>>,
+        mouse: RefCell<[i32; 3]>,
+        wifi: RefCell<(u32, u32)>,
         plans: Vec<&'static str>,
         layers: RefCell<HashMap<PathBuf, String>>,
         /// pid -> (name, start time)
@@ -236,6 +342,47 @@ mod tests {
         }
         fn power_overlay(&self) -> io::Result<String> {
             Ok(self.overlay.borrow().clone())
+        }
+        fn get_reg(&self, key: &str, name: &str) -> io::Result<Option<RegData>> {
+            Ok(self.regs.borrow().get(&(key.to_string(), name.to_string())).cloned())
+        }
+        fn set_reg(&self, key: &str, name: &str, value: Option<&RegData>) -> io::Result<()> {
+            self.change("set_reg", format!("{name} {value:?}"))?;
+            let k = (key.to_string(), name.to_string());
+            match value {
+                Some(v) => self.regs.borrow_mut().insert(k, v.clone()),
+                None => self.regs.borrow_mut().remove(&k),
+            };
+            Ok(())
+        }
+        fn display_refresh(&self) -> io::Result<Vec<(String, u32, u32)>> {
+            Ok(self.hz.borrow().iter().map(|(d, cur, best, _)| (d.clone(), *cur, *best)).collect())
+        }
+        fn set_display_refresh(&self, device: &str, hz: u32) -> io::Result<()> {
+            self.change("set_display_refresh", format!("{device} {hz}"))?;
+            self.hz.borrow_mut().iter_mut().filter(|d| d.0 == device).for_each(|d| d.1 = hz);
+            Ok(())
+        }
+        fn reset_display(&self, device: &str) -> io::Result<()> {
+            self.change("reset_display", device.into())?;
+            self.hz.borrow_mut().iter_mut().filter(|d| d.0 == device).for_each(|d| d.1 = d.3);
+            Ok(())
+        }
+        fn mouse(&self) -> io::Result<[i32; 3]> {
+            Ok(*self.mouse.borrow())
+        }
+        fn set_mouse(&self, v: [i32; 3]) -> io::Result<()> {
+            self.change("set_mouse", format!("{v:?}"))?;
+            *self.mouse.borrow_mut() = v;
+            Ok(())
+        }
+        fn power_setting(&self, _sub: &str, _setting: &str) -> io::Result<(u32, u32)> {
+            Ok(*self.wifi.borrow())
+        }
+        fn set_power_setting(&self, _sub: &str, _setting: &str, ac: u32, dc: u32) -> io::Result<()> {
+            self.change("set_power_setting", format!("{ac} {dc}"))?;
+            *self.wifi.borrow_mut() = (ac, dc);
+            Ok(())
         }
         fn set_power_overlay(&self, guid: &str) -> io::Result<()> {
             self.change("set_power_overlay", guid.into())?;
@@ -299,6 +446,58 @@ mod tests {
 
     fn names(n: &[&str]) -> Vec<String> {
         n.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn smoothness_settings_apply_and_all_revert() {
+        let (_d, j) = journal();
+        let exe = "C:/g/game.exe";
+        let ops = Fake::new(BALANCED, &[BALANCED, HIGH_PERFORMANCE]);
+        // The user already keeps a graphics setting for this exe: it must survive.
+        ops.regs.borrow_mut().insert((GPU_PREFS.into(), exe.into()), RegData::Sz("AutoHDREnable=1;".into()));
+        ops.regs.borrow_mut().insert((GAME_CONFIG.into(), "GameDVR_Enabled".into()), RegData::Dword(1));
+        *ops.hz.borrow_mut() = vec![("D1".into(), 144, 144, 144), ("D2".into(), 60, 240, 60)];
+        *ops.mouse.borrow_mut() = [6, 10, 1];
+        *ops.wifi.borrow_mut() = (0, 2);
+        let p = Profile {
+            gpu_high: true,
+            windowed_opt: true,
+            max_refresh: true,
+            game_dvr_off: true,
+            mouse_accel_off: true,
+            wifi_power_off: true,
+            last_exe: Some(exe.into()),
+            ..Default::default()
+        };
+        assert!(p.is_active());
+        let e = Engine::new(&ops, &j);
+        assert!(e.before_launch(&p, &[]).is_empty());
+        assert_eq!(
+            ops.regs.borrow()[&(GPU_PREFS.to_string(), exe.to_string())],
+            RegData::Sz("AutoHDREnable=1;GpuPreference=2;SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;".into())
+        );
+        assert_eq!(ops.regs.borrow()[&(GAME_CONFIG.to_string(), "GameDVR_Enabled".to_string())], RegData::Dword(0));
+        assert_eq!(ops.regs.borrow()[&(GAME_DVR.to_string(), "AppCaptureEnabled".to_string())], RegData::Dword(0));
+        assert_eq!(ops.hz.borrow().iter().map(|d| d.1).collect::<Vec<_>>(), [144, 240]); // only the one below its best
+        assert_eq!((*ops.mouse.borrow(), *ops.wifi.borrow()), ([0, 0, 0], (0, 0)));
+
+        assert!(e.revert_all().is_empty());
+        assert_eq!(ops.regs.borrow()[&(GPU_PREFS.to_string(), exe.to_string())], RegData::Sz("AutoHDREnable=1;".into()));
+        assert_eq!(ops.regs.borrow()[&(GAME_CONFIG.to_string(), "GameDVR_Enabled".to_string())], RegData::Dword(1));
+        assert!(!ops.regs.borrow().contains_key(&(GAME_DVR.to_string(), "AppCaptureEnabled".to_string())));
+        assert_eq!(ops.hz.borrow().iter().map(|d| d.1).collect::<Vec<_>>(), [144, 60]);
+        assert_eq!((*ops.mouse.borrow(), *ops.wifi.borrow()), ([6, 10, 1], (0, 2)));
+        assert!(j.load().unwrap().is_empty());
+    }
+
+    #[test]
+    fn settings_already_as_wanted_are_not_touched() {
+        let (_d, j) = journal();
+        let ops = Fake::new(BALANCED, &[BALANCED]);
+        *ops.hz.borrow_mut() = vec![("D1".into(), 165, 165, 165)];
+        let p = Profile { max_refresh: true, mouse_accel_off: true, wifi_power_off: true, ..Default::default() };
+        assert!(Engine::new(&ops, &j).before_launch(&p, &[]).is_empty());
+        assert!(ops.calls().is_empty() && j.load().unwrap().is_empty());
     }
 
     #[test]

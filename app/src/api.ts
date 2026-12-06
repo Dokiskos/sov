@@ -73,7 +73,21 @@ export const gameStatus = () => invoke<GameStatus>("game_status");
 export const openFolder = (id: string) => invoke<void>("open_folder", { id });
 export const openLogs = () => invoke<void>("open_logs");
 export type Priority = "normal" | "above_normal" | "high";
-export interface TuneProfile { power_plan: boolean; priority: Priority; fso_off: boolean; ram_saver: boolean; last_exe: string | null }
+export interface TuneProfile {
+  power_plan: boolean;
+  priority: Priority;
+  fso_off: boolean;
+  ram_saver: boolean;
+  gpu_high: boolean;
+  windowed_opt: boolean;
+  max_refresh: boolean;
+  game_dvr_off: boolean;
+  mouse_accel_off: boolean;
+  wifi_power_off: boolean;
+  last_exe: string | null;
+}
+export interface PingResult { samples: number[]; lost: number }
+export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host });
 export interface TuneView { profiles: Record<string, TuneProfile>; freeze_list: string[] }
 export const tuneGet = () => invoke<TuneView>("tune_get");
 export const tuneSetProfile = (id: string, profile: TuneProfile) => invoke<TuneView>("tune_set_profile", { id, profile });

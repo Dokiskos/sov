@@ -124,6 +124,7 @@ pub fn run() {
             commands::tune_get,
             commands::tune_set_profile,
             commands::tune_set_freeze_list,
+            commands::ping_test,
             commands::hidden_games,
             commands::unhide_game,
             commands::launch_game,

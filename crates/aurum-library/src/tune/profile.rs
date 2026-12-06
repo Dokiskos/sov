@@ -18,13 +18,34 @@ pub struct Profile {
     pub priority: Priority,
     pub fso_off: bool,
     pub ram_saver: bool,
+    /// Run on the dedicated GPU (Windows graphics preference for the exe).
+    pub gpu_high: bool,
+    /// Windows' optimizations for windowed games and variable refresh rate, for the exe.
+    pub windowed_opt: bool,
+    /// The display at its highest refresh rate while playing.
+    pub max_refresh: bool,
+    /// Xbox Game Bar background recording off while playing.
+    pub game_dvr_off: bool,
+    /// "Enhance pointer precision" off while playing.
+    pub mouse_accel_off: bool,
+    /// Wi-Fi adapter at full power while playing.
+    pub wifi_power_off: bool,
     /// Game exe seen by the watcher last time (Steam/URI launches don't know it up front).
     pub last_exe: Option<PathBuf>,
 }
 
 impl Profile {
     pub fn is_active(&self) -> bool {
-        self.power_plan || self.priority != Priority::Normal || self.fso_off || self.ram_saver
+        self.power_plan
+            || self.priority != Priority::Normal
+            || self.fso_off
+            || self.ram_saver
+            || self.gpu_high
+            || self.windowed_opt
+            || self.max_refresh
+            || self.game_dvr_off
+            || self.mouse_accel_off
+            || self.wifi_power_off
     }
 }
 

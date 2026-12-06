@@ -328,6 +328,45 @@ fn remember_exe(app: &AppHandle, id: &GameId, exe: &Path) {
     }
 }
 
+/// Result of a quick latency check: TCP connect times (no admin rights needed, unlike ICMP ping).
+#[derive(Serialize, Debug, PartialEq)]
+pub struct PingResult {
+    /// Milliseconds of each answered try.
+    samples: Vec<u32>,
+    lost: u32,
+}
+
+/// A host name or IP: letters, digits, dots, dashes, colons (IPv6), at most 253 characters.
+fn valid_host(h: &str) -> bool {
+    !h.is_empty() && h.len() <= 253 && h.chars().all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
+}
+
+/// Eight connects to `host`:443, one at a time, each given a second.
+#[tauri::command]
+pub async fn ping_test(host: String) -> Result<PingResult, String> {
+    let host = host.trim().to_string();
+    let host = if host.is_empty() { "1.1.1.1".to_string() } else { host };
+    if !valid_host(&host) {
+        return Err("Invalid host".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::net::{TcpStream, ToSocketAddrs};
+        let addr = (host.as_str(), 443).to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("Host not found")?;
+        let mut r = PingResult { samples: vec![], lost: 0 };
+        for _ in 0..8 {
+            let t = std::time::Instant::now();
+            match TcpStream::connect_timeout(&addr, std::time::Duration::from_secs(1)) {
+                Ok(_) => r.samples.push(t.elapsed().as_millis() as u32),
+                Err(_) => r.lost += 1,
+            }
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+        Ok(r)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Every game's FPS profile and the apps frozen while a game runs (RAM saver).
 #[derive(Serialize)]
 pub struct TuneView {
@@ -763,6 +802,12 @@ pub fn get_profile() -> Profile {
 mod tests {
     use super::*;
     use aurum_library::GameId;
+    #[test]
+    fn ping_hosts_are_checked() {
+        assert!(valid_host("1.1.1.1") && valid_host("eu.riot.net") && valid_host("::1"));
+        assert!(!valid_host("") && !valid_host("a b") && !valid_host("x;calc") && !valid_host(&"a".repeat(254)));
+    }
+
     #[test]
     fn find_game_by_id_returns_none_for_unknown() {
         assert!(find_game(&[], "steam:1").is_none());

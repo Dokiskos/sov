@@ -11,6 +11,20 @@ pub enum Change {
     Layer { exe: PathBuf, previous: Option<String> },
     /// `start` (process creation time) guards against resuming a different process that reused the pid.
     Suspended { pid: u32, start: u64, name: String },
+    /// An HKCU value (GPU preference, Game DVR); `previous` None = it did not exist.
+    Reg { key: String, name: String, previous: Option<RegData> },
+    /// The display was switched to its highest refresh rate for the session; undo = its saved mode.
+    Display { device: String },
+    /// Mouse thresholds and acceleration before "enhance pointer precision" was turned off.
+    Mouse { previous: [i32; 3] },
+    /// A power-plan setting (Wi-Fi power saving) before it was changed.
+    PowerSetting { sub: String, setting: String, ac: u32, dc: u32 },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum RegData {
+    Sz(String),
+    Dword(u32),
 }
 
 pub struct Journal {
