@@ -103,6 +103,10 @@ pub struct Settings {
     pub auto_update: bool,
     #[serde(default = "yes")]
     pub discord_rpc: bool,
+    #[serde(default)]
+    pub start_with_windows: bool,
+    #[serde(default)]
+    pub close_to_tray: bool,
 }
 
 fn yes() -> bool {
@@ -118,6 +122,8 @@ impl From<&LibraryStore> for Settings {
             theme: s.theme.clone(),
             auto_update: s.auto_update,
             discord_rpc: s.discord_rpc,
+            start_with_windows: s.start_with_windows,
+            close_to_tray: s.close_to_tray,
         }
     }
 }
@@ -129,6 +135,8 @@ pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
     store.theme = s.theme;
     store.auto_update = s.auto_update;
     store.discord_rpc = s.discord_rpc;
+    store.start_with_windows = s.start_with_windows;
+    store.close_to_tray = s.close_to_tray;
 }
 
 /// Applies settings to a copy and saves it; the caller swaps it in only on success.
@@ -621,6 +629,9 @@ pub fn set_settings(settings: Settings, state: State<SharedState>, presence: Sta
     let mut s = lock(&state)?;
     s.store = save_settings(&s.store, settings, &store_path(&s.data_dir)).map_err(|e| e.to_string())?;
     presence.send(discord::Msg::Enabled(s.store.discord_rpc));
+    if let Err(e) = crate::autostart::set(s.store.start_with_windows) {
+        log::warn!("autostart not updated: {e}");
+    }
     Ok(())
 }
 
@@ -653,7 +664,7 @@ mod tests {
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
         assert_eq!(Settings::from(&store).theme, "imperial");
-        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false };
+        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false, start_with_windows: false, close_to_tray: true };
         apply_settings(&mut store, s);
         let back = Settings::from(&store);
         assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
@@ -676,7 +687,7 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let mut store = aurum_library::LibraryStore::default();
         store.hide_on_launch = true;
-        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true, discord_rpc: true };
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false };
         // The save path's parent is a file, so saving fails.
         assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
         assert!(store.hide_on_launch && store.sgdb_api_key.is_none());

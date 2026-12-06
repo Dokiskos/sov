@@ -173,8 +173,19 @@ pub struct UninstallArgs {
 pub fn run_uninstall(args: UninstallArgs) -> Result<Option<String>, String> {
     let (paths, reg) = env_paths()?;
     let done = installer::uninstall(&paths, args.delete_user_data, &reg).map_err(|e| e.to_string())?;
+    if std::env::var_os(TEST_ROOT_VAR).is_none() {
+        remove_autostart();
+    }
     installer::schedule_self_delete(&done.dir).map_err(|e| e.to_string())?;
     Ok(done.user_data_error.map(|e| format!("Could not delete settings: {e}")))
+}
+
+/// The app's "Start with Windows" entry; a missing one is fine.
+fn remove_autostart() {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+    if let Ok(run) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", winreg::enums::KEY_SET_VALUE) {
+        let _ = run.delete_value("Sovereign Client");
+    }
 }
 
 #[tauri::command]

@@ -29,6 +29,8 @@ export interface Settings {
   theme: string;
   auto_update: boolean;
   discord_rpc: boolean;
+  start_with_windows: boolean;
+  close_to_tray: boolean;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {

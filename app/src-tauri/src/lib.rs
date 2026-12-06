@@ -1,3 +1,4 @@
+mod autostart;
 mod commands;
 mod discord;
 mod minecraft;
@@ -49,6 +50,11 @@ pub fn run() {
             app.manage(mc);
             app.manage(updater::Updater::default());
             app.manage(discord::start(store.discord_rpc));
+            if store.start_with_windows {
+                // Rewritten each start: the exe path could have moved.
+                let _ = autostart::set(true);
+            }
+            let to_tray = std::env::args().any(|a| a == autostart::TRAY_ARG);
             app.manage(Mutex::new(commands::AppState {
                 store,
                 games: vec![],
@@ -80,6 +86,15 @@ pub fn run() {
             }
             tray.build(app)?;
 
+            if to_tray {
+                // Started with Windows: no window, just the tray (HIDDEN keeps the app alive).
+                if let Some(w) = app.get_webview_window("main") {
+                    commands::HIDDEN.store(true, Ordering::SeqCst);
+                    if w.destroy().is_err() {
+                        commands::HIDDEN.store(false, Ordering::SeqCst);
+                    }
+                }
+            }
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
             Ok(())
@@ -132,9 +147,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| match event {
-            // Only the close we caused for a game keeps the app in the tray; the user's close (or "Quit") quits.
+            // The close we caused for a game, or any close with "keep in tray" on, keeps the app in the tray;
+            // "Quit" (an explicit exit code) always quits.
             RunEvent::ExitRequested { code: None, api, .. } => {
-                if commands::HIDDEN.swap(false, Ordering::SeqCst) {
+                let to_tray = app.state::<commands::SharedState>().lock().is_ok_and(|s| s.store.close_to_tray);
+                if commands::HIDDEN.swap(false, Ordering::SeqCst) || to_tray {
                     api.prevent_exit();
                 }
             }

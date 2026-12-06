@@ -12,7 +12,7 @@ interface Props {
   notify: Notify;
 }
 
-type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rpc";
+type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rpc" | "start_with_windows" | "close_to_tray";
 
 export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [saved, setSaved] = useState<Settings>();
@@ -94,6 +94,12 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         {toggle("hide_on_launch", "Hide Sovereign Client when a game starts")}
         {toggle("restore_on_exit", "Reopen Sovereign Client when the game closes")}
         {toggle("discord_rpc", "Show the game on Discord")}
+      </section>
+
+      <section className="set-card">
+        <h2 className="field-label">Startup</h2>
+        {toggle("start_with_windows", "Start with Windows")}
+        {toggle("close_to_tray", "Keep running in the tray when closed")}
       </section>
 
       <section className="set-card">

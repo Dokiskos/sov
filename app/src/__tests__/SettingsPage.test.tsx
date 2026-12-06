@@ -13,7 +13,7 @@ vi.mock("../api", () => ({
   unhideGame: vi.fn(),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -95,4 +95,16 @@ test("Library lists hidden games and shows one again", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Show" }));
   await waitFor(() => expect(screen.queryByText("Oops")).toBeNull());
   expect(unhideGame).toHaveBeenCalledWith("steam:9");
+});
+
+test("Startup toggles save start with Windows and keep in tray", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const start = await screen.findByRole("switch", { name: "Start with Windows" });
+  await waitFor(() => expect(start).not.toBeChecked());
+  fireEvent.click(start);
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, start_with_windows: true }));
+  fireEvent.click(screen.getByRole("switch", { name: "Keep running in the tray when closed" }));
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, start_with_windows: true, close_to_tray: true }));
 });

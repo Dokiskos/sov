@@ -48,6 +48,10 @@ pub struct LibraryStore {
     pub play: HashMap<GameId, PlayStats>,
     /// Shown first in the library, in this order.
     pub favorites: Vec<GameId>,
+    /// Start (in the tray) when Windows starts.
+    pub start_with_windows: bool,
+    /// Closing the window keeps the app in the tray; "Quit" in the tray menu ends it.
+    pub close_to_tray: bool,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -70,6 +74,8 @@ impl Default for LibraryStore {
             hidden: vec![],
             play: HashMap::new(),
             favorites: vec![],
+            start_with_windows: false,
+            close_to_tray: false,
             load_failed: false,
         }
     }
