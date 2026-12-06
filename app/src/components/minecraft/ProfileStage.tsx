@@ -9,16 +9,26 @@ export function kindTag(p: McProfileView): [string, string] {
 }
 
 /** The profile's art, or a kind-colored gradient while there is none (or it fails to load).
- * `big`: Mojang's version art is only 540 px square, so a large stage shows it sharp at about
- * its own size on the right, over a blurred copy, instead of stretching it. */
+ * `big`: a square picture (Mojang's 540 px fallback, used when the wiki has no wide banner) is
+ * shown sharp at about its own size on the right, over a blurred copy, instead of stretched. */
 export function ProfileArt({ profile, className, big = false }: { profile: McProfileView; className: string; big?: boolean }) {
   const src = artSrc(profile.art_src);
   const [broken, setBroken] = useState<string | null>(null);
+  const [square, setSquare] = useState(false);
   const ok = src && src !== broken;
-  const split = big && !profile.art; // a picture the user chose is shown whole
+  const split = big && square && !profile.art; // a picture the user chose is shown whole
   return (
     <span className={`${className} mc-art-${kindTag(profile)[1]}`} aria-hidden>
-      {ok && <img className={split ? "backdrop" : undefined} src={src} alt="" decoding="async" onError={() => setBroken(src)} />}
+      {ok && (
+        <img
+          className={split ? "backdrop" : undefined}
+          src={src}
+          alt=""
+          decoding="async"
+          onLoad={(e) => setSquare(e.currentTarget.naturalWidth < e.currentTarget.naturalHeight * 1.4)}
+          onError={() => setBroken(src)}
+        />
+      )}
       {ok && split && <img className="sharp" src={src} alt="" decoding="async" />}
     </span>
   );

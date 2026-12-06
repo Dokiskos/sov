@@ -196,7 +196,7 @@ fn progress(app: &AppHandle, id: &str, step: &str, percent: u8, message: Option<
 }
 
 fn cached_art(paths: &McPaths, mc: &str) -> Option<PathBuf> {
-    Some(paths.cache().join("art").join(format!("{mc}.jpg"))).filter(|p| valid_token(mc) && p.is_file())
+    Some(aurum_minecraft::art::image_path(&paths.cache(), mc)).filter(|p| valid_token(mc) && p.is_file())
 }
 
 /// Fetches the version image once per session off the calling thread, then emits `mc-art`.
