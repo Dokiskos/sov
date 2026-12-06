@@ -302,18 +302,25 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
             )}
 
             {origin === "curseforge" && (
-              <ul className="mc-hits mc-packs">
+              <ul className="mc-cards mc-pack-cards">
                 {cfList?.length === 0 && <p className="mc-modal-sub">{t("No CurseForge instances found")}</p>}
-                {cfList?.map((i) => (
-                  <li key={i.dir}>
-                    <button className={i.dir === cf?.dir ? "on" : ""} aria-pressed={i.dir === cf?.dir} onClick={() => setCf(i)}>
-                      <b>{i.name}</b>
-                      <small>
-                        {LOADER_LABEL[i.loader]} · {i.mc} · {i.mods} mods
-                      </small>
-                    </button>
-                  </li>
-                ))}
+                {cfList?.map((i, n) => {
+                  const on = i.dir === cf?.dir;
+                  return (
+                    <li key={i.dir} className={`mc-card${on ? " on" : ""}`} style={{ "--i": Math.min(n, 20) } as CSSProperties}>
+                      <button className="mc-pick" aria-pressed={on} onClick={() => setCf(i)}>
+                        <div className="mc-card-banner">{i.thumb && <img src={i.thumb} alt="" loading="lazy" className="blur" />}</div>
+                        <div className="mc-card-body">
+                          {i.thumb ? <img className="mc-card-icon" src={i.thumb} alt="" loading="lazy" /> : <span className="mc-card-icon" />}
+                          <b className="mc-card-title" title={i.name}>{i.name}</b>
+                          <small className="mc-card-meta">
+                            {LOADER_LABEL[i.loader]} · {i.mc} · {i.mods} mods
+                          </small>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

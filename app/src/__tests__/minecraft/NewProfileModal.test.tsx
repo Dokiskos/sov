@@ -33,7 +33,7 @@ test("rust_is_disabled_coming_soon", async () => {
 });
 
 test("curseforge lists local instances and creates from the chosen one", async () => {
-  const inst = { name: "Vulkan Optimization", dir: "C:\cf\Vulkan Optimization", mc: "26.3", loader: "fabric", loader_version: "0.20.1", mods: 27 };
+  const inst = { name: "Vulkan Optimization", dir: "C:\cf\Vulkan Optimization", mc: "26.3", loader: "fabric", loader_version: "0.20.1", mods: 27, thumb: null };
   const base = vi.mocked(invoke).getMockImplementation()!;
   vi.mocked(invoke).mockImplementation(async (cmd, args) => (cmd === "mc_cf_instances" ? [inst] : base(cmd, args)));
   renderModal();

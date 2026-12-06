@@ -23,6 +23,8 @@ pub struct CfInstance {
     pub loader: Loader,
     pub loader_version: Option<String>,
     pub mods: usize,
+    /// The modpack's picture on CurseForge's CDN, when the instance came from a modpack.
+    pub thumb: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +34,14 @@ struct Manifest {
     game_version: String,
     #[serde(rename = "baseModLoader")]
     base: Option<Base>,
+    #[serde(rename = "installedModpack", default)]
+    pack: Option<Pack>,
+}
+
+#[derive(Deserialize)]
+struct Pack {
+    #[serde(rename = "thumbnailUrl", default)]
+    thumbnail: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -60,7 +70,9 @@ pub fn read_instance(dir: &Path) -> Result<CfInstance, McError> {
     let bytes = std::fs::read(dir.join("minecraftinstance.json"))?;
     let m: Manifest = serde_json::from_slice(&bytes).map_err(|e| McError::Invalid(format!("not a CurseForge instance: {e}")))?;
     let (loader, loader_version) = m.base.map(|b| parse_loader(&b.name)).unwrap_or((Loader::Vanilla, None));
-    Ok(CfInstance { name: m.name, dir: dir.to_path_buf(), mc: m.game_version, loader, loader_version, mods: jars(dir).len() })
+    // Only CurseForge's own image host (the page's image policy allows just that one).
+    let thumb = m.pack.and_then(|p| p.thumbnail).filter(|u| u.starts_with("https://media.forgecdn.net/"));
+    Ok(CfInstance { name: m.name, dir: dir.to_path_buf(), mc: m.game_version, loader, loader_version, mods: jars(dir).len(), thumb })
 }
 
 /// "fabric-0.20.1-26.3" -> (Fabric, "0.20.1"); "forge-47.2.0", "neoforge-21.1.77" likewise.
@@ -180,7 +192,7 @@ mod tests {
         std::fs::create_dir_all(d.join("saves/World/region")).unwrap();
         std::fs::write(
             d.join("minecraftinstance.json"),
-            r#"{"name":"Vulkan Optimization","gameVersion":"26.3","baseModLoader":{"name":"fabric-0.20.1-26.3"}}"#,
+            r#"{"name":"Vulkan Optimization","gameVersion":"26.3","baseModLoader":{"name":"fabric-0.20.1-26.3"},"installedModpack":{"thumbnailUrl":"https://media.forgecdn.net/avatars/1/2.png"}}"#,
         )
         .unwrap();
         std::fs::write(d.join("mods/sodium.jar"), b"SODIUM").unwrap();
@@ -199,6 +211,7 @@ mod tests {
         let l = list(t.path());
         assert_eq!(l.len(), 1);
         assert_eq!((l[0].mc.as_str(), l[0].loader, l[0].loader_version.as_deref(), l[0].mods), ("26.3", Loader::Fabric, Some("0.20.1"), 2));
+        assert_eq!(l[0].thumb.as_deref(), Some("https://media.forgecdn.net/avatars/1/2.png"));
         assert_eq!(parse_loader("neoforge-21.1.77"), (Loader::NeoForge, Some("21.1.77".into())));
         assert_eq!(parse_loader("forge-47.2.0"), (Loader::Forge, Some("47.2.0".into())));
         assert_eq!(parse_loader(""), (Loader::Vanilla, None));

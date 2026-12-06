@@ -229,7 +229,7 @@ export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_ver
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
 export const mcSearchPacks = (query: string, offset: number) => invoke<ModHit[]>("mc_search_packs", { query, offset });
-export interface CfInstance { name: string; dir: string; mc: string; loader: Loader; loader_version: string | null; mods: number }
+export interface CfInstance { name: string; dir: string; mc: string; loader: Loader; loader_version: string | null; mods: number; thumb: string | null }
 export const mcCfInstances = () => invoke<CfInstance[]>("mc_cf_instances");
 export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", { req });
 export const mcRetry = (id: string) => invoke<void>("mc_retry", { id });
