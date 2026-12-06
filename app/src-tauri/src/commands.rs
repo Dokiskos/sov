@@ -703,6 +703,9 @@ pub fn open_folder(id: String, state: State<SharedState>) -> Result<(), String> 
 
 #[tauri::command]
 pub fn add_manual_game(exe_path: String, app: AppHandle, state: State<SharedState>) -> Result<Game, String> {
+    if std::env::current_exe().is_ok_and(|me| in_own_folder(Path::new(&exe_path), &me)) {
+        return Err("This is Sovereign Client itself".into());
+    }
     let (game, games, scanning, r) = {
         let mut s = lock(&state)?;
         let existing = s.games.clone();
@@ -798,6 +801,12 @@ pub fn get_profile() -> Profile {
     }
 }
 
+/// True for the launcher's own exe and anything beside it (the uninstaller).
+fn in_own_folder(exe: &Path, me: &Path) -> bool {
+    let low = |p: &Path| p.to_string_lossy().to_lowercase();
+    exe.parent().zip(me.parent()).is_some_and(|(a, b)| low(a) == low(b))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -806,6 +815,13 @@ mod tests {
     fn ping_hosts_are_checked() {
         assert!(valid_host("1.1.1.1") && valid_host("eu.riot.net") && valid_host("::1"));
         assert!(!valid_host("") && !valid_host("a b") && !valid_host("x;calc") && !valid_host(&"a".repeat(254)));
+    }
+
+    #[test]
+    fn own_exe_and_uninstaller_are_refused() {
+        let me = Path::new(r"C:\Apps\Doki Launcher\Doki Launcher.exe");
+        assert!(in_own_folder(Path::new(r"c:\apps\doki launcher\Uninstall Doki Launcher.exe"), me));
+        assert!(!in_own_folder(Path::new(r"C:\Games\Roblox.exe"), me));
     }
 
     #[test]

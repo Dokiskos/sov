@@ -63,6 +63,10 @@ impl Engine<'_> {
         });
         step(p.mouse_accel_off, "Mouse acceleration", &|| self.flat_mouse());
         step(p.wifi_power_off, "Wi-Fi power saving", &|| self.wifi_full_power());
+        // The journal holds exactly what was changed; logged so a run can be checked afterwards.
+        for c in self.journal.load().unwrap_or_default() {
+            log::info!("applied: {c:?}");
+        }
         errs
     }
 
@@ -141,7 +145,13 @@ impl Engine<'_> {
         if p.priority == Priority::Normal {
             return None;
         }
-        self.ops.set_priority(pid, p.priority).err().map(|e| not_applied("CPU priority", e))
+        match self.ops.set_priority(pid, p.priority) {
+            Ok(()) => {
+                log::info!("applied: CPU priority {:?} for pid {pid}", p.priority);
+                None
+            }
+            Err(e) => Some(not_applied("CPU priority", e)),
+        }
     }
 
     /// Undoes the journal newest first, then clears it, even if some steps failed.
@@ -152,8 +162,9 @@ impl Engine<'_> {
             vec![]
         });
         for c in changes.iter().rev() {
-            if let Err(e) = self.revert(c) {
-                errs.push(format!("Could not revert {}: {e}", label(c)));
+            match self.revert(c) {
+                Ok(()) => log::info!("reverted: {c:?}"),
+                Err(e) => errs.push(format!("Could not revert {}: {e}", label(c))),
             }
         }
         if let Err(e) = self.journal.clear() {

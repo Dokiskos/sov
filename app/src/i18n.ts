@@ -240,6 +240,7 @@ const TR: Record<string, string> = {
   "Profile name can be at most 64 characters": "Profil adı en fazla 64 karakter olabilir",
   "Profile name must be 1–64 characters": "Profil adı 1-64 karakter olmalı",
   "Profile not found": "Profil bulunamadı",
+  "This is Sovereign Client itself": "Bu Sovereign Client'ın kendisi",
   "Profile setup is not complete": "Profil kurulumu tamamlanmadı",
   "RAM must be between 1024 and 65536 MB": "RAM 1024 ile 65536 MB arasında olmalı",
   "Setup info not found; delete the profile and create it again": "Kurulum bilgisi bulunamadı; profili silip yeniden oluştur",
