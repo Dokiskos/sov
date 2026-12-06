@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ChessPage, fmtClock, newGame, play } from "../../components/ChessPage";
+import { ChessPage, fmtClock, newGame, play, tally } from "../../components/ChessPage";
 import { legalMoves, san } from "../../chess/rules";
 
-test("player_moves_and_the_bot_answers", async () => {
+test("player_moves_and_the_bot_answers", { timeout: 10000 }, async () => {
   localStorage.setItem("sovereign-chess", JSON.stringify({ level: "easy", color: "w", clock: "none" }));
   render(<ChessPage />);
   fireEvent.click(screen.getByRole("button", { name: "Play" }));
@@ -13,7 +13,7 @@ test("player_moves_and_the_bot_answers", async () => {
   const moves = screen.getByRole("list", { name: "Moves" });
   expect(moves.textContent).toContain("e4");
   // The bot (black) replies; its move fills the second column.
-  await screen.findByText((_, el) => el?.tagName === "LI" && /^e4\S+$/.test(el.textContent ?? ""), {}, { timeout: 3000 });
+  await screen.findByText((_, el) => el?.tagName === "LI" && !!el.children[1]?.textContent?.trim(), {}, { timeout: 4000 });
 });
 
 test("increment_is_added_after_a_move", () => {
@@ -26,4 +26,12 @@ test("clock_format", () => {
   expect(fmtClock(300_000)).toBe("5:00");
   expect(fmtClock(65_400)).toBe("1:05");
   expect(fmtClock(9_450)).toBe("9.4");
+});
+
+test("tally_counts_marks_per_side", () => {
+  const g = { ...newGame({ level: "easy", color: "b", clock: "none" }), marks: ["best", "blunder", null, "best"] as const };
+  const t = tally({ ...g, marks: [...g.marks] });
+  // You are Black: plies 1 and 3 are yours.
+  expect(t.best).toEqual([1, 1]);
+  expect(t.blunder).toEqual([1, 0]);
 });

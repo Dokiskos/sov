@@ -3,7 +3,7 @@ import { inCheck, legalMoves, makeMove, type Color, type Move, type State } from
 
 export type Level = "easy" | "medium" | "hard";
 
-const VALUE: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+export const VALUE: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const MATE = 100000;
 
 /** Positional bonus for a piece on square `s`, seen from its own side. */
@@ -96,22 +96,24 @@ export function botDelay(level: Level, clockLeft: number, rng: () => number = Ma
   return Math.min(min + rng() * (max - min), clockLeft / 40);
 }
 
-/** The bot's move. `rng` returns 0..1 (Math.random in play, fixed in tests). */
-export function bestMove(st: State, level: Level, rng: () => number = Math.random, msCap = Infinity): Move | null {
-  const moves = ordered(legalMoves(st));
-  if (moves.length === 0) return null;
-  const cfg = SETTINGS[level];
-  if (rng() < cfg.blunder) return moves[Math.floor(rng() * moves.length)];
-  const s: Search = { deadline: Date.now() + Math.min(cfg.ms, msCap), nodes: 0, quiet: cfg.quiet };
-  let scored = moves.map((m) => ({ m, v: 0 }));
-  // Iterative deepening: each finished depth re-orders the moves; a timeout keeps the last finished one.
-  for (let depth = 1; depth <= cfg.depth; depth++) {
+export interface Scored {
+  m: Move;
+  /** centipawns for the side to move */
+  v: number;
+}
+
+/**
+ * Every legal move with its score, best first. `exact` scores each move fully (needed to compare
+ * moves); otherwise only the best is exact. Iterative deepening: a timeout keeps the last finished depth.
+ */
+export function rootScores(st: State, o: { depth: number; ms: number; quiet: boolean; exact: boolean }): Scored[] {
+  const s: Search = { deadline: Date.now() + o.ms, nodes: 0, quiet: o.quiet };
+  let scored = ordered(legalMoves(st)).map((m) => ({ m, v: 0 }));
+  for (let depth = 1; depth <= o.depth && scored.length; depth++) {
     try {
       let alpha = -MATE - 1;
       const next = scored.map(({ m }) => {
-        // Noisy bots need every move's real score; the strong one only needs the best.
-        const floor = cfg.noise > 0 ? -MATE - 1 : alpha;
-        const v = -negamax(makeMove(st, m), depth - 1, -MATE - 1, -floor, 1, s);
+        const v = -negamax(makeMove(st, m), depth - 1, -MATE - 1, -(o.exact ? -MATE - 1 : alpha), 1, s);
         alpha = Math.max(alpha, v);
         return { m, v };
       });
@@ -121,6 +123,17 @@ export function bestMove(st: State, level: Level, rng: () => number = Math.rando
       break;
     }
   }
+  return scored;
+}
+
+/** The bot's move. `rng` returns 0..1 (Math.random in play, fixed in tests). */
+export function bestMove(st: State, level: Level, rng: () => number = Math.random, msCap = Infinity): Move | null {
+  const cfg = SETTINGS[level];
+  const moves = legalMoves(st);
+  if (moves.length === 0) return null;
+  if (rng() < cfg.blunder) return moves[Math.floor(rng() * moves.length)];
+  // Noisy bots need every move's real score; the strong one only needs the best.
+  const scored = rootScores(st, { depth: cfg.depth, ms: Math.min(cfg.ms, msCap), quiet: cfg.quiet, exact: cfg.noise > 0 });
   // Weaker bots misjudge: each move's score gets random noise before the pick.
   const pick = scored.map(({ m, v }) => ({ m, v: v + (rng() * 2 - 1) * cfg.noise }));
   return pick.reduce((a, b) => (b.v > a.v ? b : a)).m;

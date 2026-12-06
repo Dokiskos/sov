@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { analyse, MARKS, type Mark } from "../chess/analysis";
 import { bestMove, botDelay, type Level } from "../chess/bot";
+import type { Req } from "../chess/bot.worker";
 import {
   inCheck,
   legalMoves,
@@ -30,6 +32,36 @@ const NAME: Record<Kind, string> = { k: "king", q: "queen", r: "rook", b: "bisho
 const LEVELS: Level[] = ["easy", "medium", "hard"];
 const LEVEL_LABEL: Record<Level, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const SETUP_KEY = "sovereign-chess";
+const MARK_LABEL: Record<Mark, string> = {
+  brilliant: "Brilliant",
+  great: "Great",
+  best: "Best",
+  excellent: "Excellent",
+  good: "Good",
+  inaccuracy: "Inaccuracy",
+  mistake: "Mistake",
+  miss: "Miss",
+  blunder: "Blunder",
+};
+const MARK_SYMBOL: Record<Mark, string> = {
+  brilliant: "!!",
+  great: "!",
+  best: "★",
+  excellent: "✓",
+  good: "✓",
+  inaccuracy: "?!",
+  mistake: "?",
+  miss: "✕",
+  blunder: "??",
+};
+
+function Badge({ mark }: { mark: Mark }) {
+  return (
+    <i className={`mk mk-${mark}`} title={t(MARK_LABEL[mark])} aria-label={t(MARK_LABEL[mark])}>
+      {MARK_SYMBOL[mark]}
+    </i>
+  );
+}
 
 interface Setup {
   level: Level;
@@ -38,7 +70,14 @@ interface Setup {
 }
 
 export interface Game {
+  id: number;
   st: State;
+  /** the position before the last move */
+  before: State | null;
+  /** one per move, filled in as each analysis finishes */
+  marks: (Mark | null)[];
+  /** each side's winning chance after its latest analysed move */
+  wp: { w?: number; b?: number };
   seen: string[];
   moves: string[];
   last: Move | null;
@@ -53,7 +92,11 @@ export function newGame(s: Setup, rng = Math.random): Game {
   const st = parseFen(START);
   const base = CLOCKS[s.clock]?.base ?? 0;
   return {
+    id: Math.random(),
     st,
+    before: null,
+    marks: [],
+    wp: {},
     seen: [positionKey(st)],
     moves: [],
     last: null,
@@ -72,24 +115,35 @@ export function play(g: Game, m: Move): Game {
   const seen = [...g.seen, positionKey(st)];
   const inc = CLOCKS[g.clock]?.inc ?? 0;
   const time = { ...g.time, [g.st.turn]: g.time[g.st.turn] + inc };
-  return { ...g, st, seen, moves: [...g.moves, label], last: m, over: result(st, seen), time };
+  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], marks: [...g.marks, null], last: m, over: result(st, seen), time };
 }
 
-/** The bot thinks in a worker; where workers don't exist (tests) it thinks here instead. */
-function think(st: State, level: Level, ms: number): Promise<Move | null> {
-  if (typeof Worker === "undefined") return new Promise((r) => setTimeout(() => r(bestMove(st, level, Math.random, ms)), 0));
+/** Work for the worker (bot move, move analysis); where workers don't exist (tests) it runs here. */
+function ask<T>(req: Req, here: () => T): Promise<T> {
+  if (typeof Worker === "undefined") return new Promise((r) => setTimeout(() => r(here()), 0));
   return new Promise((resolve) => {
     const w = new Worker(new URL("../chess/bot.worker.ts", import.meta.url), { type: "module" });
-    w.onmessage = (e: MessageEvent<Move | null>) => {
+    w.onmessage = (e: MessageEvent<T>) => {
       resolve(e.data);
       w.terminate();
     };
     w.onerror = () => {
-      resolve(bestMove(st, level, Math.random, ms));
+      resolve(here());
       w.terminate();
     };
-    w.postMessage({ fen: toFen(st), level, ms });
+    w.postMessage(req);
   });
+}
+
+const think = (st: State, level: Level, ms: number) =>
+  ask<Move | null>({ kind: "move", fen: toFen(st), level, ms }, () => bestMove(st, level, Math.random, ms));
+
+/** Counts of each mark per side: [you, bot]. */
+export function tally(g: Game): Record<Mark, [number, number]> {
+  const out = Object.fromEntries(MARKS.map((m) => [m, [0, 0]])) as Record<Mark, [number, number]>;
+  // Ply 0 is White's first move.
+  g.marks.forEach((m, ply) => m && out[m][(ply % 2 === 0) === (g.you === "w") ? 0 : 1]++);
+  return out;
 }
 
 function loadSetup(): Setup {
@@ -156,6 +210,22 @@ export function ChessPage() {
       live = false;
     };
   }, [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Every move gets its mark once the analysis (in a worker) finishes.
+  useEffect(() => {
+    if (!g?.before || !g.last) return;
+    const { id, before, last } = g;
+    const ply = g.moves.length - 1;
+    const mover = before.turn;
+    const prevWp = g.wp[mover];
+    ask({ kind: "analyse", fen: toFen(before), move: last, prevWp }, () => analyse(before, last, prevWp, 300)).then((r) =>
+      setG((cur) =>
+        cur && cur.id === id && cur.marks.length > ply
+          ? { ...cur, marks: cur.marks.map((m, i) => (i === ply ? r.mark : m)), wp: { ...cur.wp, [mover]: r.wp } }
+          : cur,
+      ),
+    );
+  }, [g?.moves.length, g?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clocks run from White's first move.
   const running = !!g && !!CLOCKS[g.clock] && !g.over.over && g.moves.length > 0;
@@ -241,6 +311,7 @@ export function ChessPage() {
   const bot = g.you === "w" ? "b" : "w";
   const timed = !!CLOCKS[g.clock];
   const status = g.over.over ? outcome(g.over, g.you) : "";
+  const lastMark = g.marks[g.marks.length - 1];
 
   return (
     <section className="settings chess">
@@ -268,6 +339,7 @@ export function ChessPage() {
                 onClick={() => click(sq)}
               >
                 {p && <span className={`pc ${p.c}`}>{GLYPH[p.k]}</span>}
+                {sq === g.last?.to && lastMark && <Badge mark={lastMark} />}
               </button>
             );
           })}
@@ -300,8 +372,12 @@ export function ChessPage() {
               .filter((_, i) => i % 2 === 0)
               .map((w, i) => (
                 <li key={i}>
-                  <span>{w}</span>
-                  <span>{g.moves[i * 2 + 1] ?? ""}</span>
+                  <span>
+                    {w} {g.marks[i * 2] && <Badge mark={g.marks[i * 2]!} />}
+                  </span>
+                  <span>
+                    {g.moves[i * 2 + 1] ?? ""} {g.marks[i * 2 + 1] && <Badge mark={g.marks[i * 2 + 1]!} />}
+                  </span>
                 </li>
               ))}
           </ol>
@@ -310,6 +386,30 @@ export function ChessPage() {
             {timed && <b className="chess-clock">{fmtClock(g.time[g.you])}</b>}
           </div>
           {status && <p className="chess-result" role="status">{status}</p>}
+          {g.over.over && (
+            <table className="chess-tally">
+              <thead>
+                <tr>
+                  <th />
+                  <th>{t("You")}</th>
+                  <th />
+                  <th>{t("Bot")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(tally(g)).map(([m, [you, them]]) => (
+                  <tr key={m} className={`row-${m}`}>
+                    <th>{t(MARK_LABEL[m as Mark])}</th>
+                    <td>{you}</td>
+                    <td>
+                      <Badge mark={m as Mark} />
+                    </td>
+                    <td>{them}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <div className="field-row">
             {g.over.over ? (
               <button className="btn-primary" onClick={() => setG(null)}>{t("New game")}</button>

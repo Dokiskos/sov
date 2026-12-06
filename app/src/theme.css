@@ -723,6 +723,31 @@ select.input option { background: var(--raised); color: var(--ink); }
 .chess-moves { flex: 1; min-height: 160px; max-height: 320px; overflow-y: auto; margin: 0; padding: 8px 14px 8px 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .chess-moves li { padding: 2px 0; }
 .chess-moves li span { display: inline-block; min-width: 72px; }
+.chess-board .mk { position: absolute; top: 3%; right: 3%; width: 34%; height: 34%; font-size: min(13px, 1.8vh); z-index: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); animation: pop 0.2s ease both; }
+.mk { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 800 10px/1 var(--body, system-ui); font-style: normal; color: #fff; vertical-align: middle; letter-spacing: -0.04em; }
+.mk-brilliant { background: #1ba8a0; }
+.mk-great { background: #4f86d8; }
+.mk-best { background: #78b13f; }
+.mk-excellent { background: #5ea64a; }
+.mk-good { background: #8c9b72; }
+.mk-inaccuracy { background: #e3ae1c; color: #1b1505; }
+.mk-mistake { background: #e8823a; }
+.mk-miss { background: #e25c55; }
+.mk-blunder { background: #cf3434; }
+.chess-tally { width: 100%; border-collapse: collapse; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.chess-tally th, .chess-tally td { padding: 5px 10px; text-align: center; font-weight: 700; }
+.chess-tally thead th { color: var(--ink-mute); font-weight: 600; font-size: 12px; }
+.chess-tally tbody th { text-align: left; color: var(--ink); }
+.chess-tally .row-brilliant td { color: #1ba8a0; }
+.chess-tally .row-great td { color: #4f86d8; }
+.chess-tally .row-best td, .chess-tally .row-excellent td { color: #78b13f; }
+.chess-tally .row-good td { color: #8c9b72; }
+.chess-tally .row-inaccuracy td { color: #e3ae1c; }
+.chess-tally .row-mistake td { color: #e8823a; }
+.chess-tally .row-miss td { color: #e25c55; }
+.chess-tally .row-blunder td { color: #cf3434; }
+.chess-tally td .mk { color: #fff; }
+.chess-tally .row-inaccuracy td .mk { color: #1b1505; }
 .chess-result { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--ink); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
