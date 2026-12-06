@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
 import type { Notify } from "../Toast";
+import { t } from "../../i18n";
 
 interface Props {
   profile: McProfileView;
@@ -53,13 +54,13 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
   return (
     <div className="mc-panel-body mc-settings">
       <label className="mc-field">
-        <span className="field-label">Name</span>
+        <span className="field-label">{t("Name")}</span>
         <input className="input" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
       </label>
 
       <div className="mc-field">
         <label className="toggle">
-          <span className="field-label">RAM: automatic</span>
+          <span className="field-label">{t("RAM: automatic")}</span>
           <input type="checkbox" role="switch" className="switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
         </label>
         {!auto && (
@@ -71,36 +72,36 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
       </div>
 
       <div className="mc-field">
-        <span className="field-label">Resolution</span>
+        <span className="field-label">{t("Resolution")}</span>
         <div className="mc-res">
-          <input className="input" inputMode="numeric" aria-label="Width" placeholder="Width" value={width} onChange={(e) => setWidth(e.target.value)} />
+          <input className="input" inputMode="numeric" aria-label={t("Width")} placeholder={t("Width")} value={width} onChange={(e) => setWidth(e.target.value)} />
           <span>×</span>
-          <input className="input" inputMode="numeric" aria-label="Height" placeholder="Height" value={height} onChange={(e) => setHeight(e.target.value)} />
+          <input className="input" inputMode="numeric" aria-label={t("Height")} placeholder={t("Height")} value={height} onChange={(e) => setHeight(e.target.value)} />
         </div>
       </div>
 
       <details className="mc-field">
-        <summary className="field-label">Advanced</summary>
+        <summary className="field-label">{t("Advanced")}</summary>
         <label className="mc-field">
-          <span className="field-help">Extra JVM arguments</span>
+          <span className="field-help">{t("Extra JVM arguments")}</span>
           <textarea className="input mc-jvm" spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
         </label>
       </details>
 
       <div className="field-row">
-        <button className="btn-primary" onClick={save}>Save</button>
+        <button className="btn-primary" onClick={save}>{t("Save")}</button>
       </div>
 
       <div className="mc-field">
-        <span className="field-label">Image</span>
+        <span className="field-label">{t("Image")}</span>
         <div className="field-row">
-          <button className="btn" onClick={chooseArt}>Choose image</button>
-          {p.art && <button className="btn" onClick={() => update({ art: null })}>Reset to default</button>}
+          <button className="btn" onClick={chooseArt}>{t("Choose image")}</button>
+          {p.art && <button className="btn" onClick={() => update({ art: null })}>{t("Reset to default")}</button>}
         </div>
       </div>
 
       <div className="mc-field">
-        <button className="btn mc-danger" onClick={onDelete}>Delete profile</button>
+        <button className="btn mc-danger" onClick={onDelete}>{t("Delete profile")}</button>
       </div>
     </div>
   );

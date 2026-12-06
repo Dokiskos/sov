@@ -38,6 +38,7 @@ import { Rail, type Half, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Toast, type Notify, type ToastMsg } from "./components/Toast";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { t } from "./i18n";
 
 const HALF_KEY = "sovereign-half";
 
@@ -193,7 +194,7 @@ export default function App() {
       setFilter("all");
       setQuery("");
       go("library");
-      notify(`${game.name} added to your library`, "info");
+      notify(t("{name} added to your library", { name: game.name }), "info");
     } catch (e) {
       notify(String(e));
     }
@@ -205,7 +206,7 @@ export default function App() {
       // Lists arrive only via "library-updated": this reply is unfilled and may be older than an emitted list.
       const list = await rescan();
       const n = filterGames(list, "all", "").length;
-      notify(`Scan complete · ${n} ${n === 1 ? "game" : "games"}`, "info");
+      notify(n === 1 ? t("Scan complete · 1 game") : t("Scan complete · {n} games", { n }), "info");
     } catch (e) {
       setBusy(false);
       notify(String(e));
@@ -244,7 +245,7 @@ export default function App() {
     try {
       await hideGame(game.id); // the shorter list arrives via "library-updated"
       setSelectedId(undefined);
-      notify(`${game.name} hidden. Settings › Library shows it again.`, "info");
+      notify(t("{name} hidden. Settings › Library shows it again.", { name: game.name }), "info");
     } catch (e) {
       notify(String(e));
     }

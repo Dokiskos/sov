@@ -1,6 +1,7 @@
 import type { Game } from "../api";
 import { filterGames, type SortOrder, type SourceFilter } from "../filter";
 import { GameCard } from "./GameCard";
+import { t } from "../i18n";
 
 interface Props {
   games: Game[];
@@ -18,18 +19,18 @@ interface Props {
 }
 
 const TABS: { value: SourceFilter; label: string }[] = [
-  { value: "all", label: "All" },
+  { value: "all", label: t("All") },
   { value: "steam", label: "Steam" },
   { value: "epic", label: "Epic" },
-  { value: "other", label: "Other" },
+  { value: "other", label: t("Other") },
 ];
 
 export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame, sort, onSort, favorites }: Props) {
   return (
     <section className="shelf">
       <div className="shelf-head">
-        <h2>Library</h2>
-        <div className="tabs" role="radiogroup" aria-label="Source">
+        <h2>{t("Library")}</h2>
+        <div className="tabs" role="radiogroup" aria-label={t("Source")}>
           {TABS.map((t) => (
             <button
               key={t.value}
@@ -43,10 +44,10 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
             </button>
           ))}
         </div>
-        <select className="input sort" aria-label="Sort" value={sort} onChange={(e) => onSort(e.target.value as SortOrder)}>
+        <select className="input sort" aria-label={t("Sort")} value={sort} onChange={(e) => onSort(e.target.value as SortOrder)}>
           <option value="name">A–Z</option>
-          <option value="recent">Recently played</option>
-          <option value="most">Most played</option>
+          <option value="recent">{t("Recently played")}</option>
+          <option value="most">{t("Most played")}</option>
         </select>
       </div>
 
@@ -55,18 +56,18 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
           {scanning ? (
             <>
               <div className="spinner" />
-              <p className="empty-sub">Scanning for games…</p>
+              <p className="empty-sub">{t("Scanning for games…")}</p>
             </>
           ) : (
             <>
-              <p className="empty-title">No games found</p>
-              <button className="btn-primary" onClick={onAddGame}>Add game</button>
+              <p className="empty-title">{t("No games found")}</p>
+              <button className="btn-primary" onClick={onAddGame}>{t("Add game")}</button>
             </>
           )}
         </div>
       ) : shown.length === 0 ? (
         <div className="empty">
-          <p className="empty-sub">No matching games.</p>
+          <p className="empty-sub">{t("No matching games.")}</p>
         </div>
       ) : (
         <div className="grid">

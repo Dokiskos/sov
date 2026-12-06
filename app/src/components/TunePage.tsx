@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { tuneGet, tuneSetFreezeList, tuneSetProfile, type Game, type Priority, type TuneProfile, type TuneView } from "../api";
 import type { Notify } from "./Toast";
+import { t } from "../i18n";
 
 const OFF: TuneProfile = { power_plan: false, priority: "normal", fso_off: false, ram_saver: false, last_exe: null };
 
@@ -59,12 +60,12 @@ export function TunePage({ games, notify }: Props) {
 
   return (
     <section className="settings">
-      <h1>FPS Profiles</h1>
+      <h1>{t("FPS Profiles")}</h1>
 
       <section className="set-card">
         <label className="toggle">
-          <span>Game</span>
-          <select className="input" aria-label="Game" value={gameId} onChange={(e) => setId(e.target.value)}>
+          <span>{t("Game")}</span>
+          <select className="input" aria-label={t("Game")} value={gameId} onChange={(e) => setId(e.target.value)}>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -72,28 +73,28 @@ export function TunePage({ games, notify }: Props) {
             ))}
           </select>
         </label>
-        {flag("power_plan", "High performance power plan")}
+        {flag("power_plan", t("High performance power plan"))}
         <label className="toggle">
-          <span>CPU priority</span>
+          <span>{t("CPU priority")}</span>
           <select
             className="input"
-            aria-label="CPU priority"
+            aria-label={t("CPU priority")}
             disabled={!view || !gameId}
             value={p.priority}
             onChange={(e) => save({ ...p, priority: e.target.value as Priority })}
           >
-            <option value="normal">Normal</option>
-            <option value="above_normal">Above normal</option>
-            <option value="high">High</option>
+            <option value="normal">{t("Normal")}</option>
+            <option value="above_normal">{t("Above normal")}</option>
+            <option value="high">{t("High")}</option>
           </select>
         </label>
-        {flag("fso_off", "Disable fullscreen optimizations")}
-        {p.fso_off && !p.last_exe && <p className="field-help">Takes effect from the second launch.</p>}
-        {flag("ram_saver", "RAM saver: freeze the apps below while playing")}
+        {flag("fso_off", t("Disable fullscreen optimizations"))}
+        {p.fso_off && !p.last_exe && <p className="field-help">{t("Takes effect from the second launch.")}</p>}
+        {flag("ram_saver", t("RAM saver: freeze the apps below while playing"))}
       </section>
 
       <section className="set-card">
-        <h2 className="field-label">Apps to freeze</h2>
+        <h2 className="field-label">{t("Apps to freeze")}</h2>
         <form
           className="field-row"
           onSubmit={async (e) => {
@@ -102,9 +103,9 @@ export function TunePage({ games, notify }: Props) {
             if (name && view && (await saveList([...view.freeze_list, name]))) setApp("");
           }}
         >
-          <input className="input" aria-label="App to freeze" placeholder="Discord.exe" value={app} onChange={(e) => setApp(e.target.value)} />
+          <input className="input" aria-label={t("App to freeze")} placeholder="Discord.exe" value={app} onChange={(e) => setApp(e.target.value)} />
           <button className="btn" type="submit" disabled={!app.trim()}>
-            Add
+            {t("Add")}
           </button>
         </form>
         <ul className="hidden-games">
@@ -112,7 +113,7 @@ export function TunePage({ games, notify }: Props) {
             <li key={n}>
               <span>{n}</span>
               <button className="btn" onClick={() => saveList(view.freeze_list.filter((x) => x !== n))}>
-                Remove
+                {t("Remove")}
               </button>
             </li>
           ))}

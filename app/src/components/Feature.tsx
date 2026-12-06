@@ -3,6 +3,7 @@ import { SOURCE_LABEL, type Game, type PlayStats } from "../api";
 import { lastPlayedText, playTime } from "../filter";
 import { ACCENT_FALLBACK, textOn } from "../color";
 import { Hero, Logo } from "./Art";
+import { t } from "../i18n";
 
 export type ArtKind = "hero" | "logo";
 
@@ -111,8 +112,8 @@ export function Feature({
             <i className={`dot dot-${game.source}`} />
             {SOURCE_LABEL[game.source]}
           </span>
-          {stats && stats.seconds > 0 && <span>{playTime(stats.seconds)} played</span>}
-          {stats && stats.last > 0 && <span>Last played {lastPlayedText(stats.last)}</span>}
+          {stats && stats.seconds > 0 && <span>{t("{time} played", { time: playTime(stats.seconds) })}</span>}
+          {stats && stats.last > 0 && <span>{t("Last played {when}", { when: lastPlayedText(stats.last) })}</span>}
           {game.install_dir && (
             <span className="meta-dir" title={game.install_dir}>
               {game.install_dir}
@@ -121,16 +122,16 @@ export function Feature({
         </p>
         <div className="feature-actions">
           <button className="play" onClick={play} disabled={launching || running}>
-            {launching ? "LAUNCHING…" : running ? "Game running" : "PLAY"}
+            {launching ? t("LAUNCHING…") : running ? t("Game running") : t("PLAY")}
           </button>
           <button className="btn" onClick={() => onOpenFolder(game)}>
-            Open folder
+            {t("Open folder")}
           </button>
           <button
             ref={moreRef}
             className="btn btn-icon"
-            aria-label="More options"
-            title="More options"
+            aria-label={t("More options")}
+            title={t("More options")}
             aria-haspopup="menu"
             aria-expanded={menu !== null}
             onPointerDown={(e) => e.stopPropagation()} // the window listener would close, then the click reopen
@@ -158,20 +159,20 @@ export function Feature({
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={moveFocus}
         >
-          <button role="menuitem" onClick={() => pick("hero")}>Change background</button>
-          <button role="menuitem" onClick={() => pick("logo")}>Change logo</button>
+          <button role="menuitem" onClick={() => pick("hero")}>{t("Change background")}</button>
+          <button role="menuitem" onClick={() => pick("logo")}>{t("Change logo")}</button>
           {customHero && (
             <button role="menuitem" onClick={() => (setMenu(null), onResetArt?.(game, "hero"))}>
-              Reset background
+              {t("Reset background")}
             </button>
           )}
           {customLogo && (
             <button role="menuitem" onClick={() => (setMenu(null), onResetArt?.(game, "logo"))}>
-              Reset logo
+              {t("Reset logo")}
             </button>
           )}
           <button role="menuitem" onClick={() => (setMenu(null), onFavorite?.(game, !favorite))}>
-            {favorite ? "Remove from favorites" : "Add to favorites"}
+            {favorite ? t("Remove from favorites") : t("Add to favorites")}
           </button>
           <button
             role="menuitem"
@@ -180,7 +181,7 @@ export function Feature({
               onHide(game);
             }}
           >
-            Hide from library
+            {t("Hide from library")}
           </button>
         </div>
       )}

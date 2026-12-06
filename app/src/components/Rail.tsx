@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import logo from "../assets/doki-logo.svg";
+import { t } from "../i18n";
 
 export type Page = "library" | "tune" | "minecraft" | "settings";
 /** The two halves of the app; the top bar switches between them. */
@@ -25,8 +26,8 @@ const ITEMS: Item[] = [
   {
     page: "library",
     half: "games",
-    label: "Library",
-    short: "Library",
+    label: t("Library"),
+    short: t("Library"),
     icon: (
       <>
         <rect x="4" y="4" width="7" height="7" rx="1.5" />
@@ -38,8 +39,8 @@ const ITEMS: Item[] = [
   },
   {
     page: "tune",
-    label: "FPS Profiles",
-    short: "FPS",
+    label: t("FPS Profiles"),
+    short: t("FPS"),
     half: "games",
     icon: (
       <>
@@ -50,8 +51,8 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: "Smoothness (Frame Generation)",
-    short: "Smooth",
+    label: t("Smoothness (Frame Generation)"),
+    short: t("Smooth"),
     half: "games",
     icon: (
       <>
@@ -64,8 +65,8 @@ const ITEMS: Item[] = [
   {
     page: "minecraft",
     half: "minecraft",
-    label: "Profiles",
-    short: "Profiles",
+    label: t("Profiles"),
+    short: t("Profiles"),
     icon: (
       <>
         <path d="M12 3 19.5 7.25v9.5L12 21l-7.5-4.25v-9.5z" />
@@ -74,8 +75,8 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: "Friends",
-    short: "Friends",
+    label: t("Friends"),
+    short: t("Friends"),
     icon: (
       <>
         <circle cx="9" cy="8.5" r="3.5" />
@@ -86,8 +87,8 @@ const ITEMS: Item[] = [
   },
   {
     page: "settings",
-    label: "Settings",
-    short: "Settings",
+    label: t("Settings"),
+    short: t("Settings"),
     icon: (
       <>
         <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
@@ -104,7 +105,7 @@ export function Rail({ active, half, onNavigate }: Props) {
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
       {ITEMS.filter((i) => !i.half || i.half === half).map(({ page, label, short, icon }) => {
-        const name = page ? label : `${label} (coming soon)`;
+        const name = page ? label : t("{label} (coming soon)", { label });
         const on = page === active;
         return (
           <button

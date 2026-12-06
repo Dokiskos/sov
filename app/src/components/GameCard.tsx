@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Game } from "../api";
 import { ACCENT_FALLBACK } from "../color";
 import { Hero, Logo } from "./Art";
+import { t } from "../i18n";
 
 interface Props {
   game: Game;
@@ -23,7 +24,7 @@ export function GameCard({ game, selected, onSelect, favorite = false, index = 0
     >
       <Hero game={game} thumb />
       <Logo game={game} className="card-logo" />
-      {favorite && <span className="card-fav" aria-label="Favorite">★</span>}
+      {favorite && <span className="card-fav" aria-label={t("Favorite")}>★</span>}
     </button>
   );
 }

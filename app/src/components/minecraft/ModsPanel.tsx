@@ -16,6 +16,7 @@ import {
   type PackEntry,
 } from "../../api";
 import type { Notify } from "../Toast";
+import { t } from "../../i18n";
 
 /** `value` once it has stopped changing for `ms` (search boxes). */
 export function useDebounced<T>(value: T, ms = 300) {
@@ -31,9 +32,9 @@ export function useDebounced<T>(value: T, ms = 300) {
 export const modName = (m: ModEntry) => m.file_name.replace(/\.jar(\.disabled)?$/i, "");
 
 const KINDS: { kind: ContentKind; label: string }[] = [
-  { kind: "mod", label: "Mods" },
-  { kind: "resourcepack", label: "Resource packs" },
-  { kind: "shader", label: "Shaders" },
+  { kind: "mod", label: t("Mods") },
+  { kind: "resourcepack", label: t("Resource packs") },
+  { kind: "shader", label: t("Shaders") },
 ];
 
 const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -116,7 +117,7 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
 
   return (
     <div className="mc-panel-body">
-      <div className="tabs mc-kinds" role="radiogroup" aria-label="Content">
+      <div className="tabs mc-kinds" role="radiogroup" aria-label={t("Content")}>
         {KINDS.filter((k) => !(vanilla && k.kind === "mod")).map((k) => (
           <button
             key={k.kind}
@@ -132,8 +133,8 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
 
       {isMods ? (
         <>
-          {running && <p className="field-help">Close the game to change mods.</p>}
-          <h3 className="mc-panel-sub">Installed mods · {mods.length}</h3>
+          {running && <p className="field-help">{t("Close the game to change mods.")}</p>}
+          <h3 className="mc-panel-sub">{t("Installed mods · {n}", { n: mods.length })}</h3>
           <ul className="mc-mods">
             {mods.map((m) => {
               const name = modName(m);
@@ -145,8 +146,8 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                   ) : (
                     <button
                       className="mc-x"
-                      aria-label={`Remove ${name}`}
-                      title="Remove"
+                      aria-label={t("Remove {name}", { name })}
+                      title={t("Remove")}
                       disabled={locked}
                       onClick={() => changeMods(m.project_id, () => mcRemoveMod(id, m.project_id))}
                     >
@@ -170,15 +171,15 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
       ) : (
         shownPacks.length > 0 && (
           <>
-            <h3 className="mc-panel-sub">Installed {label} · {shownPacks.length}</h3>
+            <h3 className="mc-panel-sub">{t("Installed {label} · {n}", { label, n: shownPacks.length })}</h3>
             <ul className="mc-mods">
               {shownPacks.map((p) => (
                 <li key={p.project_id}>
                   <span className="mc-mod-name" title={p.file_name}>{p.title}</span>
                   <button
                     className="mc-x"
-                    aria-label={`Remove ${p.title}`}
-                    title="Remove"
+                    aria-label={t("Remove {name}", { name: p.title })}
+                    title={t("Remove")}
                     disabled={locked}
                     onClick={() => change(p.project_id, () => mcRemovePack(id, p.project_id), setPacks)}
                   >
@@ -194,8 +195,8 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
       <input
         type="search"
         className="search mc-search"
-        aria-label={`Search ${label}`}
-        placeholder={`Search ${label} on Modrinth`}
+        aria-label={t("Search {label}", { label })}
+        placeholder={t("Search {label} on Modrinth", { label })}
         spellCheck={false}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -219,18 +220,18 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                 <b className="mc-card-title" title={h.title}>{h.title}</b>
                 <small className="mc-card-meta">
                   {h.author && `${h.author} · `}
-                  {count.format(h.downloads)} downloads
+                  {t("{n} downloads", { n: count.format(h.downloads) })}
                 </small>
                 <p className="mc-card-desc">{h.description}</p>
                 <button className="btn" disabled={have || locked} onClick={add}>
-                  {have ? "Installed" : busy === h.project_id ? "Adding…" : "Add"}
+                  {have ? t("Installed") : busy === h.project_id ? t("Adding…") : t("Add")}
                 </button>
               </div>
             </li>
           );
         })}
       </ul>
-      {more && <button className="btn mc-more-btn" onClick={loadMore}>Load more</button>}
+      {more && <button className="btn mc-more-btn" onClick={loadMore}>{t("Load more")}</button>}
     </div>
   );
 }

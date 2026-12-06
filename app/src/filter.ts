@@ -1,4 +1,5 @@
 import type { Game, LibraryMeta } from "./api";
+import { t } from "./i18n";
 
 export type SourceFilter = "all" | "steam" | "epic" | "other";
 
@@ -30,13 +31,13 @@ export function sortGames(games: Game[], order: SortOrder, meta: LibraryMeta | n
 export function playTime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  if (h) return m ? `${h} h ${m} min` : `${h} h`;
-  return m ? `${m} min` : "under a minute";
+  if (h) return m ? t("{h} h {m} min", { h, m }) : t("{h} h", { h });
+  return m ? t("{m} min", { m }) : t("under a minute");
 }
 
 /** "today", "yesterday", "5 days ago"; unix seconds */
-export function lastPlayedText(t: number): string {
+export function lastPlayedText(ts: number): string {
   const day = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
-  const days = Math.round((day(Date.now()) - day(t * 1000)) / 864e5);
-  return days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  const days = Math.round((day(Date.now()) - day(ts * 1000)) / 864e5);
+  return days < 1 ? t("today") : days === 1 ? t("yesterday") : t("{n} days ago", { n: days });
 }

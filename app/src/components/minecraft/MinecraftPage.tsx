@@ -27,6 +27,7 @@ import { ProfileList } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
 import { ProfileStage } from "./ProfileStage";
 import "./minecraft.css";
+import { t } from "../../i18n";
 
 const HINT_KEY = "mc-launcher-hint";
 
@@ -98,7 +99,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   async function play(p: McProfileView) {
     if (!localStorage.getItem(HINT_KEY)) {
       localStorage.setItem(HINT_KEY, "1");
-      notify("The official Minecraft Launcher will open; press Play there", "info");
+      notify(t("The official Minecraft Launcher will open; press Play there"), "info");
     }
     await launch(p, false);
   }
@@ -112,12 +113,12 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     } catch (e) {
       if (e !== LAUNCHER_MISSING) notify(String(e));
       else if (!retried) setMissing(p);
-      else notify("Minecraft Launcher was installed but could not be found; try restarting Sovereign Client");
+      else notify(t("Minecraft Launcher was installed but could not be found; try restarting Sovereign Client"));
     }
   }
 
   async function remove(p: McProfileView) {
-    if (!(await confirmDialog(`Delete the "${p.name}" profile and all its files (including worlds)? This cannot be undone.`))) return;
+    if (!(await confirmDialog(t('Delete the "{name}" profile and all its files (including worlds)? This cannot be undone.', { name: p.name })))) return;
     setPanel(null);
     await run(mcDelete(p.id), "Profile deleted");
   }
@@ -163,16 +164,16 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         </ProfileStage>
       ) : (
         <section className="mc-stage mc-empty">
-          <p className="empty-title">No profiles yet</p>
-          <button className="btn-primary" onClick={() => setAdding(true)}>+ New profile</button>
+          <p className="empty-title">{t("No profiles yet")}</p>
+          <button className="btn-primary" onClick={() => setAdding(true)}>{t("+ New profile")}</button>
         </section>
       )}
 
       {selected && panel && (
-        <aside className="mc-panel" aria-label={panel === "mods" ? "Mods" : "Settings"}>
+        <aside className="mc-panel" aria-label={panel === "mods" ? t("Mods") : t("Settings")}>
           <header>
-            <h2>{panel === "mods" ? "Mods" : "Settings"}</h2>
-            <button className="mc-x" aria-label="Close" onClick={() => setPanel(null)}>×</button>
+            <h2>{panel === "mods" ? t("Mods") : t("Settings")}</h2>
+            <button className="mc-x" aria-label={t("Close")} onClick={() => setPanel(null)}>×</button>
           </header>
           {panel === "mods" ? (
             <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
@@ -187,7 +188,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onClose={() => setMissing(null)}
           onInstalled={() => {
             setMissing(null);
-            notify("Launcher installed. Sign in with your Microsoft account the first time it opens.", "info");
+            notify(t("Launcher installed. Sign in with your Microsoft account the first time it opens."), "info");
             launch(missing, true);
           }}
         />
@@ -229,16 +230,15 @@ function InstallLauncherModal({ onClose, onInstalled }: { onClose: () => void; o
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !installing && onClose()}>
       <div className="mc-modal mc-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mc-launcher-title">
-        <h1 id="mc-launcher-title">Minecraft Launcher is not installed</h1>
+        <h1 id="mc-launcher-title">{t("Minecraft Launcher is not installed")}</h1>
         <p className="mc-modal-sub">
-          Sovereign Client can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the
-          Microsoft license terms for the Minecraft Launcher.
+          {t("Sovereign Client can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the Microsoft license terms for the Minecraft Launcher.")}
         </p>
-        {installing && <p role="status">Installing Minecraft Launcher…</p>}
+        {installing && <p role="status">{t("Installing Minecraft Launcher…")}</p>}
         {error && <p className="mc-modal-error" role="alert">{error}</p>}
         <div className="mc-foot">
-          <button className="btn" disabled={installing} onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={installing} onClick={install}>Install</button>
+          <button className="btn" disabled={installing} onClick={onClose}>{t("Cancel")}</button>
+          <button className="btn-primary" disabled={installing} onClick={install}>{t("Install")}</button>
         </div>
       </div>
     </div>
@@ -279,15 +279,15 @@ function CrashBox({ crash, notify, onUndo, onDisable, onOpenFolder, onClose }: C
   return (
     <div className="mc-crash" role="alert">
       <div className="mc-crash-head">
-        <b>The game crashed</b>
-        <button className="mc-x" aria-label="Close" onClick={onClose}>×</button>
+        <b>{t("The game crashed")}</b>
+        <button className="mc-x" aria-label={t("Close")} onClick={onClose}>×</button>
       </div>
       <p>{crash.description}</p>
       {crash.suspects.length > 0 && <p className="mc-crash-sus">Suspected mods: {crash.suspects.join(", ")}</p>}
       <div className="field-row">
-        <button className="btn" onClick={() => { onClose(); onUndo(); }}>Undo last change</button>
+        <button className="btn" onClick={() => { onClose(); onUndo(); }}>{t("Undo last change")}</button>
         {suspect && <button className="btn" onClick={() => { onClose(); onDisable(suspect); }}>Disable: {suspect.file_name}</button>}
-        <button className="btn" onClick={onOpenFolder}>Open folder</button>
+        <button className="btn" onClick={onOpenFolder}>{t("Open folder")}</button>
       </div>
     </div>
   );

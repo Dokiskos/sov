@@ -1,5 +1,6 @@
 import { LOADER_LABEL, type McProfileView } from "../../api";
 import { ProfileArt } from "./ProfileStage";
+import { t } from "../../i18n";
 
 interface Props {
   profiles: McProfileView[];
@@ -19,7 +20,7 @@ export function ProfileList({ profiles, selectedId, progress, onSelect, onNew, o
   ];
   return (
     <aside className="mc-list">
-      <button className="btn-primary mc-new" onClick={onNew}>+ New profile</button>
+      <button className="btn-primary mc-new" onClick={onNew}>{t("+ New profile")}</button>
       {groups.map(
         ([title, list]) =>
           list.length > 0 && (
@@ -34,17 +35,17 @@ export function ProfileList({ profiles, selectedId, progress, onSelect, onNew, o
                       {p.kind === "rust" ? (
                         <small className="mc-sub mc-sub-rust">Rust engine · {p.mc_version}</small>
                       ) : (
-                        <small className="mc-sub">{`${LOADER_LABEL[p.loader]} · ${p.mod_count} ${p.mod_count === 1 ? "mod" : "mods"}`}</small>
+                        <small className="mc-sub">{`${LOADER_LABEL[p.loader]} · ${p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}`}</small>
                       )}
                     </span>
                   </button>
                   {p.installing && (
-                    <div className="mc-bar" role="progressbar" aria-label={`Installing ${p.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress[p.id] ?? 0}>
+                    <div className="mc-bar" role="progressbar" aria-label={t("Installing {name}", { name: p.name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress[p.id] ?? 0}>
                       <i style={{ width: `${progress[p.id] ?? 0}%` }} />
                     </div>
                   )}
                   {!p.installing && p.error && (
-                    <button className="mc-retry" title={p.error} onClick={() => onRetry(p.id)}>Retry</button>
+                    <button className="mc-retry" title={p.error} onClick={() => onRetry(p.id)}>{t("Retry")}</button>
                   )}
                 </div>
               ))}

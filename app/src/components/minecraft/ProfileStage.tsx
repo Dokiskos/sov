@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { artSrc, LOADER_LABEL, type McProfileView } from "../../api";
 import sovereignArt from "../../assets/art/sovereign.svg";
+import { t } from "../../i18n";
+import { lastPlayedText } from "../../filter";
 
 /** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
 export function kindTag(p: McProfileView): [string, string] {
@@ -37,11 +39,8 @@ export function ProfileArt({ profile, className, big = false }: { profile: McPro
   );
 }
 
-function lastPlayed(t: number | null) {
-  if (!t) return "never";
-  const day = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
-  const days = Math.round((day(Date.now()) - day(t * 1000)) / 864e5);
-  return days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+function lastPlayed(ts: number | null) {
+  return ts ? lastPlayedText(ts) : t("never");
 }
 
 interface Props {
@@ -86,12 +85,12 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
   }, [launching]);
 
   const label = p.installing
-    ? `Installing… ${percent ?? 0}%`
+    ? t("Installing… {p}%", { p: percent ?? 0 })
     : running
-      ? "Game running"
+      ? t("Game running")
       : launching
-        ? "LAUNCHING…"
-        : "PLAY";
+        ? t("LAUNCHING…")
+        : t("PLAY");
   const item = (text: string, run: () => void, disabled = false) => (
     <button role="menuitem" disabled={disabled} onClick={() => { setMenu(false); run(); }}>{text}</button>
   );
@@ -106,8 +105,8 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
         <h1 className="mc-title">{p.name}</h1>
         <div className="mc-chips">
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
-          <span>{p.mod_count} {p.mod_count === 1 ? "mod" : "mods"}</span>
-          <span>Last played: {lastPlayed(p.last_played)}</span>
+          <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
+          <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>
         </div>
         {p.error && !p.installing && <p className="mc-error">{p.error}</p>}
         <div className="mc-actions">
@@ -118,13 +117,13 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
           >
             {label}
           </button>
-          <button className="btn" onClick={onMods}>Mods</button>
-          <button className="btn" onClick={onSettings}>Settings</button>
+          <button className="btn" onClick={onMods}>{t("Mods")}</button>
+          <button className="btn" onClick={onSettings}>{t("Settings")}</button>
           <div className="mc-more">
             <button
               className="btn btn-icon"
-              aria-label="More options"
-              title="More options"
+              aria-label={t("More options")}
+              title={t("More options")}
               aria-haspopup="menu"
               aria-expanded={menu}
               onPointerDown={(e) => e.stopPropagation()} // the window listener would close, then the click reopen

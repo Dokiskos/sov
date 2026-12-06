@@ -21,6 +21,7 @@ import { useDebounced } from "./ModsPanel";
 import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
 import sovereignArt from "../../assets/art/sovereign.svg";
+import { t } from "../../i18n";
 
 /** Our own pictures for the three kinds of profile. */
 const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
@@ -34,7 +35,7 @@ interface Props {
   notify: Notify;
 }
 
-const Soon = () => <em className="mc-soon">coming soon</em>;
+const Soon = () => <em className="mc-soon">{t("coming soon")}</em>;
 
 /** Two steps: the kind of profile, then where it comes from. */
 export function NewProfileModal({ onClose, onCreated, notify }: Props) {
@@ -152,7 +153,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const verBtn = (v: McVersionView) => (
     <button key={v.mc} className={`mc-ver${v.mc === mc ? " on" : ""}`} aria-pressed={v.mc === mc} onClick={() => setMc(v.mc)}>
       {v.mc}
-      {!v.available && v.mc === mc && <em className="mc-soon">untested</em>}
+      {!v.available && v.mc === mc && <em className="mc-soon">{t("untested")}</em>}
     </button>
   );
 
@@ -169,14 +170,14 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
 
   const types: [Kind | "rust", string][] = [
     ["doki_client", "Sovereign Client"],
-    ["custom", "Custom"],
+    ["custom", t("Custom")],
     ["rust", "Rust"],
   ];
   const origins: [Origin, string][] = [
     ["curseforge", "CurseForge"],
     ["modrinth", "Modrinth"],
-    ["file", "From file"],
-    ["scratch", "From scratch"],
+    ["file", t("From file")],
+    ["scratch", t("From scratch")],
   ];
 
   return (
@@ -186,7 +187,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">New profile{step === 2 && ` · ${kind === "doki_client" ? "Sovereign Client" : "Custom"}`}</h1>
+        <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "Sovereign Client" : t("Custom")}`}</h1>
 
         {step === 1 && (
           <div className="mc-types">
@@ -213,19 +214,19 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
               {versions.some((v) => v.available) ? (
                 versions.filter((v) => v.available).map(verBtn)
               ) : (
-                <p className="mc-modal-sub">No verified versions</p>
+                <p className="mc-modal-sub">{t("No verified versions")}</p>
               )}
             </div>
             {versions.some((v) => !v.available) && (
               <details className="mc-untested">
-                <summary>Untested versions</summary>
-                <p className="mc-warn">These versions haven't been tried with a real launch yet; the game may not start or may crash.</p>
+                <summary>{t("Untested versions")}</summary>
+                <p className="mc-warn">{t("These versions haven't been tried with a real launch yet; the game may not start or may crash.")}</p>
                 <div className="mc-versions">{versions.filter((v) => !v.available).map(verBtn)}</div>
               </details>
             )}
             {optional.length > 0 && (
               <fieldset className="mc-optional">
-                <legend>Optional mods</legend>
+                <legend>{t("Optional mods")}</legend>
                 {optional.map((o) => (
                   <label key={o.project_id}>
                     <input
@@ -267,8 +268,8 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 <input
                   type="search"
                   className="search mc-search"
-                  aria-label="Search modpacks"
-                  placeholder="Search modpacks"
+                  aria-label={t("Search modpacks")}
+                  placeholder={t("Search modpacks")}
                   spellCheck={false}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -288,7 +289,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
 
             {origin === "curseforge" && (
               <ul className="mc-hits mc-packs">
-                {cfList?.length === 0 && <p className="mc-modal-sub">No CurseForge instances found</p>}
+                {cfList?.length === 0 && <p className="mc-modal-sub">{t("No CurseForge instances found")}</p>}
                 {cfList?.map((i) => (
                   <li key={i.dir}>
                     <button className={i.dir === cf?.dir ? "on" : ""} aria-pressed={i.dir === cf?.dir} onClick={() => setCf(i)}>
@@ -304,15 +305,15 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
 
             {origin === "file" && (
               <div className="field-row">
-                <button className="btn" onClick={chooseFile}>Choose file</button>
-                <span className="mc-file" title={file ?? undefined}>{file ?? "No file chosen"}</span>
+                <button className="btn" onClick={chooseFile}>{t("Choose file")}</button>
+                <span className="mc-file" title={file ?? undefined}>{file ?? t("No file chosen")}</span>
               </div>
             )}
 
             {origin === "scratch" && (
               <div className="mc-fields">
                 <label>
-                  <span>Name</span>
+                  <span>{t("Name")}</span>
                   <input className="input" value={name} maxLength={64} placeholder={mc ? `Minecraft ${mc}` : ""} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label>
@@ -324,7 +325,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   </select>
                 </label>
                 <label>
-                  <span>Loader</span>
+                  <span>{t("Loader")}</span>
                   <select className="input" value={loader} onChange={(e) => setLoader(e.target.value as Loader)}>
                     {(Object.keys(LOADER_LABEL) as Loader[]).map((l) => (
                       <option key={l} value={l}>{LOADER_LABEL[l]}</option>
@@ -333,7 +334,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 </label>
                 {loader !== "vanilla" && (
                   <label>
-                    <span>Loader version</span>
+                    <span>{t("Loader version")}</span>
                     <select className="input" value={loaderVersion} onChange={(e) => setLoaderVersion(e.target.value)}>
                       {loaderVersions.map((v) => (
                         <option key={v} value={v}>{v}</option>
@@ -349,14 +350,14 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         <div className="mc-foot">
           {step === 1 ? (
             <>
-              <button className="btn" onClick={onClose}>Cancel</button>
-              <button className="btn-primary" onClick={() => setStep(2)}>Next →</button>
+              <button className="btn" onClick={onClose}>{t("Cancel")}</button>
+              <button className="btn-primary" onClick={() => setStep(2)}>{t("Next →")}</button>
             </>
           ) : (
             <>
-              <button className="btn" onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>← Back</button>
+              <button className="btn" onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>{t("← Back")}</button>
               <button className="btn-primary" disabled={!req || creating} onClick={create}>
-                {creating ? "Creating…" : "Create"}
+                {creating ? t("Creating…") : t("Create")}
               </button>
             </>
           )}

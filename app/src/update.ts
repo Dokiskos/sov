@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onUpdateStatus, updateStatus, type UpdateStatus } from "./api";
+import { t } from "./i18n";
 
 /** The updater's live state: the stored one first, then every "update-status". */
 export function useUpdateStatus() {
@@ -23,15 +24,15 @@ export function useUpdateStatus() {
 export function statusText(s?: UpdateStatus): string {
   switch (s?.state) {
     case "checking":
-      return "Checking…";
+      return t("Checking…");
     case "uptodate":
-      return "You're up to date";
+      return t("You're up to date");
     case "downloading":
-      return `Downloading ${s.version}…`;
+      return t("Downloading {v}…", { v: s.version ?? "" });
     case "ready":
-      return "Update ready";
+      return t("Update ready");
     case "error":
-      return s.message ?? "Update failed";
+      return s.message ?? t("Update failed");
     default:
       return "";
   }
