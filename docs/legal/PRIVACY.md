@@ -34,7 +34,7 @@ Only when you use the related feature. Requests to these services are covered by
 | Fabric, Forge, NeoForge | Mod loader installation | Requested Minecraft and loader version |
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
-| GitHub (Dokiskos/doki-launcher releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
+| GitHub (Dokiskos/sovereign-client releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
 | Discord app on your computer (Rich Presence) | Showing on your Discord profile that you use Sovereign and which game you are playing (can be turned off in Settings) | The game's name and when it started; Discord shares this with people who can see your profile |
 
 As with any internet request, your IP address is visible to these services. Sovereign adds no personal information.
@@ -46,7 +46,7 @@ Sovereign does not knowingly collect any personal data, so there is no age-speci
 If features such as accounts, chat or a friends list are added, this policy will be updated (including for Turkey's personal data protection law, KVKK No. 6698) and the change will be announced in Sovereign.
 
 ## Contact
-Questions: https://github.com/Dokiskos/doki-launcher/issues
+Questions: https://github.com/Dokiskos/sovereign-client/issues
 
 ---
 
@@ -86,7 +86,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | Fabric, Forge, NeoForge | Mod yükleyicisi kurulumu | İstenen Minecraft ve yükleyici sürümü |
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
-| GitHub (Dokiskos/doki-launcher sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
+| GitHub (Dokiskos/sovereign-client sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
 | Bilgisayarındaki Discord uygulaması (Rich Presence) | Discord profilinde Sovereign'i kullandığını ve hangi oyunu oynadığını göstermek (Ayarlar'dan kapatılabilir) | Oyunun adı ve başlama zamanı. Discord bunu profilini görebilen kişilere gösterir |
 
 Bu isteklerde, internetin doğası gereği IP adresin ilgili servise görünür. Sovereign ayrıca hiçbir kişisel bilgi eklemez.
@@ -98,4 +98,4 @@ Sovereign bilerek hiçbir kişisel veri toplamaz. Bu yüzden yaşa özel bir ver
 İleride hesap, sohbet ya da arkadaş listesi gibi özellikler eklenirse bu politika, **6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)** dahil olmak üzere güncellenir ve değişiklik Sovereign'de duyurulur.
 
 ## İletişim
-Soruların için: https://github.com/Dokiskos/doki-launcher/issues
+Soruların için: https://github.com/Dokiskos/sovereign-client/issues

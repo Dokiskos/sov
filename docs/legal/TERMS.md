@@ -12,7 +12,7 @@ By installing or using Sovereign Client ("Sovereign") you agree to these terms.
 6. **No cheating or abuse:** do not use Sovereign to break the rules of games, servers or anti-cheat systems, to harm others, or for unlawful purposes.
 7. **Third-party services** may change or become unavailable, which can stop a feature from working.
 8. **Changes** to these terms will be announced in Sovereign; continued use means acceptance.
-9. **Contact:** https://github.com/Dokiskos/doki-launcher/issues
+9. **Contact:** https://github.com/Dokiskos/sovereign-client/issues
 
 ---
 
@@ -30,4 +30,4 @@ Sovereign Client'ı ("Sovereign") kurarak ya da kullanarak bu koşulları kabul 
 6. **Hile ve kötüye kullanım.** Sovereign'i; oyunların, sunucuların ya da hile korumalarının kurallarını çiğnemek, başkalarına zarar vermek ya da yasa dışı işler için kullanmamalısın.
 7. **Üçüncü taraf servisler.** Sovereign bazı özellikler için başka servislere bağlanır (bkz. Gizlilik Politikası). O servislerin kesintisi ya da değişikliği nedeniyle bir özellik çalışmayabilir.
 8. **Değişiklikler.** Bu koşullar güncellenebilir. Önemli değişiklikler Sovereign'de duyurulur. Güncellemeden sonra kullanmaya devam etmen, yeni koşulları kabul ettiğin anlamına gelir.
-9. **İletişim:** https://github.com/Dokiskos/doki-launcher/issues
+9. **İletişim:** https://github.com/Dokiskos/sovereign-client/issues
