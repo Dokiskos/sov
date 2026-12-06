@@ -206,7 +206,7 @@ pub fn install_doki_client_with(
     res
 }
 
-/// Lifts the game's 120 FPS cap and turns VSync off, once per instance and only where
+/// Lifts the game's 120 FPS cap (VSync stays as it is), once per instance and only where
 /// options.txt still holds the game's default, so a choice the user made is never undone.
 pub fn uncap_fps(instance: &Path) -> std::io::Result<()> {
     let marker = instance.join(".doki").join("fps-uncapped");
@@ -220,7 +220,7 @@ pub fn uncap_fps(instance: &Path) -> std::io::Result<()> {
         Err(e) => return Err(e),
     };
     // (key, game default, ours); 260 is the slider's "Unlimited".
-    let wanted = [("maxFps", "120", "260"), ("enableVsync", "true", "false")];
+    let wanted = [("maxFps", "120", "260")];
     let mut lines: Vec<String> = old.lines().map(str::to_string).collect();
     for (key, default, ours) in wanted {
         match lines.iter_mut().find(|l| l.split_once(':').is_some_and(|(k, _)| k == key)) {
@@ -244,20 +244,20 @@ mod tests {
         let opt = t.path().join("options.txt");
         std::fs::write(&opt, "version:4000\nmaxFps:120\nenableVsync:true\nfov:0.5\n").unwrap();
         super::uncap_fps(t.path()).unwrap();
-        assert_eq!(std::fs::read_to_string(&opt).unwrap(), "version:4000\nmaxFps:260\nenableVsync:false\nfov:0.5\n");
-        // The user turns VSync back on: a later launch leaves it.
-        std::fs::write(&opt, "maxFps:260\nenableVsync:true\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&opt).unwrap(), "version:4000\nmaxFps:260\nenableVsync:true\nfov:0.5\n");
+        // The user caps FPS again: a later launch leaves it.
+        std::fs::write(&opt, "maxFps:120\n").unwrap();
         super::uncap_fps(t.path()).unwrap();
-        assert!(std::fs::read_to_string(&opt).unwrap().contains("enableVsync:true"));
+        assert_eq!(std::fs::read_to_string(&opt).unwrap(), "maxFps:120\n");
 
         let u = tempfile::tempdir().unwrap();
         std::fs::write(u.path().join("options.txt"), "maxFps:144\n").unwrap();
         super::uncap_fps(u.path()).unwrap();
-        assert_eq!(std::fs::read_to_string(u.path().join("options.txt")).unwrap(), "maxFps:144\nenableVsync:false\n");
+        assert_eq!(std::fs::read_to_string(u.path().join("options.txt")).unwrap(), "maxFps:144\n");
 
         let v = tempfile::tempdir().unwrap();
         super::uncap_fps(v.path()).unwrap();
-        assert_eq!(std::fs::read_to_string(v.path().join("options.txt")).unwrap(), "maxFps:260\nenableVsync:false\n");
+        assert_eq!(std::fs::read_to_string(v.path().join("options.txt")).unwrap(), "maxFps:260\n");
     }
 
     use super::*;
@@ -397,7 +397,8 @@ mod tests {
     fn only_really_launched_versions_are_verified() {
         // Yalnızca gerçek bir açılışla (Görev 10) denenen sürümler true olabilir; listeyi denemeyle birlikte güncelle.
         let v: Vec<_> = doki_client_versions().into_iter().filter(|d| d.verified).map(|d| d.mc).collect();
-        assert_eq!(v, ["26.3"], "doğrulanmış görünen sürümler: {v:?}");
+        // 26.3 got e4mc on 2026-12-06 and awaits a new real launch.
+        assert!(v.is_empty(), "doğrulanmış görünen sürümler: {v:?}");
     }
 
     #[test]

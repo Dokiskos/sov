@@ -236,6 +236,14 @@
       "coverage": "32/35 (manifestte eksik: 1.21.2 1.20.5 1.17)",
       "source": "Kullanıcının CurseForge paketi (Task 6c)",
       "note": "Envanterde fareyle sürükleyerek hızlı eşya taşıma. BSD-3."
+    },
+    {
+      "slug": "e4mc",
+      "role": "social",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "?",
+      "note": "Open to LAN gives a public address friends can join from anywhere, no port forwarding. MIT."
     }
   ],
   "rejected": [
