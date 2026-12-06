@@ -1,5 +1,5 @@
 import type { Game } from "../api";
-import { filterGames, type SourceFilter } from "../filter";
+import { filterGames, type SortOrder, type SourceFilter } from "../filter";
 import { GameCard } from "./GameCard";
 
 interface Props {
@@ -12,6 +12,9 @@ interface Props {
   selectedId: string | undefined;
   onSelect: (game: Game) => void;
   onAddGame: () => void;
+  sort: SortOrder;
+  onSort: (s: SortOrder) => void;
+  favorites: string[];
 }
 
 const TABS: { value: SourceFilter; label: string }[] = [
@@ -21,7 +24,7 @@ const TABS: { value: SourceFilter; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame }: Props) {
+export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame, sort, onSort, favorites }: Props) {
   return (
     <section className="shelf">
       <div className="shelf-head">
@@ -40,6 +43,11 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
             </button>
           ))}
         </div>
+        <select className="input sort" aria-label="Sort" value={sort} onChange={(e) => onSort(e.target.value as SortOrder)}>
+          <option value="name">A–Z</option>
+          <option value="recent">Recently played</option>
+          <option value="most">Most played</option>
+        </select>
       </div>
 
       {filterGames(games, "all", "").length === 0 ? (
@@ -63,7 +71,7 @@ export function LibraryGrid({ games, shown, filter, onFilter, scanning, selected
       ) : (
         <div className="grid">
           {shown.map((g) => (
-            <GameCard key={g.id} game={g} selected={g.id === selectedId} onSelect={onSelect} />
+            <GameCard key={g.id} game={g} selected={g.id === selectedId} onSelect={onSelect} favorite={favorites.includes(g.id)} />
           ))}
         </div>
       )}

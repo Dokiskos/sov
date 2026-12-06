@@ -7,6 +7,9 @@ import {
   getProfile,
   getSettings,
   hideGame,
+  libraryMeta,
+  resetArt,
+  setFavorite,
   launchGame,
   listGames,
   mcTakeCrash,
@@ -16,12 +19,13 @@ import {
   rescan,
   setArtOverride,
   type Game,
+  type LibraryMeta,
   type GameEnded,
   type LibraryUpdate,
   type McCrashed,
   type Profile,
 } from "./api";
-import { filterGames, type SourceFilter } from "./filter";
+import { filterGames, sortGames, type SortOrder, type SourceFilter } from "./filter";
 import { applyTheme } from "./themes";
 import { Ambient } from "./components/Art";
 import { Feature, type ArtKind } from "./components/Feature";
@@ -56,6 +60,23 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [profile, setProfile] = useState<Profile>();
   const [toast, setToast] = useState<ToastMsg | null>(null);
+  const [meta, setMeta] = useState<LibraryMeta | null>(null);
+  const [sort, setSortState] = useState<SortOrder>(() => {
+    try {
+      const s = localStorage.getItem("sovereign-sort");
+      return s === "recent" || s === "most" ? s : "name";
+    } catch {
+      return "name";
+    }
+  });
+  const setSort = (s: SortOrder) => {
+    setSortState(s);
+    try {
+      localStorage.setItem("sovereign-sort", s);
+    } catch {
+      // storage blocked: the order just resets next time
+    }
+  };
   const [crash, setCrash] = useState<McCrashed | null>(null);
 
   /** Opens `p`; the library and Minecraft pages also pick (and remember) their half. */
@@ -93,7 +114,11 @@ export default function App() {
 
   // The window is recreated after a game: pick up the played game and whether it still runs.
   useEffect(() => {
-    const unlisten = listen<GameEnded>("game-ended", (e) => setRunningId((cur) => (cur === e.payload.id ? null : cur)));
+    libraryMeta().then(setMeta).catch(() => {}); // play time and stars just stay hidden
+    const unlisten = listen<GameEnded>("game-ended", (e) => {
+      setRunningId((cur) => (cur === e.payload.id ? null : cur));
+      libraryMeta().then(setMeta).catch(() => {}); // the session just ended adds play time
+    });
     unlisten
       .then(gameStatus)
       .then((s) => {
@@ -136,7 +161,7 @@ export default function App() {
     };
   }, [publish, notify]);
 
-  const shown = useMemo(() => filterGames(games, filter, query), [games, filter, query]);
+  const shown = useMemo(() => sortGames(filterGames(games, filter, query), sort, meta), [games, filter, query, sort, meta]);
   // The banner follows what is visible: a game hidden by the tab or search is never shown.
   const selected = shown.find((g) => g.id === selectedId) ?? shown[0];
 
@@ -183,6 +208,23 @@ export default function App() {
       if (!file) return;
       await setArtOverride(game.id, kind === "hero" ? file : null, kind === "logo" ? file : null);
       setGames(await listGames());
+      setMeta(await libraryMeta()); // now offers "Reset"
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  async function favorite(game: Game, on: boolean) {
+    try {
+      setMeta(await setFavorite(game.id, on));
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+
+  async function resetPicture(game: Game, kind: ArtKind) {
+    try {
+      setMeta(await resetArt(game.id, kind)); // the game's own art arrives with the rescan
     } catch (e) {
       notify(String(e));
     }
@@ -243,6 +285,12 @@ export default function App() {
                 onOpenFolder={showFolder}
                 onChangeArt={changeArt}
                 onHide={hide}
+                stats={meta?.play[selected.id]}
+                favorite={meta?.favorites.includes(selected.id)}
+                customHero={meta?.custom_hero.includes(selected.id)}
+                customLogo={meta?.custom_logo.includes(selected.id)}
+                onFavorite={favorite}
+                onResetArt={resetPicture}
               />
             ) : (
               games.length > 0 && <div className="feature feature-empty" />
@@ -256,6 +304,9 @@ export default function App() {
               selectedId={selected?.id}
               onSelect={(g) => setSelectedId(g.id)}
               onAddGame={addGame}
+              sort={sort}
+              onSort={setSort}
+              favorites={meta?.favorites ?? []}
             />
           </>
         ) : page === "minecraft" ? (

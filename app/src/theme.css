@@ -593,3 +593,7 @@ input { font: inherit; user-select: text; }
 
 .hidden-games { list-style: none; margin-top: 6px; }
 .hidden-games li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+
+/* library: sort menu at the end of the tab row, favorite star on cards */
+.shelf-head .sort { margin-left: auto; width: auto; height: 30px; padding: 0 10px; font-size: 12.5px; }
+.card-fav { position: absolute; top: 8px; right: 10px; color: var(--brand); font-size: 15px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); pointer-events: none; }

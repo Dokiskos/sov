@@ -3,8 +3,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use aurum_library::{
-    cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, HiddenGame, LibraryStore, SysProcesses, WatchEnd,
+    cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, GameId, HiddenGame, LibraryStore, PlayStats,
+    SysProcesses, WatchEnd,
 };
+use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WebviewWindowBuilder};
 use crate::discord::{self, Presence};
@@ -297,6 +299,75 @@ pub fn list_games(state: State<SharedState>) -> Result<Vec<Game>, String> {
     Ok(lock(&state)?.games.clone())
 }
 
+fn unix_now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// Play time and favorites for the library page.
+#[derive(Serialize)]
+pub struct LibraryMeta {
+    play: HashMap<GameId, PlayStats>,
+    favorites: Vec<GameId>,
+    /// Games whose background or logo the user picked (the menu offers to reset them).
+    custom_hero: Vec<GameId>,
+    custom_logo: Vec<GameId>,
+}
+
+fn meta(s: &AppState) -> LibraryMeta {
+    let o = &s.store.art_overrides;
+    LibraryMeta {
+        play: s.store.play.clone(),
+        favorites: s.store.favorites.clone(),
+        custom_hero: o.iter().filter(|(_, a)| a.hero.is_some()).map(|(id, _)| id.clone()).collect(),
+        custom_logo: o.iter().filter(|(_, a)| a.logo.is_some()).map(|(id, _)| id.clone()).collect(),
+    }
+}
+
+/// Drops the background (`kind` "hero") or logo the user picked; a rescan brings back the game's
+/// own. The picked file itself is left alone.
+#[tauri::command]
+pub fn reset_art(id: String, kind: String, app: AppHandle, state: State<SharedState>) -> Result<LibraryMeta, String> {
+    let m = {
+        let mut s = lock(&state)?;
+        let g = find_game(&s.games, &id).cloned().ok_or("game not found")?;
+        let mut next = s.store.clone();
+        if let Some(o) = next.art_overrides.get_mut(&g.id) {
+            match kind.as_str() {
+                "hero" => o.hero = None,
+                "logo" => o.logo = None,
+                _ => return Err("unknown art kind".into()),
+            }
+            if o.hero.is_none() && o.logo.is_none() {
+                next.art_overrides.remove(&g.id);
+            }
+        }
+        next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+        s.store = next;
+        if kind == "hero" {
+            // The thumbnail and accent were made from the picked picture.
+            let _ = std::fs::remove_file(card_dir(&s.data_dir.join("art"), &g).join("card.jpg"));
+        }
+        meta(&s)
+    };
+    start_initial_scan(app);
+    Ok(m)
+}
+
+#[tauri::command]
+pub fn library_meta(state: State<SharedState>) -> Result<LibraryMeta, String> {
+    Ok(meta(&*lock(&state)?))
+}
+
+#[tauri::command]
+pub fn set_favorite(id: String, on: bool, state: State<SharedState>) -> Result<LibraryMeta, String> {
+    let mut s = lock(&state)?;
+    let mut next = s.store.clone();
+    next.set_favorite(&GameId(id), on);
+    next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    s.store = next;
+    Ok(meta(&s))
+}
+
 /// Takes a game out of the library (and every later scan) until it is shown again.
 #[tauri::command]
 pub fn hide_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
@@ -405,6 +476,7 @@ pub fn launch_and_watch(
         }
         (s.store.hide_on_launch, s.store.restore_on_exit)
     };
+    let started = (std::time::Instant::now(), unix_now());
     std::thread::spawn(move || {
         // Destroyed, not hidden: the webview's ~100 MB is freed while the game runs.
         if let Some(w) = app.get_webview_window("main").filter(|_| hide) {
@@ -425,6 +497,14 @@ pub fn launch_and_watch(
         if let Ok(mut s) = app.state::<SharedState>().lock() {
             if s.running.as_ref().is_some_and(|(_, c)| Arc::ptr_eq(c, &cancel)) {
                 s.running = None;
+            }
+            // A game never seen running only counts as "last played", not as time.
+            let secs = if end == WatchEnd::Exited { started.0.elapsed().as_secs() } else { 0 };
+            let mut next = s.store.clone();
+            next.record_play(&game.id, secs, started.1);
+            match next.save(&store_path(&s.data_dir)) {
+                Ok(()) => s.store = next,
+                Err(e) => log::warn!("play time not saved: {e}"),
             }
         }
         // Before the window comes back, so its new page can already read what on_end recorded.

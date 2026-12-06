@@ -9,6 +9,14 @@ use crate::model::{Art, Game, GameId, LaunchTarget, Source};
 use crate::scan::Scanner;
 use crate::tune::Profile;
 
+/// Time in a game and when it was last started.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PlayStats {
+    pub seconds: u64,
+    /// Unix seconds of the last launch.
+    pub last: i64,
+}
+
 /// A game the user hid; the name is kept so Settings can list it while it is out of the library.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HiddenGame {
@@ -37,6 +45,9 @@ pub struct LibraryStore {
     pub discord_rpc: bool,
     /// Left out of every scan until shown again.
     pub hidden: Vec<HiddenGame>,
+    pub play: HashMap<GameId, PlayStats>,
+    /// Shown first in the library, in this order.
+    pub favorites: Vec<GameId>,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -57,6 +68,8 @@ impl Default for LibraryStore {
             auto_update: true,
             discord_rpc: true,
             hidden: vec![],
+            play: HashMap::new(),
+            favorites: vec![],
             load_failed: false,
         }
     }
@@ -75,6 +88,20 @@ fn lower(p: &Path) -> PathBuf {
 }
 
 impl LibraryStore {
+    /// Adds a finished session: `seconds` played, started at unix `started`.
+    pub fn record_play(&mut self, id: &GameId, seconds: u64, started: i64) {
+        let e = self.play.entry(id.clone()).or_default();
+        e.seconds += seconds;
+        e.last = e.last.max(started);
+    }
+
+    pub fn set_favorite(&mut self, id: &GameId, on: bool) {
+        self.favorites.retain(|f| f != id);
+        if on {
+            self.favorites.push(id.clone());
+        }
+    }
+
     /// Missing file -> empty store. Unreadable or corrupt file -> empty store plus a `.bak` copy;
     /// if the file could not be read at all (or not backed up), `save` won't overwrite it.
     pub fn load(path: &Path) -> LibraryStore {
@@ -206,6 +233,23 @@ mod tests {
         let r = scan_all(&s, &LibraryStore::default());
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].name, "A");
+    }
+
+    #[test]
+    fn play_time_adds_up_and_favorites_toggle_and_both_survive_a_reload() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        let (a, b) = (GameId("steam:1".into()), GameId("steam:2".into()));
+        let mut store = LibraryStore::default();
+        store.record_play(&a, 600, 100);
+        store.record_play(&a, 30, 50); // an older session never moves "last" back
+        store.set_favorite(&a, true);
+        store.set_favorite(&b, true);
+        store.set_favorite(&a, false);
+        store.save(&path).unwrap();
+        let store = LibraryStore::load(&path);
+        assert_eq!(store.play[&a], PlayStats { seconds: 630, last: 100 });
+        assert_eq!(store.favorites, [b]);
     }
 
     #[test]

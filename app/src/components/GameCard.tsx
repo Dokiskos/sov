@@ -7,9 +7,10 @@ interface Props {
   game: Game;
   selected: boolean;
   onSelect: (game: Game) => void;
+  favorite?: boolean;
 }
 
-export function GameCard({ game, selected, onSelect }: Props) {
+export function GameCard({ game, selected, onSelect, favorite = false }: Props) {
   return (
     <button
       className={`card${selected ? " sel" : ""}`}
@@ -20,6 +21,7 @@ export function GameCard({ game, selected, onSelect }: Props) {
     >
       <Hero game={game} thumb />
       <Logo game={game} className="card-logo" />
+      {favorite && <span className="card-fav" aria-label="Favorite">★</span>}
     </button>
   );
 }

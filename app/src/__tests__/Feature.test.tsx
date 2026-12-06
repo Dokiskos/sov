@@ -43,11 +43,15 @@ test("Feature menu takes focus, cycles with arrows and gives focus back on Escap
   render(<Feature game={game} onPlay={async () => {}} onOpenFolder={() => {}} onChangeArt={() => {}} onHide={() => {}} />);
   const more = screen.getByRole("button", { name: "More options" });
   fireEvent.click(more);
-  const [hero, logo, hide] = screen.getAllByRole("menuitem");
+  const items = screen.getAllByRole("menuitem");
+  const [hero, logo] = items;
+  const hide = items[items.length - 1];
   expect(hero).toHaveFocus();
   fireEvent.keyDown(hero, { key: "ArrowDown" });
   expect(logo).toHaveFocus();
-  fireEvent.keyDown(logo, { key: "ArrowDown" });
+  fireEvent.keyDown(logo, { key: "ArrowUp" });
+  expect(hero).toHaveFocus();
+  fireEvent.keyDown(hero, { key: "ArrowUp" });
   expect(hide).toHaveFocus();
   fireEvent.keyDown(hide, { key: "ArrowDown" });
   expect(hero).toHaveFocus();
@@ -70,4 +74,31 @@ test("Feature menu hides the game", () => {
   fireEvent.click(screen.getByRole("menuitem", { name: "Hide from library" }));
   expect(onHide).toHaveBeenCalledWith(game);
   expect(screen.queryByRole("menu")).toBeNull();
+});
+
+test("Feature shows play time and offers favorites and art resets", () => {
+  const onFavorite = vi.fn();
+  const onResetArt = vi.fn();
+  render(
+    <Feature
+      game={game}
+      onPlay={async () => {}}
+      onOpenFolder={() => {}}
+      onChangeArt={() => {}}
+      onHide={() => {}}
+      stats={{ seconds: 7500, last: Math.floor(Date.now() / 1000) }}
+      customHero
+      onFavorite={onFavorite}
+      onResetArt={onResetArt}
+    />,
+  );
+  expect(screen.getByText("2 h 5 min played")).toBeInTheDocument();
+  expect(screen.getByText("Last played today")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  expect(screen.queryByRole("menuitem", { name: "Reset logo" })).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Reset background" }));
+  expect(onResetArt).toHaveBeenCalledWith(game, "hero");
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Add to favorites" }));
+  expect(onFavorite).toHaveBeenCalledWith(game, true);
 });

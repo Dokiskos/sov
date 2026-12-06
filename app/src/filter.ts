@@ -1,4 +1,4 @@
-import type { Game } from "./api";
+import type { Game, LibraryMeta } from "./api";
 
 export type SourceFilter = "all" | "steam" | "epic" | "other";
 
@@ -11,4 +11,32 @@ export function filterGames(games: Game[], filter: SourceFilter, query: string):
   return games.filter(
     (g) => g.source !== "minecraft" && matches(g, filter) && g.name.toLocaleLowerCase("tr").includes(q),
   );
+}
+
+export type SortOrder = "name" | "recent" | "most";
+
+/** Favorites first (in the order they were starred), then the chosen order; ties by name. */
+export function sortGames(games: Game[], order: SortOrder, meta: LibraryMeta | null): Game[] {
+  const fav = (g: Game) => {
+    const i = meta?.favorites.indexOf(g.id) ?? -1;
+    return i < 0 ? Infinity : i;
+  };
+  const stat = (g: Game) => meta?.play[g.id] ?? { seconds: 0, last: 0 };
+  const key = (g: Game) => (order === "recent" ? -stat(g).last : order === "most" ? -stat(g).seconds : 0);
+  return [...games].sort((a, b) => fav(a) - fav(b) || key(a) - key(b) || a.name.localeCompare(b.name, "tr"));
+}
+
+/** "2 h 5 min", "12 min", "under a minute" */
+export function playTime(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h) return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${m} min` : "under a minute";
+}
+
+/** "today", "yesterday", "5 days ago"; unix seconds */
+export function lastPlayedText(t: number): string {
+  const day = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+  const days = Math.round((day(Date.now()) - day(t * 1000)) / 864e5);
+  return days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }

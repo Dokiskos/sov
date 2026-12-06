@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { SOURCE_LABEL, type Game } from "../api";
+import { SOURCE_LABEL, type Game, type PlayStats } from "../api";
+import { lastPlayedText, playTime } from "../filter";
 import { ACCENT_FALLBACK, textOn } from "../color";
 import { Hero, Logo } from "./Art";
 
@@ -13,10 +14,30 @@ interface Props {
   onOpenFolder: (game: Game) => void;
   onChangeArt: (game: Game, kind: ArtKind) => void;
   onHide: (game: Game) => void;
+  stats?: PlayStats;
+  favorite?: boolean;
+  /** the user picked this game's background / logo, so the menu offers a reset */
+  customHero?: boolean;
+  customLogo?: boolean;
+  onFavorite?: (game: Game, on: boolean) => void;
+  onResetArt?: (game: Game, kind: ArtKind) => void;
 }
 
 /** The selected game as a full-width banner with its actions. */
-export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeArt, onHide }: Props) {
+export function Feature({
+  game,
+  running = false,
+  onPlay,
+  onOpenFolder,
+  onChangeArt,
+  onHide,
+  stats,
+  favorite = false,
+  customHero = false,
+  customLogo = false,
+  onFavorite,
+  onResetArt,
+}: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [launching, setLaunching] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -90,6 +111,8 @@ export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeA
             <i className={`dot dot-${game.source}`} />
             {SOURCE_LABEL[game.source]}
           </span>
+          {stats && stats.seconds > 0 && <span>{playTime(stats.seconds)} played</span>}
+          {stats && stats.last > 0 && <span>Last played {lastPlayedText(stats.last)}</span>}
           {game.install_dir && (
             <span className="meta-dir" title={game.install_dir}>
               {game.install_dir}
@@ -137,6 +160,19 @@ export function Feature({ game, running = false, onPlay, onOpenFolder, onChangeA
         >
           <button role="menuitem" onClick={() => pick("hero")}>Change background</button>
           <button role="menuitem" onClick={() => pick("logo")}>Change logo</button>
+          {customHero && (
+            <button role="menuitem" onClick={() => (setMenu(null), onResetArt?.(game, "hero"))}>
+              Reset background
+            </button>
+          )}
+          {customLogo && (
+            <button role="menuitem" onClick={() => (setMenu(null), onResetArt?.(game, "logo"))}>
+              Reset logo
+            </button>
+          )}
+          <button role="menuitem" onClick={() => (setMenu(null), onFavorite?.(game, !favorite))}>
+            {favorite ? "Remove from favorites" : "Add to favorites"}
+          </button>
           <button
             role="menuitem"
             onClick={() => {

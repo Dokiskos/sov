@@ -70,6 +70,16 @@ export const launchGame = (id: string) => invoke<void>("launch_game", { id });
 export const gameStatus = () => invoke<GameStatus>("game_status");
 export const openFolder = (id: string) => invoke<void>("open_folder", { id });
 export interface HiddenGame { id: string; name: string }
+export interface PlayStats { seconds: number; last: number }
+export interface LibraryMeta {
+  play: Record<string, PlayStats>;
+  favorites: string[];
+  custom_hero: string[];
+  custom_logo: string[];
+}
+export const libraryMeta = () => invoke<LibraryMeta>("library_meta");
+export const setFavorite = (id: string, on: boolean) => invoke<LibraryMeta>("set_favorite", { id, on });
+export const resetArt = (id: string, kind: "hero" | "logo") => invoke<LibraryMeta>("reset_art", { id, kind });
 export const hideGame = (id: string) => invoke<void>("hide_game", { id });
 export const hiddenGames = () => invoke<HiddenGame[]>("hidden_games");
 export const unhideGame = (id: string) => invoke<HiddenGame[]>("unhide_game", { id });
