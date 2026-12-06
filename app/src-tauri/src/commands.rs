@@ -209,7 +209,7 @@ fn fetch_missing_art(games: &mut [Game], r: &ArtResolver) {
     fill_cards(games, &r.cache_dir);
 }
 
-fn resolver(s: &AppState) -> ArtResolver {
+pub(crate) fn resolver(s: &AppState) -> ArtResolver {
     ArtResolver::new(s.data_dir.join("art"), s.store.sgdb_api_key.clone())
 }
 

@@ -16,20 +16,20 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aurum_library::scan::Scanner;
-use aurum_library::Game;
+use aurum_library::{Game, GameId, LaunchTarget, Source as GameSource};
 use aurum_minecraft::modrinth::{ModHit, Modrinth};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
 use aurum_minecraft::official::{self, Official};
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
     doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
-    DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PatchArt, ProfileKind,
+    cmp_mc, DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PatchArt, ProfileKind,
     ProfileStore,
 };
 use serde::{Deserialize, Deserializer, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::commands::{find_game, launch_and_watch, SharedState};
+use crate::commands::{find_game, launch_and_watch, resolver, SharedState};
 
 const MIN_MC: &str = "1.16.5";
 const DOWNLOAD_URL: &str = "https://www.minecraft.net/download";
@@ -760,6 +760,38 @@ pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32
     blocking(move || {
         let (p, _) = instance_of(&app, &id)?;
         Modrinth::new().search(&query, &p.mc_version, p.loader, &kind, offset).map_err(err)
+    })
+    .await
+}
+
+/// Pictures for the New profile cards (paths in the app's caches; None until a download works).
+#[derive(Serialize)]
+pub struct KindArt {
+    doki: Option<PathBuf>,
+    custom: Option<PathBuf>,
+    rust: Option<PathBuf>,
+}
+
+/// Mojang's art for the newest Sovereign Client version and for 1.21.1, and Rust's Steam banner.
+#[tauri::command]
+pub async fn mc_kind_art(app: AppHandle) -> Result<KindArt, String> {
+    blocking(move || {
+        let cache = app.state::<McState>().paths.cache();
+        let newest = doki_client_versions().into_iter().filter(|v| v.verified).map(|v| v.mc).max_by(|a, b| cmp_mc(a, b));
+        let art = PatchArt::new();
+        let doki = newest.and_then(|mc| art.image_for(&mc, &cache));
+        let custom = art.image_for("1.21.1", &cache);
+        let r = app.state::<SharedState>().lock().map(|s| resolver(&s)).map_err(|e| e.to_string())?;
+        let mut rust = Game {
+            id: GameId::new(GameSource::Steam, "252490"),
+            name: "Rust".into(),
+            source: GameSource::Steam,
+            install_dir: PathBuf::new(),
+            launch: LaunchTarget::Uri { uri: String::new() },
+            art: Default::default(),
+        };
+        r.fill(&mut rust);
+        Ok(KindArt { doki, custom, rust: rust.art.hero })
     })
     .await
 }

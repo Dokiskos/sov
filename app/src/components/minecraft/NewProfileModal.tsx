@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
+  artSrc,
   mcCreate,
+  mcKindArt,
   mcLoaderVersions,
   mcOptionalMods,
   mcSearchPacks,
@@ -8,6 +10,7 @@ import {
   pickFile,
   LOADER_LABEL,
   type CreateReq,
+  type KindArt,
   type Loader,
   type McProfileView,
   type McVersionView,
@@ -46,6 +49,11 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [pack, setPack] = useState<ModHit | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [kindArt, setKindArt] = useState<KindArt | null>(null);
+
+  useEffect(() => {
+    mcKindArt().then(setKindArt).catch(() => {}); // the cards keep their color while there is no picture
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -179,7 +187,11 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 aria-pressed={k === kind}
                 onClick={() => k !== "rust" && setKind(k)}
               >
-                <i className={`mc-ic mc-art-${k === "doki_client" ? "doki" : k === "custom" ? "ozel" : "rust"}`} />
+                <span className={`mc-type-pic mc-art-${k === "doki_client" ? "doki" : k === "custom" ? "ozel" : "rust"}`}>
+                  {kindArt && artSrc(kindArt[k === "doki_client" ? "doki" : k]) && (
+                    <img src={artSrc(kindArt[k === "doki_client" ? "doki" : k])!} alt="" />
+                  )}
+                </span>
                 <b>{title}{k === "rust" && <Soon />}</b>
               </button>
             ))}
