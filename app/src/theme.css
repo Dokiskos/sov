@@ -1,6 +1,82 @@
 /* Doki Launcher — Tema A "Sahne". Values from mockups/yeni-a-sahne.html: neutral chrome, color from the games. */
 /* Color themes: <html data-theme> picks one (themes.ts); a [data-theme] element (the Settings swatches) gets its own. */
-:root, [data-theme="ember"] {
+:root, [data-theme="imperial"] {
+  /* Imperial (default): black and royal gold */
+  --base: #0B0B0D;
+  --bg: linear-gradient(165deg, #0B0B0D 0%, #0d0d10 55%, #100f13 100%);
+  --surface: #151519;
+  --raised: #212026;
+  --line: rgba(243, 229, 171, 0.08);
+  --ink: #f6f3ea;
+  --ink-soft: #dcd7c9;
+  --ink-mute: #a5a194; /* >= 4.5:1 on --raised */
+  --ink-dim: #78756c;
+  --brand: #D4AF37; /* >= 4.5:1 on --raised */
+  --brand-2: #F3E5AB;
+  --brand-ink: #0B0B0D; /* >= 4.5:1 on the middle of --brand-grad, where button text sits */
+  --brand-grad: linear-gradient(115deg, #D4AF37, #F3E5AB);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(212, 175, 55, 0.13), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(243, 229, 171, 0.07), transparent 70%);
+}
+[data-theme="royal"] {
+  /* Royal: black and amethyst */
+  --base: #0C0910;
+  --bg: linear-gradient(165deg, #0C0910 0%, #0f0b15 55%, #120d19 100%);
+  --surface: #17121E;
+  --raised: #241c2f;
+  --line: rgba(192, 132, 252, 0.09);
+  --ink: #f4effa;
+  --ink-soft: #d9cfe6;
+  --ink-mute: #ab9fbd; /* >= 4.5:1 on --raised */
+  --ink-dim: #7e7390;
+  --brand: #C084FC; /* >= 4.5:1 on --raised */
+  --brand-2: #7C3AED;
+  --brand-ink: #0C0910; /* >= 4.5:1 on the middle of --brand-grad, where button text sits */
+  --brand-grad: linear-gradient(115deg, #7C3AED, #C084FC);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(124, 58, 237, 0.2), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(192, 132, 252, 0.1), transparent 70%);
+}
+[data-theme="crimson"] {
+  /* Crimson: black and ruby */
+  --base: #0A0A0C;
+  --bg: linear-gradient(165deg, #0A0A0C 0%, #0d0b0e 55%, #100c10 100%);
+  --surface: #161418;
+  --raised: #221f25;
+  --line: rgba(239, 68, 68, 0.09);
+  --ink: #f7f1f2;
+  --ink-soft: #dcd3d6;
+  --ink-mute: #a8a0a6; /* >= 4.5:1 on --raised */
+  --ink-dim: #7b7379;
+  --brand: #F87171; /* >= 4.5:1 on --raised */
+  --brand-2: #EF4444;
+  --brand-ink: #ffffff; /* >= 4.5:1 on the middle of --brand-grad, where button text sits */
+  --brand-grad: linear-gradient(115deg, #991B1B, #EF4444);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(153, 27, 27, 0.24), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(239, 68, 68, 0.08), transparent 70%);
+}
+[data-theme="platinum"] {
+  /* Platinum: black and silver */
+  --base: #09090B;
+  --bg: linear-gradient(165deg, #09090B 0%, #0c0c0e 55%, #0f0f12 100%);
+  --surface: #18181B;
+  --raised: #232327;
+  --line: rgba(244, 244, 245, 0.08);
+  --ink: #f4f4f5;
+  --ink-soft: #d4d4d8;
+  --ink-mute: #a1a1aa; /* >= 4.5:1 on --raised */
+  --ink-dim: #76767e;
+  --brand: #D4D4D8; /* >= 4.5:1 on --raised */
+  --brand-2: #F4F4F5;
+  --brand-ink: #09090B; /* >= 4.5:1 on the middle of --brand-grad, where button text sits */
+  --brand-grad: linear-gradient(115deg, #71717A, #F4F4F5);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(161, 161, 170, 0.12), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(244, 244, 245, 0.05), transparent 70%);
+}
+[data-theme="ember"] {
   /* embers: charcoal-red base, warm panels */
   --base: #160b0b;
   --bg: linear-gradient(165deg, #160b0b 0%, #1f0e0d 55%, #281110 100%);

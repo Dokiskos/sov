@@ -25,7 +25,7 @@ beforeEach(() => {
   });
 });
 
-test("Appearance offers nine themes; picking one saves it and applies it to <html>", async () => {
+test("Appearance offers thirteen themes; picking one saves it and applies it to <html>", async () => {
   vi.mocked(getSettings).mockResolvedValue(stored);
   vi.mocked(setSettings).mockResolvedValue();
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
@@ -33,6 +33,10 @@ test("Appearance offers nine themes; picking one saves it and applies it to <htm
   const group = screen.getByRole("radiogroup", { name: "Appearance" });
   const options = screen.getAllByRole("radio");
   expect(options.map((o) => o.closest("label")?.textContent)).toEqual([
+    expect.stringContaining("Imperial"),
+    expect.stringContaining("Royal"),
+    expect.stringContaining("Crimson"),
+    expect.stringContaining("Platinum"),
     expect.stringContaining("Aurora"),
     expect.stringContaining("Sunset"),
     expect.stringContaining("Sakura"),
@@ -43,7 +47,7 @@ test("Appearance offers nine themes; picking one saves it and applies it to <htm
     expect.stringContaining("Candy"),
     expect.stringContaining("New Year"),
   ]);
-  expect(options).toHaveLength(9);
+  expect(options).toHaveLength(13);
   expect(group).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("radio", { name: /Aurora/ })).toBeChecked());
 
@@ -53,10 +57,10 @@ test("Appearance offers nine themes; picking one saves it and applies it to <htm
   expect(screen.getByRole("radio", { name: /Sunset/ })).toBeChecked();
 });
 
-test("an unknown stored theme shows as Ember", async () => {
+test("an unknown stored theme shows as Imperial", async () => {
   vi.mocked(getSettings).mockResolvedValue({ ...stored, theme: "neon" });
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
-  await waitFor(() => expect(screen.getByRole("radio", { name: /Ember/ })).toBeChecked());
+  await waitFor(() => expect(screen.getByRole("radio", { name: /Imperial/ })).toBeChecked());
 });
 
 test("Updates shows the version, saves the toggle and reports a manual check", async () => {

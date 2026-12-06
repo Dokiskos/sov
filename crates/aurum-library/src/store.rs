@@ -22,7 +22,7 @@ pub struct LibraryStore {
     pub profiles: HashMap<GameId, Profile>,
     /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
     pub freeze_list: Vec<String>,
-    /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "ember".
+    /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "imperial".
     pub theme: String,
     /// Check GitHub for a new Doki version at startup and every 6 hours.
     pub auto_update: bool,
@@ -44,7 +44,7 @@ impl Default for LibraryStore {
             restore_on_exit: true,
             profiles: HashMap::new(),
             freeze_list: vec![],
-            theme: "ember".into(),
+            theme: "imperial".into(),
             auto_update: true,
             discord_rpc: true,
             load_failed: false,
@@ -322,12 +322,12 @@ mod tests {
     }
 
     #[test]
-    fn theme_defaults_to_ember_and_round_trips() {
+    fn theme_defaults_to_imperial_and_round_trips() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("library.json");
         std::fs::write(&path, r#"{"sgdb_api_key":"k","hide_on_launch":false}"#).unwrap(); // written before themes existed
         let mut s = LibraryStore::load(&path);
-        assert_eq!(s.theme, "ember");
+        assert_eq!(s.theme, "imperial");
         assert!(!s.hide_on_launch);
         s.theme = "aurora".into();
         s.save(&path).unwrap();

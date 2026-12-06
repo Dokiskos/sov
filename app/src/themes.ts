@@ -1,4 +1,8 @@
 export const THEMES = [
+  { id: "imperial", name: "Imperial" },
+  { id: "royal", name: "Royal" },
+  { id: "crimson", name: "Crimson" },
+  { id: "platinum", name: "Platinum" },
   { id: "aurora", name: "Aurora" },
   { id: "sunset", name: "Sunset" },
   { id: "sakura", name: "Sakura" },
@@ -14,8 +18,8 @@ export type Theme = (typeof THEMES)[number]["id"];
 
 const KEY = "doki-theme";
 
-/** Unknown or missing values mean "ember". */
-export const toTheme = (t: string | null | undefined): Theme => THEMES.find((x) => x.id === t)?.id ?? "ember";
+/** Unknown or missing values mean "imperial". */
+export const toTheme = (t: string | null | undefined): Theme => THEMES.find((x) => x.id === t)?.id ?? "imperial";
 
 /** Sets `data-theme` on <html>; the local copy lets the next start paint the right theme before settings load. */
 export function applyTheme(t: string | null | undefined): Theme {
@@ -24,7 +28,7 @@ export function applyTheme(t: string | null | undefined): Theme {
   try {
     localStorage.setItem(KEY, theme);
   } catch {
-    // storage blocked: the theme still applies, the next start just paints ember until settings load
+    // storage blocked: the theme still applies, the next start just paints imperial until settings load
   }
   return theme;
 }

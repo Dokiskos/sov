@@ -92,7 +92,7 @@ pub struct Settings {
     pub sgdb_api_key: Option<String>,
     pub hide_on_launch: bool,
     pub restore_on_exit: bool,
-    /// Empty when a caller predates themes; the UI shows unknown values as "ember".
+    /// Empty when a caller predates themes; the UI shows unknown values as "imperial".
     #[serde(default)]
     pub theme: String,
     #[serde(default = "yes")]
@@ -531,7 +531,7 @@ mod tests {
     #[test]
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
-        assert_eq!(Settings::from(&store).theme, "ember");
+        assert_eq!(Settings::from(&store).theme, "imperial");
         let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false };
         apply_settings(&mut store, s);
         let back = Settings::from(&store);
