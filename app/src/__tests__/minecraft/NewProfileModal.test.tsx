@@ -25,16 +25,27 @@ beforeEach(() => {
 const renderModal = (over = {}) =>
   render(<NewProfileModal onClose={() => {}} onCreated={() => {}} notify={() => {}} {...over} />);
 
-test("rust_and_curseforge_are_disabled_coming_soon", async () => {
+test("rust_is_disabled_coming_soon", async () => {
   renderModal();
   const rust = screen.getByRole("button", { name: /Rust/ });
   expect(rust).toBeDisabled();
   expect(rust).toHaveTextContent("coming soon");
+});
+
+test("curseforge lists local instances and creates from the chosen one", async () => {
+  const inst = { name: "Vulkan Optimization", dir: "C:\cf\Vulkan Optimization", mc: "26.3", loader: "fabric", loader_version: "0.20.1", mods: 27 };
+  const base = vi.mocked(invoke).getMockImplementation()!;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => (cmd === "mc_cf_instances" ? [inst] : base(cmd, args)));
+  renderModal();
   fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
   fireEvent.click(screen.getByRole("button", { name: "Next →" }));
-  const cf = screen.getByRole("button", { name: /CurseForge/ });
-  expect(cf).toBeDisabled();
-  expect(cf).toHaveTextContent("coming soon");
+  fireEvent.click(screen.getByRole("button", { name: /CurseForge/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Vulkan Optimization/ }));
+  expect(screen.getByText("Fabric · 26.3 · 27 mods")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("mc_create", { req: { name: "", kind: "custom", source: "curseforge", cf_instance: inst.dir } }),
+  );
 });
 
 const openDoki = () => {

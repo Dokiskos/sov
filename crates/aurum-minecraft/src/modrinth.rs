@@ -392,6 +392,22 @@ impl Modrinth {
         to_file(&vs.swap_remove(i))
     }
 
+    /// Files Modrinth has, by exact sha512: hash -> (project_id, version_id). Unknown hashes are absent.
+    pub fn by_sha512(&self, hashes: &[String]) -> Result<HashMap<String, (String, String)>, McError> {
+        if hashes.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let r: HashMap<String, Version> = self
+            .meta
+            .post(format!("{}/version_files", self.base))
+            .json(&serde_json::json!({ "hashes": hashes, "algorithm": "sha512" }))
+            .send()?
+            .error_for_status()?
+            .json()
+            .map_err(|e| McError::Invalid(format!("could not read Modrinth response: {e}")))?;
+        Ok(r.into_iter().map(|(h, v)| (h, (v.project_id, v.id))).collect())
+    }
+
     /// Sürüm özetleri (tek istek, `/versions?ids=[...]`).
     pub fn version_infos(&self, ids: &[String]) -> Result<Vec<VersionInfo>, McError> {
         if ids.is_empty() {

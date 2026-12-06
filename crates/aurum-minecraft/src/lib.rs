@@ -5,6 +5,7 @@ pub use paths::McPaths;
 pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
 pub mod art;
 pub mod crash;
+pub mod curseforge;
 pub mod doki_client;
 pub mod error;
 pub mod fabric_deps;

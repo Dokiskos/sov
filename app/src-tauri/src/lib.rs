@@ -114,6 +114,7 @@ pub fn run() {
             minecraft::mc_search_mods,
             minecraft::mc_list_packs,
             minecraft::mc_kind_art,
+            minecraft::mc_cf_instances,
             minecraft::mc_add_pack,
             minecraft::mc_remove_pack,
             minecraft::mc_add_mod,

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   artSrc,
   mcCreate,
+  mcCfInstances,
   mcKindArt,
   mcLoaderVersions,
   mcOptionalMods,
@@ -9,6 +10,7 @@ import {
   mcVersions,
   pickFile,
   LOADER_LABEL,
+  type CfInstance,
   type CreateReq,
   type KindArt,
   type Loader,
@@ -21,7 +23,7 @@ import type { Notify } from "../Toast";
 import { useDebounced } from "./ModsPanel";
 
 type Kind = "doki_client" | "custom";
-type Origin = "modrinth" | "file" | "scratch";
+type Origin = "curseforge" | "modrinth" | "file" | "scratch";
 
 interface Props {
   onClose: () => void;
@@ -50,6 +52,8 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [file, setFile] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [kindArt, setKindArt] = useState<KindArt | null>(null);
+  const [cfList, setCfList] = useState<CfInstance[] | null>(null);
+  const [cf, setCf] = useState<CfInstance | null>(null);
 
   useEffect(() => {
     mcKindArt().then(setKindArt).catch(() => {}); // the cards keep their color while there is no picture
@@ -120,6 +124,13 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     };
   }, [origin, q, notify]);
 
+  useEffect(() => {
+    if (origin !== "curseforge" || cfList) return;
+    mcCfInstances()
+      .then(setCfList)
+      .catch((e) => notify(String(e)));
+  }, [origin, cfList, notify]);
+
   async function chooseFile() {
     try {
       setFile(await pickFile("Modpack", ["mrpack"]));
@@ -132,6 +143,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     if (kind === "doki_client") return mc ? { name: "", kind, source: "doki", mc, optional_mods: chosen } : null;
     if (origin === "modrinth") return pack ? { name: "", kind, source: "modrinth_pack", pack_project_id: pack.project_id } : null;
     if (origin === "file") return file ? { name: "", kind, source: "mrpack", mrpack_path: file } : null;
+    if (origin === "curseforge") return cf ? { name: "", kind, source: "curseforge", cf_instance: cf.dir } : null;
     if (origin === "scratch" && mc && (loader === "vanilla" || loaderVersion))
       return { name: name.trim(), kind, source: "scratch", mc, loader, ...(loader === "vanilla" ? {} : { loader_version: loaderVersion }) };
     return null;
@@ -161,7 +173,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     ["custom", "Custom"],
     ["rust", "Rust"],
   ];
-  const origins: [Origin | "curseforge", string][] = [
+  const origins: [Origin, string][] = [
     ["curseforge", "CurseForge"],
     ["modrinth", "Modrinth"],
     ["file", "From file"],
@@ -244,13 +256,11 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 <button
                   key={o}
                   className={`mc-source${o === origin ? " on" : ""}`}
-                  disabled={o === "curseforge"}
                   aria-pressed={o === origin}
-                  onClick={() => o !== "curseforge" && setOrigin(o)}
+                  onClick={() => setOrigin(o)}
                 >
                   <i className={`mc-ic mc-src-${o}`} />
                   <b>{title}</b>
-                  {o === "curseforge" && <Soon />}
                 </button>
               ))}
             </div>
@@ -277,6 +287,22 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   ))}
                 </ul>
               </>
+            )}
+
+            {origin === "curseforge" && (
+              <ul className="mc-hits mc-packs">
+                {cfList?.length === 0 && <p className="mc-modal-sub">No CurseForge instances found</p>}
+                {cfList?.map((i) => (
+                  <li key={i.dir}>
+                    <button className={i.dir === cf?.dir ? "on" : ""} aria-pressed={i.dir === cf?.dir} onClick={() => setCf(i)}>
+                      <b>{i.name}</b>
+                      <small>
+                        {LOADER_LABEL[i.loader]} · {i.mc} · {i.mods} mods
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
 
             {origin === "file" && (

@@ -20,6 +20,7 @@ use aurum_library::{Game, GameId, LaunchTarget, Source as GameSource};
 use aurum_minecraft::modrinth::{ModHit, Modrinth};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
 use aurum_minecraft::official::{self, Official};
+use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
     doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
@@ -291,6 +292,8 @@ pub enum Source {
     Scratch,
     Mrpack,
     ModrinthPack,
+    /// An instance of the CurseForge app on this PC (`cf_instance` is its folder).
+    Curseforge,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
@@ -311,6 +314,8 @@ pub struct CreateReq {
     pub pack_project_id: Option<String>,
     #[serde(default)]
     pub optional_mods: Vec<String>,
+    #[serde(default)]
+    pub cf_instance: Option<String>,
 }
 
 impl CreateReq {
@@ -357,6 +362,9 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
                 return Err("No modpack selected".into());
             }
         }
+        Source::Curseforge => {
+            cf_dir(req)?;
+        }
     }
     Ok(())
 }
@@ -373,7 +381,23 @@ fn default_name(req: &CreateReq) -> String {
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_else(|| "Modpack".into()),
         Source::ModrinthPack => "Modpack".into(),
+        Source::Curseforge => cf_dir(req)
+            .ok()
+            .and_then(|d| curseforge::read_instance(&d).ok())
+            .map(|i| i.name)
+            .unwrap_or_else(|| "CurseForge".into()),
     }
+}
+
+/// The chosen CurseForge instance: it must be a folder right inside the CurseForge app's instances.
+fn cf_dir(req: &CreateReq) -> Result<PathBuf, String> {
+    let p = req.cf_instance.as_deref().map(str::trim).filter(|p| !p.is_empty()).ok_or("No CurseForge instance selected")?;
+    let root = curseforge::default_root().and_then(|r| r.canonicalize().ok()).ok_or("CurseForge instances folder not found")?;
+    let dir = Path::new(p).canonicalize().map_err(|_| "CurseForge instance not found".to_string())?;
+    if dir.parent() != Some(root.as_path()) {
+        return Err("Not a CurseForge instance".into());
+    }
+    Ok(dir)
 }
 
 fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
@@ -381,7 +405,7 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
     let (loader, loader_version) = match req.source {
         Source::Doki => (Loader::Fabric, None),
         Source::Scratch => (req.loader.unwrap_or(Loader::Vanilla), req.loader_version.clone().filter(|v| !v.is_empty())),
-        Source::Mrpack | Source::ModrinthPack => (Loader::Vanilla, None),
+        Source::Mrpack | Source::ModrinthPack | Source::Curseforge => (Loader::Vanilla, None),
     };
     McProfile {
         id,
@@ -465,7 +489,22 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             let name = Some(info.name.trim().to_string()).filter(|n| !n.is_empty()).or_else(|| req.pack_project_id.clone());
             Ok(Installed { mc: info.mc, loader: info.loader, loader_version: info.loader_version, pack_name: name, launcher_version_id: lvid })
         }
+        Source::Curseforge => {
+            let dir = cf_dir(req)?;
+            let cf = curseforge::read_instance(&dir).map_err(err)?;
+            step("loader", 10, "Installing loader");
+            let lvid = meta.install(cf.loader, &cf.mc, cf.loader_version.as_deref(), &official, &java, &cache).map_err(err)?;
+            step("mods", 40, "Copying mods");
+            install_fresh(&instance, || curseforge::import(&dir, &instance, &modrinth))?;
+            Ok(Installed { mc: cf.mc, loader: cf.loader, loader_version: cf.loader_version, pack_name: None, launcher_version_id: lvid })
+        }
     }
+}
+
+/// The CurseForge app's instances on this PC, for New profile.
+#[tauri::command]
+pub async fn mc_cf_instances() -> Result<Vec<curseforge::CfInstance>, String> {
+    blocking(|| Ok(curseforge::default_root().map(|r| curseforge::list(&r)).unwrap_or_default())).await
 }
 
 /// Installs on a thread; the profile stays busy until it ends.
