@@ -1,6 +1,6 @@
 # Sovereign Client — Privacy Policy
 
-Effective: December 5, 2026 · Version 1.3
+Effective: December 7, 2026 · Version 1.4
 
 Sovereign Client ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
@@ -19,7 +19,8 @@ Sovereign Client ("Sovereign") is a free game launcher for Windows. This page ex
 In the `%APPDATA%\Doki Launcher` folder:
 - game list, your settings, cover-art cache
 - your SteamGridDB API key, if you entered one
-- your Minecraft profiles, their mods and mod history (for undo)
+- your Minecraft profiles, their mods and mod history (for undo), and the worlds of servers you start
+- the Stockfish chess engine and its license, once you open Chess
 - a log file (`logs\sovereign.log`) of what the app did and any errors, for troubleshooting; it is never sent anywhere
 
 You can choose to delete this folder when uninstalling Sovereign.
@@ -32,10 +33,12 @@ Only when you use the related feature. Requests to these services are covered by
 | Steam store and CDN | Cover art | Game name or ID |
 | SteamGridDB (optional) | Cover art | Game name and your API key |
 | Mojang / Minecraft | Version list and version art | No personal information |
-| Fabric, Forge, NeoForge | Mod loader installation | Requested Minecraft and loader version |
+| Fabric, Forge, NeoForge | Mod loader and server installation | Requested Minecraft and loader version |
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
 | GitHub (Dokiskos/sovereign-client releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
+| GitHub (official-stockfish/Stockfish releases) | Downloading the Stockfish chess engine the first time you open Chess | No personal information |
+| e4mc | A public address for your world or server, so friends can join (when you open to LAN or start a server) | The game traffic of players who join; anyone with the address can try to connect |
 | Discord app on your computer (Rich Presence) | Showing on your Discord profile that you use Sovereign and which game you are playing (can be turned off in Settings) | The game's name and when it started; Discord shares this with people who can see your profile |
 
 As with any internet request, your IP address is visible to these services. Sovereign adds no personal information.
@@ -53,7 +56,7 @@ Questions: https://github.com/Dokiskos/sovereign-client/issues
 
 # Sovereign Client — Gizlilik Politikası (Türkçe)
 
-Yürürlük tarihi: 5 Aralık 2026 · Sürüm 1.3
+Yürürlük tarihi: 7 Aralık 2026 · Sürüm 1.4
 
 Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
@@ -72,7 +75,8 @@ Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısı
 `%APPDATA%\Doki Launcher` klasöründe tutulurlar:
 - oyun listesi, ayarların, kapak görselleri önbelleği
 - girdiysen SteamGridDB API anahtarın
-- Minecraft profillerin, modları ve mod geçmişi (geri alma için)
+- Minecraft profillerin, modları ve mod geçmişi (geri alma için) ve açtığın sunucuların dünyaları
+- Satranç'ı açtığında Stockfish satranç motoru ve lisansı
 - sorun çözmek için uygulamanın ne yaptığını ve hataları yazan bir günlük dosyası (`logs\sovereign.log`); hiçbir yere gönderilmez
 
 Sovereign'i kaldırırken bu klasörü silmeyi seçebilirsin.
@@ -85,10 +89,12 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | Steam mağazası ve CDN | Oyun kapakları | Oyun adı ya da kimliği |
 | SteamGridDB (isteğe bağlı) | Oyun kapakları | Oyun adı ve senin API anahtarın |
 | Mojang / Minecraft | Sürüm listesi ve sürüm görselleri | Hiçbir kişisel bilgi |
-| Fabric, Forge, NeoForge | Mod yükleyicisi kurulumu | İstenen Minecraft ve yükleyici sürümü |
+| Fabric, Forge, NeoForge | Mod yükleyicisi ve sunucu kurulumu | İstenen Minecraft ve yükleyici sürümü |
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
 | GitHub (Dokiskos/sovereign-client sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
+| GitHub (official-stockfish/Stockfish sürümleri) | Satranç'ı ilk açtığında Stockfish satranç motorunu indirme | Hiçbir kişisel bilgi |
+| e4mc | Arkadaşlarının girebilmesi için dünyana ya da sunucuna herkese açık bir adres (LAN'a açtığında ya da sunucu başlattığında) | Bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | Bilgisayarındaki Discord uygulaması (Rich Presence) | Discord profilinde Sovereign'i kullandığını ve hangi oyunu oynadığını göstermek (Ayarlar'dan kapatılabilir) | Oyunun adı ve başlama zamanı. Discord bunu profilini görebilen kişilere gösterir |
 
 Bu isteklerde, internetin doğası gereği IP adresin ilgili servise görünür. Sovereign ayrıca hiçbir kişisel bilgi eklemez.
