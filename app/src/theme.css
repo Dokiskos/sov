@@ -76,6 +76,27 @@
     radial-gradient(55% 45% at 15% -8%, rgba(161, 161, 170, 0.12), transparent 70%),
     radial-gradient(50% 40% at 90% -6%, rgba(244, 244, 245, 0.05), transparent 70%);
 }
+[data-theme="cyberpunk"] {
+  /* Cyberpunk: night city black, neon yellow to cyan, magenta and cyan glow, faint scanlines */
+  --base: #07070d;
+  --bg: linear-gradient(165deg, #07070d 0%, #0b0a16 55%, #0e0c1c 100%);
+  --surface: #11111c;
+  --raised: #1a1a2e;
+  --line: rgba(0, 240, 255, 0.12);
+  --ink: #f2f4ff;
+  --ink-soft: #cdd2f0;
+  --ink-mute: #9aa0c3; /* >= 4.5:1 on --raised */
+  --ink-dim: #6d7299;
+  --brand: #FCEE0A; /* >= 4.5:1 on --raised */
+  --brand-2: #00F0FF;
+  --brand-ink: #07070d; /* >= 14:1 on the whole gradient */
+  --brand-grad: linear-gradient(115deg, #FCEE0A, #00F0FF);
+  --glow:
+    repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.022) 0 1px, transparent 1px 3px),
+    radial-gradient(55% 45% at 12% -8%, rgba(255, 42, 109, 0.22), transparent 70%),
+    radial-gradient(50% 40% at 92% -6%, rgba(0, 240, 255, 0.18), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(252, 238, 10, 0.07), transparent 70%);
+}
 [data-theme="ember"] {
   /* embers: charcoal-red base, warm panels */
   --base: #160b0b;

@@ -3,6 +3,7 @@ export const THEMES = [
   { id: "royal", name: "Royal" },
   { id: "crimson", name: "Crimson" },
   { id: "platinum", name: "Platinum" },
+  { id: "cyberpunk", name: "Cyberpunk" },
   { id: "aurora", name: "Aurora" },
   { id: "sunset", name: "Sunset" },
   { id: "sakura", name: "Sakura" },
