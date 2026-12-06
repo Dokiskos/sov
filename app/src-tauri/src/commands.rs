@@ -311,6 +311,25 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
+/// Opens the Terms or the Privacy Policy on GitHub in the browser (only these two addresses).
+#[tauri::command]
+pub fn open_doc(doc: String) -> Result<(), String> {
+    let url = match doc.as_str() {
+        "terms" => "https://github.com/Dokiskos/sovereign-client/blob/main/TERMS.md",
+        "privacy" => "https://github.com/Dokiskos/sovereign-client/blob/main/PRIVACY.md",
+        _ => return Err("unknown document".into()),
+    };
+    std::process::Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+/// Opens the folder with the app's log files.
+#[tauri::command]
+pub fn open_logs() -> Result<(), String> {
+    let dir = crate::logfile::dir().ok_or("APPDATA is not set")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
 /// Play time and favorites for the library page.
 #[derive(Serialize)]
 pub struct LibraryMeta {

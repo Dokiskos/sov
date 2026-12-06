@@ -1,6 +1,7 @@
 mod autostart;
 mod commands;
 mod discord;
+mod logfile;
 mod minecraft;
 pub mod updater;
 
@@ -20,7 +21,14 @@ fn show_from_tray(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    let mut logger = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"));
+    if let Some(f) = logfile::open() {
+        logger.target(env_logger::Target::Pipe(Box::new(f)));
+    }
+    logger.format_timestamp_secs().init();
+    log::info!("Sovereign Client {} started", env!("CARGO_PKG_VERSION"));
+    // Release builds abort on panic: write what happened first.
+    std::panic::set_hook(Box::new(|info| log::error!("crash: {info}")));
     tauri::Builder::default()
         // First: a second launch only brings this instance's window back, then exits.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_from_tray(app)))
@@ -106,6 +114,8 @@ pub fn run() {
             commands::library_meta,
             commands::set_favorite,
             commands::reset_art,
+            commands::open_logs,
+            commands::open_doc,
             commands::hidden_games,
             commands::unhide_game,
             commands::launch_game,

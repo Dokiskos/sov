@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSettings, hiddenGames, setSettings, unhideGame, updateCheck, type HiddenGame, type Settings } from "../api";
+import { getSettings, hiddenGames, openDoc, openLogs, setSettings, unhideGame, updateCheck, type HiddenGame, type Settings } from "../api";
 import { statusText, useUpdateStatus } from "../update";
 import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
@@ -137,6 +137,14 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             </ul>
           </>
         )}
+      </section>
+      <section className="set-card">
+        <h2 className="field-label">About</h2>
+        <div className="field-row">
+          <button className="btn" onClick={() => openDoc("terms").catch((e) => notify(String(e)))}>Terms</button>
+          <button className="btn" onClick={() => openDoc("privacy").catch((e) => notify(String(e)))}>Privacy</button>
+          <button className="btn" onClick={() => openLogs().catch((e) => notify(String(e)))}>Open log folder</button>
+        </div>
       </section>
     </section>
   );

@@ -71,6 +71,8 @@ export const rescan = () => invoke<Game[]>("rescan");
 export const launchGame = (id: string) => invoke<void>("launch_game", { id });
 export const gameStatus = () => invoke<GameStatus>("game_status");
 export const openFolder = (id: string) => invoke<void>("open_folder", { id });
+export const openLogs = () => invoke<void>("open_logs");
+export const openDoc = (doc: "terms" | "privacy") => invoke<void>("open_doc", { doc });
 export interface HiddenGame { id: string; name: string }
 export interface PlayStats { seconds: number; last: number }
 export interface LibraryMeta {

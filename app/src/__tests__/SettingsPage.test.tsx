@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SettingsPage } from "../components/SettingsPage";
-import { getSettings, hiddenGames, onUpdateStatus, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
+import { getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
   getSettings: vi.fn(),
@@ -11,6 +11,8 @@ vi.mock("../api", () => ({
   onUpdateStatus: vi.fn(),
   hiddenGames: vi.fn(async () => []),
   unhideGame: vi.fn(),
+  openDoc: vi.fn(async () => {}),
+  openLogs: vi.fn(async () => {}),
 }));
 
 const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false };
@@ -107,4 +109,15 @@ test("Startup toggles save start with Windows and keep in tray", async () => {
   await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, start_with_windows: true }));
   fireEvent.click(screen.getByRole("switch", { name: "Keep running in the tray when closed" }));
   await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, start_with_windows: true, close_to_tray: true }));
+});
+
+test("About opens the terms, the privacy policy and the log folder", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Terms" }));
+  fireEvent.click(screen.getByRole("button", { name: "Privacy" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open log folder" }));
+  expect(openDoc).toHaveBeenCalledWith("terms");
+  expect(openDoc).toHaveBeenCalledWith("privacy");
+  expect(openLogs).toHaveBeenCalled();
 });
