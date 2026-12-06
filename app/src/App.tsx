@@ -34,6 +34,7 @@ import { LibraryGrid } from "./components/LibraryGrid";
 import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
+import { ChessPage } from "./components/ChessPage";
 import { Rail, type Half, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Toast, type Notify, type ToastMsg } from "./components/Toast";
@@ -323,6 +324,8 @@ export default function App() {
           </>
         ) : page === "tune" ? (
           <TunePage games={filterGames(games, "all", "")} notify={notify} />
+        ) : page === "chess" ? (
+          <ChessPage />
         ) : page === "minecraft" ? (
           <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (
