@@ -149,14 +149,36 @@ impl Proc {
         }
     }
 
+    /// Full strength, `multipv` lines to `depth` (the marks).
     fn eval(&mut self, fen: &str, multipv: u8, depth: u8) -> std::io::Result<Vec<String>> {
-        self.send(&format!("setoption name MultiPV value {multipv}"))?;
+        self.ask(fen, &[("UCI_LimitStrength", "false".into()), ("MultiPV", multipv.to_string())], &format!("go depth {depth}"))
+    }
+
+    /// One move for the bot: held to `elo` when given (Stockfish's own strength limit), else full strength.
+    fn play(&mut self, fen: &str, elo: Option<u16>, ms: u32) -> std::io::Result<Vec<String>> {
+        let mut opts = vec![("MultiPV", "1".to_string()), ("UCI_LimitStrength", elo.is_some().to_string())];
+        if let Some(e) = elo {
+            opts.push(("UCI_Elo", e.to_string()));
+        }
+        self.ask(fen, &opts, &format!("go movetime {ms}"))
+    }
+
+    fn ask(&mut self, fen: &str, opts: &[(&str, String)], go: &str) -> std::io::Result<Vec<String>> {
+        for (name, value) in opts {
+            self.send(&format!("setoption name {name} value {value}"))?;
+        }
         self.send(&format!("position fen {fen}"))?;
         self.send("isready")?;
         self.until("readyok")?;
-        self.send(&format!("go depth {depth}"))?;
+        self.send(go)?;
         self.until("bestmove")
     }
+}
+
+/// The move from the closing `bestmove e2e4 ponder …` line.
+pub fn parse_bestmove(out: &[String]) -> Option<String> {
+    let mv = out.last()?.strip_prefix("bestmove ")?.split_whitespace().next()?;
+    (mv != "(none)").then(|| mv.to_string())
 }
 
 /// The deepest exact score for each line (bounds are skipped), best line first.
@@ -182,30 +204,52 @@ pub fn parse_lines(out: &[String]) -> Vec<Line> {
     best.into_iter().filter(|(d, _)| *d > 0).map(|(_, l)| l).collect()
 }
 
-#[tauri::command]
-pub async fn chess_eval(fen: String, multipv: u8, depth: u8, app: AppHandle) -> Result<Vec<Line>, String> {
+fn valid_fen(fen: &str) -> Result<(), String> {
     if fen.len() > 100 || !fen.chars().all(|c| c.is_ascii_alphanumeric() || " /-".contains(c)) {
         return Err("Invalid position".into());
     }
+    Ok(())
+}
+
+/// Runs `f` on the engine, starting it if needed; a crashed or closed engine is started again once.
+fn with_engine<T: Send + 'static>(
+    app: AppHandle,
+    f: impl Fn(&mut Proc) -> std::io::Result<T> + Send + 'static,
+) -> impl std::future::Future<Output = Result<T, String>> {
+    async move {
+        tauri::async_runtime::spawn_blocking(move || {
+            let exe = dir(&app)?.join("stockfish.exe");
+            let engine = app.state::<Engine>();
+            let mut g = engine.0.lock().map_err(|e| e.to_string())?;
+            for _ in 0..2 {
+                if g.is_none() {
+                    *g = Some(Proc::start(&exe).map_err(|e| format!("Chess engine could not start: {e}"))?);
+                }
+                match f(g.as_mut().unwrap()) {
+                    Ok(v) => return Ok(v),
+                    Err(_) => *g = None,
+                }
+            }
+            Err("Chess engine stopped".into())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}
+
+#[tauri::command]
+pub async fn chess_eval(fen: String, multipv: u8, depth: u8, app: AppHandle) -> Result<Vec<Line>, String> {
+    valid_fen(&fen)?;
     let (multipv, depth) = (multipv.clamp(1, 5), depth.clamp(1, 22));
-    tauri::async_runtime::spawn_blocking(move || {
-        let exe = dir(&app)?.join("stockfish.exe");
-        let engine = app.state::<Engine>();
-        let mut g = engine.0.lock().map_err(|e| e.to_string())?;
-        // A crashed or closed engine is started again once.
-        for _ in 0..2 {
-            if g.is_none() {
-                *g = Some(Proc::start(&exe).map_err(|e| format!("Chess engine could not start: {e}"))?);
-            }
-            match g.as_mut().unwrap().eval(&fen, multipv, depth) {
-                Ok(out) => return Ok(parse_lines(&out)),
-                Err(_) => *g = None,
-            }
-        }
-        Err("Chess engine stopped".into())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    with_engine(app, move |p| p.eval(&fen, multipv, depth).map(|out| parse_lines(&out))).await
+}
+
+/// The bot's move (UCI), or None when there is none. `elo` None = full strength.
+#[tauri::command]
+pub async fn chess_bestmove(fen: String, elo: Option<u16>, ms: u32, app: AppHandle) -> Result<Option<String>, String> {
+    valid_fen(&fen)?;
+    let (elo, ms) = (elo.map(|e| e.clamp(1320, 3190)), ms.clamp(50, 10_000));
+    with_engine(app, move |p| p.play(&fen, elo, ms).map(|out| parse_bestmove(&out))).await
 }
 
 #[cfg(test)]
@@ -242,9 +286,18 @@ mod tests {
         let lines = parse_lines(&p.eval("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", 2, 12).unwrap());
         assert_eq!(lines.len(), 2);
         assert!(lines[0].cp.is_some_and(|v| v.abs() < 100), "{lines:?}");
+        // Held to 1500 Elo it still answers with a legal move; then full strength again for the marks.
+        let mv = parse_bestmove(&p.play("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", Some(1500), 200).unwrap());
+        assert!(mv.is_some_and(|m| m.len() >= 4));
         // Mate in one for White: Ra8#.
         let mate = parse_lines(&p.eval("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", 1, 10).unwrap());
         assert_eq!((mate[0].mv.as_str(), mate[0].mate), ("a1a8", Some(1)));
+    }
+
+    #[test]
+    fn bestmove_line() {
+        assert_eq!(parse_bestmove(&["info x".into(), "bestmove e7e5 ponder g1f3".into()]).as_deref(), Some("e7e5"));
+        assert_eq!(parse_bestmove(&["bestmove (none)".into()]), None);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 // Chess bots: alpha-beta search over our own rules, three strengths.
 import { inCheck, legalMoves, makeMove, type Color, type Move, type State } from "./rules";
 
-export type Level = "easy" | "medium" | "hard";
+export type Level = "easy" | "medium" | "hard" | "master";
 
 export const VALUE: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const MATE = 100000;
@@ -88,11 +88,13 @@ const SETTINGS: Record<Level, { depth: number; ms: number; noise: number; quiet:
   easy: { depth: 1, ms: 300, noise: 200, quiet: false, blunder: 0.2 },
   medium: { depth: 2, ms: 600, noise: 70, quiet: false, blunder: 0.05 },
   hard: { depth: 5, ms: 1800, noise: 0, quiet: true, blunder: 0 },
+  // Played by Stockfish when it is there; this is only the fallback.
+  master: { depth: 6, ms: 2500, noise: 0, quiet: true, blunder: 0 },
 };
 
 /** How long the bot seems to think, in ms: longer for stronger bots, shorter on a low clock. */
 export function botDelay(level: Level, clockLeft: number, rng: () => number = Math.random): number {
-  const [min, max] = { easy: [700, 1800], medium: [1000, 2800], hard: [1200, 3500] }[level];
+  const [min, max] = { easy: [700, 1800], medium: [1000, 2800], hard: [1200, 3500], master: [1200, 3500] }[level];
   return Math.min(min + rng() * (max - min), clockLeft / 40);
 }
 

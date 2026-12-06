@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chessEngineInstall, chessEngineReady, onChessEngineProgress } from "../api";
+import { chessBestMove, chessEngineInstall, chessEngineReady, onChessEngineProgress } from "../api";
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
-import { stockfishEval } from "../chess/stockfish";
+import { stockfishEval, uci } from "../chess/stockfish";
 import { PieceSvg } from "../chess/pieces";
 import { bestMove, botDelay, type Level } from "../chess/bot";
 import type { Req } from "../chess/bot.worker";
@@ -31,8 +31,10 @@ const CLOCKS: Record<Clock, { base: number; inc: number } | null> = {
   none: null,
 };
 const NAME: Record<Kind, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-const LEVELS: Level[] = ["easy", "medium", "hard"];
-const LEVEL_LABEL: Record<Level, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+const LEVELS: Level[] = ["easy", "medium", "hard", "master"];
+const LEVEL_LABEL: Record<Level, string> = { easy: "Easy", medium: "Medium", hard: "Hard", master: "Master" };
+/** Stockfish strength per level; null = full strength. Easy and Medium are our own engine. */
+const STOCKFISH_ELO: Partial<Record<Level, number | null>> = { hard: 1900, master: null };
 const SETUP_KEY = "sovereign-chess";
 const MARK_LABEL: Record<Mark, string> = {
   brilliant: "Brilliant",
@@ -148,8 +150,23 @@ function ask<T>(req: Req, here: () => T): Promise<T> {
   });
 }
 
-const think = (st: State, level: Level, ms: number) =>
+const ownThink = (st: State, level: Level, ms: number) =>
   ask<Move | null>({ kind: "move", fen: toFen(st), level, ms }, () => bestMove(st, level, Math.random, ms));
+
+/** Hard and Master play with Stockfish when it is installed; anything else (or a failure) uses ours. */
+async function think(st: State, level: Level, ms: number, stockfish: boolean): Promise<Move | null> {
+  const elo = STOCKFISH_ELO[level];
+  if (stockfish && elo !== undefined) {
+    try {
+      const mv = await chessBestMove(toFen(st), elo, Math.min(ms, 2000));
+      const m = legalMoves(st).find((x) => uci(x) === mv);
+      if (m) return m;
+    } catch {
+      // engine unavailable: our own engine below
+    }
+  }
+  return ownThink(st, level, ms);
+}
 
 /** Counts of each mark per side: [you, bot]. */
 export function tally(g: Game): Record<Mark, [number, number]> {
@@ -238,7 +255,7 @@ export function ChessPage() {
     const left = CLOCKS[g.clock] ? g.time[at.turn] : Infinity;
     const began = Date.now();
     let live = true;
-    think(at, g.level, Math.max(150, left / 30)).then((m) => {
+    think(at, g.level, Math.max(150, left / 30), engineRef.current === "ready").then((m) => {
       // Thinks like a person would: a pause that includes the search time already spent.
       setTimeout(() => {
         if (live && m) setG((cur) => (cur && cur.st === at && !cur.over.over ? play(cur, m) : cur));

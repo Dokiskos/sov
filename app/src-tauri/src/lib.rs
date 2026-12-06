@@ -118,6 +118,7 @@ pub fn run() {
             chess::chess_engine_ready,
             chess::chess_engine_install,
             chess::chess_eval,
+            chess::chess_bestmove,
             commands::list_games,
             commands::rescan,
             commands::hide_game,

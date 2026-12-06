@@ -93,6 +93,8 @@ export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host
 export interface EngineLine { mv: string; cp: number | null; mate: number | null }
 export const chessEngineReady = () => invoke<boolean>("chess_engine_ready");
 export const chessEngineInstall = () => invoke<void>("chess_engine_install");
+/** The bot's move from Stockfish (UCI), held to `elo` when given. */
+export const chessBestMove = (fen: string, elo: number | null, ms: number) => invoke<string | null>("chess_bestmove", { fen, elo, ms });
 export const chessEval = (fen: string, multipv: number, depth: number) => invoke<EngineLine[]>("chess_eval", { fen, multipv, depth });
 export const onChessEngineProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("chess-engine-progress", (e) => f(e.payload));

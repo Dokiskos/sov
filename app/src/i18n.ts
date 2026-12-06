@@ -207,6 +207,7 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "Master": "Usta",
   "Downloading chess engine… {pct}%": "Satranç motoru indiriliyor… %{pct}",
   "Chess engine download is damaged": "Satranç motoru indirmesi bozuk",
   "Chess engine stopped": "Satranç motoru durdu",
