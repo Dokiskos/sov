@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { filterGames, sortGames, type SortOrder, type SourceFilter } from "./filter";
 import { applyTheme } from "./themes";
+import { useGamepad } from "./gamepad";
 import { Ambient } from "./components/Art";
 import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
@@ -92,6 +93,14 @@ export default function App() {
       // storage blocked: the app just opens on Games next time
     }
   }
+
+  // LB / RB on a gamepad: Games / Minecraft. `go` only uses state setters, so this stays stable.
+  const padHalf = useCallback((h: Half) => {
+    setCrash(null);
+    go(h === "minecraft" ? "minecraft" : "library");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useGamepad(padHalf);
 
   const notify = useCallback<Notify>((text, kind = "error") => setToast({ id: Date.now(), text, kind }), []);
   const publish = useCallback((list: Game[]) => {
