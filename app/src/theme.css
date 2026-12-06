@@ -97,6 +97,86 @@
     radial-gradient(50% 40% at 92% -6%, rgba(0, 240, 255, 0.18), transparent 70%),
     radial-gradient(45% 40% at 100% 105%, rgba(252, 238, 10, 0.07), transparent 70%);
 }
+[data-theme="vermin"] {
+  /* Vermin: Vermin Red #7E100C, Snowy White #FEFEFE, Citrus Yellow #FEF650 */
+  --base: #120605;
+  --bg: linear-gradient(165deg, #120605 0%, #1a0807 55%, #230a08 100%);
+  --surface: #1f0c0b;
+  --raised: #2c1513;
+  --line: rgba(254, 246, 80, 0.09);
+  --ink: #FEFEFE;
+  --ink-soft: #ead9d7;
+  --ink-mute: #c7a9a6; /* >= 4.5:1 on --raised */
+  --ink-dim: #957774;
+  --brand: #FEF650; /* >= 4.5:1 on --raised */
+  --brand-2: #7E100C;
+  --brand-ink: #160807; /* >= 17:1 on the whole gradient */
+  --brand-grad: linear-gradient(115deg, #FEF650, #FEFEFE);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(126, 16, 12, 0.55), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(254, 246, 80, 0.1), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(126, 16, 12, 0.35), transparent 70%);
+}
+[data-theme="pine"] {
+  /* Pine: Deep Black #080E06, Skeleton Cream #F0FDFD, Pine Green #018030 */
+  --base: #080E06;
+  --bg: linear-gradient(165deg, #080E06 0%, #0a140a 55%, #0d1a0e 100%);
+  --surface: #0f1a11;
+  --raised: #16241a;
+  --line: rgba(240, 253, 253, 0.08);
+  --ink: #F0FDFD;
+  --ink-soft: #d3e6e3;
+  --ink-mute: #a9bdb1; /* >= 4.5:1 on --raised */
+  --ink-dim: #7c9184;
+  --brand: #3dbb6a; /* Pine Green lifted: the original is 3.2:1 on --raised */
+  --brand-2: #018030;
+  --brand-ink: #F0FDFD; /* >= 4.8:1 on the whole gradient */
+  --brand-grad: linear-gradient(115deg, #018030, #01632a);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(1, 128, 48, 0.3), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(240, 253, 253, 0.06), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(1, 128, 48, 0.18), transparent 70%);
+}
+[data-theme="navy"] {
+  /* Navy: Navy Blue #072D59, Seal Blue #DBF2FC, Crimson Pink #FD5E88 */
+  --base: #031326;
+  --bg: linear-gradient(165deg, #031326 0%, #041a35 55%, #052042 100%);
+  --surface: #05213f;
+  --raised: #072D59;
+  --line: rgba(219, 242, 252, 0.1);
+  --ink: #DBF2FC;
+  --ink-soft: #c4dbe8;
+  --ink-mute: #a9c3d6; /* >= 4.5:1 on --raised */
+  --ink-dim: #7b96ab;
+  --brand: #FD5E88; /* >= 4.5:1 on --raised */
+  --brand-2: #DBF2FC;
+  --brand-ink: #06132a; /* >= 6:1 on the whole gradient */
+  --brand-grad: linear-gradient(115deg, #FD5E88, #DBF2FC);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(253, 94, 136, 0.2), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(219, 242, 252, 0.12), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(253, 94, 136, 0.1), transparent 70%);
+}
+[data-theme="azure"] {
+  /* Azure: Midnight Ink #080F1B, Azure Blue #329DD2, Vermilion Orange #FF4C2B */
+  --base: #080F1B;
+  --bg: linear-gradient(165deg, #080F1B 0%, #0a1322 55%, #0c172a 100%);
+  --surface: #0e1828;
+  --raised: #16233a;
+  --line: rgba(50, 157, 210, 0.12);
+  --ink: #eef4fb;
+  --ink-soft: #cdd8e6;
+  --ink-mute: #a3b1c7; /* >= 4.5:1 on --raised */
+  --ink-dim: #75839a;
+  --brand: #329DD2; /* >= 4.5:1 on --raised */
+  --brand-2: #FF4C2B;
+  --brand-ink: #080F1B; /* >= 5.7:1 on the whole gradient */
+  --brand-grad: linear-gradient(115deg, #329DD2, #FF4C2B);
+  --glow:
+    radial-gradient(55% 45% at 15% -8%, rgba(50, 157, 210, 0.24), transparent 70%),
+    radial-gradient(50% 40% at 90% -6%, rgba(255, 76, 43, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 100% 105%, rgba(50, 157, 210, 0.1), transparent 70%);
+}
 [data-theme="ember"] {
   /* embers: charcoal-red base, warm panels */
   --base: #160b0b;
@@ -641,3 +721,5 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .set-card:nth-of-type(3) { animation-delay: 80ms; }
 .set-card:nth-of-type(n + 4) { animation-delay: 120ms; }
 .ping-result { margin-top: 10px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* Pine's button green is too dark for the wordmark on black: a lighter sweep there */
+[data-theme="pine"] .wordmark b { background: linear-gradient(115deg, #3dbb6a, #F0FDFD); -webkit-background-clip: text; background-clip: text; }
