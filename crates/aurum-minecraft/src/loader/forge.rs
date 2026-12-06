@@ -107,6 +107,7 @@ impl LoaderMeta {
                 .next()
                 .ok_or_else(|| McError::NotFound(format!("no {loader:?} version for {mc}")))?,
         };
+        let lv = if loader == Loader::Forge { forge_maven_version(mc, &lv) } else { lv };
         // Sürüm dizin/URL parçası olarak kullanılıyor.
         if lv.is_empty() || lv.contains(['/', '\\', ' ']) || lv.contains("..") {
             return Err(McError::Invalid("Invalid loader version".into()));
@@ -158,6 +159,15 @@ fn run_locked(official: &Official, jar: &Path, run: impl FnOnce() -> Result<(), 
         let _ = std::fs::remove_file(jar);
     }
     r
+}
+
+/// Forge's maven names versions `<mc>-<v>`; modpacks (mrpack, CurseForge) give only `<v>`.
+pub(super) fn forge_maven_version(mc: &str, lv: &str) -> String {
+    if lv.starts_with(&format!("{mc}-")) {
+        lv.to_string()
+    } else {
+        format!("{mc}-{lv}")
+    }
 }
 
 /// Kurulumdan sonra resmî launcher'ın kullanacağı sürüm kimliği. Forge `<mc>-forge-<v>`,
@@ -239,6 +249,12 @@ mod tests {
         std::fs::write(&jar, b"jar").unwrap();
         run_locked(&o, &jar, || Ok(())).unwrap();
         assert!(jar.exists());
+    }
+
+    #[test]
+    fn modpack_forge_version_gets_the_mc_prefix() {
+        assert_eq!(forge_maven_version("1.20.1", "47.4.29"), "1.20.1-47.4.29");
+        assert_eq!(forge_maven_version("1.20.1", "1.20.1-47.4.29"), "1.20.1-47.4.29");
     }
 
     #[test]
