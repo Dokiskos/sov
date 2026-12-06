@@ -1,4 +1,4 @@
-//! Discord Rich Presence. One thread owns the pipe to the Discord app; the rest of Doki only sends
+//! Discord Rich Presence. One thread owns the pipe to the Discord app; the rest of the app only sends
 //! it what to show. Discord closed or missing is normal: the thread retries quietly.
 
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
@@ -8,7 +8,7 @@ use discord_rich_presence::activity::{Activity, Assets, Timestamps};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 
 const CLIENT_ID: &str = "1578864482632081553";
-/// Retry when Discord is closed, and re-send so a restarted Discord shows Doki again.
+/// Retry when Discord is closed, and re-send so a restarted Discord shows us again.
 const TICK: Duration = Duration::from_secs(30);
 /// Discord rejects activity strings longer than this.
 const MAX_TEXT: usize = 128;
@@ -41,7 +41,7 @@ struct Shown {
 
 fn activity(s: &Shown) -> Activity<'_> {
     let a = Activity::new()
-        .assets(Assets::new().large_image("doki").large_text("Doki Launcher"))
+        .assets(Assets::new().large_image("doki").large_text("Sovereign Client"))
         .timestamps(Timestamps::new().start(s.since));
     match &s.game {
         Some(g) => a.details(g.as_str()),

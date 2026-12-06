@@ -43,7 +43,7 @@ test("shows install screen by default", async () => {
 test("uninstall mode shows remove screen", async () => {
   invoke.mockResolvedValueOnce(info("uninstall"));
   await start(root);
-  expect(root.textContent).toContain("Uninstall Doki Launcher?");
+  expect(root.textContent).toContain("Uninstall Sovereign Client?");
   expect(root.querySelector<HTMLInputElement>("#wipe")!.checked).toBe(false);
   expect(button("INSTALL")).toBeUndefined();
 

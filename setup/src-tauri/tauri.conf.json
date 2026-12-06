@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Doki Launcher Setup",
+  "productName": "Sovereign Client Setup",
   "version": "1.3.0",
   "identifier": "com.dokilauncher.setup",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Doki Launcher Setup",
+        "title": "Sovereign Client Setup",
         "width": 404,
         "height": 520,
         "decorations": false,

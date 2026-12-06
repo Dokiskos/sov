@@ -15,10 +15,10 @@ if ($cargo -ne $version) { throw "version mismatch: Cargo.toml $cargo, tauri.con
 
 & "$PSScriptRoot/build-installer.ps1"
 
-$built = Join-Path (Split-Path $aurum -Parent) "kurulum/Doki Launcher Setup $version.exe"
+$built = Join-Path (Split-Path $aurum -Parent) "kurulum/Sovereign Client Setup $version.exe"
 $out = Join-Path (Split-Path $aurum -Parent) "release/$version"
 New-Item -ItemType Directory -Force $out | Out-Null
-$name = "Doki-Launcher-Setup-$version.exe"
+$name = "Sovereign-Client-Setup-$version.exe"
 $exe = Join-Path $out $name
 Copy-Item $built $exe -Force
 

@@ -112,7 +112,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     } catch (e) {
       if (e !== LAUNCHER_MISSING) notify(String(e));
       else if (!retried) setMissing(p);
-      else notify("Minecraft Launcher was installed but could not be found; try restarting Doki");
+      else notify("Minecraft Launcher was installed but could not be found; try restarting Sovereign Client");
     }
   }
 
@@ -231,7 +231,7 @@ function InstallLauncherModal({ onClose, onInstalled }: { onClose: () => void; o
       <div className="mc-modal mc-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mc-launcher-title">
         <h1 id="mc-launcher-title">Minecraft Launcher is not installed</h1>
         <p className="mc-modal-sub">
-          Doki can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the
+          Sovereign Client can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the
           Microsoft license terms for the Minecraft Launcher.
         </p>
         {installing && <p role="status">Installing Minecraft Launcher…</p>}

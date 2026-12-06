@@ -24,7 +24,7 @@ export async function start(root: HTMLElement) {
       <div class="drag" data-tauri-drag-region></div>
       <button class="x" aria-label="Close">✕</button>
       <div class="logo">${logo}</div>
-      <h1 class="title"><b>DOKI</b> LAUNCHER</h1>
+      <h1 class="title"><b>SOVEREIGN</b> CLIENT</h1>
       <p class="sub"></p>
       <p class="ok" hidden>✓ Ready</p>
       <div class="bottom"></div>
@@ -137,7 +137,7 @@ export async function start(root: HTMLElement) {
 
   const uninstall = () => {
     screen(
-      "Uninstall Doki Launcher?",
+      "Uninstall Sovereign Client?",
       `<label class="check"><input type="checkbox" id="wipe">Also delete my settings and cache</label>
        <button class="btn" id="go">UNINSTALL</button>`,
     );

@@ -39,7 +39,7 @@ test("rust_and_curseforge_are_disabled_coming_soon", async () => {
 
 const openDoki = () => {
   renderModal();
-  fireEvent.click(screen.getByRole("button", { name: /Doki Client/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Sovereign Client/ }));
   fireEvent.click(screen.getByRole("button", { name: "Next →" }));
 };
 

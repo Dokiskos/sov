@@ -20,7 +20,7 @@ afterEach(() => vi.useRealTimers());
 test("bundled_mod_has_no_remove", async () => {
   render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
   expect(await screen.findByText("sodium-fabric-0.6")).toBeInTheDocument();
-  expect(screen.getByText("Doki Client")).toBeInTheDocument();
+  expect(screen.getByText("Sovereign Client")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Remove sodium-fabric-0.6" })).toBeNull();
   expect(screen.getByRole("button", { name: "Remove jei-1.21" })).toBeInTheDocument();
   expect(screen.getByRole("switch", { name: "jei-1.21" })).not.toBeChecked();

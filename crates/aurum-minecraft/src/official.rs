@@ -97,7 +97,7 @@ impl Official {
             java_args.push_str(extra.trim());
         }
         let mut e = Map::new();
-        e.insert("name".into(), json!(format!("Doki · {}", p.name)));
+        e.insert("name".into(), json!(format!("Sovereign · {}", p.name)));
         e.insert("type".into(), json!("custom"));
         if let Some(v) = &p.launcher_version_id {
             e.insert("lastVersionId".into(), json!(v));
@@ -180,7 +180,7 @@ mod tests {
         assert_eq!(v["clientToken"], "abc");
         assert_eq!(v["profiles"]["other"]["name"], "x");
         let e = &v["profiles"]["doki-p1"];
-        assert_eq!(e["name"], "Doki · Deneme");
+        assert_eq!(e["name"], "Sovereign · Deneme");
         assert_eq!(e["type"], "custom");
         assert_eq!(e["lastVersionId"], "fabric-loader-0.16.0-1.21.1");
         assert_eq!(

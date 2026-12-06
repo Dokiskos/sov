@@ -15,7 +15,7 @@ export function TopBar({ query, onQuery, profile }: Props) {
   return (
     <header className="top" data-tauri-drag-region>
       <span className="wordmark">
-        <b>DOKI</b> LAUNCHER
+        <b>SOVEREIGN</b> CLIENT
       </span>
       {profile && <Profile profile={profile} />}
       {onQuery && (

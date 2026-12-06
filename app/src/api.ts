@@ -102,7 +102,7 @@ export const pickExe = () => pickFile("Application", ["exe"]);
 export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"]);
 
 /** Native yes/no dialog. */
-export const confirmDialog = (text: string) => ask(text, { title: "Doki Launcher", kind: "warning" });
+export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });
 
 // ---------- Minecraft ----------
 

@@ -59,10 +59,10 @@ pub fn run() {
                 window_geom: None,
             }));
 
-            let show = MenuItem::with_id(app, "show", "Show Doki Launcher", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show Sovereign Client", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("Doki Launcher")
+                .tooltip("Sovereign Client")
                 .menu(&Menu::with_items(app, &[&show, &quit])?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {

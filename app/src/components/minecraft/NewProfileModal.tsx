@@ -149,7 +149,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   }
 
   const types: [Kind | "rust", string][] = [
-    ["doki_client", "Doki Client"],
+    ["doki_client", "Sovereign Client"],
     ["custom", "Custom"],
     ["rust", "Rust"],
   ];
@@ -167,7 +167,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">New profile{step === 2 && ` · ${kind === "doki_client" ? "Doki Client" : "Custom"}`}</h1>
+        <h1 id="mc-new-title">New profile{step === 2 && ` · ${kind === "doki_client" ? "Sovereign Client" : "Custom"}`}</h1>
 
         {step === 1 && (
           <div className="mc-types">

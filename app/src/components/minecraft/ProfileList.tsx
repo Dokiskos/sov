@@ -14,7 +14,7 @@ interface Props {
 /** Left column: "+ New profile", then Doki Client profiles and the user's own. */
 export function ProfileList({ profiles, selectedId, progress, onSelect, onNew, onRetry }: Props) {
   const groups: [string, McProfileView[]][] = [
-    ["Doki Client", profiles.filter((p) => p.kind === "doki_client")],
+    ["Sovereign Client", profiles.filter((p) => p.kind === "doki_client")],
     ["My profiles", profiles.filter((p) => p.kind !== "doki_client")],
   ];
   return (

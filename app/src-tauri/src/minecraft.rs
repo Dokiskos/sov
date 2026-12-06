@@ -337,7 +337,7 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
     match req.source {
         Source::Doki => {
             let mc = mc()?;
-            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("Doki Client does not support version {mc}"))?;
+            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("Sovereign Client does not support version {mc}"))?;
             if let Some(o) = req.optional_mods.iter().find(|o| !v.optional.iter().any(|x| &x.project_id == *o)) {
                 return Err(format!("This version has no such optional mod: {o}"));
             }
@@ -363,7 +363,7 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
 fn default_name(req: &CreateReq) -> String {
     let mc = req.mc().unwrap_or_default();
     match req.source {
-        Source::Doki => format!("Doki Client {mc}"),
+        Source::Doki => format!("Sovereign Client {mc}"),
         Source::Scratch => format!("Minecraft {mc}"),
         Source::Mrpack => req
             .mrpack_path
@@ -425,7 +425,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
     match req.source {
         Source::Doki => {
             let mc = req.mc().unwrap_or_default();
-            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("Doki Client version not found")?;
+            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("Sovereign Client version not found")?;
             step("loader", 10, "Fabric kuruluyor");
             let lvid = meta.install(Loader::Fabric, &v.mc, Some(&v.fabric_loader), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
@@ -1123,7 +1123,7 @@ mod tests {
         let p = new_profile(&req(r#"{"name":" ","kind":"custom","source":"mrpack","mrpack_path":"C:\\d\\Cool Pack.mrpack"}"#), "p1".into(), 7);
         assert_eq!((p.name.as_str(), p.created, p.launcher_version_id), ("Cool Pack", 7, None));
         let p = new_profile(&req(r#"{"name":"","kind":"doki_client","source":"doki","mc":"1.21.1"}"#), "p2".into(), 0);
-        assert_eq!((p.name.as_str(), p.loader, p.mc_version.as_str()), ("Doki Client 1.21.1", Loader::Fabric, "1.21.1"));
+        assert_eq!((p.name.as_str(), p.loader, p.mc_version.as_str()), ("Sovereign Client 1.21.1", Loader::Fabric, "1.21.1"));
     }
 
     #[test]

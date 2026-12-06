@@ -89,8 +89,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
       <section className="set-card">
         <h2 className="field-label">While playing</h2>
-        {toggle("hide_on_launch", "Hide Doki Launcher when a game starts")}
-        {toggle("restore_on_exit", "Reopen Doki Launcher when the game closes")}
+        {toggle("hide_on_launch", "Hide Sovereign Client when a game starts")}
+        {toggle("restore_on_exit", "Reopen Sovereign Client when the game closes")}
         {toggle("discord_rpc", "Show the game on Discord")}
       </section>
 

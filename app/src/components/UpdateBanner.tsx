@@ -10,7 +10,7 @@ export function UpdateBanner({ notify }: { notify: Notify }) {
   const version = status.version;
   return (
     <div className="update-banner" role="status">
-      <span>Doki {version} is ready</span>
+      <span>Sovereign Client {version} is ready</span>
       <button className="btn-primary" onClick={() => updateApply().catch((e) => notify(String(e)))}>
         Restart to update
       </button>

@@ -173,7 +173,7 @@ impl Modrinth {
     }
 
     pub fn with_base(base: impl Into<String>) -> Self {
-        let ua = concat!("DokiLauncher/", env!("CARGO_PKG_VERSION"));
+        let ua = concat!("SovereignClient/", env!("CARGO_PKG_VERSION"));
         let build = |total: u64| {
             reqwest::blocking::Client::builder()
                 .connect_timeout(Duration::from_secs(10))

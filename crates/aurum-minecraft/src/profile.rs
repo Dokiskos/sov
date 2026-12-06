@@ -85,7 +85,7 @@ impl ProfileStore {
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if self.load_failed {
-            return Err(io::Error::other("Could not read profile file; restart Doki"));
+            return Err(io::Error::other("Could not read profile file; restart Sovereign Client"));
         }
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -181,7 +181,7 @@ mod tests {
         assert!(s.load_failed && s.profiles.is_empty());
         s.upsert(prof("pa"));
         let e = s.save(&path).unwrap_err();
-        assert_eq!(e.to_string(), "Could not read profile file; restart Doki");
+        assert_eq!(e.to_string(), "Could not read profile file; restart Sovereign Client");
         assert!(path.is_dir());
         // Missing and corrupt-with-backup files are fine to overwrite.
         assert!(!ProfileStore::load(&dir.path().join("yok.json")).load_failed);
