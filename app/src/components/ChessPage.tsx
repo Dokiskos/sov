@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { chessEngineInstall, chessEngineReady, onChessEngineProgress } from "../api";
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
 import { stockfishEval } from "../chess/stockfish";
+import { PieceSvg } from "../chess/pieces";
 import { bestMove, botDelay, type Level } from "../chess/bot";
 import type { Req } from "../chess/bot.worker";
 import {
@@ -29,7 +30,6 @@ const CLOCKS: Record<Clock, { base: number; inc: number } | null> = {
   "5": { base: 300_000, inc: 0 },
   none: null,
 };
-const GLYPH: Record<Kind, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const NAME: Record<Kind, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const LEVELS: Level[] = ["easy", "medium", "hard"];
 const LEVEL_LABEL: Record<Level, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -57,6 +57,14 @@ const MARK_SYMBOL: Record<Mark, string> = {
   blunder: "??",
 };
 
+function LastMark({ mark }: { mark: Mark }) {
+  return (
+    <small className={`chess-last mkt-${mark}`}>
+      <Badge mark={mark} /> {t(MARK_LABEL[mark])}
+    </small>
+  );
+}
+
 function Badge({ mark }: { mark: Mark }) {
   return (
     <i className={`mk mk-${mark}`} title={t(MARK_LABEL[mark])} aria-label={t(MARK_LABEL[mark])}>
@@ -82,6 +90,8 @@ export interface Game {
   wp: { w?: number; b?: number };
   seen: string[];
   moves: string[];
+  /** every move played, in order */
+  played: Move[];
   last: Move | null;
   over: Result;
   you: Color;
@@ -101,6 +111,7 @@ export function newGame(s: Setup, rng = Math.random): Game {
     wp: {},
     seen: [positionKey(st)],
     moves: [],
+    played: [],
     last: null,
     over: { over: false },
     you: s.color === "random" ? (rng() < 0.5 ? "w" : "b") : s.color,
@@ -117,7 +128,7 @@ export function play(g: Game, m: Move): Game {
   const seen = [...g.seen, positionKey(st)];
   const inc = CLOCKS[g.clock]?.inc ?? 0;
   const time = { ...g.time, [g.st.turn]: g.time[g.st.turn] + inc };
-  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], marks: [...g.marks, null], last: m, over: result(st, seen), time };
+  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], played: [...g.played, m], marks: [...g.marks, null], last: m, over: result(st, seen), time };
 }
 
 /** Work for the worker (bot move, move analysis); where workers don't exist (tests) it runs here. */
@@ -282,18 +293,55 @@ export function ChessPage() {
     return () => clearInterval(id);
   }, [running]);
 
+  /** Plays from → to if legal (asks which piece on a promotion); false when it isn't a move. */
+  function tryMove(from: number, to: number): boolean {
+    if (!g) return false;
+    const ms = legal.filter((m) => m.from === from && m.to === to);
+    if (ms.length > 1) setPromo(ms);
+    else if (ms.length === 1) setG(play(g, ms[0]));
+    else return false;
+    setSel(null);
+    return true;
+  }
+
+  /** Keyboard and gamepad: pick a piece, then its target. */
   function click(sq: number) {
     if (!g || !yourTurn) return;
-    if (sel !== null) {
-      const ms = legal.filter((m) => m.from === sel && m.to === sq);
-      if (ms.length > 1) return setPromo(ms);
-      if (ms.length === 1) {
-        setG(play(g, ms[0]));
-        setSel(null);
-        return;
-      }
-    }
+    if (sel !== null && tryMove(sel, sq)) return;
     setSel(g.st.board[sq]?.c === g.you && sq !== sel ? sq : null);
+  }
+
+  // Mouse and touch: press on a piece and drag it, or click it and then click the target.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [drag, setDragState] = useState<{ from: number; x: number; y: number; size: number } | null>(null);
+  // Also kept in a ref: a fast release can arrive before React has rendered the press.
+  const dragRef = useRef(drag);
+  const setDrag = (d: typeof drag) => {
+    dragRef.current = d;
+    setDragState(d);
+  };
+  const at = (e: { clientX: number; clientY: number }) => {
+    const r = boardRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top, size: r.width / 8 };
+  };
+  function down(sq: number, e: React.PointerEvent) {
+    if (!g || !yourTurn || e.button !== 0) return;
+    if (sel !== null && sel !== sq && tryMove(sel, sq)) return;
+    if (g.st.board[sq]?.c !== g.you) return setSel(null);
+    setSel(sq);
+    setDrag({ from: sq, ...at(e) });
+    boardRef.current?.setPointerCapture(e.pointerId);
+  }
+  function up(e: React.PointerEvent) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const { x, y, size } = at(e);
+    const col = Math.floor(x / size);
+    const row = Math.floor(y / size);
+    setDrag(null);
+    if (col < 0 || col > 7 || row < 0 || row > 7) return;
+    const to = squareOrder(g!.you)[row * 8 + col];
+    if (to !== drag.from) tryMove(drag.from, to);
   }
 
   const downloading = engine === "downloading" && (
@@ -341,24 +389,34 @@ export function ChessPage() {
     );
   }
 
-  const flip = g.you === "b";
-  const order = Array.from({ length: 64 }, (_, i) => {
-    const r = flip ? Math.floor(i / 8) : 7 - Math.floor(i / 8);
-    const f = flip ? 7 - (i % 8) : i % 8;
-    return r * 8 + f;
-  });
+  const order = squareOrder(g.you);
   const targets = new Set(sel === null ? [] : legal.filter((m) => m.from === sel).map((m) => m.to));
   const checked = !g.over.over || g.over.reason === "checkmate" ? kingInCheck(g) : -1;
   const bot = g.you === "w" ? "b" : "w";
   const timed = !!CLOCKS[g.clock];
   const status = g.over.over ? outcome(g.over, g.you) : "";
-  const lastMark = g.marks[g.marks.length - 1];
+  // Each side's latest mark, on the square its piece moved to (while that piece is still there).
+  const latest = (side: Color) => {
+    const n = g.played.length;
+    const i = [n - 1, n - 2].find((i) => i >= 0 && (i % 2 === 0 ? "w" : "b") === side);
+    return i === undefined ? null : { sq: g.played[i].to, mark: g.marks[i], side };
+  };
+  const badges = [latest("w"), latest("b")].filter((b) => b?.mark && g.st.board[b.sq]?.c === b.side);
+  const lastOf = (side: Color) => latest(side)?.mark ?? null;
 
   return (
     <section className="settings chess">
       <h1>{t("Chess")}</h1>
       <div className="chess-play">
-        <div className="chess-board" role="grid" aria-label={t("Board")}>
+        <div
+          className={`chess-board${drag ? " dragging" : ""}`}
+          role="grid"
+          aria-label={t("Board")}
+          ref={boardRef}
+          onPointerMove={(e) => dragRef.current && setDrag({ ...dragRef.current, ...at(e) })}
+          onPointerUp={up}
+          onPointerCancel={() => setDrag(null)}
+        >
           {order.map((sq) => {
             const p = g.st.board[sq];
             const light = ((sq & 7) + (sq >> 3)) % 2 === 1;
@@ -377,13 +435,19 @@ export function ChessPage() {
                 key={sq}
                 className={cls}
                 aria-label={p ? `${sqName(sq)} ${t(p.c === "w" ? "white" : "black")} ${t(NAME[p.k])}` : sqName(sq)}
-                onClick={() => click(sq)}
+                onPointerDown={(e) => down(sq, e)}
+                onClick={(e) => e.detail === 0 && click(sq)}
               >
-                {p && <span className={`pc ${p.c}`}>{GLYPH[p.k]}</span>}
-                {sq === g.last?.to && lastMark && <Badge mark={lastMark} />}
+                {p && <PieceSvg c={p.c} k={p.k} className={drag?.from === sq ? "lifted" : ""} />}
+                {badges.map((b) => b!.sq === sq && <Badge key={b!.side} mark={b!.mark!} />)}
               </button>
             );
           })}
+          {drag && g.st.board[drag.from] && (
+            <div className="chess-drag" style={{ left: drag.x - drag.size / 2, top: drag.y - drag.size / 2, width: drag.size, height: drag.size }}>
+              <PieceSvg c={g.st.board[drag.from]!.c} k={g.st.board[drag.from]!.k} />
+            </div>
+          )}
           {promo && (
             <div className="chess-promo" role="dialog" aria-label={t("Promote to")}>
               {(["q", "r", "b", "n"] as Kind[]).map((k) => (
@@ -396,7 +460,7 @@ export function ChessPage() {
                     setSel(null);
                   }}
                 >
-                  <span className={`pc ${g.you}`}>{GLYPH[k]}</span>
+                  <PieceSvg c={g.you} k={k} />
                 </button>
               ))}
             </div>
@@ -406,7 +470,10 @@ export function ChessPage() {
         <aside className="chess-side">
           {downloading}
           <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
-            <span>{t("Bot")} · {t(LEVEL_LABEL[g.level])}</span>
+            <span>
+              {t("Bot")} · {t(LEVEL_LABEL[g.level])}
+              {lastOf(bot) && <LastMark mark={lastOf(bot)!} />}
+            </span>
             {timed && <b className="chess-clock">{fmtClock(g.time[bot])}</b>}
           </div>
           <ol className="chess-moves" aria-label={t("Moves")}>
@@ -424,7 +491,10 @@ export function ChessPage() {
               ))}
           </ol>
           <div className={`chess-player${yourTurn ? " on" : ""}`}>
-            <span>{t("You")}</span>
+            <span>
+              {t("You")}
+              {lastOf(g.you) && <LastMark mark={lastOf(g.you)!} />}
+            </span>
             {timed && <b className="chess-clock">{fmtClock(g.time[g.you])}</b>}
           </div>
           {status && <p className="chess-result" role="status">{status}</p>}
@@ -465,6 +535,16 @@ export function ChessPage() {
       </div>
     </section>
   );
+}
+
+/** Board squares in screen order (top-left first), from `you`'s side. */
+export function squareOrder(you: Color): number[] {
+  const flip = you === "b";
+  return Array.from({ length: 64 }, (_, i) => {
+    const r = flip ? Math.floor(i / 8) : 7 - Math.floor(i / 8);
+    const f = flip ? 7 - (i % 8) : i % 8;
+    return r * 8 + f;
+  });
 }
 
 function kingInCheck(g: Game): number {
