@@ -86,7 +86,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     };
   }, [reload, notify, tookCrash]);
 
-  const selected = profiles.find((p) => p.id === selectedId) ?? profiles[0];
+  const selected = profiles.find((p) => p.id === selectedId);
 
   async function run(task: Promise<unknown>, done?: string) {
     try {
@@ -128,18 +128,6 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   return (
     <div className={`mc${panel ? " with-panel" : ""}`}>
       <Ambient src={(selected && profileArt(selected)) ?? ""} />
-      <ProfileList
-        profiles={profiles}
-        selectedId={selected?.id}
-        progress={progress}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setPanel(null);
-        }}
-        onNew={() => setAdding(true)}
-        onRetry={(id) => run(mcRetry(id))}
-      />
-
       {selected ? (
         <ProfileStage
           key={selected.id}
@@ -154,6 +142,10 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
           onUndo={() => run(mcUndo(selected.id), "Last change undone")}
           onDelete={() => remove(selected)}
+          onBack={() => {
+            setSelectedId(undefined);
+            setPanel(null);
+          }}
         >
           {crash?.id === selected.id && (
             <CrashBox
@@ -167,10 +159,16 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           )}
         </ProfileStage>
       ) : (
-        <section className="mc-stage mc-empty">
-          <p className="empty-title">{t("No profiles yet")}</p>
-          <button className="btn-primary" onClick={() => setAdding(true)}>{t("+ New profile")}</button>
-        </section>
+        <ProfileList
+          profiles={profiles}
+          progress={progress}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setPanel(null);
+          }}
+          onNew={() => setAdding(true)}
+          onRetry={(id) => run(mcRetry(id))}
+        />
       )}
 
       {selected && panel && (

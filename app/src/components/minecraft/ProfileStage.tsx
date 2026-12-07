@@ -68,12 +68,14 @@ interface Props {
   onOpenFolder: () => void;
   onUndo: () => void;
   onDelete: () => void;
+  /** back to all profiles */
+  onBack: () => void;
   /** crash box or an open panel */
   children?: ReactNode;
 }
 
 /** The selected profile, big: tag, title, info chips and actions. */
-export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onServer, onWorlds, onOpenFolder, onUndo, onDelete, children }: Props) {
+export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onServer, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
   const [menu, setMenu] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tag, tone] = kindTag(p);
@@ -112,6 +114,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
     <section className="mc-stage">
       <ProfileArt profile={p} className="mc-stage-art" />
       <div className="mc-stage-shade" />
+      <button className="btn mc-back" onClick={onBack}>{t("← Profiles")}</button>
       <div className="mc-stage-content">
         {children}
         <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>

@@ -55,6 +55,7 @@ test("disable button names the mod whose file starts with the suspect", async ()
 test("delete confirmation says worlds are deleted too", async () => {
   vi.mocked(ask).mockResolvedValue(false);
   render(<MinecraftPage running={null} onLaunched={() => {}} notify={() => {}} />);
+  fireEvent.click(await screen.findByText("Survival"));
   fireEvent.click(await screen.findByRole("button", { name: "More options" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   await vi.waitFor(() => expect(ask).toHaveBeenCalled());
@@ -82,6 +83,7 @@ test("missing launcher asks to install it, then launches the same profile", asyn
   const notify = vi.fn();
   const onLaunched = vi.fn();
   render(<MinecraftPage running={null} onLaunched={onLaunched} notify={notify} />);
+  fireEvent.click(await screen.findByText("Survival")); // the profile's card opens its stage
   fireEvent.click(await screen.findByRole("button", { name: "PLAY" }));
   const dialog = await screen.findByRole("dialog", { name: "Minecraft Launcher is not installed" });
   expect(dialog).toHaveTextContent("By installing it you accept the Microsoft license terms for the Minecraft Launcher.");
@@ -100,6 +102,7 @@ test("install shows progress, then its error; Cancel closes", async () => {
   let fail: (e: string) => void = () => {};
   missingLauncher(() => new Promise((_, reject) => (fail = reject)));
   render(<MinecraftPage running={null} onLaunched={() => {}} notify={() => {}} />);
+  fireEvent.click(await screen.findByText("Survival"));
   fireEvent.click(await screen.findByRole("button", { name: "PLAY" }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Install" }));
   expect(await screen.findByText("Installing Minecraft Launcher…")).toBeInTheDocument();
@@ -121,4 +124,13 @@ test("ambiguous suspect shows no disable button", async () => {
   } finally {
     mods.pop();
   }
+});
+
+test("the grid opens a profile and back returns to the grid", async () => {
+  render(<MinecraftPage running={null} onLaunched={() => {}} notify={() => {}} />);
+  fireEvent.click(await screen.findByText("Survival"));
+  expect(await screen.findByRole("button", { name: "PLAY" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "← Profiles" }));
+  expect(await screen.findByRole("button", { name: "+ New profile" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "PLAY" })).toBeNull();
 });

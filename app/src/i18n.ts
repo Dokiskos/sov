@@ -207,6 +207,7 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "← Profiles": "← Profiller",
   "Servers": "Sunucular",
   "+ New server": "+ Yeni sunucu",
   "New server": "Yeni sunucu",
