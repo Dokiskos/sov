@@ -224,3 +224,16 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-num { width: 84px; }
 .mc-server-local { border-color: var(--line); }
 .mc-server-local > span { color: var(--ink-mute); font-size: 12px; }
+
+/* Servers page */
+.mc-server-page > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.mc-server-page > header h2 { margin: 0; font-size: 18px; }
+.mc-server-page > header .tabs { margin-left: auto; }
+.mc-server-thumb { display: grid; place-items: center; font-weight: 800; color: #fff; }
+.mc-kind-vanilla { background: linear-gradient(135deg, #3d7a2f, #7cc35c); }
+.mc-kind-fabric { background: linear-gradient(135deg, #8a7a5c, #dbd0b4); }
+.mc-kind-paper { background: linear-gradient(135deg, #1f3a6b, #6aa0ff); }
+.mc-server-content { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.mc-server-files { list-style: none; margin: 0; padding: 0; }
+.mc-server-files li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.mc-server-files li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

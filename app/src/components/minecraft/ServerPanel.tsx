@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { confirmDialog, mcServerCommand, mcServerNewAddress, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type McProfileView, type ServerSettings, type ServerView } from "../../api";
+import { confirmDialog, mcServerCommand, mcServerNewAddress, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type ServerSettings, type ServerView } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 
@@ -24,12 +24,17 @@ const SWITCHES: [FlagKey, string][] = [
 ];
 
 interface Props {
-  profile: McProfileView;
+  /** a profile's id, or a server of its own ("srv…") */
+  id: string;
+  /** this server can run (profiles: Fabric and vanilla only) */
+  supported: boolean;
+  /** a profile whose single-player worlds can be played on the server */
+  worldsOf?: string;
   notify: Notify;
 }
 
-/** Runs this profile's world as a server on this PC; friends join with the address. */
-export function ServerPanel({ profile: p, notify }: Props) {
+/** Runs a server on this PC (a profile's, or one of its own); friends join with the address. */
+export function ServerPanel({ id, supported, worldsOf, notify }: Props) {
   const [v, setV] = useState<ServerView | null>(null);
   const [accept, setAccept] = useState(false);
   const [cmd, setCmd] = useState("");
@@ -37,7 +42,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
   const [form, setForm] = useState<ServerSettings | null>(null);
   const [worlds, setWorlds] = useState<string[]>([]);
   // The server's RAM limit, remembered per profile on this PC; null = automatic.
-  const ramKey = `sovereign-server-ram:${p.id}`;
+  const ramKey = `sovereign-server-ram:${id}`;
   const [ram, setRamState] = useState<number | null>(() => Number(localStorage.getItem(ramKey)) || null);
   const setRam = (mb: number | null) => {
     setRamState(mb);
@@ -49,28 +54,27 @@ export function ServerPanel({ profile: p, notify }: Props) {
     }
   };
   const logRef = useRef<HTMLPreElement>(null);
-  const supported = p.loader === "fabric" || p.loader === "vanilla";
 
   // The server keeps no event stream to the page: it is read once a second while the panel is open.
   useEffect(() => {
     if (!supported) return;
     let live = true;
-    const read = () => mcServerStatus(p.id).then((s) => live && setV(s)).catch(() => {});
+    const read = () => mcServerStatus(id).then((s) => live && setV(s)).catch(() => {});
     read();
     const timer = setInterval(read, 1000);
     return () => {
       live = false;
       clearInterval(timer);
     };
-  }, [p.id, supported]);
+  }, [id, supported]);
 
   // The form starts from the server's saved settings; the player's worlds can be played on it.
   useEffect(() => {
     if (v && !form) setForm(v.settings);
   }, [v, form]);
   useEffect(() => {
-    if (supported) mcWorlds(p.id).then((w) => setWorlds(w.map((x) => x.folder))).catch(() => {});
-  }, [p.id, supported]);
+    if (supported && worldsOf) mcWorlds(worldsOf).then((w) => setWorlds(w.map((x) => x.folder))).catch(() => {});
+  }, [worldsOf, supported]);
 
   useEffect(() => {
     const el = logRef.current;
@@ -91,7 +95,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
   async function newAddress() {
     if (!(await confirmDialog(t("Get a new address? The current one stops working, so friends will need the new one.")))) return;
     await act(async () => {
-      const a = await mcServerNewAddress(p.id);
+      const a = await mcServerNewAddress(id);
       notify(t("New address: {a}", { a }), "info");
     });
   }
@@ -247,12 +251,12 @@ export function ServerPanel({ profile: p, notify }: Props) {
             {busy ? t("Waiting for approval…") : t("Link playit.gg")}
           </button>
         ) : on ? (
-          <button className="btn" disabled={busy} onClick={() => act(() => mcServerStop(p.id))}>{t("Stop server")}</button>
+          <button className="btn" disabled={busy} onClick={() => act(() => mcServerStop(id))}>{t("Stop server")}</button>
         ) : (
           <button
             className="btn-primary"
             disabled={starting || !v || v.busy || (!v.eula && !accept)}
-            onClick={() => form && act(() => mcServerStart(p.id, accept, form, worlds.includes(form.level) ? form.level : null, ram))}
+            onClick={() => form && act(() => mcServerStart(id, accept, form, worlds.includes(form.level) ? form.level : null, ram))}
           >
             {t("Start server")}
           </button>
@@ -271,7 +275,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
           onSubmit={(e) => {
             e.preventDefault();
             const line = cmd.trim();
-            if (line) act(() => mcServerCommand(p.id, line)).then(() => setCmd(""));
+            if (line) act(() => mcServerCommand(id, line)).then(() => setCmd(""));
           }}
         >
           <input className="input" aria-label={t("Server command")} placeholder="say hi" value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck={false} />

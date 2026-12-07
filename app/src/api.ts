@@ -120,6 +120,21 @@ export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_stat
 export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null) =>
   invoke<void>("mc_server_start", { id, accept, settings, world, ramMb });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
+export type ServerKind = "vanilla" | "fabric" | "paper";
+export type ServerContent = "mod" | "plugin" | "datapack";
+export interface ServerMeta { id: string; name: string; mc: string; kind: ServerKind; created: number }
+export const mcServers = () => invoke<ServerMeta[]>("mc_servers");
+export const mcServerVersions = () => invoke<string[]>("mc_server_versions");
+export const mcServerCreate = (name: string, mc: string, kind: ServerKind) => invoke<ServerMeta>("mc_server_create", { name, mc, kind });
+export const mcServerDelete = (id: string) => invoke<void>("mc_server_delete", { id });
+export const mcServerContent = (id: string, content: ServerContent) => invoke<string[]>("mc_server_content", { id, content });
+export const mcServerSearch = (id: string, content: ServerContent, query: string, offset: number) =>
+  invoke<ModHit[]>("mc_server_search", { id, content, query, offset });
+export const mcServerAdd = (id: string, content: ServerContent, projectId: string) => invoke<string[]>("mc_server_add", { id, content, projectId });
+export const mcServerAddFile = (id: string, content: ServerContent, path: string) => invoke<string[]>("mc_server_add_file", { id, content, path });
+export const mcServerRemoveContent = (id: string, content: ServerContent, name: string) =>
+  invoke<string[]>("mc_server_remove_content", { id, content, name });
+export const mcServerOpenFolder = (id: string) => invoke<void>("mc_server_open_folder", { id });
 export const mcServerNewAddress = (id: string) => invoke<string>("mc_server_new_address", { id });
 export const mcServerStop = (id: string) => invoke<void>("mc_server_stop", { id });
 

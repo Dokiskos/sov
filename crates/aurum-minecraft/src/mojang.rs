@@ -22,6 +22,8 @@ struct Entry {
     id: String,
     #[serde(rename = "type")]
     kind: String,
+    #[serde(default)]
+    url: String,
 }
 
 pub struct Mojang {
@@ -43,16 +45,30 @@ impl Mojang {
         Self { base: base.into() }
     }
 
-    /// `min`..=`max` aralığındaki release sürümleri, yeni sürüm başta.
-    pub fn release_versions(&self, min: &str, max: &str) -> Result<Vec<String>, McError> {
+    fn manifest(&self) -> Result<Manifest, McError> {
         let url = format!("{}/mc/game/version_manifest_v2.json", self.base);
-        let m: Manifest = http()?
+        http()?
             .get(url)
             .send()?
             .error_for_status()?
             .json()
-            .map_err(|e| McError::Invalid(format!("could not read version list: {e}")))?;
-        let mut v: Vec<String> = m
+            .map_err(|e| McError::Invalid(format!("could not read version list: {e}")))
+    }
+
+    /// The official dedicated server jar of `mc`: its download address.
+    pub fn server_jar_url(&self, mc: &str) -> Result<String, McError> {
+        let entry = self.manifest()?.versions.into_iter().find(|e| e.id == mc).ok_or_else(|| McError::NotFound(format!("Minecraft {mc}")))?;
+        let v: serde_json::Value = http()?.get(&entry.url).send()?.error_for_status()?.json()?;
+        v["downloads"]["server"]["url"]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| McError::NotFound(format!("no server for Minecraft {mc}")))
+    }
+
+    /// `min`..=`max` aralığındaki release sürümleri, yeni sürüm başta.
+    pub fn release_versions(&self, min: &str, max: &str) -> Result<Vec<String>, McError> {
+        let mut v: Vec<String> = self
+            .manifest()?
             .versions
             .into_iter()
             .filter(|e| e.kind == "release")

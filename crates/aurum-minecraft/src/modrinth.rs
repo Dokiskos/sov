@@ -224,7 +224,8 @@ impl Modrinth {
             "mod" => facets.insert(0, vec![format!("categories:{}", loader_name(loader)?)]),
             // Iris runs OptiFine-format shaders too.
             "shader" => facets.insert(0, vec!["categories:iris".into(), "categories:optifine".into()]),
-            "resourcepack" => {}
+            "resourcepack" | "datapack" => {}
+            "plugin" => facets.insert(0, vec!["categories:paper".into(), "categories:spigot".into(), "categories:bukkit".into()]),
             _ => return Err(McError::Invalid(format!("unknown content type: {project_type}"))),
         }
         let facets = serde_json::json!(facets).to_string();
@@ -380,6 +381,8 @@ impl Modrinth {
         let loaders = match project_type {
             "resourcepack" => r#"["minecraft"]"#,
             "shader" => r#"["iris","optifine"]"#,
+            "plugin" => r#"["paper","spigot","bukkit"]"#,
+            "datapack" => r#"["datapack"]"#,
             _ => return Err(McError::Invalid(format!("unknown content type: {project_type}"))),
         };
         let mut vs: Vec<Version> = self.get_json(

@@ -10,6 +10,8 @@ use std::time::Duration;
 use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, read_settings, server_dir, use_world, write_settings, Settings};
 use aurum_minecraft::{JavaFinder, Loader, LoaderMeta};
 use aurum_minecraft::modrinth::Modrinth;
+use aurum_minecraft::servers;
+use aurum_minecraft::Mojang;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
@@ -72,7 +74,7 @@ fn read_lines(sh: Arc<Mutex<Shared>>, r: impl Read + Send + 'static) {
 
 #[tauri::command]
 pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String> {
-    let dir = server_dir(&app.state::<McState>().paths.instance(&id));
+    let dir = dir_of(&app, &id);
     let s = app.state::<McServer>();
     let s = s.0.lock().map_err(|e| e.to_string())?;
     let mine = s.id.as_deref() == Some(id.as_str());
@@ -135,9 +137,8 @@ fn start(
     ram_mb: Option<u64>,
 ) -> Result<(), String> {
     let mc = app.state::<McState>();
-    let p = mc.profile(id)?;
-    let instance = mc.paths.instance(id);
-    let dir = server_dir(&instance);
+    let standalone = servers::get(&mc.paths.root, id);
+    let dir = dir_of(app, id);
     if crate::playit::secret(app).is_none() {
         return Err("Link playit.gg first".into());
     }
@@ -148,9 +149,27 @@ fn start(
         accept_eula(&dir).map_err(|e| e.to_string())?;
     }
     if let Some(w) = world {
-        settings.level = use_world(&instance, &w).map_err(|e| e.to_string())?;
+        if standalone.is_some() {
+            return Err("Invalid world name".into());
+        }
+        settings.level = use_world(&mc.paths.instance(id), &w).map_err(|e| e.to_string())?;
     }
     write_settings(&dir, &settings).map_err(|e| e.to_string())?;
+    let jar = match &standalone {
+        Some(meta) => {
+            push(sh, format!("Preparing the server for Minecraft {}…", meta.mc));
+            servers::login_plugin(&dir, meta, settings.cracked, &Modrinth::new()).map_err(|e| e.to_string())?;
+            servers::prepare_jar(&dir, meta, &LoaderMeta::new(), &Mojang::new(), servers::PAPER_API).map_err(|e| e.to_string())?
+        }
+        None => profile_jar(&mc, sh, id, settings.cracked)?,
+    };
+    launch(app, sh, id, &dir, &jar, ram_mb)
+}
+
+/// A profile's server: the profile's Minecraft and Fabric, its mods that run on a server.
+fn profile_jar(mc: &McState, sh: &Arc<Mutex<Shared>>, id: &str, cracked: bool) -> Result<std::path::PathBuf, String> {
+    let p = mc.profile(id)?;
+    let instance = mc.paths.instance(id);
     let meta = LoaderMeta::new();
     let loader = match p.loader {
         Loader::Fabric => p.loader_version.clone(),
@@ -167,7 +186,11 @@ fn start(
             .ok_or("No Fabric version for this Minecraft version")?,
     };
     push(sh, format!("Preparing the server for Minecraft {}…", p.mc_version));
-    let jar = prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new(), settings.cracked).map_err(|e| e.to_string())?;
+    prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new(), cracked).map_err(|e| e.to_string())
+}
+
+/// Runs `jar` in `dir` with playitd beside it.
+fn launch(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, dir: &std::path::Path, jar: &std::path::Path, ram_mb: Option<u64>) -> Result<(), String> {
     let java = JavaFinder::default_windows()
         .find()
         .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
@@ -177,9 +200,9 @@ fn start(
     // The same G1 settings as the game: shorter GC pauses, fewer lag spikes.
     cmd.args(aurum_minecraft::official::DEFAULT_JVM.split_whitespace())
         .args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
-        .arg(&jar)
+        .arg(jar)
         .arg("nogui")
-        .current_dir(&dir)
+        .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -234,6 +257,16 @@ fn start(
         }
     });
     Ok(())
+}
+
+/// Where a server lives: its own folder, or the profile's `server` folder.
+fn dir_of(app: &AppHandle, id: &str) -> std::path::PathBuf {
+    let mc = app.state::<McState>();
+    if servers::valid_id(id) {
+        servers::dir(&mc.paths.root, id)
+    } else {
+        server_dir(&mc.paths.instance(id))
+    }
 }
 
 /// The server's memory: the user's choice, kept between 1 GB and all but 2 GB of the PC; else a
@@ -328,4 +361,103 @@ mod tests {
         assert_eq!(server_ram(Some(100), 16384), 1024);
         assert_eq!(server_ram(Some(4096), 2048), 1024); // a tiny PC still gets the minimum
     }
+}
+
+// ---------- servers of their own ----------
+
+fn now_secs() -> (i64, u128) {
+    let d = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    (d.as_secs() as i64, d.as_millis())
+}
+
+fn standalone(app: &AppHandle, id: &str) -> Result<(std::path::PathBuf, servers::ServerMeta), String> {
+    let root = app.state::<McState>().paths.root.clone();
+    let meta = servers::get(&root, id).ok_or("Server not found")?;
+    Ok((servers::dir(&root, id), meta))
+}
+
+fn is_running(app: &AppHandle, id: &str) -> bool {
+    app.state::<McServer>().0.lock().is_ok_and(|s| s.id.as_deref() == Some(id) && (s.running || s.starting))
+}
+
+#[tauri::command]
+pub fn mc_servers(app: AppHandle) -> Vec<servers::ServerMeta> {
+    servers::list(&app.state::<McState>().paths.root)
+}
+
+/// Minecraft releases a server can be made for (Fabric and Paper may still lack the newest).
+#[tauri::command]
+pub async fn mc_server_versions() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| Mojang::new().release_versions("1.16.5", "99").map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn mc_server_create(name: String, mc: String, kind: servers::ServerKind, app: AppHandle) -> Result<servers::ServerMeta, String> {
+    let (now, seed) = now_secs();
+    servers::create(&app.state::<McState>().paths.root, &name, &mc, kind, now, seed).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn mc_server_delete(id: String, app: AppHandle) -> Result<(), String> {
+    if is_running(&app, &id) {
+        return Err("Stop the server first".into());
+    }
+    servers::remove(&app.state::<McState>().paths.root, &id, now_secs().0).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn mc_server_content(id: String, content: servers::Content, app: AppHandle) -> Result<Vec<String>, String> {
+    let (dir, _) = standalone(&app, &id)?;
+    Ok(servers::list_content(&dir, content))
+}
+
+#[tauri::command]
+pub async fn mc_server_search(
+    id: String,
+    content: servers::Content,
+    query: String,
+    offset: u32,
+    app: AppHandle,
+) -> Result<Vec<aurum_minecraft::modrinth::ModHit>, String> {
+    let (_, meta) = standalone(&app, &id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Modrinth::new().search(&query, &meta.mc, Loader::Fabric, content.project_type(), offset).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn mc_server_add(id: String, content: servers::Content, project_id: String, app: AppHandle) -> Result<Vec<String>, String> {
+    let (dir, meta) = standalone(&app, &id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        servers::add_from_modrinth(&dir, &meta, content, &project_id, &Modrinth::new()).map_err(|e| e.to_string())?;
+        Ok(servers::list_content(&dir, content))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn mc_server_add_file(id: String, content: servers::Content, path: String, app: AppHandle) -> Result<Vec<String>, String> {
+    let (dir, meta) = standalone(&app, &id)?;
+    servers::add_file(&dir, &meta, content, std::path::Path::new(&path)).map_err(|e| e.to_string())?;
+    Ok(servers::list_content(&dir, content))
+}
+
+#[tauri::command]
+pub fn mc_server_remove_content(id: String, content: servers::Content, name: String, app: AppHandle) -> Result<Vec<String>, String> {
+    let (dir, _) = standalone(&app, &id)?;
+    servers::remove_content(&dir, content, &name).map_err(|e| e.to_string())?;
+    Ok(servers::list_content(&dir, content))
+}
+
+/// Opens the server's folder in Explorer (for configs and files the app doesn't manage).
+#[tauri::command]
+pub fn mc_server_open_folder(id: String, app: AppHandle) -> Result<(), String> {
+    let dir = dir_of(&app, &id);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }

@@ -184,7 +184,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           ) : panel === "worlds" ? (
             <WorldsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} />
           ) : panel === "server" ? (
-            <ServerPanel key={selected.id} profile={selected} notify={notify} />
+            <ServerPanel key={selected.id} id={selected.id} supported={selected.loader === "fabric" || selected.loader === "vanilla"} worldsOf={selected.id} notify={notify} />
           ) : (
             <ProfileSettings key={selected.id} profile={selected} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}

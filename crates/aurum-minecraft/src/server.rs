@@ -267,7 +267,7 @@ pub fn server_jar_url(fabric_base: &str, mc: &str, loader: &str, installer: &str
     format!("{fabric_base}/v2/versions/loader/{mc}/{loader}/{installer}/server/jar")
 }
 
-fn http() -> Result<reqwest::blocking::Client, McError> {
+pub(crate) fn http() -> Result<reqwest::blocking::Client, McError> {
     Ok(reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(300))
@@ -275,7 +275,7 @@ fn http() -> Result<reqwest::blocking::Client, McError> {
         .build()?)
 }
 
-fn latest_installer(fabric_base: &str) -> Result<String, McError> {
+pub(crate) fn latest_installer(fabric_base: &str) -> Result<String, McError> {
     #[derive(Deserialize)]
     struct V {
         version: String,
