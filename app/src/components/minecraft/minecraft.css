@@ -222,3 +222,5 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-origin-modrinth { --origin: #1bd96a; }
 .mc-server-more { display: flex; flex-direction: column; gap: 4px; }
 .mc-num { width: 84px; }
+.mc-server-local { border-color: var(--line); }
+.mc-server-local > span { color: var(--ink-mute); font-size: 12px; }

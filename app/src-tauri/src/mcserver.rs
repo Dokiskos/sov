@@ -174,7 +174,9 @@ fn start(
     // A quarter of the PC's memory, between 2 and 6 GB: the game itself may run beside it.
     let ram = server_ram(ram_mb, total_memory_mb());
     let mut cmd = Command::new(java);
-    cmd.args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
+    // The same G1 settings as the game: shorter GC pauses, fewer lag spikes.
+    cmd.args(aurum_minecraft::official::DEFAULT_JVM.split_whitespace())
+        .args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
         .arg(&jar)
         .arg("nogui")
         .current_dir(&dir)

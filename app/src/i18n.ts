@@ -207,6 +207,7 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "From this PC": "Bu bilgisayardan",
   "More settings": "Diğer ayarlar",
   "Server description": "Sunucu açıklaması",
   "Max players": "En fazla oyuncu",

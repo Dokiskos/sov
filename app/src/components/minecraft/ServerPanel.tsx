@@ -127,6 +127,14 @@ export function ServerPanel({ profile: p, notify }: Props) {
           )}
         </div>
       )}
+      {on && (
+        // The host joins locally: through the public address the game would go out to playit and back.
+        <div className="mc-server-address mc-server-local">
+          <span>{t("From this PC")}</span>
+          <code>localhost</code>
+          <button className="btn" onClick={() => copy("localhost")}>{t("Copy")}</button>
+        </div>
+      )}
 
       {!on && form && (
         <div className="mc-server-form">

@@ -30,6 +30,7 @@ test("running_server_shows_the_address", async () => {
   render(<ServerPanel profile={profile({ loader: "fabric" })} notify={() => {}} />);
   expect(await screen.findByText("bright-fox.gl.joinmc.link")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Stop server" })).toBeInTheDocument();
+  expect(screen.getByText("localhost")).toBeInTheDocument(); // the host joins locally
 });
 
 test("forge_profiles_have_no_server", () => {

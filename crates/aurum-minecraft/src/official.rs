@@ -32,7 +32,7 @@ const FILE: &str = "launcher_profiles.json";
 static LAUNCHER_FILE: Mutex<()> = Mutex::new(());
 
 /// The official launcher's default GC flags, ahead of the memory flags.
-const DEFAULT_JVM: &str = "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 \
+pub const DEFAULT_JVM: &str = "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 \
      -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled \
      -XX:+DisableExplicitGC -XX:MaxTenuringThreshold=1";
 
