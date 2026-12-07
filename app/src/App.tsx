@@ -13,6 +13,8 @@ import {
   launchGame,
   listGames,
   mcTakeCrash,
+  onClipError,
+  onClipSaved,
   openFolder,
   pickExe,
   pickImage,
@@ -35,6 +37,7 @@ import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
 import { ChessPage } from "./components/ChessPage";
+import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
@@ -162,6 +165,11 @@ export default function App() {
       unlisten.then((off) => off()).catch(() => {});
     };
   }, []);
+
+  useEffect(() => {
+    const offs = [onClipSaved(() => notify("Clip saved", "info")), onClipError((e) => notify(e))];
+    return () => offs.forEach((o) => o.then((f) => f()).catch(() => {}));
+  }, [notify]);
 
   useEffect(() => {
     if (!toast) return;
@@ -347,6 +355,8 @@ export default function App() {
           <ServersPage notify={notify} />
         ) : page === "chess" ? (
           <ChessPage />
+        ) : page === "clips" ? (
+          <ClipsPage notify={notify} />
         ) : page === "minecraft" ? (
           <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (

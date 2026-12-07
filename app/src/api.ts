@@ -31,6 +31,20 @@ export interface Settings {
   discord_rpc: boolean;
   start_with_windows: boolean;
   close_to_tray: boolean;
+  clips: ClipSettings;
+}
+
+export interface ClipSettings {
+  enabled: boolean;
+  seconds: number;
+  /** e.g. "F8" or "Alt+F10" */
+  hotkey: string;
+  quality: "low" | "medium" | "high";
+  /** "games": launched from Sovereign; "screen": always; "app": while `app` runs */
+  source: "games" | "screen" | "app";
+  app: string | null;
+  /** null: Videos\Sovereign Client */
+  dir: string | null;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
@@ -191,6 +205,23 @@ export const updateApply = () => invoke<void>("update_apply");
 export const updateLater = (version: string) => invoke<void>("update_later", { version });
 export const onUpdateStatus = (cb: (s: UpdateStatus) => void) => listen<UpdateStatus>("update-status", (e) => cb(e.payload));
 
+// ---------- Clips ----------
+
+export interface ClipFile { path: string; name: string; size: number; modified: number }
+export const clipsReady = () => invoke<boolean>("clips_ready");
+export const clipsInstall = () => invoke<void>("clips_install");
+export const onClipsProgress = (f: (p: { done: number; total: number }) => void) =>
+  listen<{ done: number; total: number }>("clips-progress", (e) => f(e.payload));
+export const clipsList = () => invoke<ClipFile[]>("clips_list");
+export const clipsFolder = () => invoke<string>("clips_folder");
+export const clipsOpenFolder = (path: string | null) => invoke<void>("clips_open_folder", { path });
+export const clipRename = (path: string, name: string) => invoke<string>("clip_rename", { path, name });
+export const clipDelete = (path: string) => invoke<void>("clip_delete", { path });
+/** The saved clip's path. */
+export const onClipSaved = (f: (path: string) => void) => listen<string>("clip-saved", (e) => f(e.payload));
+export const onClipError = (f: (msg: string) => void) => listen<string>("clip-error", (e) => f(e.payload));
+export const clipSrc = (path: string) => convertFileSrc(path);
+
 export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : null);
 
 /** Opens a single-file picker; resolves to null when the user cancels. */
@@ -198,6 +229,8 @@ export const pickFile = (name: string, extensions: string[]) =>
   open({ multiple: false, directory: false, filters: [{ name, extensions }] });
 export const pickExe = () => pickFile("Application", ["exe"]);
 export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"]);
+
+export const pickFolder = () => open({ multiple: false, directory: true });
 
 /** Native yes/no dialog. */
 export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });

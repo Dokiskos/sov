@@ -22,6 +22,7 @@ export const BEFORE_TOUR = "1.8.0";
 export const TOUR: Step[] = [
   { target: '[data-tour="library"]', page: "library", title: "Library", body: "Every game on this PC, from every store, in one place." },
   { target: '[data-tour="tune"]', page: "tune", title: "FPS Profiles", body: "Tune a game for more FPS while it runs: power plan, priority and background apps." },
+  { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Save the last seconds of a game with one key, then watch, rename or delete them here." },
   { target: '[data-tour="chess"]', page: "chess", title: "Chess", body: "Play bots from easy to master and review your games move by move." },
   { target: ".halves", page: "library", title: "Games and Minecraft", body: "Switch between your games and Minecraft here." },
   { target: '[data-tour="minecraft"]', page: "minecraft", title: "Profiles", body: "Minecraft with mods and modpacks, each in its own profile. Sovereign Client is tuned for FPS." },
@@ -31,6 +32,13 @@ export const TOUR: Step[] = [
 
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
+  {
+    // 1.9.1: the lowest version after 1.9.0, so it shows whatever the next release is numbered.
+    version: "1.9.1",
+    steps: [
+      { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Save the last seconds of a game with one key, then watch, rename or delete them here." },
+    ],
+  },
   {
     version: "1.9.0",
     steps: [
