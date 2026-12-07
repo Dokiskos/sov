@@ -245,6 +245,23 @@ pub fn server_ram(chosen: Option<u64>, total: u64) -> u64 {
     }
 }
 
+/// Replaces the server's public address with a new one; a running server switches to it.
+#[tauri::command]
+pub async fn mc_server_new_address(id: String, app: AppHandle) -> Result<String, String> {
+    let key = crate::playit::secret(&app).ok_or("Link playit.gg first")?;
+    let sh = app.state::<McServer>().0.clone();
+    let address = tauri::async_runtime::spawn_blocking(move || crate::playit::new_address(&key))
+        .await
+        .map_err(|e| e.to_string())??;
+    if let Ok(mut s) = sh.lock() {
+        if s.id.as_deref() == Some(id.as_str()) && s.running {
+            s.address = Some(address.clone());
+            s.address_error = None;
+        }
+    }
+    Ok(address)
+}
+
 #[tauri::command]
 pub fn mc_server_command(id: String, line: String, app: AppHandle) -> Result<(), String> {
     let line = line.trim();

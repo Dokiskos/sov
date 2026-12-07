@@ -120,6 +120,7 @@ export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_stat
 export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null) =>
   invoke<void>("mc_server_start", { id, accept, settings, world, ramMb });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
+export const mcServerNewAddress = (id: string) => invoke<string>("mc_server_new_address", { id });
 export const mcServerStop = (id: string) => invoke<void>("mc_server_stop", { id });
 
 /** One Stockfish line: first move (UCI) and score for the side to move. */

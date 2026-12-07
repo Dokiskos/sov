@@ -146,6 +146,26 @@ fn email_unverified(rundata: &Value) -> bool {
     rundata["permissions"]["account_status"] == "email-not-verified"
 }
 
+/// The account's Minecraft tunnels (live and pending), by id.
+pub fn mc_tunnel_ids(rundata: &Value) -> Vec<String> {
+    ["tunnels", "pending"]
+        .iter()
+        .flat_map(|k| rundata[*k].as_array().cloned().unwrap_or_default())
+        .filter(|t| t["tunnel_type"] == "minecraft-java")
+        .filter_map(|t| t["id"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// A different public address: the Minecraft tunnel is deleted and a new one made. The old
+/// address stops working at once.
+pub fn new_address(key: &str) -> Result<String, String> {
+    let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
+    for id in mc_tunnel_ids(&run) {
+        call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key))?;
+    }
+    address(key)
+}
+
 /// The public address, making the Minecraft tunnel the first time. A new tunnel can take a little
 /// while to get its address.
 pub fn address(key: &str) -> Result<String, String> {
@@ -229,6 +249,16 @@ mod tests {
         assert!(email_unverified(&json!({ "permissions": { "account_status": "email-not-verified" } })));
         assert!(!email_unverified(&json!({ "permissions": { "account_status": "verified" } })));
         assert!(!email_unverified(&json!({})));
+    }
+
+    #[test]
+    fn only_minecraft_tunnels_are_replaced() {
+        let run = json!({
+            "tunnels": [{ "id": "a", "tunnel_type": "minecraft-java" }, { "id": "b", "tunnel_type": "terraria" }],
+            "pending": [{ "id": "c", "tunnel_type": "minecraft-java" }],
+        });
+        assert_eq!(mc_tunnel_ids(&run), ["a", "c"]);
+        assert!(mc_tunnel_ids(&json!({})).is_empty());
     }
 
     #[test]

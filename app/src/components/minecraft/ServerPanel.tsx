@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { mcServerCommand, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type McProfileView, type ServerSettings, type ServerView } from "../../api";
+import { confirmDialog, mcServerCommand, mcServerNewAddress, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type McProfileView, type ServerSettings, type ServerView } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 
@@ -88,6 +88,14 @@ export function ServerPanel({ profile: p, notify }: Props) {
     }
   }
 
+  async function newAddress() {
+    if (!(await confirmDialog(t("Get a new address? The current one stops working, so friends will need the new one.")))) return;
+    await act(async () => {
+      const a = await mcServerNewAddress(p.id);
+      notify(t("New address: {a}", { a }), "info");
+    });
+  }
+
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -121,6 +129,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
             <>
               <code>{v.address}</code>
               <button className="btn" onClick={() => copy(v.address!)}>{t("Copy")}</button>
+              <button className="btn" disabled={busy} onClick={newAddress}>{t("New address")}</button>
             </>
           ) : (
             <span className={v?.address_error ? "mc-error" : "mc-modal-sub"}>{v?.address_error ? t(v.address_error) : t("Getting the address…")}</span>
