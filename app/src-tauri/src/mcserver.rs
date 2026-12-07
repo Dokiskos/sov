@@ -1,9 +1,9 @@
 //! A Minecraft server for a profile, run on this PC (free: no hosting). One at a time. Friends join
-//! through e4mc's public address, which is read from the server's output.
+//! through the player's playit.gg tunnel, whose address stays the same.
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::process::{ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -30,6 +30,8 @@ struct Shared {
     pid: Option<u32>,
     address: Option<String>,
     log: VecDeque<String>,
+    /// playitd, running for as long as the server does
+    playit: Option<Child>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -42,21 +44,12 @@ pub struct ServerView {
     /// another profile's server is running
     pub busy: bool,
     pub settings: Settings,
-}
-
-/// e4mc's public address in a line of server output, if there is one.
-pub fn find_address(line: &str) -> Option<String> {
-    line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-'))
-        .map(|w| w.trim_matches('.'))
-        .find(|w| w.ends_with(".e4mc.link") && w.len() > ".e4mc.link".len())
-        .map(str::to_string)
+    /// a playit.gg account is linked
+    pub playit: bool,
 }
 
 fn push(sh: &Arc<Mutex<Shared>>, line: String) {
     if let Ok(mut s) = sh.lock() {
-        if s.address.is_none() {
-            s.address = find_address(&line);
-        }
         if s.log.len() >= LOG_LINES {
             s.log.pop_front();
         }
@@ -86,6 +79,7 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
         eula: eula_accepted(&dir),
         busy: !mine && (s.running || s.starting),
         settings: read_settings(&dir),
+        playit: crate::playit::secret(&app).is_some(),
     })
 }
 
@@ -121,6 +115,9 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
     let p = mc.profile(id)?;
     let instance = mc.paths.instance(id);
     let dir = server_dir(&instance);
+    if crate::playit::secret(app).is_none() {
+        return Err("Link playit.gg first".into());
+    }
     if !eula_accepted(&dir) {
         if !accept {
             return Err("Accept the Minecraft EULA to start a server".into());
@@ -176,6 +173,22 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
         s.running = true;
     }
     log::info!("minecraft server started for {id}");
+    // The tunnel: playitd runs beside the server; the address comes from playit's API.
+    match crate::playit::start_daemon(app) {
+        Ok(d) => {
+            sh.lock().map_err(|e| e.to_string())?.playit = Some(d);
+            let (sh, key) = (sh.clone(), crate::playit::secret(app).unwrap_or_default());
+            std::thread::spawn(move || match crate::playit::address(&key) {
+                Ok(a) => {
+                    if let Ok(mut s) = sh.lock() {
+                        s.address = s.running.then_some(a);
+                    }
+                }
+                Err(e) => push(&sh, e),
+            });
+        }
+        Err(e) => push(sh, e),
+    }
     let sh = sh.clone();
     std::thread::spawn(move || {
         let code = child.wait().ok().and_then(|s| s.code());
@@ -184,6 +197,9 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
             s.stdin = None;
             s.pid = None;
             s.address = None;
+            if let Some(mut d) = s.playit.take() {
+                let _ = d.kill();
+            }
             s.log.push_back(format!("Server stopped{}", code.map(|c| format!(" (code {c})")).unwrap_or_default()));
         }
     });
@@ -231,26 +247,14 @@ pub fn mc_server_stop(id: String, app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// When the app quits: ask the server to save and stop (it finishes on its own).
+/// When the app quits: ask the server to save and stop (it finishes on its own); end the tunnel.
 pub fn stop_on_exit(app: &AppHandle) {
     if let Ok(mut s) = app.state::<McServer>().0.lock() {
         if let (true, Some(w)) = (s.running, s.stdin.as_mut()) {
             let _ = writeln!(w, "stop").and_then(|_| w.flush());
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn e4mc_address_from_output() {
-        assert_eq!(
-            find_address("[12:00:01] [e4mc/INFO]: Domain assigned: [bright-fox-42.eu.e4mc.link]").as_deref(),
-            Some("bright-fox-42.eu.e4mc.link")
-        );
-        assert_eq!(find_address("[12:00] Done (3.2s)! For help, type \"help\""), None);
-        assert_eq!(find_address("see e4mc.link"), None);
+        if let Some(mut d) = s.playit.take() {
+            let _ = d.kill();
+        }
     }
 }

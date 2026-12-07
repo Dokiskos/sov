@@ -1,0 +1,231 @@
+//! playit.gg for the Minecraft server: a free, stable public address with no port forwarding.
+//! The user links their playit account once (claim in the browser); the app keeps the agent key,
+//! makes a "Minecraft Java" tunnel to this PC's port 25565 and runs playitd beside the server.
+
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Manager};
+
+use crate::commands::SharedState;
+
+const API: &str = "https://api.playit.gg";
+const DAEMON_URL: &str = "https://github.com/playit-cloud/playit-agent/releases/download/v2.1.0/playitd-windows-x86_64-signed.exe";
+const DAEMON_SHA256: &str = "0d41b44091894fa9f4648264bf6a5dd3e11d17ba2ebcb9ebf7f5f5e0d7613fd6";
+const MC_PORT: u16 = 25565;
+
+pub fn dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let s = app.state::<SharedState>();
+    let s = s.lock().map_err(|e| e.to_string())?;
+    Ok(s.data_dir.join("playit"))
+}
+
+fn secret_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(dir(app)?.join("secret.txt"))
+}
+
+/// The agent key, once the account is linked.
+pub fn secret(app: &AppHandle) -> Option<String> {
+    let s = std::fs::read_to_string(secret_path(app).ok()?).ok()?;
+    let s = s.trim();
+    (!s.is_empty()).then(|| s.to_string())
+}
+
+fn http() -> Result<reqwest::blocking::Client, String> {
+    reqwest::blocking::Client::builder()
+        .user_agent(concat!("SovereignClient/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// playit's API answers `{"status": "success" | "fail" | "error", "data": …}`.
+pub fn unwrap<T: DeserializeOwned>(body: Value) -> Result<T, String> {
+    let data = body.get("data").cloned().unwrap_or(Value::Null);
+    match body.get("status").and_then(Value::as_str) {
+        Some("success") => serde_json::from_value(data).map_err(|e| format!("playit: unexpected answer: {e}")),
+        Some("fail") => Err(format!("playit: {}", data.as_str().map(str::to_string).unwrap_or_else(|| data.to_string()))),
+        _ => Err(format!("playit: {}", data.get("message").and_then(Value::as_str).unwrap_or("request failed"))),
+    }
+}
+
+fn call<T: DeserializeOwned>(path: &str, body: Value, key: Option<&str>) -> Result<T, String> {
+    let mut rq = http()?.post(format!("{API}{path}")).json(&body);
+    if let Some(k) = key {
+        rq = rq.header("Authorization", format!("Agent-Key {k}"));
+    }
+    let v: Value = rq.send().and_then(|r| r.json()).map_err(|e| format!("playit: {e}"))?;
+    unwrap(v)
+}
+
+/// Downloads playitd once from the official release (pinned version and hash).
+fn install_daemon(app: &AppHandle) -> Result<PathBuf, String> {
+    let exe = dir(app)?.join("playitd.exe");
+    if exe.is_file() {
+        return Ok(exe);
+    }
+    let bytes = reqwest::blocking::Client::builder()
+        .user_agent("SovereignClient")
+        .timeout(Duration::from_secs(300))
+        .build()
+        .and_then(|c| c.get(DAEMON_URL).send())
+        .and_then(|r| r.error_for_status())
+        .and_then(|r| r.bytes())
+        .map_err(|e| format!("playit download failed: {e}"))?;
+    if format!("{:x}", Sha256::digest(&bytes)) != DAEMON_SHA256 {
+        return Err("playit download is damaged".into());
+    }
+    std::fs::create_dir_all(exe.parent().unwrap()).map_err(|e| e.to_string())?;
+    aurum_library::write_atomic(&exe, &bytes).map_err(|e| e.to_string())?;
+    Ok(exe)
+}
+
+/// 10 hex characters, like playit's own `claim generate`.
+fn claim_code() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+    h.write_u128(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
+    format!("{:010x}", h.finish() & 0xff_ffff_ffff)
+}
+
+/// Opens playit.gg in the browser to approve this PC, waits (up to 10 minutes), then keeps the key.
+#[tauri::command]
+pub async fn playit_link(app: AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || link(&app)).await.map_err(|e| e.to_string())?
+}
+
+fn link(app: &AppHandle) -> Result<(), String> {
+    install_daemon(app)?;
+    let code = claim_code();
+    let setup = || call::<String>("/claim/setup", json!({ "code": code, "agent_type": "self-managed", "version": "Sovereign Client" }), None);
+    setup()?;
+    let url = format!("https://playit.gg/claim/{code}");
+    Command::new("explorer.exe").arg(&url).spawn().map_err(|e| e.to_string())?;
+    let end = Instant::now() + Duration::from_secs(600);
+    loop {
+        match setup()?.as_str() {
+            "UserAccepted" => break,
+            "UserRejected" => return Err("playit link was not approved".into()),
+            _ if Instant::now() > end => return Err("playit link timed out".into()),
+            _ => std::thread::sleep(Duration::from_secs(2)),
+        }
+    }
+    let key = loop {
+        #[derive(serde::Deserialize)]
+        struct Key {
+            secret_key: String,
+        }
+        match call::<Key>("/claim/exchange", json!({ "code": code }), None) {
+            Ok(k) => break k.secret_key,
+            Err(_) if Instant::now() < end => std::thread::sleep(Duration::from_secs(2)),
+            Err(e) => return Err(e),
+        }
+    };
+    aurum_library::write_atomic(&secret_path(app)?, key.as_bytes()).map_err(|e| e.to_string())?;
+    log::info!("playit linked");
+    Ok(())
+}
+
+/// The Minecraft tunnel's public address in the agent's run data, if there is one yet.
+pub fn mc_address(rundata: &Value) -> Option<String> {
+    rundata["tunnels"]
+        .as_array()?
+        .iter()
+        .find(|t| t["tunnel_type"] == "minecraft-java")
+        .and_then(|t| t["display_address"].as_str())
+        .filter(|a| !a.is_empty())
+        .map(str::to_string)
+}
+
+/// The public address, making the Minecraft tunnel the first time. A new tunnel can take a little
+/// while to get its address.
+pub fn address(key: &str) -> Result<String, String> {
+    let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
+    if let Some(a) = mc_address(&run) {
+        return Ok(a);
+    }
+    let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| t["tunnel_type"] == "minecraft-java"));
+    if !pending {
+        let agent = run["agent_id"].as_str().ok_or("playit: no agent id")?;
+        call::<Value>(
+            "/v1/tunnels/create",
+            json!({
+                "name": "Sovereign Client",
+                "ports": { "type": "tunnel-type", "details": "minecraft-java" },
+                "origin": { "type": "agent", "data": { "agent_id": agent, "config": { "fields": [
+                    { "name": "local_ip", "value": "127.0.0.1" },
+                    { "name": "local_port", "value": MC_PORT.to_string() },
+                ] } } },
+                "enabled": true,
+                "alloc": null,
+                "firewall_id": null,
+            }),
+            Some(key),
+        )?;
+    }
+    let end = Instant::now() + Duration::from_secs(90);
+    while Instant::now() < end {
+        std::thread::sleep(Duration::from_secs(3));
+        if let Some(a) = mc_address(&call("/v1/agents/rundata", json!({}), Some(key))?) {
+            return Ok(a);
+        }
+    }
+    Err("playit: the tunnel has no address yet, try again in a minute".into())
+}
+
+/// Runs playitd for the linked account (no window, no Windows service); it ends with the server.
+pub fn start_daemon(app: &AppHandle) -> Result<Child, String> {
+    let exe = install_daemon(app)?;
+    let d = dir(app)?;
+    let mut cmd = Command::new(exe);
+    cmd.arg("--secret-path")
+        .arg(d.join("secret.txt"))
+        .arg("-l")
+        .arg(d.join("playitd.log"))
+        .arg("--socket-path")
+        .arg(r"\\.\pipe\sovereign-playitd")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.spawn().map_err(|e| format!("playit could not start: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_envelope() {
+        assert_eq!(unwrap::<String>(json!({"status":"success","data":"WaitingForUserVisit"})).unwrap(), "WaitingForUserVisit");
+        assert_eq!(unwrap::<String>(json!({"status":"fail","data":"CodeNotFound"})).unwrap_err(), "playit: CodeNotFound");
+        assert_eq!(
+            unwrap::<Value>(json!({"status":"error","data":{"type":"auth","message":"InvalidAgentKey"}})).unwrap_err(),
+            "playit: InvalidAgentKey"
+        );
+    }
+
+    #[test]
+    fn minecraft_address_from_run_data() {
+        let run = json!({ "tunnels": [
+            { "tunnel_type": "terraria", "display_address": "x.ply.gg:1" },
+            { "tunnel_type": "minecraft-java", "display_address": "brave-fox.gl.joinmc.link" },
+        ]});
+        assert_eq!(mc_address(&run).as_deref(), Some("brave-fox.gl.joinmc.link"));
+        assert_eq!(mc_address(&json!({ "tunnels": [] })), None);
+    }
+
+    #[test]
+    fn claim_codes_are_10_hex_chars() {
+        let c = claim_code();
+        assert!(c.len() == 10 && c.chars().all(|c| c.is_ascii_hexdigit()), "{c}");
+    }
+}

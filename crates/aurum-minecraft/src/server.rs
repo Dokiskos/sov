@@ -1,5 +1,5 @@
 //! A local dedicated server for a profile, in `<instance>/server`: Fabric's server launcher, the
-//! profile's mods that run on a server, and e4mc so friends can join over the internet. The world
+//! profile's mods that run on a server (friends reach it through playit.gg, see the app). The world
 //! lives there too and is never touched by this module.
 
 use std::collections::HashMap;
@@ -10,9 +10,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::modrinth::Modrinth;
 use crate::mods::ModIndex;
-use crate::{Loader, McError};
+use crate::McError;
 
-/// e4mc on Modrinth: gives the server a public address, no port forwarding.
+/// e4mc on Modrinth: left off the server, which is reached through playit (e4mc would open a
+/// second public address). The client keeps it for Open to LAN.
 pub const E4MC: &str = "qANg5Jrr";
 const PLACED: &str = ".sovereign-server.json";
 
@@ -37,14 +38,14 @@ struct Placed {
 }
 
 /// Makes `server/mods` hold `wanted` (copied from the profile's `mods`): adds the missing ones and
-/// removes only files this launcher placed earlier that are no longer wanted. `keep` are other
-/// files of ours that stay (e4mc and its dependencies).
-fn sync_mods(instance: &Path, dir: &Path, wanted: &[String], keep: &[String]) -> Result<(), McError> {
+/// removes only files this launcher placed earlier that are no longer wanted (such as the e4mc an
+/// older version added).
+fn sync_mods(instance: &Path, dir: &Path, wanted: &[String]) -> Result<(), McError> {
     let mods = dir.join("mods");
     std::fs::create_dir_all(&mods)?;
     let placed_path = dir.join(PLACED);
     let mut placed: Placed = std::fs::read(&placed_path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    for old in placed.mods.iter().filter(|f| !wanted.contains(f) && !keep.contains(f)) {
+    for old in placed.mods.iter().filter(|f| !wanted.contains(f)) {
         let _ = std::fs::remove_file(mods.join(old));
     }
     for f in wanted {
@@ -53,7 +54,7 @@ fn sync_mods(instance: &Path, dir: &Path, wanted: &[String], keep: &[String]) ->
             std::fs::copy(instance.join("mods").join(f), &to)?;
         }
     }
-    placed.mods = wanted.iter().chain(keep).cloned().collect();
+    placed.mods = wanted.to_vec();
     aurum_library::write_atomic(&placed_path, &serde_json::to_vec_pretty(&placed).unwrap_or_default())?;
     Ok(())
 }
@@ -187,24 +188,11 @@ pub fn prepare(instance: &Path, mc: &str, loader_version: &str, fabric_base: &st
     }
 
     let index = ModIndex::load(instance);
-    let on: Vec<_> = index.mods.iter().filter(|m| m.enabled && !m.project_id.is_empty()).collect();
+    let on: Vec<_> = index.mods.iter().filter(|m| m.enabled && !m.project_id.is_empty() && m.project_id != E4MC).collect();
     let ids: Vec<String> = on.iter().map(|m| m.project_id.clone()).collect();
     let runs: HashMap<String, bool> = if ids.is_empty() { HashMap::new() } else { modrinth.runs_on_server(&ids)? };
     let wanted: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) == Some(&true)).map(|m| m.file_name.clone()).collect();
-
-    // e4mc, unless the profile already has it.
-    let mut keep = Vec::new();
-    if !on.iter().any(|m| m.project_id == E4MC) {
-        // Only what goes on the server counts (a client-only mod is not there to clash with).
-        let have: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) == Some(&true)).map(|m| m.project_id.clone()).collect();
-        for f in modrinth.resolve(E4MC, mc, Loader::Fabric, &have)? {
-            if !dir.join("mods").join(&f.file_name).is_file() {
-                modrinth.download(&f, &dir.join("mods"))?;
-            }
-            keep.push(f.file_name);
-        }
-    }
-    sync_mods(instance, &dir, &wanted, &keep)?;
+    sync_mods(instance, &dir, &wanted)?;
     Ok(jar)
 }
 
@@ -233,15 +221,14 @@ mod tests {
         }
         std::fs::create_dir_all(dir.join("mods")).unwrap();
         std::fs::write(dir.join("mods/mine.jar"), "user").unwrap();
-        std::fs::write(dir.join("mods/e4mc.jar"), "e").unwrap();
 
-        sync_mods(inst, &dir, &["a.jar".into(), "b.jar".into()], &["e4mc.jar".into()]).unwrap();
+        sync_mods(inst, &dir, &["a.jar".into(), "b.jar".into()]).unwrap();
         assert!(dir.join("mods/a.jar").is_file() && dir.join("mods/b.jar").is_file());
 
-        // b is disabled in the profile: it goes; the user's own jar and e4mc stay.
-        sync_mods(inst, &dir, &["a.jar".into()], &["e4mc.jar".into()]).unwrap();
+        // b is disabled in the profile: it goes; the user's own jar stays.
+        sync_mods(inst, &dir, &["a.jar".into()]).unwrap();
         assert!(!dir.join("mods/b.jar").exists());
-        assert!(dir.join("mods/mine.jar").is_file() && dir.join("mods/e4mc.jar").is_file());
+        assert!(dir.join("mods/mine.jar").is_file());
     }
 
     #[test]

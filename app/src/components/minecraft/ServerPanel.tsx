@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { mcServerCommand, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, type McProfileView, type ServerSettings, type ServerView } from "../../api";
+import { mcServerCommand, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type McProfileView, type ServerSettings, type ServerView } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 
@@ -148,7 +148,11 @@ export function ServerPanel({ profile: p, notify }: Props) {
       )}
 
       <div className="field-row">
-        {on ? (
+        {v && !v.playit && !on ? (
+          <button className="btn-primary" disabled={busy} onClick={() => act(() => playitLink())}>
+            {busy ? t("Waiting for approval…") : t("Link playit.gg")}
+          </button>
+        ) : on ? (
           <button className="btn" disabled={busy} onClick={() => act(() => mcServerStop(p.id))}>{t("Stop server")}</button>
         ) : (
           <button

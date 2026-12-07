@@ -4,6 +4,7 @@ mod commands;
 mod discord;
 mod logfile;
 mod mcserver;
+mod playit;
 mod minecraft;
 pub mod updater;
 
@@ -122,6 +123,7 @@ pub fn run() {
             chess::chess_eval,
             chess::chess_bestmove,
             mcserver::mc_server_status,
+            playit::playit_link,
             mcserver::mc_server_start,
             mcserver::mc_server_command,
             mcserver::mc_server_stop,
