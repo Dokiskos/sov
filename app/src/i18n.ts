@@ -436,6 +436,7 @@ const TR: Record<string, string> = {
   "Length for {key}": "{key} için süre",
   "Remove {key}": "{key} tuşunu kaldır",
   "Add key": "Tuş ekle",
+  "up to {gb} GB": "en fazla {gb} GB",
   "{key} is already a clip key": "{key} zaten bir klip tuşu",
   "Add a clip key": "Bir klip tuşu ekle",
   "Another program uses {keys}": "{keys} başka bir program tarafından kullanılıyor",

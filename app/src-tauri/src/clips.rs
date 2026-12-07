@@ -208,7 +208,7 @@ fn encoder(exe: &Path) -> Result<&'static Encoder, String> {
     found.map(|i| &ENCODERS[i]).ok_or_else(|| "No video encoder works on this PC".into())
 }
 
-/// Each key's shortcut and seconds (10 s to 10 min). Errs on a bad or repeated hotkey, or none.
+/// Each key's shortcut and seconds (10 s to 20 min). Errs on a bad or repeated hotkey, or none.
 pub fn keys(c: &ClipSettings) -> Result<Vec<(Shortcut, u32)>, String> {
     let mut out: Vec<(Shortcut, u32)> = Vec::new();
     for k in &c.keys {
@@ -216,7 +216,7 @@ pub fn keys(c: &ClipSettings) -> Result<Vec<(Shortcut, u32)>, String> {
         if out.iter().any(|(o, _)| o.id() == s.id()) {
             return Err(format!("{} is used twice", k.hotkey));
         }
-        out.push((s, k.seconds.clamp(10, 600)));
+        out.push((s, k.seconds.clamp(10, 1200)));
     }
     if out.is_empty() {
         return Err("Add a clip key".into());
@@ -768,7 +768,7 @@ mod tests {
             ..Default::default()
         };
         let k = keys(&with(&[("F8", 30), ("F5", 300), ("Alt+F10", 5), ("Ctrl+Shift+C", 9999), ("Alt+1", 60)])).unwrap();
-        assert_eq!(k.iter().map(|k| k.1).collect::<Vec<_>>(), [30, 300, 10, 600, 60]);
+        assert_eq!(k.iter().map(|k| k.1).collect::<Vec<_>>(), [30, 300, 10, 1200, 60]);
         assert!(keys(&with(&[("Ctrl+Shift+KeyC", 30)])).is_ok());
         assert!(keys(&with(&[("F8", 30), ("f8", 60)])).is_err());
         assert!(keys(&with(&[("Alt+F8", 30), ("alt+F8", 60)])).is_err());

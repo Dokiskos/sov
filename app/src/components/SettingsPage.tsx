@@ -37,7 +37,21 @@ export function accelerator(e: { key: string; code: string; ctrlKey: boolean; al
   return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", key].filter(Boolean).join("+");
 }
 
-const LENGTHS = [15, 30, 60, 120, 300];
+const LENGTHS = [15, 30, 60, 120, 300, 600, 1200];
+/** Video bit rate per quality, as clips.rs sets it (Mbit/s). */
+const MBPS = { low: 8, medium: 15, high: 30 };
+
+/** Most disk the buffer takes for `seconds` (2 s pieces, 4 spare, plus 160 kbit/s sound), in GB. */
+export function bufferGb(seconds: number, quality: keyof typeof MBPS): number {
+  return ((seconds + 8) * (MBPS[quality] + 0.16)) / 8 / 1024;
+}
+
+function lengthLabel(s: number, quality: keyof typeof MBPS) {
+  if (s < 60) return t("{n} seconds", { n: s });
+  const min = t("{n} min", { n: +(s / 60).toFixed(1) });
+  // Long buffers cost gigabytes of disk: say so where the length is picked.
+  return s >= 300 ? `${min} · ${t("up to {gb} GB", { gb: bufferGb(s, quality).toFixed(1) })}` : min;
+}
 /** Offered in turn for a new clip key. */
 const SPARE_KEYS = ["F8", "F9", "F7", "F6", "F5", "F10", "F11", "F12"];
 
@@ -240,7 +254,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
                   onChange={(e) => setKeys(clipKeys.map((o, j) => (j === i ? { ...o, seconds: Number(e.target.value) } : o)))}
                 >
                   {[...new Set([...LENGTHS, k.seconds])].sort((a, b) => a - b).map((s) => (
-                    <option key={s} value={s}>{s < 60 ? t("{n} seconds", { n: s }) : t("{n} min", { n: +(s / 60).toFixed(1) })}</option>
+                    <option key={s} value={s}>{lengthLabel(s, saved?.clips.quality ?? "medium")}</option>
                   ))}
                 </select>
                 <button

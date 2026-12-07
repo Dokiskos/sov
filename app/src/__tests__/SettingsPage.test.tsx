@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { accelerator, SettingsPage } from "../components/SettingsPage";
+import { accelerator, bufferGb, SettingsPage } from "../components/SettingsPage";
 import { clipsInstall, clipsReady, getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
@@ -183,4 +183,14 @@ test("accelerator names keys the way the backend reads them", () => {
   expect(k("1", "Digit1", { altKey: true })).toBe("Alt+1");
   expect(k("F8", "F8")).toBe("F8");
   expect(k("Shift", "ShiftLeft", { shiftKey: true })).toBeNull();
+});
+
+test("long lengths show the disk the buffer can take", async () => {
+  expect(bufferGb(1200, "medium")).toBeCloseTo(2.23, 1);
+  expect(bufferGb(1200, "high")).toBeCloseTo(4.43, 1);
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const sel = await screen.findByRole("combobox", { name: "Length for F8" });
+  expect(Array.from((sel as HTMLSelectElement).options).map((o) => o.text)).toContain("20 min · up to 2.2 GB");
+  expect(Array.from((sel as HTMLSelectElement).options).map((o) => o.text)).toContain("1 min");
 });
