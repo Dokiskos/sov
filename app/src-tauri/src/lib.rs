@@ -1,6 +1,7 @@
 mod activity;
 mod autostart;
 mod chess;
+mod clips;
 mod commands;
 mod discord;
 mod logfile;
@@ -37,6 +38,7 @@ pub fn run() {
         // First: a second launch only brings this instance's window back, then exits.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_from_tray(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let appdata = std::env::var_os("APPDATA").ok_or("APPDATA is not set")?;
             let data_dir = std::path::PathBuf::from(appdata).join("Doki Launcher");
@@ -67,6 +69,7 @@ pub fn run() {
             app.manage(mc);
             app.manage(updater::Updater::default());
             app.manage(chess::Engine::default());
+            app.manage(clips::Clips::default());
             app.manage(mcserver::McServer::default());
             app.manage(discord::start(store.discord_rpc));
             if store.start_with_windows {
@@ -114,6 +117,7 @@ pub fn run() {
                     }
                 }
             }
+            clips::supervise(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
             Ok(())
@@ -123,6 +127,13 @@ pub fn run() {
             chess::chess_engine_install,
             chess::chess_eval,
             chess::chess_bestmove,
+            clips::clips_ready,
+            clips::clips_install,
+            clips::clips_list,
+            clips::clips_folder,
+            clips::clips_open_folder,
+            clips::clip_rename,
+            clips::clip_delete,
             mcserver::mc_server_status,
             playit::playit_link,
             mcserver::mc_server_start,
@@ -207,6 +218,7 @@ pub fn run() {
             // Quitting with an update waiting ("Later") installs it.
             RunEvent::Exit => {
                 mcserver::stop_on_exit(app);
+                clips::stop_on_exit(app);
                 updater::apply_on_exit(app);
             }
             _ => {}

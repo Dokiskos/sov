@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { SettingsPage } from "../components/SettingsPage";
-import { getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
+import { accelerator, SettingsPage } from "../components/SettingsPage";
+import { clipsInstall, clipsReady, getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
   getSettings: vi.fn(),
@@ -13,9 +13,15 @@ vi.mock("../api", () => ({
   unhideGame: vi.fn(),
   openDoc: vi.fn(async () => {}),
   openLogs: vi.fn(async () => {}),
+  clipsFolder: vi.fn(async () => "C:\Users\me\Videos\Sovereign Client"),
+  clipsReady: vi.fn(),
+  clipsInstall: vi.fn(async () => {}),
+  onClipsProgress: vi.fn(async () => () => {}),
+  pickFolder: vi.fn(),
+  pickExe: vi.fn(),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, seconds: 30, hotkey: "F8", quality: "medium" as const, source: "games" as const, app: null, dir: null } };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -125,4 +131,36 @@ test("About opens the terms, the privacy policy and the log folder", async () =>
   expect(openDoc).toHaveBeenCalledWith("terms");
   expect(openDoc).toHaveBeenCalledWith("privacy");
   expect(openLogs).toHaveBeenCalled();
+});
+
+test("turning clips on fetches ffmpeg first, then saves", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  vi.mocked(clipsReady).mockResolvedValue(false);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const sw = await screen.findByRole("switch", { name: "Record clips while playing" });
+  await waitFor(() => expect(sw).toBeEnabled());
+  fireEvent.click(sw);
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, clips: { ...stored.clips, enabled: true } }));
+  expect(clipsInstall).toHaveBeenCalled();
+});
+
+test("the hotkey button records the next key with its modifiers", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const b = await screen.findByRole("button", { name: "Save clip hotkey: F8" });
+  fireEvent.click(b);
+  fireEvent.keyDown(b, { key: "Alt", code: "AltLeft", altKey: true });
+  fireEvent.keyDown(b, { key: "F10", code: "F10", altKey: true });
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, clips: { ...stored.clips, hotkey: "Alt+F10" } }));
+});
+
+test("accelerator names keys the way the backend reads them", () => {
+  const k = (key: string, code: string, m: Partial<{ ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) =>
+    accelerator({ key, code, ctrlKey: false, altKey: false, shiftKey: false, ...m });
+  expect(k("c", "KeyC", { ctrlKey: true, shiftKey: true })).toBe("Ctrl+Shift+C");
+  expect(k("1", "Digit1", { altKey: true })).toBe("Alt+1");
+  expect(k("F8", "F8")).toBe("F8");
+  expect(k("Shift", "ShiftLeft", { shiftKey: true })).toBeNull();
 });

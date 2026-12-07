@@ -17,6 +17,31 @@ pub struct PlayStats {
     pub last: i64,
 }
 
+/// Instant replay of a launched game's screen and sound, saved by a hotkey.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClipSettings {
+    pub enabled: bool,
+    /// Seconds kept before the hotkey.
+    pub seconds: u32,
+    /// Accelerator, e.g. "F8" or "Alt+F10".
+    pub hotkey: String,
+    /// "low", "medium" or "high".
+    pub quality: String,
+    /// What is recorded: "games" (launched from Sovereign), "screen" (always) or "app" (while `app` runs).
+    pub source: String,
+    /// The exe recorded with source "app".
+    pub app: Option<PathBuf>,
+    /// None: Videos\Sovereign Client.
+    pub dir: Option<PathBuf>,
+}
+
+impl Default for ClipSettings {
+    fn default() -> Self {
+        ClipSettings { enabled: false, seconds: 30, hotkey: "F8".into(), quality: "medium".into(), source: "games".into(), app: None, dir: None }
+    }
+}
+
 /// A game the user hid; the name is kept so Settings can list it while it is out of the library.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HiddenGame {
@@ -52,6 +77,7 @@ pub struct LibraryStore {
     pub start_with_windows: bool,
     /// Closing the window keeps the app in the tray; "Quit" in the tray menu ends it.
     pub close_to_tray: bool,
+    pub clips: ClipSettings,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -76,6 +102,7 @@ impl Default for LibraryStore {
             favorites: vec![],
             start_with_windows: false,
             close_to_tray: false,
+            clips: ClipSettings::default(),
             load_failed: false,
         }
     }
