@@ -160,18 +160,20 @@ pub fn address(key: &str) -> Result<String, String> {
     let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| t["tunnel_type"] == "minecraft-java"));
     if !pending {
         let agent = run["agent_id"].as_str().ok_or("playit: no agent id")?;
+        // This form of the request is the one playit accepts (its "/v1/tunnels/create" turned the
+        // agent-config form down with "failed to parse body", checked 2026-12-07).
         call::<Value>(
-            "/v1/tunnels/create",
+            "/tunnels/create",
             json!({
                 "name": "Sovereign Client",
-                "ports": { "type": "tunnel-type", "details": "minecraft-java" },
-                "origin": { "type": "agent", "data": { "agent_id": agent, "config": { "fields": [
-                    { "name": "local_ip", "value": "127.0.0.1" },
-                    { "name": "local_port", "value": MC_PORT.to_string() },
-                ] } } },
+                "tunnel_type": "minecraft-java",
+                "port_type": "tcp",
+                "port_count": 1,
+                "origin": { "type": "agent", "data": { "agent_id": agent, "local_ip": "127.0.0.1", "local_port": MC_PORT } },
                 "enabled": true,
                 "alloc": null,
                 "firewall_id": null,
+                "proxy_protocol": null,
             }),
             Some(key),
         )?;
