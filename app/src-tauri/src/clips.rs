@@ -277,7 +277,7 @@ impl Recorder {
                     let app = app.clone();
                     std::thread::spawn(move || match save(&app, secs) {
                         Ok(p) => {
-                            chime();
+                            chime_if_on(&app);
                             toast(&app, &p);
                             let _ = app.emit("clip-saved", p);
                         }
@@ -436,18 +436,33 @@ fn stamp() -> String {
     format!("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", t.year, t.month, t.day, t.hour, t.minute, t.second)
 }
 
-/// A short two-note chime as a WAV file (16-bit mono), made here so no sound file ships.
-fn chime_wav() -> Vec<u8> {
-    const SR: u32 = 44_100;
-    let mut pcm = Vec::new();
-    for (hz, secs) in [(1318.5_f32, 0.09_f32), (1760.0, 0.25)] {
-        let n = (SR as f32 * secs) as usize;
-        for i in 0..n {
-            let t = i as f32 / SR as f32;
-            let env = (t / 0.005).min(1.0) * (-t * 14.0).exp();
-            pcm.push((0.3 * env * (std::f32::consts::TAU * hz * t).sin() * i16::MAX as f32) as i16);
+const SR: u32 = 44_100;
+/// Peak of the chime at full volume: −18 dBFS.
+const PEAK: f32 = 0.126;
+
+/// A soft two-note chime (G5 then C6, 280 ms) as 16-bit mono samples, peaking at `PEAK × volume/100`.
+/// Each note rises over 12 ms and dies away; the end fades to silence, so nothing clicks.
+fn chime_samples(volume: u32) -> Vec<i16> {
+    let len = (SR as f32 * 0.28) as usize;
+    let mut s = vec![0f32; len];
+    for (hz, start) in [(784.0_f32, 0.0_f32), (1046.5, 0.07)] {
+        for (i, v) in s.iter_mut().enumerate().skip((start * SR as f32) as usize) {
+            let t = i as f32 / SR as f32 - start;
+            let rise = if t < 0.012 { 0.5 - 0.5 * (std::f32::consts::PI * t / 0.012).cos() } else { 1.0 };
+            let w = std::f32::consts::TAU * hz * t;
+            *v += rise * (-t * 11.0).exp() * (w.sin() + 0.12 * (2.0 * w).sin());
         }
     }
+    let fade = (SR as f32 * 0.06) as usize;
+    for (k, v) in s.iter_mut().rev().take(fade).enumerate() {
+        *v *= k as f32 / fade as f32;
+    }
+    let max = s.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let gain = PEAK * volume.min(100) as f32 / 100.0 / max;
+    s.iter().map(|v| (v * gain * i16::MAX as f32) as i16).collect()
+}
+
+fn wav(pcm: &[i16]) -> Vec<u8> {
     let data = (pcm.len() * 2) as u32;
     let mut w = Vec::with_capacity(44 + data as usize);
     w.extend_from_slice(b"RIFF");
@@ -462,12 +477,35 @@ fn chime_wav() -> Vec<u8> {
     w
 }
 
-/// Played from memory without waiting; the bytes must outlive the sound, hence static.
-fn chime() {
-    static WAV: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    let wav = WAV.get_or_init(chime_wav);
+/// Played from memory without waiting. The bytes must outlive the sound, so each volume's
+/// chime is made once and kept (at most 101 of ~25 KB).
+fn chime(volume: u32) {
+    static MADE: Mutex<Vec<(u32, &'static [u8])>> = Mutex::new(Vec::new());
+    let volume = volume.min(100);
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    let bytes = match made.iter().find(|(v, _)| *v == volume) {
+        Some((_, b)) => *b,
+        None => {
+            let b: &'static [u8] = Box::leak(wav(&chime_samples(volume)).into_boxed_slice());
+            made.push((volume, b));
+            b
+        }
+    };
     // SND_ASYNC | SND_NODEFAULT | SND_MEMORY
-    unsafe { PlaySoundW(wav.as_ptr().cast(), 0, 0x1 | 0x2 | 0x4) };
+    unsafe { PlaySoundW(bytes.as_ptr().cast(), 0, 0x1 | 0x2 | 0x4) };
+}
+
+/// The clip chime, if it is on.
+fn chime_if_on(app: &AppHandle) {
+    if let Some(c) = settings(app).ok().filter(|c| c.sound) {
+        chime(c.volume);
+    }
+}
+
+/// Settings' preview of the chime at `volume`.
+#[tauri::command]
+pub fn clips_test_sound(volume: u32) {
+    chime(volume);
 }
 
 /// "Clip saved" at the bottom right of the main screen for a few seconds: a small window on top
@@ -740,8 +778,18 @@ mod tests {
     }
 
     #[test]
-    fn chime_is_a_valid_wav() {
-        let w = chime_wav();
+    fn chime_is_soft_short_and_clickless() {
+        let s = chime_samples(100);
+        assert!(s.len() < (SR as usize * 3 / 10), "under 300 ms");
+        let peak = s.iter().map(|v| v.unsigned_abs()).max().unwrap() as f32 / i16::MAX as f32;
+        let db = 20.0 * peak.log10();
+        assert!((-18.5..=-17.5).contains(&db), "peak {db} dBFS");
+        // No click: it starts and ends at (near) zero.
+        assert!(s[..10].iter().all(|v| v.abs() < 50) && s[s.len() - 10..].iter().all(|v| v.abs() < 50));
+        let half = chime_samples(50).iter().map(|v| v.unsigned_abs()).max().unwrap() as f32 / i16::MAX as f32;
+        assert!((half / peak - 0.5).abs() < 0.01);
+        assert!(chime_samples(0).iter().all(|v| *v == 0));
+        let w = wav(&s);
         assert_eq!(&w[..4], b"RIFF");
         assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()) as usize, w.len() - 8);
         assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()) as usize, w.len() - 44);

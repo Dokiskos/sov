@@ -134,6 +134,7 @@ pub fn run() {
             clips::clips_open_folder,
             clips::clip_rename,
             clips::clip_delete,
+            clips::clips_test_sound,
             mcserver::mc_server_status,
             playit::playit_link,
             mcserver::mc_server_start,

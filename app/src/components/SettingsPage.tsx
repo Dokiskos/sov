@@ -3,6 +3,7 @@ import {
   clipsFolder,
   clipsInstall,
   clipsReady,
+  clipsTestSound,
   getSettings,
   hiddenGames,
   onClipsProgress,
@@ -65,6 +66,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [fetching, setFetching] = useState<number | null>(null);
   /** index of the clip key waiting for a new hotkey */
   const [binding, setBinding] = useState<number | null>(null);
+  /** the volume slider while it is dragged; saved and played when let go */
+  const [volume, setVolume] = useState<number | null>(null);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
@@ -129,6 +132,14 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     setBinding(null);
     if (clipKeys.some((o, j) => j !== i && o.hotkey.toLowerCase() === k.toLowerCase())) return notify(t("{key} is already a clip key", { key: k }));
     setKeys(clipKeys.map((o, j) => (j === i ? { ...o, hotkey: k } : o)));
+  }
+
+  /** Saves the dragged volume and plays the chime at it. */
+  function commitVolume() {
+    if (volume === null) return;
+    clipsTestSound(volume).catch(() => {});
+    setClips({ volume });
+    setVolume(null);
   }
 
   function addKey() {
@@ -274,6 +285,32 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             )}
           </ul>
         </div>
+        <label className="toggle">
+          <span>{t("Sound when a clip is saved")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            disabled={!saved}
+            checked={saved?.clips.sound ?? true}
+            onChange={(e) => setClips({ sound: e.target.checked })}
+          />
+        </label>
+        {saved?.clips.sound && (
+          <label className="toggle">
+            <span>{t("Sound volume")}</span>
+            <input
+              type="range"
+              className="clip-volume"
+              min={0}
+              max={100}
+              value={volume ?? saved.clips.volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              onPointerUp={commitVolume}
+              onKeyUp={commitVolume}
+            />
+          </label>
+        )}
         <label className="toggle">
           <span>{t("Quality")}</span>
           <select className="input" disabled={!saved} value={saved?.clips.quality ?? "medium"} onChange={(e) => setClips({ quality: e.target.value as ClipSettings["quality"] })}>

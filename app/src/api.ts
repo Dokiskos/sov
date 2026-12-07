@@ -50,6 +50,9 @@ export interface ClipSettings {
   app: string | null;
   /** null: Videos\Sovereign Client */
   dir: string | null;
+  /** chime when a clip is saved, at volume 0–100 */
+  sound: boolean;
+  volume: number;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
@@ -217,6 +220,7 @@ export const clipsReady = () => invoke<boolean>("clips_ready");
 export const clipsInstall = () => invoke<void>("clips_install");
 export const onClipsProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("clips-progress", (e) => f(e.payload));
+export const clipsTestSound = (volume: number) => invoke<void>("clips_test_sound", { volume });
 export const clipsList = () => invoke<ClipFile[]>("clips_list");
 export const clipsFolder = () => invoke<string>("clips_folder");
 export const clipsOpenFolder = (path: string | null) => invoke<void>("clips_open_folder", { path });

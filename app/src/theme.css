@@ -834,3 +834,4 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .clip-keys ul { display: flex; flex-direction: column; gap: 8px; list-style: none; }
 .clip-keys li { display: flex; gap: 8px; justify-content: flex-end; }
 .settings .clip-keys select.input { min-width: 120px; }
+.settings .clip-volume { width: 180px; accent-color: var(--brand); }

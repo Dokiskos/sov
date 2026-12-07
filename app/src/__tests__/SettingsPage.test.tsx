@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { accelerator, bufferGb, SettingsPage } from "../components/SettingsPage";
-import { clipsInstall, clipsReady, getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
+import { clipsInstall, clipsReady, clipsTestSound, getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
   getSettings: vi.fn(),
@@ -19,9 +19,10 @@ vi.mock("../api", () => ({
   onClipsProgress: vi.fn(async () => () => {}),
   pickFolder: vi.fn(),
   pickExe: vi.fn(),
+  clipsTestSound: vi.fn(async () => {}),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null } };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null, sound: true, volume: 70 } };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -193,4 +194,19 @@ test("long lengths show the disk the buffer can take", async () => {
   const sel = await screen.findByRole("combobox", { name: "Length for F8" });
   expect(Array.from((sel as HTMLSelectElement).options).map((o) => o.text)).toContain("20 min · up to 2.2 GB");
   expect(Array.from((sel as HTMLSelectElement).options).map((o) => o.text)).toContain("1 min");
+});
+
+test("the clip sound can be turned off, and its volume is saved and played when let go", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const slider = await screen.findByRole("slider", { name: "Sound volume" });
+  fireEvent.change(slider, { target: { value: "30" } });
+  expect(setSettings).not.toHaveBeenCalled();
+  fireEvent.pointerUp(slider);
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...stored, clips: { ...stored.clips, volume: 30 } }));
+  expect(clipsTestSound).toHaveBeenCalledWith(30);
+  fireEvent.click(screen.getByRole("switch", { name: "Sound when a clip is saved" }));
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...stored, clips: { ...stored.clips, volume: 30, sound: false } }));
+  expect(screen.queryByRole("slider", { name: "Sound volume" })).toBeNull();
 });
