@@ -172,6 +172,7 @@ export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Cli
 // ---------- Minecraft ----------
 
 export type ProfileKind = "doki_client" | "custom" | "rust";
+export type PackOrigin = "modrinth" | "curseforge";
 export type Loader = "vanilla" | "fabric" | "forge" | "neo_forge";
 
 export const LOADER_LABEL: Record<Loader, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge" };
@@ -181,6 +182,7 @@ export interface McProfileView {
   name: string;
   kind: ProfileKind;
   from_modpack: string | null;
+  pack_origin: PackOrigin | null;
   mc_version: string;
   loader: Loader;
   loader_version: string | null;

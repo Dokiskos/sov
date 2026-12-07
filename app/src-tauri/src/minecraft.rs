@@ -23,7 +23,7 @@ use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
     doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
-    DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, ProfileKind,
+    DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PackOrigin, ProfileKind,
     ProfileStore,
 };
 use serde::{Deserialize, Deserializer, Serialize};
@@ -403,6 +403,7 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         name,
         kind: req.kind,
         from_modpack: None,
+        pack_origin: None,
         mc_version: req.mc().unwrap_or_default().to_string(),
         loader,
         loader_version,
@@ -487,7 +488,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             let lvid = meta.install(cf.loader, &cf.mc, cf.loader_version.as_deref(), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Copying mods");
             install_fresh(&instance, || curseforge::import(&dir, &instance, &modrinth))?;
-            Ok(Installed { mc: cf.mc, loader: cf.loader, loader_version: cf.loader_version, pack_name: None, launcher_version_id: lvid })
+            Ok(Installed { mc: cf.mc, loader: cf.loader, loader_version: cf.loader_version, pack_name: Some(cf.name), launcher_version_id: lvid })
         }
     }
 }
@@ -517,6 +518,11 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
                     p.loader = done.loader;
                     p.loader_version = done.loader_version;
                     p.from_modpack = done.pack_name.filter(|_| req.source != Source::Scratch && req.source != Source::Doki);
+                    p.pack_origin = match req.source {
+                        Source::Mrpack | Source::ModrinthPack => Some(PackOrigin::Modrinth),
+                        Source::Curseforge => Some(PackOrigin::Curseforge),
+                        Source::Doki | Source::Scratch => None,
+                    };
                     p.launcher_version_id = Some(done.launcher_version_id);
                 }
                 g.status.remove(&id);

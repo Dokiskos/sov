@@ -2,7 +2,7 @@ pub mod paths;
 pub mod profile;
 
 pub use paths::McPaths;
-pub use profile::{new_profile_id, Loader, McProfile, ProfileKind, ProfileStore};
+pub use profile::{new_profile_id, Loader, McProfile, PackOrigin, ProfileKind, ProfileStore};
 pub mod crash;
 pub mod curseforge;
 pub mod doki_client;

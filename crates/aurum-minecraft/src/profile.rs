@@ -20,6 +20,14 @@ pub enum Loader {
     NeoForge,
 }
 
+/// Where a modpack profile came from (its background shows that site's logo).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PackOrigin {
+    Modrinth,
+    Curseforge,
+}
+
 /// Times are unix seconds.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct McProfile {
@@ -28,6 +36,8 @@ pub struct McProfile {
     pub kind: ProfileKind,
     #[serde(default)]
     pub from_modpack: Option<String>,
+    #[serde(default)]
+    pub pack_origin: Option<PackOrigin>,
     pub mc_version: String,
     pub loader: Loader,
     #[serde(default)]
@@ -136,6 +146,7 @@ mod tests {
             name: format!("Profil {id}"),
             kind: ProfileKind::Custom,
             from_modpack: Some("pack".into()),
+            pack_origin: None,
             mc_version: "1.21.1".into(),
             loader: Loader::NeoForge,
             loader_version: Some("21.1.0".into()),

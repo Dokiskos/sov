@@ -144,6 +144,7 @@ mod tests {
             name: "Deneme".into(),
             kind: ProfileKind::Custom,
             from_modpack: None,
+            pack_origin: None,
             mc_version: "1.21.1".into(),
             loader: Loader::Fabric,
             loader_version: None,

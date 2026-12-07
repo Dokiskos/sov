@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { profileArt, ProfileStage } from "../../components/minecraft/ProfileStage";
+import { packOrigin, profileArt, ProfileStage } from "../../components/minecraft/ProfileStage";
 import { profile } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
@@ -32,10 +32,11 @@ test("ready profile plays", () => {
   expect(onPlay).toHaveBeenCalled();
 });
 
-test("own_art_is_stable_per_profile_and_the_users_picture_wins", () => {
-  const a = profile({ id: "pmxa1", kind: "custom", art: null });
-  expect(profileArt(a)).toMatch(/scene-/);
-  expect(profileArt(a)).toBe(profileArt({ ...a }));
+test("modpacks_show_their_site_and_custom_profiles_have_no_picture", () => {
+  expect(packOrigin(profile({ kind: "custom", pack_origin: "curseforge", from_modpack: "Pack" }))).toBe("curseforge");
+  expect(packOrigin(profile({ kind: "custom", pack_origin: null, from_modpack: "Old Modrinth pack" }))).toBe("modrinth");
+  expect(packOrigin(profile({ kind: "custom", pack_origin: null, from_modpack: null }))).toBeNull();
+  expect(profileArt(profile({ kind: "custom", art: null }))).toBeNull();
   expect(profileArt(profile({ kind: "doki_client", art: null }))).toMatch(/sovereign/);
   expect(profileArt(profile({ kind: "custom", art: "C:/me.png", art_src: "C:/me.png" }))).toContain("me.png");
 });

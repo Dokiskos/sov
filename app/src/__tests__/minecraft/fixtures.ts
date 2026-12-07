@@ -4,6 +4,7 @@ export const profile = (over: Partial<McProfileView> = {}): McProfileView => ({
   id: "p1",
   name: "Survival",
   kind: "custom",
+  pack_origin: null,
   from_modpack: null,
   mc_version: "1.21.1",
   loader: "fabric",

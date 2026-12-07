@@ -212,3 +212,11 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-world li small { color: var(--ink-mute); }
 .mc-world li .btn { padding: 4px 10px; font-size: 12px; }
 .mc-server-form { display: flex; flex-direction: column; gap: 4px; }
+
+/* A modpack's background: the site's colour glowing from the right, its logo large on it. */
+.mc-origin { position: absolute; inset: 0; display: grid; place-items: center end; padding-right: 9%; background: radial-gradient(60% 90% at 78% 50%, color-mix(in srgb, var(--origin) 30%, transparent), transparent 70%), linear-gradient(135deg, #101014, #08080a); }
+.mc-origin svg { width: auto; height: 46%; fill: var(--origin); opacity: 0.9; filter: drop-shadow(0 0 40px color-mix(in srgb, var(--origin) 55%, transparent)); }
+.mc-thumb .mc-origin { place-items: center; padding: 0; background: color-mix(in srgb, var(--origin) 16%, #111); }
+.mc-thumb .mc-origin svg { height: 62%; filter: none; }
+.mc-origin-curseforge { --origin: #f16436; }
+.mc-origin-modrinth { --origin: #1bd96a; }
