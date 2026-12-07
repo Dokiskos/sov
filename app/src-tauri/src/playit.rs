@@ -187,8 +187,18 @@ pub fn mc_tunnel_ids(rundata: &Value) -> Vec<String> {
 /// address stops working at once.
 pub fn new_address(key: &str) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
-    for id in mc_tunnel_ids(&run) {
+    let old = mc_tunnel_ids(&run);
+    for id in &old {
         call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key))?;
+    }
+    // playit still lists a deleted tunnel for a while, and `address` would hand the old address
+    // back instead of making a new tunnel: wait until it is gone.
+    let end = Instant::now() + Duration::from_secs(60);
+    while !old.is_empty() && mc_tunnel_ids(&call("/v1/agents/rundata", json!({}), Some(key))?).iter().any(|id| old.contains(id)) {
+        if Instant::now() > end {
+            return Err("playit: the old address is still being removed, try again in a minute".into());
+        }
+        std::thread::sleep(Duration::from_secs(2));
     }
     address(key, &GAME)
 }
