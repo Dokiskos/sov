@@ -23,14 +23,14 @@ import { useDebounced } from "./ModsPanel";
 import { t } from "../../i18n";
 import "./minecraft.css";
 
-const KIND_LABEL: Record<ServerKind, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", paper: "Paper" };
+const KIND_LABEL: Record<ServerKind, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge", paper: "Paper" };
 const CONTENT_LABEL: Record<ServerContent, string> = { mod: "Mods", plugin: "Plugins", datapack: "Datapacks" };
 /** What each kind of server takes: mods on Fabric, plugins on Paper, datapacks everywhere. */
 export const CONTENTS: Record<ServerKind, ServerContent[]> = {
   vanilla: ["datapack"],
   fabric: ["mod", "datapack"],
   forge: ["mod", "datapack"],
-  neoforge: ["mod", "datapack"],
+  neo_forge: ["mod", "datapack"],
   paper: ["plugin", "datapack"],
 };
 const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });

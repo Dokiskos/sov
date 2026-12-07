@@ -16,6 +16,8 @@ const MAX_TEXT: usize = 128;
 pub enum Msg {
     Enabled(bool),
     Playing(String),
+    /// the second line, under the game: where in it the player is
+    Detail(Option<String>),
     Idle,
 }
 
@@ -36,6 +38,7 @@ pub fn start(enabled: bool) -> Presence {
 #[derive(Debug, PartialEq)]
 struct Shown {
     game: Option<String>,
+    detail: Option<String>,
     since: i64,
 }
 
@@ -43,9 +46,10 @@ fn activity(s: &Shown) -> Activity<'_> {
     let a = Activity::new()
         .assets(Assets::new().large_image("doki").large_text("Sovereign Client"))
         .timestamps(Timestamps::new().start(s.since));
-    match &s.game {
-        Some(g) => a.details(g.as_str()),
-        None => a,
+    match (&s.game, &s.detail) {
+        (Some(g), Some(d)) => a.details(g.as_str()).state(d.as_str()),
+        (Some(g), None) => a.details(g.as_str()),
+        _ => a,
     }
 }
 
@@ -56,14 +60,16 @@ fn now() -> i64 {
 fn apply(m: Msg, enabled: &mut bool, shown: &mut Shown, opened: i64, at: i64) {
     match m {
         Msg::Enabled(e) => *enabled = e,
-        Msg::Playing(g) => *shown = Shown { game: Some(g.chars().take(MAX_TEXT).collect()), since: at },
-        Msg::Idle => *shown = Shown { game: None, since: opened },
+        Msg::Playing(g) => *shown = Shown { game: Some(g.chars().take(MAX_TEXT).collect()), detail: None, since: at },
+        Msg::Detail(d) if shown.game.is_some() => shown.detail = d.map(|d| d.chars().take(MAX_TEXT).collect()),
+        Msg::Detail(_) => {}
+        Msg::Idle => *shown = Shown { game: None, detail: None, since: opened },
     }
 }
 
 fn run(rx: Receiver<Msg>, mut enabled: bool) {
     let opened = now();
-    let mut shown = Shown { game: None, since: opened };
+    let mut shown = Shown { game: None, detail: None, since: opened };
     let mut client: Option<DiscordIpcClient> = None;
     loop {
         if enabled {
@@ -95,11 +101,14 @@ mod tests {
 
     #[test]
     fn playing_shows_the_game_from_launch_and_idle_goes_back_to_the_launcher() {
-        let (mut on, mut s) = (true, Shown { game: None, since: 100 });
+        let (mut on, mut s) = (true, Shown { game: None, detail: None, since: 100 });
+        apply(Msg::Detail(Some("Playing on X".into())), &mut on, &mut s, 100, 200);
+        assert_eq!(s.detail, None); // nothing to put it under
         apply(Msg::Playing("Minecraft".into()), &mut on, &mut s, 100, 250);
-        assert_eq!(s, Shown { game: Some("Minecraft".into()), since: 250 });
+        apply(Msg::Detail(Some("Playing on X".into())), &mut on, &mut s, 100, 300);
+        assert_eq!(s, Shown { game: Some("Minecraft".into()), detail: Some("Playing on X".into()), since: 250 });
         apply(Msg::Idle, &mut on, &mut s, 100, 900);
-        assert_eq!(s, Shown { game: None, since: 100 });
+        assert_eq!(s, Shown { game: None, detail: None, since: 100 });
         apply(Msg::Enabled(false), &mut on, &mut s, 100, 900);
         assert!(!on);
     }
@@ -110,7 +119,7 @@ mod tests {
     fn live_presence() {
         let mut c = DiscordIpcClient::new(CLIENT_ID);
         c.connect().expect("Discord is not running");
-        let shown = Shown { game: Some("Minecraft".into()), since: now() };
+        let shown = Shown { game: Some("Minecraft".into()), detail: Some("Playing on a server".into()), since: now() };
         c.set_activity(activity(&shown)).unwrap();
         let (_, reply) = c.recv().unwrap();
         println!("{reply}");
@@ -121,7 +130,7 @@ mod tests {
 
     #[test]
     fn long_game_names_are_cut_to_what_discord_accepts() {
-        let (mut on, mut s) = (true, Shown { game: None, since: 0 });
+        let (mut on, mut s) = (true, Shown { game: None, detail: None, since: 0 });
         apply(Msg::Playing("é".repeat(300)), &mut on, &mut s, 0, 0);
         assert_eq!(s.game.unwrap().chars().count(), MAX_TEXT);
     }

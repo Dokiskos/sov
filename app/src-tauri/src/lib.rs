@@ -1,3 +1,4 @@
+mod activity;
 mod autostart;
 mod chess;
 mod commands;

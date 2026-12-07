@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use aurum_library::{
     cached_card, default_scanners, scan_all, watch_game, ArtResolver, Game, GameId, HiddenGame, LibraryStore, PlayStats,
-    ProcInfo, SysProcesses, WatchEnd,
+    ProcInfo, Source, SysProcesses, WatchEnd,
 };
 use aurum_library::tune::{is_protected_process, Engine, Journal, Priority, Profile as TuneProfile, WindowsOps};
 use std::collections::HashMap;
@@ -415,6 +415,27 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
+/// Where the player is inside the game (a Minecraft server, a Roblox experience), under the
+/// game's name in the Discord status, for as long as this launch runs.
+fn follow_activity(app: &AppHandle, game: &Game, event_id: &str, cancel: &Arc<AtomicBool>) {
+    let source = match game.source {
+        Source::Roblox => std::env::var_os("LOCALAPPDATA").map(|l| crate::activity::Source::Roblox(PathBuf::from(l).join("Roblox").join("logs"))),
+        // A profile plays in its own folder; the library's Minecraft in .minecraft.
+        Source::Minecraft if event_id != game.id.0 => {
+            Some(crate::activity::Source::Minecraft(app.state::<crate::minecraft::McState>().paths.instance(event_id)))
+        }
+        Source::Minecraft => std::env::var_os("APPDATA").map(|a| crate::activity::Source::Minecraft(PathBuf::from(a).join(".minecraft"))),
+        _ => None,
+    };
+    let Some(source) = source else { return };
+    let (app, cancel) = (app.clone(), cancel.clone());
+    let started = std::time::SystemTime::now();
+    std::thread::spawn(move || {
+        let alive = || !cancel.load(Ordering::Relaxed) && app.state::<SharedState>().lock().is_ok_and(|s| s.running.as_ref().is_some_and(|(_, c)| Arc::ptr_eq(c, &cancel)));
+        crate::activity::follow(source, started, alive, |d| app.state::<Presence>().send(discord::Msg::Detail(d)));
+    });
+}
+
 /// Opens the Terms or the Privacy Policy on GitHub in the browser (only these two addresses).
 /// Discord status for something inside the app (chess). A running game keeps its own status.
 #[tauri::command]
@@ -636,6 +657,7 @@ pub fn launch_and_watch(
         (s.store.hide_on_launch, s.store.restore_on_exit)
     };
     let started = (std::time::Instant::now(), unix_now());
+    follow_activity(&app, &game, &id, &cancel);
     std::thread::spawn(move || {
         // Destroyed, not hidden: the webview's ~100 MB is freed while the game runs.
         if let Some(w) = app.get_webview_window("main").filter(|_| hide) {
