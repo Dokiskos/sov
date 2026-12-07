@@ -835,3 +835,8 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .clip-keys li { display: flex; gap: 8px; justify-content: flex-end; }
 .settings .clip-keys select.input { min-width: 120px; }
 .settings .clip-volume { width: 180px; accent-color: var(--brand); }
+.settings .clip-phrase { width: 170px; }
+.mic-on { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, #e5484d 22%, transparent); animation: mic-pulse 1.6s ease-in-out infinite; }
+.mic-on svg { width: 15px; height: 15px; fill: none; stroke: #ff8a8d; stroke-width: 1.8; stroke-linecap: round; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, #e5484d 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mic-on { animation: none; } }

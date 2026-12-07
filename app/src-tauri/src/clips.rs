@@ -64,7 +64,7 @@ impl Drop for Recorder {
     }
 }
 
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let s = app.state::<SharedState>();
     let s = s.lock().map_err(|e| e.to_string())?;
     Ok(s.data_dir.clone())
@@ -266,6 +266,9 @@ impl Recorder {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
         std::thread::spawn(move || pump_audio(stdin, &s));
+        if c.voice && crate::voice::ready(app) {
+            crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
+        }
         let out_dir = out_dir(app, c)?;
         // Built first: if a hotkey fails, dropping it unregisters the ones already taken.
         let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: keys.iter().map(|k| k.0).collect(), out_dir };
@@ -274,18 +277,7 @@ impl Recorder {
         for ((shortcut, secs), k) in keys.iter().copied().zip(&c.keys) {
             let ok = app.global_shortcut().on_shortcut(shortcut, move |app, _, e| {
                 if e.state == ShortcutState::Pressed {
-                    let app = app.clone();
-                    std::thread::spawn(move || match save(&app, secs) {
-                        Ok(p) => {
-                            chime_if_on(&app);
-                            toast(&app, &p);
-                            let _ = app.emit("clip-saved", p);
-                        }
-                        Err(e) => {
-                            log::warn!("clips: not saved: {e}");
-                            let _ = app.emit("clip-error", e);
-                        }
-                    });
+                    save_and_tell(app, secs);
                 }
             });
             if let Err(e) = ok {
@@ -302,6 +294,22 @@ impl Recorder {
         log::info!("clips: recording {} for {seconds} s with {}", rec.want.0, enc.codec);
         Ok(rec)
     }
+}
+
+/// Saves the last `secs` seconds off the caller's thread, then chimes, shows the toast and tells the app.
+pub fn save_and_tell(app: &AppHandle, secs: u32) {
+    let app = app.clone();
+    std::thread::spawn(move || match save(&app, secs) {
+        Ok(p) => {
+            chime_if_on(&app);
+            toast(&app, &p);
+            let _ = app.emit("clip-saved", p);
+        }
+        Err(e) => {
+            log::warn!("clips: not saved: {e}");
+            let _ = app.emit("clip-error", e);
+        }
+    });
 }
 
 /// Feeds the default output device's sound (loopback) to ffmpeg, paced to the clock: silence
@@ -584,8 +592,14 @@ fn install(app: &AppHandle) -> Result<(), String> {
     if exe.is_file() {
         return Ok(());
     }
+    let zip = fetch(app, URL, "clips-progress")?;
+    extract(&zip, exe.parent().ok_or("bad path")?)
+}
+
+/// Downloads `url` whole, emitting `event` with progress every MB.
+pub(crate) fn fetch(app: &AppHandle, url: &str, event: &str) -> Result<Vec<u8>, String> {
     let client = reqwest::blocking::Client::builder().user_agent("SovereignClient").build().map_err(|e| e.to_string())?;
-    let mut resp = client.get(URL).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+    let mut resp = client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
     let total = resp.content_length().unwrap_or(0);
     let mut zip = Vec::with_capacity(total as usize);
     let mut buf = vec![0; 1 << 16];
@@ -598,10 +612,10 @@ fn install(app: &AppHandle) -> Result<(), String> {
         zip.extend_from_slice(&buf[..n]);
         if zip.len() as u64 - last >= 1 << 20 {
             last = zip.len() as u64;
-            let _ = app.emit("clips-progress", Progress { done: last, total });
+            let _ = app.emit(event, Progress { done: last, total });
         }
     }
-    extract(&zip, exe.parent().ok_or("bad path")?)
+    Ok(zip)
 }
 
 /// Checks the pinned hash, then writes the files (each through a temp name, so a half file never counts).

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { accelerator, bufferGb, SettingsPage } from "../components/SettingsPage";
-import { clipsInstall, clipsReady, clipsTestSound, getSettings, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
+import { clipsInstall, clipsReady, clipsTestSound, getSettings, voiceInstall, voiceReady, hiddenGames, onUpdateStatus, openDoc, openLogs, setSettings, unhideGame, updateCheck, updateStatus, type UpdateStatus } from "../api";
 
 vi.mock("../api", () => ({
   getSettings: vi.fn(),
@@ -20,9 +20,12 @@ vi.mock("../api", () => ({
   pickFolder: vi.fn(),
   pickExe: vi.fn(),
   clipsTestSound: vi.fn(async () => {}),
+  voiceReady: vi.fn(),
+  voiceInstall: vi.fn(async () => {}),
+  onVoiceProgress: vi.fn(async () => () => {}),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null, sound: true, volume: 70 } };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null, sound: true, volume: 70, voice: false, phrases: [{ phrase: "clip that", seconds: 30 }] } };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -209,4 +212,28 @@ test("the clip sound can be turned off, and its volume is saved and played when 
   fireEvent.click(screen.getByRole("switch", { name: "Sound when a clip is saved" }));
   await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...stored, clips: { ...stored.clips, volume: 30, sound: false } }));
   expect(screen.queryByRole("slider", { name: "Sound volume" })).toBeNull();
+});
+
+test("voice clips download recognition first, then phrases can be edited, added and removed", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  vi.mocked(voiceReady).mockResolvedValue(false);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const sw = await screen.findByRole("switch", { name: "Save clips by voice" });
+  await waitFor(() => expect(sw).toBeEnabled());
+  expect(screen.queryByRole("textbox", { name: "Phrase 1" })).toBeNull();
+  fireEvent.click(sw);
+  const on = { ...stored, clips: { ...stored.clips, voice: true } };
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith(on));
+  expect(voiceInstall).toHaveBeenCalled();
+  const phrase = await screen.findByRole("textbox", { name: "Phrase 1" });
+  fireEvent.change(phrase, { target: { value: "Client clip that" } });
+  fireEvent.blur(phrase);
+  const renamed = { ...on, clips: { ...on.clips, phrases: [{ phrase: "Client clip that", seconds: 30 }] } };
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith(renamed));
+  fireEvent.click(screen.getByRole("button", { name: "Add phrase" }));
+  const two = { ...renamed, clips: { ...renamed.clips, phrases: [...renamed.clips.phrases, { phrase: "save the last five", seconds: 300 }] } };
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith(two));
+  fireEvent.click(screen.getByRole("button", { name: "Remove phrase 1" }));
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...two, clips: { ...two.clips, phrases: [{ phrase: "save the last five", seconds: 300 }] } }));
 });

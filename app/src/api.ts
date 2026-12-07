@@ -53,6 +53,9 @@ export interface ClipSettings {
   /** chime when a clip is saved, at volume 0–100 */
   sound: boolean;
   volume: number;
+  /** listen to the microphone (on this PC only) for `phrases` while recording */
+  voice: boolean;
+  phrases: { phrase: string; seconds: number }[];
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
@@ -221,6 +224,12 @@ export const clipsInstall = () => invoke<void>("clips_install");
 export const onClipsProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("clips-progress", (e) => f(e.payload));
 export const clipsTestSound = (volume: number) => invoke<void>("clips_test_sound", { volume });
+export const voiceReady = () => invoke<boolean>("voice_ready");
+export const voiceInstall = () => invoke<void>("voice_install");
+export const voiceListening = () => invoke<boolean>("voice_listening");
+export const onVoiceProgress = (f: (p: { done: number; total: number }) => void) =>
+  listen<{ done: number; total: number }>("voice-progress", (e) => f(e.payload));
+export const onVoiceMic = (f: (on: boolean) => void) => listen<boolean>("clip-mic", (e) => f(e.payload));
 export const clipsList = () => invoke<ClipFile[]>("clips_list");
 export const clipsFolder = () => invoke<string>("clips_folder");
 export const clipsOpenFolder = (path: string | null) => invoke<void>("clips_open_folder", { path });

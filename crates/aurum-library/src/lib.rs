@@ -15,7 +15,7 @@ pub use model::{Art, Game, GameId, LaunchTarget, Source};
 pub use thumb::{accent_color, cached_card, make_card_thumbnail};
 pub use watch::{exit_grace, is_game, matches_game, watch_game, ProcInfo, ProcessList, SysProcesses, WatchEnd};
 pub use profile::{steam_profile, SteamProfile};
-pub use store::{scan_all, AddError, ClipKey, ClipSettings, HiddenGame, LibraryStore, PlayStats};
+pub use store::{scan_all, AddError, ClipKey, ClipPhrase, ClipSettings, HiddenGame, LibraryStore, PlayStats};
 
 use scan::Scanner;
 use std::path::Path;

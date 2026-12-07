@@ -14,6 +14,9 @@ import {
   setSettings,
   unhideGame,
   updateCheck,
+  voiceInstall,
+  voiceReady,
+  onVoiceProgress,
   type ClipSettings,
   type HiddenGame,
   type Settings,
@@ -68,6 +71,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [binding, setBinding] = useState<number | null>(null);
   /** the volume slider while it is dragged; saved and played when let go */
   const [volume, setVolume] = useState<number | null>(null);
+  /** voice recognition download progress 0..1 while it runs */
+  const [voiceFetch, setVoiceFetch] = useState<number | null>(null);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
@@ -133,6 +138,27 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     if (clipKeys.some((o, j) => j !== i && o.hotkey.toLowerCase() === k.toLowerCase())) return notify(t("{key} is already a clip key", { key: k }));
     setKeys(clipKeys.map((o, j) => (j === i ? { ...o, hotkey: k } : o)));
   }
+
+  /** Turning voice on fetches Vosk and its model first, once. */
+  async function enableVoice(on: boolean) {
+    if (on && !(await voiceReady().catch(() => false))) {
+      setVoiceFetch(0);
+      const off = await onVoiceProgress((p) => setVoiceFetch(p.total ? p.done / p.total : 0));
+      try {
+        await voiceInstall();
+      } catch (e) {
+        notify(String(e));
+        return;
+      } finally {
+        off();
+        setVoiceFetch(null);
+      }
+    }
+    await setClips({ voice: on });
+  }
+
+  const phrases = saved?.clips.phrases ?? [];
+  const setPhrases = (p: ClipSettings["phrases"]) => setClips({ phrases: p });
 
   /** Saves the dragged volume and plays the chime at it. */
   function commitVolume() {
@@ -285,6 +311,61 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             )}
           </ul>
         </div>
+        <label className="toggle">
+          <span>{voiceFetch !== null ? t("Downloading voice recognition… {pct}%", { pct: Math.round(voiceFetch * 100) }) : t("Save clips by voice")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            disabled={!saved || voiceFetch !== null}
+            checked={saved?.clips.voice ?? false}
+            onChange={(e) => enableVoice(e.target.checked)}
+          />
+        </label>
+        {saved?.clips.voice && (
+          <div className="toggle clip-keys">
+            <span>{t("Phrases (English)")}</span>
+            <ul>
+              {phrases.map((p, i) => (
+                <li key={`${i}-${p.phrase}`}>
+                  <input
+                    className="input clip-phrase"
+                    defaultValue={p.phrase}
+                    aria-label={t("Phrase {n}", { n: i + 1 })}
+                    placeholder="clip that"
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (!v) return void (e.target.value = p.phrase);
+                      if (v !== p.phrase) setPhrases(phrases.map((o, j) => (j === i ? { ...o, phrase: v } : o)));
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  />
+                  <select
+                    className="input"
+                    aria-label={t("Length for phrase {n}", { n: i + 1 })}
+                    value={p.seconds}
+                    onChange={(e) => setPhrases(phrases.map((o, j) => (j === i ? { ...o, seconds: Number(e.target.value) } : o)))}
+                  >
+                    {[...new Set([...LENGTHS, p.seconds])].sort((a, b) => a - b).map((s) => (
+                      <option key={s} value={s}>{lengthLabel(s, saved?.clips.quality ?? "medium")}</option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn"
+                    aria-label={t("Remove phrase {n}", { n: i + 1 })}
+                    disabled={phrases.length < 2}
+                    onClick={() => setPhrases(phrases.filter((_, j) => j !== i))}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button className="btn" onClick={() => setPhrases([...phrases, { phrase: "save the last five", seconds: 300 }])}>{t("Add phrase")}</button>
+              </li>
+            </ul>
+          </div>
+        )}
         <label className="toggle">
           <span>{t("Sound when a clip is saved")}</span>
           <input
