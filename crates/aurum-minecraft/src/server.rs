@@ -77,9 +77,49 @@ impl Default for Settings {
 
 const PROPS: &str = "server.properties";
 
+/// The server writes this file as ISO-8859-1 (raw bytes for letters like ü), which is not UTF-8:
+/// such a file is decoded byte by byte instead of being treated as empty.
+fn read_props(dir: &Path) -> String {
+    let bytes = std::fs::read(dir.join(PROPS)).unwrap_or_default();
+    String::from_utf8(bytes).unwrap_or_else(|e| e.into_bytes().iter().map(|&b| b as char).collect())
+}
+
+/// Non-ASCII as `\uXXXX`: the properties format decodes that the same whichever encoding it reads with.
+fn escape(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            for u in c.encode_utf16(&mut [0; 2]) {
+                out.push_str(&format!("\\u{u:04x}"));
+            }
+        }
+    }
+    out
+}
+
+fn unescape(s: &str) -> String {
+    let mut units = Vec::new();
+    let mut rest = s;
+    while let Some(c) = rest.chars().next() {
+        match rest.strip_prefix("\\u").and_then(|r| r.get(..4)).and_then(|h| u16::from_str_radix(h, 16).ok()) {
+            Some(u) => {
+                units.push(u);
+                rest = &rest[6..];
+            }
+            None => {
+                units.extend(c.encode_utf16(&mut [0; 2]).iter());
+                rest = &rest[c.len_utf8()..];
+            }
+        }
+    }
+    String::from_utf16_lossy(&units)
+}
+
 pub fn read_settings(dir: &Path) -> Settings {
-    let text = std::fs::read_to_string(dir.join(PROPS)).unwrap_or_default();
-    let get = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('=').map(str::to_string));
+    let text = read_props(dir);
+    let get = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('=').map(unescape));
     let d = Settings::default();
     Settings {
         level: get("level-name").filter(|v| !v.is_empty()).unwrap_or(d.level),
@@ -103,10 +143,10 @@ pub fn write_settings(dir: &Path, s: &Settings) -> Result<(), McError> {
         ("gamemode", s.gamemode.clone()),
         ("pvp", s.pvp.to_string()),
     ];
-    let text = std::fs::read_to_string(dir.join(PROPS)).unwrap_or_default();
-    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let text = read_props(dir);
+    let mut lines: Vec<String> = text.lines().map(escape).collect();
     for (k, v) in wanted {
-        let line = format!("{k}={v}");
+        let line = format!("{k}={}", escape(&v));
         match lines.iter_mut().find(|l| l.split_once('=').is_some_and(|(key, _)| key == k)) {
             Some(l) => *l = line,
             None => lines.push(line),
@@ -243,6 +283,19 @@ mod tests {
         assert!(text.contains("motd=Hi") && text.contains("max-players=8"));
         assert!(write_settings(t.path(), &Settings { difficulty: "insane".into(), ..s.clone() }).is_err());
         assert!(write_settings(t.path(), &Settings { level: "../saves/x".into(), ..s }).is_err());
+    }
+
+    #[test]
+    fn turkish_world_names_survive_either_encoding() {
+        let t = tempfile::tempdir().unwrap();
+        // As the server itself writes it: ISO-8859-1, so "ü" is the single byte 0xFC.
+        std::fs::write(t.path().join(PROPS), b"motd=Merhaba d\xfcnya\nlevel-name=world\n").unwrap();
+        let s = Settings { level: "Yeni Dünya".into(), ..read_settings(t.path()) };
+        write_settings(t.path(), &s).unwrap();
+        let text = std::fs::read_to_string(t.path().join(PROPS)).unwrap();
+        assert!(text.is_ascii(), "{text}");
+        assert!(text.contains("motd=Merhaba d\\u00fcnya") && text.contains("level-name=Yeni D\\u00fcnya"), "{text}");
+        assert_eq!(read_settings(t.path()).level, "Yeni Dünya");
     }
 
     #[test]

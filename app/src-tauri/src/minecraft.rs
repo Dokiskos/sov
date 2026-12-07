@@ -799,8 +799,12 @@ pub async fn mc_worlds(id: String, app: AppHandle) -> Result<Vec<aurum_minecraft
     blocking(move || Ok(aurum_minecraft::worlds::list(&instance_of(&app, &id)?.1))).await
 }
 
+/// Not while this profile's game is open: a world being written can be copied half-saved.
 #[tauri::command]
 pub async fn mc_world_backup(id: String, folder: String, app: AppHandle) -> Result<(), String> {
+    if running_id(&app).as_deref() == Some(id.as_str()) {
+        return Err("Close the game first".into());
+    }
     blocking(move || aurum_minecraft::worlds::backup(&instance_of(&app, &id)?.1, &folder).map(drop).map_err(err)).await
 }
 

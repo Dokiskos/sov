@@ -63,7 +63,7 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
             <small>
               {w.last_played ? lastPlayedText(w.last_played) : ""} · {size(w.size)}
             </small>
-            <button className="btn" disabled={!!busy} onClick={() => run(w.folder, () => mcWorldBackup(p.id, w.folder), "Backup made")}>
+            <button className="btn" disabled={!!busy || running} onClick={() => run(w.folder, () => mcWorldBackup(p.id, w.folder), "Backup made")}>
               {busy === w.folder ? t("Backing up…") : t("Back up")}
             </button>
           </header>

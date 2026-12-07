@@ -32,6 +32,7 @@ test("restore_asks_first", async () => {
 test("no_restore_while_the_game_runs", async () => {
   render(<WorldsPanel profile={profile()} running={true} notify={() => {}} />);
   expect(await screen.findByRole("button", { name: "Restore" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Back up" })).toBeDisabled();
 });
 
 test("sizes", () => {
