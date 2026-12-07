@@ -11,30 +11,28 @@ export function kindTag(p: McProfileView): [string, string] {
   return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }
 
-/** The profile's art, or a kind-colored gradient while there is none (or it fails to load).
- * `big`: a square picture (Mojang's 540 px fallback, used when the wiki has no wide banner) is
- * shown sharp at about its own size on the right, over a blurred copy, instead of stretched. */
-export function ProfileArt({ profile, className, big = false }: { profile: McProfileView; className: string; big?: boolean }) {
-  // Sovereign Client profiles wear our own art unless the user picked a picture.
-  const own = profile.kind === "doki_client" && !profile.art;
-  const src = own ? sovereignArt : artSrc(profile.art_src);
+const SCENES = Object.values(
+  import.meta.glob("../../assets/art/scene-*.svg", { eager: true, query: "?url", import: "default" }),
+) as string[];
+
+/** The user's picture; else our own art: Sovereign Client's, or a scene that stays the same for the profile. */
+export function profileArt(p: McProfileView): string | null {
+  if (p.art) return artSrc(p.art_src);
+  if (p.kind === "doki_client") return sovereignArt;
+  let h = 0;
+  for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SCENES[h % SCENES.length];
+}
+
+/** The profile's picture, or a kind-colored gradient if it fails to load. */
+export function ProfileArt({ profile, className }: { profile: McProfileView; className: string }) {
+  const src = profileArt(profile);
   const [broken, setBroken] = useState<string | null>(null);
-  const [square, setSquare] = useState(false);
-  const ok = src && src !== broken;
-  const split = big && square && !profile.art; // a picture the user chose is shown whole
   return (
     <span className={`${className} mc-art-${kindTag(profile)[1]}`} aria-hidden>
-      {ok && (
-        <img
-          className={split ? "backdrop" : own ? "own" : undefined}
-          src={src}
-          alt=""
-          decoding="async"
-          onLoad={(e) => setSquare(e.currentTarget.naturalWidth < e.currentTarget.naturalHeight * 1.4)}
-          onError={() => setBroken(src)}
-        />
+      {src && src !== broken && (
+        <img className={profile.art ? undefined : "own"} src={src} alt="" decoding="async" onError={() => setBroken(src)} />
       )}
-      {ok && split && <img className="sharp" src={src} alt="" decoding="async" />}
     </span>
   );
 }
@@ -99,7 +97,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
 
   return (
     <section className="mc-stage">
-      <ProfileArt profile={p} className="mc-stage-art" big />
+      <ProfileArt profile={p} className="mc-stage-art" />
       <div className="mc-stage-shade" />
       <div className="mc-stage-content">
         {children}

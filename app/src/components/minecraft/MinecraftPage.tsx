@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
-  artSrc,
   confirmDialog,
   LAUNCHER_MISSING,
   mcDelete,
@@ -27,7 +26,7 @@ import { WorldsPanel } from "./WorldsPanel";
 import { NewProfileModal } from "./NewProfileModal";
 import { ProfileList } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
-import { ProfileStage } from "./ProfileStage";
+import { profileArt, ProfileStage } from "./ProfileStage";
 import "./minecraft.css";
 import { t } from "../../i18n";
 
@@ -72,7 +71,6 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         if (p.step === "done" || p.step === "error") reload();
         if (p.step === "error" && p.message) notify(p.message);
       }),
-      listen("mc-art", reload),
       listen<McCrashed>("mc-crashed", (e) => showCrash(e.payload)),
     ]);
     offs
@@ -129,7 +127,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
 
   return (
     <div className={`mc${panel ? " with-panel" : ""}`}>
-      <Ambient src={artSrc(selected?.art_src ?? null) ?? ""} />
+      <Ambient src={(selected && profileArt(selected)) ?? ""} />
       <ProfileList
         profiles={profiles}
         selectedId={selected?.id}

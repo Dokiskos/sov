@@ -1,8 +1,7 @@
 //! Minecraft page commands. Profiles live in `%APPDATA%\Doki Launcher\minecraft`; the game is
 //! started through the official launcher (`launcher_profiles.json`), watched like a library game.
 //!
-//! Art: `art_src` is the user's override, else the cached patch-note image of the version. A
-//! missing image is fetched once per session on a background thread, then `mc-art` is emitted.
+//! Art: `art_src` is the picture the user chose; without one the page draws our own art.
 //!
 //! Install state (`installing` / `error`) is in memory only. A profile whose install never finished
 //! (no `launcher_version_id`) shows an error after a restart too; `mc_retry` re-runs it from the
@@ -24,7 +23,7 @@ use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
     doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
-    DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PatchArt, ProfileKind,
+    DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, ProfileKind,
     ProfileStore,
 };
 use serde::{Deserialize, Deserializer, Serialize};
@@ -48,7 +47,6 @@ struct McInner {
     /// Profiles with an install, launch or mod change running: a second one is refused.
     busy: HashSet<String>,
     /// Versions whose art was already fetched (or tried) this session.
-    art_tried: HashSet<String>,
     /// Last crash not yet taken by the page (its window may have been rebuilt after the event).
     crash: Option<McCrashed>,
 }
@@ -182,12 +180,6 @@ struct McProgress<'a> {
     message: Option<String>,
 }
 
-#[derive(Serialize, Clone)]
-struct McArt {
-    mc: String,
-    art_src: String,
-}
-
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct McCrashed {
     pub id: String,
@@ -199,31 +191,10 @@ fn progress(app: &AppHandle, id: &str, step: &str, percent: u8, message: Option<
     let _ = app.emit("mc-progress", McProgress { id, step, percent, message: message.map(String::from) });
 }
 
-fn cached_art(paths: &McPaths, mc: &str) -> Option<PathBuf> {
-    Some(aurum_minecraft::art::image_path(&paths.cache(), mc)).filter(|p| valid_token(mc) && p.is_file())
-}
-
-/// Fetches the version image once per session off the calling thread, then emits `mc-art`.
-fn request_art(app: &AppHandle, mc: &str) {
-    let st = app.state::<McState>();
-    if !valid_token(mc) || !st.inner.lock().is_ok_and(|mut g| g.art_tried.insert(mc.to_string())) {
-        return;
-    }
-    let (app, mc, cache) = (app.clone(), mc.to_string(), st.paths.cache());
-    std::thread::spawn(move || {
-        if let Some(p) = PatchArt::new().image_for(&mc, &cache) {
-            let _ = app.emit("mc-art", McArt { mc, art_src: p.to_string_lossy().into_owned() });
-        }
-    });
-}
-
 /// Builds the view off the lock (it reads the mod index from disk).
 fn view(app: &AppHandle, p: McProfile, status: Option<Status>) -> McProfileView {
     let st = app.state::<McState>();
-    let art = p.art.clone().or_else(|| cached_art(&st.paths, &p.mc_version));
-    if art.is_none() && !p.mc_version.is_empty() {
-        request_art(app, &p.mc_version);
-    }
+    let art = p.art.clone();
     let installing = matches!(status, Some(Status::Installing));
     let error = match status {
         Some(Status::Error(e)) => Some(e),

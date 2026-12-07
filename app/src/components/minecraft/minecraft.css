@@ -42,8 +42,6 @@
 /* our art keeps its emblem (on the right) in view however the stage is cropped */
 .mc-stage-art img.own, .mc-thumb img.own { object-position: 82% center; }
 .mc-type-pic img { object-position: 82% center; }
-.mc-stage-art img.backdrop { filter: blur(30px) saturate(1.25); transform: scale(1.2); opacity: 0.75; }
-.mc-stage-art img.sharp { inset: 0 0 auto auto; width: auto; height: min(100%, 600px); aspect-ratio: 1 / 1; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
 .mc-stage-shade { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--base) 5%, transparent) 20%, color-mix(in srgb, var(--base) 92%, transparent) 88%), linear-gradient(90deg, color-mix(in srgb, var(--base) 60%, transparent), transparent 70%); }
 .mc-stage-content { position: relative; z-index: 1; padding: 32px 36px; }
 .mc-tag { display: inline-block; padding: 3px 8px; border-radius: 5px; background: rgba(0, 0, 0, 0.5); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
