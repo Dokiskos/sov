@@ -17,15 +17,21 @@ pub struct PlayStats {
     pub last: i64,
 }
 
-/// Instant replay of a launched game's screen and sound, saved by a hotkey.
+/// A clip hotkey and how many seconds before it its clip keeps.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ClipSettings {
-    pub enabled: bool,
-    /// Seconds kept before the hotkey.
-    pub seconds: u32,
+pub struct ClipKey {
     /// Accelerator, e.g. "F8" or "Alt+F10".
     pub hotkey: String,
+    pub seconds: u32,
+}
+
+/// Instant replay of the screen and sound, saved by hotkeys.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(from = "ClipSettingsFile")]
+pub struct ClipSettings {
+    pub enabled: bool,
+    /// Each key saves its own length; the buffer keeps the longest.
+    pub keys: Vec<ClipKey>,
     /// "low", "medium" or "high".
     pub quality: String,
     /// What is recorded: "games" (launched from Sovereign), "screen" (always) or "app" (while `app` runs).
@@ -38,7 +44,45 @@ pub struct ClipSettings {
 
 impl Default for ClipSettings {
     fn default() -> Self {
-        ClipSettings { enabled: false, seconds: 30, hotkey: "F8".into(), quality: "medium".into(), source: "games".into(), app: None, dir: None }
+        ClipSettings {
+            enabled: false,
+            keys: vec![ClipKey { hotkey: "F8".into(), seconds: 30 }],
+            quality: "medium".into(),
+            source: "games".into(),
+            app: None,
+            dir: None,
+        }
+    }
+}
+
+/// What files hold: 1.9.1 had one `hotkey` and `seconds` instead of `keys`.
+#[derive(Deserialize)]
+#[serde(default)]
+struct ClipSettingsFile {
+    enabled: bool,
+    keys: Option<Vec<ClipKey>>,
+    hotkey: Option<String>,
+    seconds: Option<u32>,
+    quality: String,
+    source: String,
+    app: Option<PathBuf>,
+    dir: Option<PathBuf>,
+}
+
+impl Default for ClipSettingsFile {
+    fn default() -> Self {
+        let d = ClipSettings::default();
+        ClipSettingsFile { enabled: d.enabled, keys: None, hotkey: None, seconds: None, quality: d.quality, source: d.source, app: d.app, dir: d.dir }
+    }
+}
+
+impl From<ClipSettingsFile> for ClipSettings {
+    fn from(f: ClipSettingsFile) -> Self {
+        let keys = f.keys.unwrap_or_else(|| {
+            let d = &ClipSettings::default().keys[0];
+            vec![ClipKey { hotkey: f.hotkey.unwrap_or_else(|| d.hotkey.clone()), seconds: f.seconds.unwrap_or(d.seconds) }]
+        });
+        ClipSettings { enabled: f.enabled, keys, quality: f.quality, source: f.source, app: f.app, dir: f.dir }
     }
 }
 
@@ -225,6 +269,19 @@ pub fn scan_all(scanners: &[Box<dyn Scanner>], store: &LibraryStore) -> Vec<Game
 mod tests {
     use super::*;
     use crate::scan::ScanError;
+
+    #[test]
+    fn clip_settings_from_1_9_1_become_one_key() {
+        let old: ClipSettings = serde_json::from_str(r#"{"enabled":true,"seconds":60,"hotkey":"Alt+F10","quality":"high"}"#).unwrap();
+        assert_eq!(old.keys, vec![ClipKey { hotkey: "Alt+F10".into(), seconds: 60 }]);
+        assert!(old.enabled);
+        assert_eq!(old.source, "games");
+        let none: ClipSettings = serde_json::from_str("{}").unwrap();
+        assert_eq!(none, ClipSettings::default());
+        let two = ClipSettings { keys: vec![ClipKey { hotkey: "F8".into(), seconds: 30 }, ClipKey { hotkey: "F5".into(), seconds: 300 }], ..Default::default() };
+        let back: ClipSettings = serde_json::from_str(&serde_json::to_string(&two).unwrap()).unwrap();
+        assert_eq!(back, two);
+    }
 
     struct Fake(Result<Vec<Game>, ()>);
     impl Scanner for Fake {

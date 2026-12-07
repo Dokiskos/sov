@@ -38,6 +38,8 @@ export function accelerator(e: { key: string; code: string; ctrlKey: boolean; al
 }
 
 const LENGTHS = [15, 30, 60, 120, 300];
+/** Offered in turn for a new clip key. */
+const SPARE_KEYS = ["F8", "F9", "F7", "F6", "F5", "F10", "F11", "F12"];
 
 type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rpc" | "start_with_windows" | "close_to_tray";
 
@@ -47,7 +49,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [clipsDir, setClipsDir] = useState("");
   /** ffmpeg download progress 0..1 while it runs */
   const [fetching, setFetching] = useState<number | null>(null);
-  const [binding, setBinding] = useState(false);
+  /** index of the clip key waiting for a new hotkey */
+  const [binding, setBinding] = useState<number | null>(null);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
@@ -101,13 +104,22 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     await setClips({ enabled: on });
   }
 
-  function bindKey(e: KeyboardEvent) {
+  const clipKeys = saved?.clips.keys ?? [];
+  const setKeys = (keys: ClipSettings["keys"]) => setClips({ keys });
+
+  function bindKey(i: number, e: KeyboardEvent) {
     e.preventDefault();
-    if (e.key === "Escape") return setBinding(false);
+    if (e.key === "Escape") return setBinding(null);
     const k = accelerator(e);
     if (!k) return;
-    setBinding(false);
-    setClips({ hotkey: k });
+    setBinding(null);
+    if (clipKeys.some((o, j) => j !== i && o.hotkey.toLowerCase() === k.toLowerCase())) return notify(t("{key} is already a clip key", { key: k }));
+    setKeys(clipKeys.map((o, j) => (j === i ? { ...o, hotkey: k } : o)));
+  }
+
+  function addKey() {
+    const free = SPARE_KEYS.find((k) => !clipKeys.some((o) => o.hotkey.toLowerCase() === k.toLowerCase()));
+    if (free) setKeys([...clipKeys, { hotkey: free, seconds: 300 }]);
   }
 
   async function pickClipApp() {
@@ -207,26 +219,46 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </select>
           {saved?.clips.source === "app" && <button className="btn" onClick={pickClipApp}>{t("Change")}</button>}
         </label>
-        <label className="toggle">
-          <span>{t("Clip length")}</span>
-          <select className="input" disabled={!saved} value={saved?.clips.seconds ?? 30} onChange={(e) => setClips({ seconds: Number(e.target.value) })}>
-            {LENGTHS.map((s) => (
-              <option key={s} value={s}>{s < 60 ? t("{n} seconds", { n: s }) : t("{n} min", { n: s / 60 })}</option>
+        <div className="toggle clip-keys">
+          <span>{t("Clip keys")}</span>
+          <ul>
+            {clipKeys.map((k, i) => (
+              <li key={i}>
+                <button
+                  className="btn hotkey"
+                  aria-label={`${t("Clip key")}: ${k.hotkey}`}
+                  onClick={() => setBinding(i)}
+                  onKeyDown={binding === i ? (e) => bindKey(i, e) : undefined}
+                  onBlur={() => setBinding(null)}
+                >
+                  {binding === i ? t("Press a key…") : k.hotkey}
+                </button>
+                <select
+                  className="input"
+                  aria-label={t("Length for {key}", { key: k.hotkey })}
+                  value={k.seconds}
+                  onChange={(e) => setKeys(clipKeys.map((o, j) => (j === i ? { ...o, seconds: Number(e.target.value) } : o)))}
+                >
+                  {[...new Set([...LENGTHS, k.seconds])].sort((a, b) => a - b).map((s) => (
+                    <option key={s} value={s}>{s < 60 ? t("{n} seconds", { n: s }) : t("{n} min", { n: +(s / 60).toFixed(1) })}</option>
+                  ))}
+                </select>
+                <button
+                  className="btn"
+                  aria-label={t("Remove {key}", { key: k.hotkey })}
+                  disabled={clipKeys.length < 2}
+                  onClick={() => setKeys(clipKeys.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </button>
+              </li>
             ))}
-          </select>
-        </label>
-        <div className="toggle">
-          <span>{t("Save clip hotkey")}</span>
-          <button
-            className="btn hotkey"
-            disabled={!saved}
-            aria-label={`${t("Save clip hotkey")}: ${saved?.clips.hotkey ?? ""}`}
-            onClick={() => setBinding(true)}
-            onKeyDown={binding ? bindKey : undefined}
-            onBlur={() => setBinding(false)}
-          >
-            {binding ? t("Press a key…") : saved?.clips.hotkey}
-          </button>
+            {clipKeys.length < SPARE_KEYS.length && (
+              <li>
+                <button className="btn" disabled={!saved} onClick={addKey}>{t("Add key")}</button>
+              </li>
+            )}
+          </ul>
         </div>
         <label className="toggle">
           <span>{t("Quality")}</span>

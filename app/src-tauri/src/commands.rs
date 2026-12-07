@@ -817,7 +817,7 @@ pub fn get_settings(state: State<SharedState>) -> Result<Settings, String> {
 
 #[tauri::command]
 pub fn set_settings(settings: Settings, state: State<SharedState>, presence: State<Presence>) -> Result<(), String> {
-    crate::clips::valid_hotkey(&settings.clips.hotkey)?;
+    crate::clips::valid_keys(&settings.clips)?;
     let mut s = lock(&state)?;
     s.store = save_settings(&s.store, settings, &store_path(&s.data_dir)).map_err(|e| e.to_string())?;
     presence.send(discord::Msg::Enabled(s.store.discord_rpc));

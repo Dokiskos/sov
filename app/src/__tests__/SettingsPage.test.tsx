@@ -21,7 +21,7 @@ vi.mock("../api", () => ({
   pickExe: vi.fn(),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, seconds: 30, hotkey: "F8", quality: "medium" as const, source: "games" as const, app: null, dir: null } };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null } };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -145,15 +145,35 @@ test("turning clips on fetches ffmpeg first, then saves", async () => {
   expect(clipsInstall).toHaveBeenCalled();
 });
 
-test("the hotkey button records the next key with its modifiers", async () => {
+test("a clip key's button records the next key with its modifiers", async () => {
   vi.mocked(getSettings).mockResolvedValue(stored);
   vi.mocked(setSettings).mockResolvedValue();
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
-  const b = await screen.findByRole("button", { name: "Save clip hotkey: F8" });
+  const b = await screen.findByRole("button", { name: "Clip key: F8" });
   fireEvent.click(b);
   fireEvent.keyDown(b, { key: "Alt", code: "AltLeft", altKey: true });
   fireEvent.keyDown(b, { key: "F10", code: "F10", altKey: true });
-  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, clips: { ...stored.clips, hotkey: "Alt+F10" } }));
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, clips: { ...stored.clips, keys: [{ hotkey: "Alt+F10", seconds: 30 }] } }));
+});
+
+test("keys can be added, given their own length and removed; a repeated hotkey is refused", async () => {
+  const two = { ...stored, clips: { ...stored.clips, keys: [{ hotkey: "F8", seconds: 30 }, { hotkey: "F9", seconds: 300 }] } };
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  const notify = vi.fn();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={notify} />);
+  expect(await screen.findByRole("button", { name: "Remove F8" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Add key" }));
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith(two));
+  const f9 = await screen.findByRole("button", { name: "Clip key: F9" });
+  fireEvent.click(f9);
+  fireEvent.keyDown(f9, { key: "F8", code: "F8" });
+  expect(notify).toHaveBeenCalledWith("F8 is already a clip key");
+  expect(setSettings).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole("combobox", { name: "Length for F9" }), { target: { value: "60" } });
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...two, clips: { ...two.clips, keys: [two.clips.keys[0], { hotkey: "F9", seconds: 60 }] } }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove F8" }));
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...two, clips: { ...two.clips, keys: [{ hotkey: "F9", seconds: 60 }] } }));
 });
 
 test("accelerator names keys the way the backend reads them", () => {

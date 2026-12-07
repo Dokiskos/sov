@@ -56,6 +56,9 @@ function storedHalf(): Half {
   }
 }
 
+/** Start of the clip error naming hotkeys another program holds (clips.rs). */
+const TAKEN = "Another program uses ";
+
 export default function App() {
   const [games, setGames] = useState<Game[]>([]);
   const [scanning, setScanning] = useState(true);
@@ -167,7 +170,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const offs = [onClipSaved(() => notify("Clip saved", "info")), onClipError((e) => notify(e))];
+    const offs = [onClipSaved(() => notify("Clip saved", "info")), onClipError((e) => notify(e.startsWith(TAKEN) ? t("Another program uses {keys}", { keys: e.slice(TAKEN.length) }) : e))];
     return () => offs.forEach((o) => o.then((f) => f()).catch(() => {}));
   }, [notify]);
 

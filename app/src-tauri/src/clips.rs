@@ -48,13 +48,15 @@ struct Recorder {
     pieces: PathBuf,
     /// What is recorded (the clip's name) and the settings it was started with.
     want: Want,
-    hotkey: Shortcut,
+    hotkeys: Vec<Shortcut>,
     out_dir: PathBuf,
 }
 
 impl Drop for Recorder {
     fn drop(&mut self) {
-        let _ = self.app.global_shortcut().unregister(self.hotkey);
+        for k in &self.hotkeys {
+            let _ = self.app.global_shortcut().unregister(*k);
+        }
         self.stop.store(true, Ordering::Relaxed);
         let _ = self.ffmpeg.kill();
         let _ = self.ffmpeg.wait();
@@ -206,8 +208,20 @@ fn encoder(exe: &Path) -> Result<&'static Encoder, String> {
     found.map(|i| &ENCODERS[i]).ok_or_else(|| "No video encoder works on this PC".into())
 }
 
-fn seconds(c: &ClipSettings) -> u32 {
-    c.seconds.clamp(10, 600)
+/// Each key's shortcut and seconds (10 s to 10 min). Errs on a bad or repeated hotkey, or none.
+pub fn keys(c: &ClipSettings) -> Result<Vec<(Shortcut, u32)>, String> {
+    let mut out: Vec<(Shortcut, u32)> = Vec::new();
+    for k in &c.keys {
+        let s: Shortcut = k.hotkey.parse().map_err(|e| format!("Hotkey {}: {e}", k.hotkey))?;
+        if out.iter().any(|(o, _)| o.id() == s.id()) {
+            return Err(format!("{} is used twice", k.hotkey));
+        }
+        out.push((s, k.seconds.clamp(10, 600)));
+    }
+    if out.is_empty() {
+        return Err("Add a clip key".into());
+    }
+    Ok(out)
 }
 
 /// (frames per second, bits per second) for a quality name.
@@ -226,9 +240,10 @@ impl Recorder {
         if !exe.is_file() {
             return Err("ffmpeg is not installed".into());
         }
-        let hotkey: Shortcut = c.hotkey.parse().map_err(|e| format!("hotkey {}: {e}", c.hotkey))?;
+        let keys = keys(c)?;
         let enc = encoder(&exe)?;
-        let seconds = seconds(c);
+        // The buffer keeps what the longest key needs.
+        let seconds = keys.iter().map(|k| k.1).max().unwrap_or(30);
         let pieces = data_dir(app)?.join("clip-buffer");
         let _ = std::fs::remove_dir_all(&pieces);
         std::fs::create_dir_all(&pieces).map_err(|e| e.to_string())?;
@@ -252,12 +267,15 @@ impl Recorder {
         let s = stop.clone();
         std::thread::spawn(move || pump_audio(stdin, &s));
         let out_dir = out_dir(app, c)?;
-        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkey, out_dir };
-        app.global_shortcut()
-            .on_shortcut(hotkey, |app, _, e| {
+        // Built first: if a hotkey fails, dropping it unregisters the ones already taken.
+        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: keys.iter().map(|k| k.0).collect(), out_dir };
+        // Each on its own: a key another program holds is skipped, the others still work.
+        let mut taken = Vec::new();
+        for ((shortcut, secs), k) in keys.iter().copied().zip(&c.keys) {
+            let ok = app.global_shortcut().on_shortcut(shortcut, move |app, _, e| {
                 if e.state == ShortcutState::Pressed {
                     let app = app.clone();
-                    std::thread::spawn(move || match save(&app) {
+                    std::thread::spawn(move || match save(&app, secs) {
                         Ok(p) => {
                             chime();
                             toast(&app, &p);
@@ -269,8 +287,18 @@ impl Recorder {
                         }
                     });
                 }
-            })
-            .map_err(|e| format!("hotkey {}: {e}", c.hotkey))?;
+            });
+            if let Err(e) = ok {
+                log::warn!("clips: {} not registered: {e}", k.hotkey);
+                taken.push(k.hotkey.clone());
+            }
+        }
+        if taken.len() == keys.len() {
+            return Err(format!("Another program uses {}", taken.join(", ")));
+        }
+        if !taken.is_empty() {
+            let _ = app.emit("clip-error", format!("Another program uses {}", taken.join(", ")));
+        }
         log::info!("clips: recording {} for {seconds} s with {}", rec.want.0, enc.codec);
         Ok(rec)
     }
@@ -341,12 +369,12 @@ pub fn file_name(s: &str) -> String {
     if s.is_empty() { "Clip".into() } else { s.into() }
 }
 
-fn save(app: &AppHandle) -> Result<String, String> {
-    let (exe, pieces, game, seconds, out_dir) = {
+fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
+    let (exe, pieces, game, out_dir) = {
         let clips = app.state::<Clips>();
         let rec = clips.rec.lock().unwrap_or_else(|e| e.into_inner());
         let r = rec.as_ref().ok_or("Not recording")?;
-        (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), seconds(&r.want.1), r.out_dir.clone())
+        (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), r.out_dir.clone())
     };
     let all = std::fs::read_dir(&pieces)
         .map_err(|e| e.to_string())?
@@ -682,9 +710,9 @@ pub fn clips_folder(app: AppHandle) -> Result<String, String> {
     Ok(folder(&app)?.to_string_lossy().into_owned())
 }
 
-/// Checks a hotkey before it is saved.
-pub fn valid_hotkey(s: &str) -> Result<(), String> {
-    s.parse::<Shortcut>().map(|_| ()).map_err(|e| format!("Hotkey {s}: {e}"))
+/// Checks the clip keys before they are saved.
+pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
+    keys(c).map(|_| ())
 }
 
 #[cfg(test)]
@@ -733,12 +761,18 @@ mod tests {
     }
 
     #[test]
-    fn hotkeys_parse() {
-        assert!(valid_hotkey("F8").is_ok());
-        assert!(valid_hotkey("Alt+F10").is_ok());
-        assert!(valid_hotkey("Ctrl+Shift+KeyC").is_ok());
-        assert!(valid_hotkey("Ctrl+Shift+C").is_ok());
-        assert!(valid_hotkey("Alt+1").is_ok());
-        assert!(valid_hotkey("Banana+").is_err());
+    fn keys_parse_and_refuse_repeats() {
+        use aurum_library::ClipKey;
+        let with = |keys: &[(&str, u32)]| ClipSettings {
+            keys: keys.iter().map(|(h, s)| ClipKey { hotkey: (*h).into(), seconds: *s }).collect(),
+            ..Default::default()
+        };
+        let k = keys(&with(&[("F8", 30), ("F5", 300), ("Alt+F10", 5), ("Ctrl+Shift+C", 9999), ("Alt+1", 60)])).unwrap();
+        assert_eq!(k.iter().map(|k| k.1).collect::<Vec<_>>(), [30, 300, 10, 600, 60]);
+        assert!(keys(&with(&[("Ctrl+Shift+KeyC", 30)])).is_ok());
+        assert!(keys(&with(&[("F8", 30), ("f8", 60)])).is_err());
+        assert!(keys(&with(&[("Alt+F8", 30), ("alt+F8", 60)])).is_err());
+        assert!(keys(&with(&[("Banana+", 30)])).is_err());
+        assert!(keys(&with(&[])).is_err());
     }
 }

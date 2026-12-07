@@ -34,11 +34,16 @@ export interface Settings {
   clips: ClipSettings;
 }
 
-export interface ClipSettings {
-  enabled: boolean;
-  seconds: number;
+export interface ClipKey {
   /** e.g. "F8" or "Alt+F10" */
   hotkey: string;
+  seconds: number;
+}
+
+export interface ClipSettings {
+  enabled: boolean;
+  /** each saves its own length; the buffer keeps the longest */
+  keys: ClipKey[];
   quality: "low" | "medium" | "high";
   /** "games": launched from Sovereign; "screen": always; "app": while `app` runs */
   source: "games" | "screen" | "app";
