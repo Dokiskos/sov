@@ -1,6 +1,7 @@
 //! playit.gg for the Minecraft server: a free, stable public address with no port forwarding.
 //! The user links their playit account once (claim in the browser); the app keeps the agent key,
-//! makes a "Minecraft Java" tunnel to this PC's port 25565 and runs playitd beside the server.
+//! makes a "Minecraft Java" tunnel to this PC's port 25565 (and a UDP one for Simple Voice Chat)
+//! and runs playitd beside the server.
 
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -16,7 +17,33 @@ use crate::commands::SharedState;
 const API: &str = "https://api.playit.gg";
 const DAEMON_URL: &str = "https://github.com/playit-cloud/playit-agent/releases/download/v2.1.0/playitd-windows-x86_64-signed.exe";
 const DAEMON_SHA256: &str = "0d41b44091894fa9f4648264bf6a5dd3e11d17ba2ebcb9ebf7f5f5e0d7613fd6";
-const MC_PORT: u16 = 25565;
+
+/// A kind of tunnel the app makes.
+pub struct Tunnel {
+    tunnel_type: &'static str,
+    port_type: &'static str,
+    port: u16,
+    name: &'static str,
+    /// matched by name too: another tunnel of the same type may be the user's own
+    by_name: bool,
+}
+
+pub const GAME: Tunnel = Tunnel { tunnel_type: "minecraft-java", port_type: "tcp", port: 25565, name: "Sovereign Client", by_name: false };
+/// Simple Voice Chat's UDP port. playit's free plan takes no custom UDP tunnel without a
+/// description, but its Bedrock type is plain UDP to any port (checked 2026-12-07).
+pub const VOICE: Tunnel = Tunnel {
+    tunnel_type: "minecraft-bedrock",
+    port_type: "udp",
+    port: aurum_minecraft::servers::VOICE_PORT,
+    name: "Sovereign Voice",
+    by_name: true,
+};
+
+impl Tunnel {
+    fn is(&self, t: &Value) -> bool {
+        t["tunnel_type"] == self.tunnel_type && (!self.by_name || t["name"] == self.name)
+    }
+}
 pub const EMAIL_NOT_VERIFIED: &str = "Verify your playit.gg account's email (check your inbox), then start the server again";
 
 pub fn dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -131,12 +158,12 @@ fn link(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// The Minecraft tunnel's public address in the agent's run data, if there is one yet.
-pub fn mc_address(rundata: &Value) -> Option<String> {
+/// That tunnel's public address in the agent's run data, if there is one yet.
+pub fn tunnel_address(rundata: &Value, kind: &Tunnel) -> Option<String> {
     rundata["tunnels"]
         .as_array()?
         .iter()
-        .find(|t| t["tunnel_type"] == "minecraft-java")
+        .find(|t| kind.is(t))
         .and_then(|t| t["display_address"].as_str())
         .filter(|a| !a.is_empty())
         .map(str::to_string)
@@ -151,7 +178,7 @@ pub fn mc_tunnel_ids(rundata: &Value) -> Vec<String> {
     ["tunnels", "pending"]
         .iter()
         .flat_map(|k| rundata[*k].as_array().cloned().unwrap_or_default())
-        .filter(|t| t["tunnel_type"] == "minecraft-java")
+        .filter(|t| GAME.is(t))
         .filter_map(|t| t["id"].as_str().map(str::to_string))
         .collect()
 }
@@ -163,21 +190,21 @@ pub fn new_address(key: &str) -> Result<String, String> {
     for id in mc_tunnel_ids(&run) {
         call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key))?;
     }
-    address(key)
+    address(key, &GAME)
 }
 
-/// The public address, making the Minecraft tunnel the first time. A new tunnel can take a little
-/// while to get its address.
-pub fn address(key: &str) -> Result<String, String> {
+/// The public address, making the tunnel the first time. A new tunnel can take a little while to
+/// get its address.
+pub fn address(key: &str, kind: &Tunnel) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
-    if let Some(a) = mc_address(&run) {
+    if let Some(a) = tunnel_address(&run, kind) {
         return Ok(a);
     }
     // playit opens no tunnel until the account's email is verified.
     if email_unverified(&run) {
         return Err(EMAIL_NOT_VERIFIED.into());
     }
-    let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| t["tunnel_type"] == "minecraft-java"));
+    let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| kind.is(t)));
     if !pending {
         let agent = run["agent_id"].as_str().ok_or("playit: no agent id")?;
         // This form of the request is the one playit accepts (its "/v1/tunnels/create" turned the
@@ -185,11 +212,11 @@ pub fn address(key: &str) -> Result<String, String> {
         call::<Value>(
             "/tunnels/create",
             json!({
-                "name": "Sovereign Client",
-                "tunnel_type": "minecraft-java",
-                "port_type": "tcp",
+                "name": kind.name,
+                "tunnel_type": kind.tunnel_type,
+                "port_type": kind.port_type,
                 "port_count": 1,
-                "origin": { "type": "agent", "data": { "agent_id": agent, "local_ip": "127.0.0.1", "local_port": MC_PORT } },
+                "origin": { "type": "agent", "data": { "agent_id": agent, "local_ip": "127.0.0.1", "local_port": kind.port } },
                 "enabled": true,
                 "alloc": null,
                 "firewall_id": null,
@@ -201,7 +228,7 @@ pub fn address(key: &str) -> Result<String, String> {
     let end = Instant::now() + Duration::from_secs(90);
     while Instant::now() < end {
         std::thread::sleep(Duration::from_secs(3));
-        if let Some(a) = mc_address(&call("/v1/agents/rundata", json!({}), Some(key))?) {
+        if let Some(a) = tunnel_address(&call("/v1/agents/rundata", json!({}), Some(key))?, kind) {
             return Ok(a);
         }
     }
@@ -267,8 +294,14 @@ mod tests {
             { "tunnel_type": "terraria", "display_address": "x.ply.gg:1" },
             { "tunnel_type": "minecraft-java", "display_address": "brave-fox.gl.joinmc.link" },
         ]});
-        assert_eq!(mc_address(&run).as_deref(), Some("brave-fox.gl.joinmc.link"));
-        assert_eq!(mc_address(&json!({ "tunnels": [] })), None);
+        assert_eq!(tunnel_address(&run, &GAME).as_deref(), Some("brave-fox.gl.joinmc.link"));
+        assert_eq!(tunnel_address(&json!({ "tunnels": [] }), &GAME), None);
+        // A Bedrock tunnel of the user's own is not the voice chat's.
+        let run = json!({ "tunnels": [
+            { "tunnel_type": "minecraft-bedrock", "name": "My Bedrock", "display_address": "a.ply.gg:1" },
+            { "tunnel_type": "minecraft-bedrock", "name": "Sovereign Voice", "display_address": "b.ply.gg:2" },
+        ]});
+        assert_eq!(tunnel_address(&run, &VOICE).as_deref(), Some("b.ply.gg:2"));
     }
 
     #[test]

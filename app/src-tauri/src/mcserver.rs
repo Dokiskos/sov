@@ -53,6 +53,8 @@ pub struct ServerView {
     pub playit: bool,
     /// this PC's memory, for the RAM slider
     pub total_mb: u64,
+    /// Simple Voice Chat is on
+    pub voice: bool,
 }
 
 fn push(sh: &Arc<Mutex<Shared>>, line: String) {
@@ -89,18 +91,20 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
         settings: read_settings(&dir),
         total_mb: total_memory_mb(),
         playit: crate::playit::secret(&app).is_some(),
+        voice: servers::voice_on(&dir),
     })
 }
 
 #[tauri::command]
 /// `world`: a single-player world folder to play (copied into the server once), else `settings.level`.
-/// `ram_mb`: the most memory the server may use; None = automatic.
+/// `ram_mb`: the most memory the server may use; None = automatic. `voice`: Simple Voice Chat.
 pub async fn mc_server_start(
     id: String,
     accept: bool,
     settings: Settings,
     world: Option<String>,
     ram_mb: Option<u64>,
+    voice: bool,
     app: AppHandle,
 ) -> Result<(), String> {
     let sh = app.state::<McServer>().0.clone();
@@ -113,7 +117,7 @@ pub async fn mc_server_start(
     }
     let result = tauri::async_runtime::spawn_blocking({
         let (app, sh, id) = (app.clone(), sh.clone(), id.clone());
-        move || start(&app, &sh, &id, accept, settings, world, ram_mb)
+        move || start(&app, &sh, &id, accept, settings, world, ram_mb, voice)
     })
     .await
     .map_err(|e| e.to_string())
@@ -127,6 +131,7 @@ pub async fn mc_server_start(
     result
 }
 
+#[allow(clippy::too_many_arguments)] // the start request's own fields
 fn start(
     app: &AppHandle,
     sh: &Arc<Mutex<Shared>>,
@@ -135,6 +140,7 @@ fn start(
     mut settings: Settings,
     world: Option<String>,
     ram_mb: Option<u64>,
+    voice: bool,
 ) -> Result<(), String> {
     let mc = app.state::<McState>();
     let standalone = servers::get(&mc.paths.root, id);
@@ -166,6 +172,26 @@ fn start(
         }
         None => profile_args(&mc, sh, id, settings.cracked, &java)?,
     };
+    // Simple Voice Chat: its mod or plugin, and a UDP tunnel players' voice reaches it through.
+    let (version, loader, paper) = match &standalone {
+        Some(m) => (m.mc.clone(), m.kind.loader(), m.kind == servers::ServerKind::Paper),
+        None => {
+            let p = mc.profile(id)?;
+            // A vanilla profile's server runs on Fabric.
+            (p.mc_version, if p.loader == Loader::Vanilla { Loader::Fabric } else { p.loader }, false)
+        }
+    };
+    servers::voice_chat(&dir, paper, loader, &version, voice, &Modrinth::new()).map_err(|e| e.to_string())?;
+    if voice {
+        let key = crate::playit::secret(app).unwrap_or_default();
+        match crate::playit::address(&key, &crate::playit::VOICE) {
+            Ok(host) => {
+                servers::set_voice_host(&dir, paper, &host).map_err(|e| e.to_string())?;
+                push(sh, format!("Voice chat: {host}"));
+            }
+            Err(e) => push(sh, format!("Voice chat: {e}")),
+        }
+    }
     launch(app, sh, id, &dir, &java, &args, ram_mb)
 }
 
@@ -238,7 +264,7 @@ fn launch(
         Ok(d) => {
             sh.lock().map_err(|e| e.to_string())?.playit = Some(d);
             let (sh, key) = (sh.clone(), crate::playit::secret(app).unwrap_or_default());
-            std::thread::spawn(move || match crate::playit::address(&key) {
+            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME) {
                 Ok(a) => {
                     if let Ok(mut s) = sh.lock() {
                         s.address = s.running.then_some(a);

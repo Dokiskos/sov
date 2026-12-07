@@ -40,6 +40,9 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<ServerSettings | null>(null);
   const [worlds, setWorlds] = useState<string[]>([]);
+  // Simple Voice Chat: the server's own choice until the player flips it.
+  const [voicePick, setVoice] = useState<boolean | null>(null);
+  const voice = voicePick ?? !!v?.voice;
   // The server's RAM limit, remembered per profile on this PC; null = automatic.
   const ramKey = `sovereign-server-ram:${id}`;
   const [ram, setRamState] = useState<number | null>(() => Number(localStorage.getItem(ramKey)) || null);
@@ -203,6 +206,10 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
             </label>
           </details>
           <label className="toggle">
+            <span>{t("Voice chat")}</span>
+            <input type="checkbox" role="switch" className="switch" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
+          </label>
+          <label className="toggle">
             <span>{t("RAM: automatic")}</span>
             <input type="checkbox" role="switch" className="switch" checked={ram === null} onChange={(e) => setRam(e.target.checked ? null : 4096)} />
           </label>
@@ -246,7 +253,7 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
           <button
             className="btn-primary"
             disabled={starting || !v || v.busy || (!v.eula && !accept)}
-            onClick={() => form && act(() => mcServerStart(id, accept, form, worlds.includes(form.level) ? form.level : null, ram))}
+            onClick={() => form && act(() => mcServerStart(id, accept, form, worlds.includes(form.level) ? form.level : null, ram, voice))}
           >
             {t("Start server")}
           </button>

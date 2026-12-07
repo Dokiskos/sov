@@ -113,12 +113,12 @@ export interface ServerSettings {
   seed: string;
   cracked: boolean;
 }
-export interface ServerView { running: boolean; starting: boolean; address: string | null; address_error?: string | null; log: string[]; eula: boolean; busy: boolean; settings: ServerSettings; total_mb: number; playit: boolean }
+export interface ServerView { running: boolean; starting: boolean; address: string | null; address_error?: string | null; log: string[]; eula: boolean; busy: boolean; settings: ServerSettings; total_mb: number; playit: boolean; voice: boolean }
 /** Opens playit.gg to approve this PC and waits for it (up to 10 minutes). */
 export const playitLink = () => invoke<void>("playit_link");
 export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_status", { id });
-export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null) =>
-  invoke<void>("mc_server_start", { id, accept, settings, world, ramMb });
+export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null, voice: boolean) =>
+  invoke<void>("mc_server_start", { id, accept, settings, world, ramMb, voice });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
 export type ServerKind = "vanilla" | "fabric" | "forge" | "neoforge" | "paper";
 export type ServerContent = "mod" | "plugin" | "datapack";

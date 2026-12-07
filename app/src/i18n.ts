@@ -352,6 +352,7 @@ const TR: Record<string, string> = {
   "Time's up. You win": "Süre bitti. Kazandın",
   "Time's up. You lose": "Süre bitti. Kaybettin",
   "You resigned": "Pes ettin",
+  "Voice chat": "Sesli sohbet",
   "RAM: automatic": "RAM: otomatik",
   Resolution: "Çözünürlük",
   Width: "Genişlik",

@@ -176,11 +176,15 @@ pub fn add_from_modrinth(server_dir: &Path, meta: &ServerMeta, c: Content, proje
     if !c.fits(meta.kind) {
         return Err(McError::Invalid("This server can't use that".into()));
     }
+    fetch(server_dir, c, meta.kind.loader(), &meta.mc, project_id, modrinth)
+}
+
+fn fetch(server_dir: &Path, c: Content, loader: Loader, mc: &str, project_id: &str, modrinth: &Modrinth) -> Result<(), McError> {
     let to = content_dir(server_dir, c);
     let files = if c == Content::Mod {
-        modrinth.resolve(project_id, &meta.mc, meta.kind.loader(), &[])?
+        modrinth.resolve(project_id, mc, loader, &[])?
     } else {
-        vec![modrinth.pack_file(project_id, &meta.mc, c.project_type())?]
+        vec![modrinth.pack_file(project_id, mc, c.project_type())?]
     };
     for f in files {
         if !to.join(&f.file_name).is_file() {
@@ -294,8 +298,6 @@ pub fn prepare_server(server_dir: &Path, meta: &ServerMeta, loaders: &LoaderMeta
 /// Players without an account need a password login on the server: added when `cracked` is on
 /// (EasyAuth on mod loaders, AuthMe on Paper), and the files we added go again when it is off.
 pub fn login_plugin(server_dir: &Path, meta: &ServerMeta, cracked: bool, modrinth: &Modrinth) -> Result<(), McError> {
-    let marker = server_dir.join(".sovereign-login");
-    let ours: Vec<String> = std::fs::read_to_string(&marker).map(|s| s.lines().map(str::to_string).collect()).unwrap_or_default();
     let (c, project) = match meta.kind {
         ServerKind::Fabric | ServerKind::Forge | ServerKind::NeoForge => (Content::Mod, crate::server::EASYAUTH),
         ServerKind::Paper => (Content::Plugin, AUTHME),
@@ -304,22 +306,76 @@ pub fn login_plugin(server_dir: &Path, meta: &ServerMeta, cracked: bool, modrint
         }
         ServerKind::Vanilla => return Ok(()),
     };
-    if !cracked {
+    managed(server_dir, c, ".sovereign-login", cracked, || {
+        add_from_modrinth(server_dir, meta, c, project, modrinth).map_err(|_| {
+            McError::NotFound("No login plugin for this Minecraft version, so players without an account can't be let in".into())
+        })
+    })
+}
+
+/// Keeps an add-on in the server while `on`. `marker` lists the files it added, which go again
+/// when it is off (files that were there before are the user's and stay).
+fn managed(server_dir: &Path, c: Content, marker: &str, on: bool, add: impl FnOnce() -> Result<(), McError>) -> Result<(), McError> {
+    let marker = server_dir.join(marker);
+    let dir = content_dir(server_dir, c);
+    let ours: Vec<String> = std::fs::read_to_string(&marker).map(|s| s.lines().map(str::to_string).collect()).unwrap_or_default();
+    if !on {
         for f in &ours {
             let _ = remove_content(server_dir, c, f);
         }
         let _ = std::fs::remove_file(&marker);
         return Ok(());
     }
-    if !ours.is_empty() && ours.iter().all(|f| content_dir(server_dir, c).join(f).is_file()) {
+    if !ours.is_empty() && ours.iter().all(|f| dir.join(f).is_file()) {
         return Ok(());
     }
     let before = list_content(server_dir, c);
-    add_from_modrinth(server_dir, meta, c, project, modrinth).map_err(|_| {
-        McError::NotFound("No login plugin for this Minecraft version, so players without an account can't be let in".into())
-    })?;
-    let added: Vec<String> = list_content(server_dir, c).into_iter().filter(|f| !before.contains(f)).collect();
+    add()?;
+    let kept = ours.into_iter().filter(|f| dir.join(f).is_file());
+    let added: Vec<String> = kept.chain(list_content(server_dir, c).into_iter().filter(|f| !before.contains(f))).collect();
+    std::fs::create_dir_all(server_dir)?;
     aurum_library::write_atomic(&marker, added.join("\n").as_bytes())?;
+    Ok(())
+}
+
+/// Simple Voice Chat on Modrinth (All Rights Reserved: downloaded to the user's server, never
+/// shipped). Players need it in their game too.
+pub const VOICECHAT: &str = "9eGKb6K1";
+/// The UDP port it listens on (its default).
+pub const VOICE_PORT: u16 = 24454;
+const VOICE_MARK: &str = ".sovereign-voice";
+
+pub fn voice_on(server_dir: &Path) -> bool {
+    server_dir.join(VOICE_MARK).is_file()
+}
+
+/// Adds Simple Voice Chat while `on` (the plugin on Paper, else the mod for `loader`), or takes
+/// away what it added.
+pub fn voice_chat(server_dir: &Path, paper: bool, loader: Loader, mc: &str, on: bool, modrinth: &Modrinth) -> Result<(), McError> {
+    if on && !paper && loader == Loader::Vanilla {
+        return Err(McError::Invalid("Voice chat needs a modded or Paper server".into()));
+    }
+    let c = if paper { Content::Plugin } else { Content::Mod };
+    managed(server_dir, c, VOICE_MARK, on, || {
+        fetch(server_dir, c, loader, mc, VOICECHAT, modrinth)
+            .map_err(|_| McError::NotFound(format!("No Simple Voice Chat for Minecraft {mc}")))
+    })
+}
+
+/// Points Simple Voice Chat at the address players reach it on (`host:port`, the UDP tunnel);
+/// the rest of its config is kept.
+pub fn set_voice_host(server_dir: &Path, paper: bool, host: &str) -> Result<(), McError> {
+    if host.is_empty() || host.contains(['\n', '\r', '\\']) {
+        return Err(McError::Invalid("Invalid voice chat address".into()));
+    }
+    let f = server_dir.join(if paper { "plugins" } else { "config" }).join("voicechat").join("voicechat-server.properties");
+    let old = std::fs::read_to_string(&f).unwrap_or_default();
+    let mut lines: Vec<String> =
+        old.lines().filter(|l| !l.starts_with("port=") && !l.starts_with("voice_host=")).map(str::to_string).collect();
+    lines.push(format!("port={VOICE_PORT}"));
+    lines.push(format!("voice_host={host}"));
+    std::fs::create_dir_all(f.parent().unwrap_or(server_dir))?;
+    aurum_library::write_atomic(&f, (lines.join("\n") + "\n").as_bytes())?;
     Ok(())
 }
 
@@ -347,6 +403,51 @@ mod tests {
         assert!(create(root, " ", "1.21", ServerKind::Vanilla, 1, 3).is_err());
         assert!(create(root, "x", "../1", ServerKind::Vanilla, 1, 4).is_err());
         assert!(get(root, "../evil").is_none());
+    }
+
+    #[test]
+    fn managed_add_on_goes_only_with_what_it_added() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let mods = d.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(mods.join("mine.jar"), "").unwrap();
+        managed(d, Content::Mod, VOICE_MARK, true, || {
+            std::fs::write(mods.join("voicechat.jar"), "").map_err(Into::into)
+        })
+        .unwrap();
+        assert!(voice_on(d));
+        // Already there: nothing is fetched again.
+        managed(d, Content::Mod, VOICE_MARK, true, || panic!("fetched twice")).unwrap();
+        managed(d, Content::Mod, VOICE_MARK, false, || unreachable!()).unwrap();
+        assert!(!voice_on(d) && !mods.join("voicechat.jar").exists() && mods.join("mine.jar").is_file());
+        assert!(voice_chat(d, false, Loader::Vanilla, "1.21.1", true, &Modrinth::new()).is_err());
+    }
+
+    #[test]
+    #[ignore = "network: downloads Simple Voice Chat from Modrinth"]
+    fn voice_chat_comes_for_every_kind() {
+        for (paper, loader) in [(true, Loader::Vanilla), (false, Loader::Fabric), (false, Loader::Forge), (false, Loader::NeoForge)] {
+            let t = tempfile::tempdir().unwrap();
+            voice_chat(t.path(), paper, loader, "1.21.1", true, &Modrinth::new()).unwrap();
+            let c = if paper { Content::Plugin } else { Content::Mod };
+            let files = list_content(t.path(), c);
+            assert!(files.iter().any(|f| f.starts_with("voicechat-")), "{loader:?}: {files:?}");
+        }
+    }
+
+    #[test]
+    fn voice_host_keeps_the_rest_of_the_config() {
+        let t = tempfile::tempdir().unwrap();
+        let f = t.path().join("plugins/voicechat/voicechat-server.properties");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(&f, "# Simple Voice Chat\nport=24454\nvoice_host=\nmax_voice_distance=48\n").unwrap();
+        set_voice_host(t.path(), true, "ex-ample.ply.gg:50061").unwrap();
+        let text = std::fs::read_to_string(&f).unwrap();
+        assert_eq!(text, "# Simple Voice Chat\nmax_voice_distance=48\nport=24454\nvoice_host=ex-ample.ply.gg:50061\n");
+        assert!(set_voice_host(t.path(), false, "a\nport=1").is_err());
+        set_voice_host(t.path(), false, "x.ply.gg:1").unwrap();
+        assert!(t.path().join("config/voicechat/voicechat-server.properties").is_file());
     }
 
     #[test]

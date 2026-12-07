@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset:/
 vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn(), open: vi.fn() }));
 
 const settings = { level: "world", difficulty: "normal", gamemode: "survival", pvp: true, motd: "Hi", max_players: 20, view_distance: 10, simulation_distance: 10, hardcore: false, allow_flight: false, whitelist: false, spawn_protection: 16, allow_nether: true, command_blocks: false, seed: "", cracked: false };
-const off = { running: false, starting: false, address: null, log: [], eula: false, busy: false, total_mb: 16384, settings, playit: true };
+const off = { running: false, starting: false, address: null, log: [], eula: false, busy: false, total_mb: 16384, settings, playit: true, voice: false };
 
 beforeEach(() => vi.mocked(invoke).mockReset());
 
@@ -22,7 +22,7 @@ test("start_needs_the_eula_ticked_and_sends_it", async () => {
   expect(start).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(start);
-  expect(invoke).toHaveBeenCalledWith("mc_server_start", { id: profile().id, accept: true, settings: { ...settings, level: "Home" }, world: "Home", ramMb: null });
+  expect(invoke).toHaveBeenCalledWith("mc_server_start", { id: profile().id, accept: true, settings: { ...settings, level: "Home" }, world: "Home", ramMb: null, voice: false });
 });
 
 test("running_server_shows_the_address", async () => {
@@ -76,4 +76,14 @@ test("new_address_asks_first_then_asks_playit", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "New address" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_server_new_address", { id: profile().id }));
   expect(ask).toHaveBeenCalled();
+});
+
+test("voice_chat_switch_is_sent_with_start", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_server_status" ? { ...off, eula: true, voice: true } : cmd === "mc_worlds" ? [] : undefined));
+  render(<ServerPanel id={profile().id} worldsOf={profile().id} notify={() => {}} />);
+  const sw = await screen.findByRole("switch", { name: "Voice chat" });
+  await waitFor(() => expect(sw).toBeChecked()); // the server's own choice
+  fireEvent.click(sw);
+  fireEvent.click(screen.getByRole("button", { name: "Start server" }));
+  expect(invoke).toHaveBeenCalledWith("mc_server_start", expect.objectContaining({ voice: false }));
 });
