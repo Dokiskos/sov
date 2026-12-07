@@ -39,6 +39,7 @@ import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Toast, type Notify, type ToastMsg } from "./components/Toast";
+import { BEFORE_TOUR, SEEN_KEY, stepsToShow, Tour, VERSION } from "./components/Tour";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { t } from "./i18n";
 
@@ -83,11 +84,28 @@ export default function App() {
     }
   };
   const [crash, setCrash] = useState<McCrashed | null>(null);
+  // The tour the first time; what's new after an update.
+  const [tour, setTour] = useState(() => {
+    try {
+      const usedBefore = Object.keys(localStorage).some((k) => k.startsWith("sovereign-"));
+      return stepsToShow(localStorage.getItem(SEEN_KEY) ?? (usedBefore ? BEFORE_TOUR : null));
+    } catch {
+      return null;
+    }
+  });
+  const endTour = useCallback(() => {
+    setTour(null);
+    try {
+      localStorage.setItem(SEEN_KEY, VERSION);
+    } catch {
+      // storage blocked: shown again next time
+    }
+  }, []);
 
-  /** Opens `p`; the library and Minecraft pages also pick (and remember) their half. */
+  /** Opens `p`, and the half it belongs to (remembered for the library and Minecraft pages). */
   function go(p: Page) {
     setPage(p);
-    const h: Half | null = p === "library" ? "games" : p === "minecraft" ? "minecraft" : null;
+    const h: Half | null = ["library", "tune", "chess"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
     if (!h) return;
     setHalf(h);
     try {
@@ -337,6 +355,7 @@ export default function App() {
       </div>
       <UpdateBanner notify={notify} />
       <Toast toast={toast} />
+      {tour && <Tour steps={tour.steps} fresh={tour.fresh} onOpen={go} onDone={endTour} />}
     </div>
   );
 }

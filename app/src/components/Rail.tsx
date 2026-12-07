@@ -139,6 +139,7 @@ export function Rail({ active, half, onNavigate }: Props) {
             className={`ri${on ? " on" : ""}${page === "settings" ? " bottom" : ""}`}
             title={name}
             aria-label={name}
+            data-tour={page}
             aria-current={on ? "page" : undefined}
             disabled={!page}
             aria-disabled={page ? undefined : "true"}
