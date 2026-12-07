@@ -33,6 +33,12 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "1.9.4",
+    steps: [
+      { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Several clip keys, each with its own length up to 20 minutes, a softer sound, and clips by voice." },
+    ],
+  },
+  {
     // 1.9.1: the lowest version after 1.9.0, so it shows whatever the next release is numbered.
     version: "1.9.1",
     steps: [

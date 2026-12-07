@@ -472,4 +472,5 @@ const TR: Record<string, string> = {
   "Clip could not be deleted": "Klip silinemedi",
   "A name can't contain < > : \" / \\ | ? *": "Ad şunları içeremez: < > : \" / \\ | ? *",
   "Save the last seconds of a game with one key, then watch, rename or delete them here.": "Bir oyunun son saniyelerini tek tuşla kaydet; burada izle, yeniden adlandır ya da sil.",
+  "Several clip keys, each with its own length up to 20 minutes, a softer sound, and clips by voice.": "Birden fazla klip tuşu, her biri kendi süresiyle (20 dakikaya kadar), daha yumuşak bir ses ve sesle klip alma.",
 };
