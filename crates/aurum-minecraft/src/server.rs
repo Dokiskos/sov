@@ -25,6 +25,17 @@ pub fn eula_accepted(dir: &Path) -> bool {
     std::fs::read_to_string(dir.join("eula.txt")).is_ok_and(|s| s.lines().any(|l| l.trim() == "eula=true"))
 }
 
+/// The server's picture in players' server lists: Sovereign Client's mark, unless the server
+/// already has one of its own.
+pub fn place_icon(dir: &Path) -> std::io::Result<()> {
+    let icon = dir.join("server-icon.png");
+    if icon.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(icon, include_bytes!("server-icon.png"))
+}
+
 /// Written only after the user ticks the EULA box in the app.
 pub fn accept_eula(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
@@ -349,6 +360,18 @@ mod tests {
         assert!(!eula_accepted(t.path()));
         accept_eula(t.path()).unwrap();
         assert!(eula_accepted(t.path()));
+    }
+
+    #[test]
+    fn icon_is_ours_only_where_there_is_none() {
+        let t = tempfile::tempdir().unwrap();
+        place_icon(t.path()).unwrap();
+        let png = std::fs::read(t.path().join("server-icon.png")).unwrap();
+        assert_eq!(&png[1..4], b"PNG");
+        assert_eq!(u32::from_be_bytes(png[16..20].try_into().unwrap()), 64); // Minecraft wants 64x64
+        std::fs::write(t.path().join("server-icon.png"), "mine").unwrap();
+        place_icon(t.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(t.path().join("server-icon.png")).unwrap(), "mine");
     }
 
     #[test]

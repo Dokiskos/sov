@@ -7,7 +7,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, read_settings, server_dir, server_mods, use_world, write_settings, Settings};
+use aurum_minecraft::server::{accept_eula, eula_accepted, place_icon, prepare, read_settings, server_dir, server_mods, use_world, write_settings, Settings};
 use aurum_minecraft::{JavaFinder, Loader, LoaderMeta};
 use aurum_minecraft::modrinth::Modrinth;
 use aurum_minecraft::servers;
@@ -161,6 +161,7 @@ fn start(
         settings.level = use_world(&mc.paths.instance(id), &w).map_err(|e| e.to_string())?;
     }
     write_settings(&dir, &settings).map_err(|e| e.to_string())?;
+    place_icon(&dir).map_err(|e| e.to_string())?;
     let java = JavaFinder::default_windows()
         .find()
         .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
