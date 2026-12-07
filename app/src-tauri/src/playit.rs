@@ -183,13 +183,23 @@ pub fn mc_tunnel_ids(rundata: &Value) -> Vec<String> {
         .collect()
 }
 
+fn already_gone(error: &str) -> bool {
+    let e = error.to_lowercase();
+    e.contains("notfound") || e.contains("not found")
+}
+
 /// A different public address: the Minecraft tunnel is deleted and a new one made. The old
 /// address stops working at once.
 pub fn new_address(key: &str) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
     let old = mc_tunnel_ids(&run);
     for id in &old {
-        call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key))?;
+        // playit's list can still show a tunnel it already deleted: that one is gone, as wanted.
+        if let Err(e) = call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key)) {
+            if !already_gone(&e) {
+                return Err(e);
+            }
+        }
     }
     // playit still lists a deleted tunnel for a while, and `address` would hand the old address
     // back instead of making a new tunnel: wait until it is gone.
@@ -286,6 +296,13 @@ mod tests {
         assert!(email_unverified(&json!({ "permissions": { "account_status": "email-not-verified" } })));
         assert!(!email_unverified(&json!({ "permissions": { "account_status": "verified" } })));
         assert!(!email_unverified(&json!({})));
+    }
+
+    #[test]
+    fn deleting_a_tunnel_that_is_gone_is_fine() {
+        assert!(already_gone("playit: TunnelNotFound"));
+        assert!(already_gone("playit: tunnel not found"));
+        assert!(!already_gone("playit: InvalidAgentKey"));
     }
 
     #[test]
