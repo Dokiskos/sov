@@ -95,9 +95,11 @@ export const mcWorlds = (id: string) => invoke<World[]>("mc_worlds", { id });
 export const mcWorldBackup = (id: string, folder: string) => invoke<void>("mc_world_backup", { id, folder });
 export const mcWorldRestore = (id: string, folder: string, file: string) => invoke<void>("mc_world_restore", { id, folder, file });
 
-export interface ServerView { running: boolean; starting: boolean; address: string | null; log: string[]; eula: boolean; busy: boolean }
+export interface ServerSettings { level: string; difficulty: string; gamemode: string; pvp: boolean }
+export interface ServerView { running: boolean; starting: boolean; address: string | null; log: string[]; eula: boolean; busy: boolean; settings: ServerSettings }
 export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_status", { id });
-export const mcServerStart = (id: string, accept: boolean) => invoke<void>("mc_server_start", { id, accept });
+export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null) =>
+  invoke<void>("mc_server_start", { id, accept, settings, world });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
 export const mcServerStop = (id: string) => invoke<void>("mc_server_stop", { id });
 

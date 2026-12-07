@@ -58,6 +58,101 @@ fn sync_mods(instance: &Path, dir: &Path, wanted: &[String], keep: &[String]) ->
     Ok(())
 }
 
+/// The few `server.properties` values the launcher shows; every other line of the file is kept.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Settings {
+    /// world folder inside the server folder
+    pub level: String,
+    pub difficulty: String,
+    pub gamemode: String,
+    pub pvp: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings { level: "world".into(), difficulty: "normal".into(), gamemode: "survival".into(), pvp: true }
+    }
+}
+
+const PROPS: &str = "server.properties";
+
+pub fn read_settings(dir: &Path) -> Settings {
+    let text = std::fs::read_to_string(dir.join(PROPS)).unwrap_or_default();
+    let get = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('=').map(str::to_string));
+    let d = Settings::default();
+    Settings {
+        level: get("level-name").filter(|v| !v.is_empty()).unwrap_or(d.level),
+        difficulty: get("difficulty").unwrap_or(d.difficulty),
+        gamemode: get("gamemode").unwrap_or(d.gamemode),
+        pvp: get("pvp").map_or(d.pvp, |v| v == "true"),
+    }
+}
+
+/// Checks the values, then sets just those keys in `server.properties`.
+pub fn write_settings(dir: &Path, s: &Settings) -> Result<(), McError> {
+    let ok = ["peaceful", "easy", "normal", "hard"].contains(&s.difficulty.as_str())
+        && ["survival", "creative", "adventure"].contains(&s.gamemode.as_str())
+        && valid_folder(&s.level);
+    if !ok {
+        return Err(McError::Invalid("Invalid server settings".into()));
+    }
+    let wanted = [
+        ("level-name", s.level.clone()),
+        ("difficulty", s.difficulty.clone()),
+        ("gamemode", s.gamemode.clone()),
+        ("pvp", s.pvp.to_string()),
+    ];
+    let text = std::fs::read_to_string(dir.join(PROPS)).unwrap_or_default();
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    for (k, v) in wanted {
+        let line = format!("{k}={v}");
+        match lines.iter_mut().find(|l| l.split_once('=').is_some_and(|(key, _)| key == k)) {
+            Some(l) => *l = line,
+            None => lines.push(line),
+        }
+    }
+    std::fs::create_dir_all(dir)?;
+    aurum_library::write_atomic(&dir.join(PROPS), (lines.join("\n") + "\n").as_bytes())?;
+    Ok(())
+}
+
+fn valid_folder(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.') && name != "mods"
+}
+
+fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)?.flatten() {
+        let target = to.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            copy_dir(&e.path(), &target)?;
+        } else if e.file_name() != "session.lock" {
+            std::fs::copy(e.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copies a single-player world into the server folder (once: the server's copy then carries on
+/// by itself, and the original is never touched). Returns the server's level name for it.
+pub fn use_world(instance: &Path, folder: &str) -> Result<String, McError> {
+    if !valid_folder(folder) {
+        return Err(McError::Invalid("Invalid world name".into()));
+    }
+    let from = instance.join("saves").join(folder);
+    if !from.join("level.dat").is_file() {
+        return Err(McError::NotFound("World not found".into()));
+    }
+    let to = server_dir(instance).join(folder);
+    if !to.exists() {
+        let part = server_dir(instance).join(format!(".copy-{folder}"));
+        let _ = std::fs::remove_dir_all(&part);
+        copy_dir(&from, &part)?;
+        std::fs::rename(&part, &to)?;
+    }
+    Ok(folder.to_string())
+}
+
 pub fn server_jar_url(fabric_base: &str, mc: &str, loader: &str, installer: &str) -> String {
     format!("{fabric_base}/v2/versions/loader/{mc}/{loader}/{installer}/server/jar")
 }
@@ -147,6 +242,39 @@ mod tests {
         sync_mods(inst, &dir, &["a.jar".into()], &["e4mc.jar".into()]).unwrap();
         assert!(!dir.join("mods/b.jar").exists());
         assert!(dir.join("mods/mine.jar").is_file() && dir.join("mods/e4mc.jar").is_file());
+    }
+
+    #[test]
+    fn settings_keep_the_rest_of_the_file() {
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join(PROPS), "motd=Hi\ndifficulty=easy\nmax-players=8\n").unwrap();
+        assert_eq!(read_settings(t.path()).difficulty, "easy");
+        let s = Settings { level: "Home".into(), difficulty: "hard".into(), gamemode: "creative".into(), pvp: false };
+        write_settings(t.path(), &s).unwrap();
+        assert_eq!(read_settings(t.path()), s);
+        let text = std::fs::read_to_string(t.path().join(PROPS)).unwrap();
+        assert!(text.contains("motd=Hi") && text.contains("max-players=8"));
+        assert!(write_settings(t.path(), &Settings { difficulty: "insane".into(), ..s.clone() }).is_err());
+        assert!(write_settings(t.path(), &Settings { level: "../saves/x".into(), ..s }).is_err());
+    }
+
+    #[test]
+    fn a_world_is_copied_once_and_the_original_stays() {
+        let t = tempfile::tempdir().unwrap();
+        let w = t.path().join("saves/Home");
+        std::fs::create_dir_all(&w).unwrap();
+        std::fs::write(w.join("level.dat"), "v1").unwrap();
+        std::fs::write(w.join("session.lock"), "x").unwrap();
+        assert_eq!(use_world(t.path(), "Home").unwrap(), "Home");
+        let copy = server_dir(t.path()).join("Home");
+        assert_eq!(std::fs::read_to_string(copy.join("level.dat")).unwrap(), "v1");
+        assert!(!copy.join("session.lock").exists());
+        // The server played on; choosing the world again keeps the server's progress.
+        std::fs::write(copy.join("level.dat"), "server").unwrap();
+        use_world(t.path(), "Home").unwrap();
+        assert_eq!(std::fs::read_to_string(copy.join("level.dat")).unwrap(), "server");
+        assert_eq!(std::fs::read_to_string(w.join("level.dat")).unwrap(), "v1");
+        assert!(use_world(t.path(), "..").is_err());
     }
 
     #[test]

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { mcServerCommand, mcServerStart, mcServerStatus, mcServerStop, openDoc, type McProfileView, type ServerView } from "../../api";
+import { mcServerCommand, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, type McProfileView, type ServerSettings, type ServerView } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
+
+const DIFFICULTY: Record<string, string> = { peaceful: "Peaceful", easy: "Easy", normal: "Normal", hard: "Hard" };
+const GAMEMODE: Record<string, string> = { survival: "Survival", creative: "Creative", adventure: "Adventure" };
 
 interface Props {
   profile: McProfileView;
@@ -14,6 +17,8 @@ export function ServerPanel({ profile: p, notify }: Props) {
   const [accept, setAccept] = useState(false);
   const [cmd, setCmd] = useState("");
   const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<ServerSettings | null>(null);
+  const [worlds, setWorlds] = useState<string[]>([]);
   const logRef = useRef<HTMLPreElement>(null);
   const supported = p.loader === "fabric" || p.loader === "vanilla";
 
@@ -28,6 +33,14 @@ export function ServerPanel({ profile: p, notify }: Props) {
       live = false;
       clearInterval(timer);
     };
+  }, [p.id, supported]);
+
+  // The form starts from the server's saved settings; the player's worlds can be played on it.
+  useEffect(() => {
+    if (v && !form) setForm(v.settings);
+  }, [v, form]);
+  useEffect(() => {
+    if (supported) mcWorlds(p.id).then((w) => setWorlds(w.map((x) => x.folder))).catch(() => {});
   }, [p.id, supported]);
 
   useEffect(() => {
@@ -86,6 +99,42 @@ export function ServerPanel({ profile: p, notify }: Props) {
         </div>
       )}
 
+      {!on && form && (
+        <div className="mc-server-form">
+          <label className="toggle">
+            <span>{t("World")}</span>
+            <select className="input" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
+              <option value="world">{t("Server world")}</option>
+              {[...new Set([...worlds, form.level])]
+                .filter((w) => w !== "world")
+                .map((w) => (
+                  <option key={w} value={w}>{w}</option>
+                ))}
+            </select>
+          </label>
+          <label className="toggle">
+            <span>{t("Difficulty")}</span>
+            <select className="input" value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })}>
+              {["peaceful", "easy", "normal", "hard"].map((d) => (
+                <option key={d} value={d}>{t(DIFFICULTY[d])}</option>
+              ))}
+            </select>
+          </label>
+          <label className="toggle">
+            <span>{t("Game mode")}</span>
+            <select className="input" value={form.gamemode} onChange={(e) => setForm({ ...form, gamemode: e.target.value })}>
+              {["survival", "creative", "adventure"].map((m) => (
+                <option key={m} value={m}>{t(GAMEMODE[m])}</option>
+              ))}
+            </select>
+          </label>
+          <label className="toggle">
+            <span>PvP</span>
+            <input type="checkbox" role="switch" className="switch" checked={form.pvp} onChange={(e) => setForm({ ...form, pvp: e.target.checked })} />
+          </label>
+        </div>
+      )}
+
       {!on && v && !v.eula && (
         <label className="mc-eula">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
@@ -105,7 +154,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
           <button
             className="btn-primary"
             disabled={starting || !v || v.busy || (!v.eula && !accept)}
-            onClick={() => act(() => mcServerStart(p.id, accept))}
+            onClick={() => form && act(() => mcServerStart(p.id, accept, form, worlds.includes(form.level) ? form.level : null))}
           >
             {t("Start server")}
           </button>

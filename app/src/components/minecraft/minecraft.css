@@ -213,3 +213,4 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-world li span { flex: 1; }
 .mc-world li small { color: var(--ink-mute); }
 .mc-world li .btn { padding: 4px 10px; font-size: 12px; }
+.mc-server-form { display: flex; flex-direction: column; gap: 4px; }

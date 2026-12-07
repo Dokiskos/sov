@@ -7,7 +7,7 @@ use std::process::{ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, server_dir};
+use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, read_settings, server_dir, use_world, write_settings, Settings};
 use aurum_minecraft::{JavaFinder, Loader, LoaderMeta};
 use aurum_minecraft::modrinth::Modrinth;
 use serde::Serialize;
@@ -41,6 +41,7 @@ pub struct ServerView {
     pub eula: bool,
     /// another profile's server is running
     pub busy: bool,
+    pub settings: Settings,
 }
 
 /// e4mc's public address in a line of server output, if there is one.
@@ -84,11 +85,13 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
         log: if mine { s.log.iter().cloned().collect() } else { vec![] },
         eula: eula_accepted(&dir),
         busy: !mine && (s.running || s.starting),
+        settings: read_settings(&dir),
     })
 }
 
 #[tauri::command]
-pub async fn mc_server_start(id: String, accept: bool, app: AppHandle) -> Result<(), String> {
+/// `world`: a single-player world folder to play (copied into the server once), else `settings.level`.
+pub async fn mc_server_start(id: String, accept: bool, settings: Settings, world: Option<String>, app: AppHandle) -> Result<(), String> {
     let sh = app.state::<McServer>().0.clone();
     {
         let mut s = sh.lock().map_err(|e| e.to_string())?;
@@ -99,7 +102,7 @@ pub async fn mc_server_start(id: String, accept: bool, app: AppHandle) -> Result
     }
     let result = tauri::async_runtime::spawn_blocking({
         let (app, sh, id) = (app.clone(), sh.clone(), id.clone());
-        move || start(&app, &sh, &id, accept)
+        move || start(&app, &sh, &id, accept, settings, world)
     })
     .await
     .map_err(|e| e.to_string())
@@ -113,7 +116,7 @@ pub async fn mc_server_start(id: String, accept: bool, app: AppHandle) -> Result
     result
 }
 
-fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool) -> Result<(), String> {
+fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut settings: Settings, world: Option<String>) -> Result<(), String> {
     let mc = app.state::<McState>();
     let p = mc.profile(id)?;
     let instance = mc.paths.instance(id);
@@ -124,6 +127,10 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool) -> Re
         }
         accept_eula(&dir).map_err(|e| e.to_string())?;
     }
+    if let Some(w) = world {
+        settings.level = use_world(&instance, &w).map_err(|e| e.to_string())?;
+    }
+    write_settings(&dir, &settings).map_err(|e| e.to_string())?;
     let meta = LoaderMeta::new();
     let loader = match p.loader {
         Loader::Fabric => p.loader_version.clone(),
