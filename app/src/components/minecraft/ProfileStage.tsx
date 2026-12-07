@@ -12,7 +12,7 @@ export function kindTag(p: McProfileView): [string, string] {
 }
 
 const SCENES = Object.values(
-  import.meta.glob("../../assets/art/scene-*.svg", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob("../../assets/art/scene-*.webp", { eager: true, query: "?url", import: "default" }),
 ) as string[];
 
 /** The user's picture; else our own art: Sovereign Client's, or a scene that stays the same for the profile. */

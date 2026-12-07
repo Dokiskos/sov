@@ -1,13 +1,15 @@
-"""Generates the profile background scenes in app/src/assets/art/scene-*.svg.
+"""Generates the profile background scenes in app/src/assets/art/scene-*.webp.
 
 Each scene is a floating isometric voxel island in one biome, drawn on the right so the left side
 stays dark for the profile's name. Blocks carry 8x8 pixel textures (SVG patterns mapped onto the
 isometric faces), with distant islands, clouds and light for depth. Deterministic per biome seed.
 
-    python scripts/gen-art.py
+    python scripts/gen-art.py      (needs Chrome and ffmpeg: the SVG is drawn once, then saved as WebP)
 """
 import math
 import random
+import subprocess
+import tempfile
 from pathlib import Path
 
 W, H = 1170, 500
@@ -300,8 +302,25 @@ def scene(name, b):
 """
 
 
+CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+
+
+def rasterize(svg, webp, tmp):
+    """SVG -> 2x WebP: the app shows a picture, not thousands of patterned shapes to repaint."""
+    png = tmp / (svg.stem + ".png")
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={tmp / 'profile'}",
+                    f"--screenshot={png}", f"--window-size={W * 2},{H * 2}", svg.as_uri()],
+                   check=True, capture_output=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(png), "-c:v", "libwebp", "-quality", "86", str(webp)],
+                   check=True)
+
+
 if __name__ == "__main__":
-    for name, b in BIOMES.items():
-        p = OUT / f"scene-{name}.svg"
-        p.write_bytes(scene(name, b).encode("utf-8"))
-        print(p.name, p.stat().st_size)
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        for name, b in BIOMES.items():
+            svg = tmp / f"scene-{name}.svg"
+            svg.write_bytes(scene(name, b).encode("utf-8"))
+            webp = OUT / f"scene-{name}.webp"
+            rasterize(svg, webp, tmp)
+            print(webp.name, webp.stat().st_size)

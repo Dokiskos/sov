@@ -1,6 +1,6 @@
 [package]
 name = "doki-setup"
-version = "1.7.5"
+version = "1.7.6"
 description = "Doki Launcher installer"
 edition = "2024"
 
