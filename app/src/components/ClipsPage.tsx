@@ -62,7 +62,7 @@ export function ClipsPage({ notify }: { notify: Notify }) {
           <p className="empty-title">{t("No clips yet")}</p>
           {cfg && (
             <p className="empty-sub">
-              {cfg.enabled ? t("Press {key} to save the last {n} seconds.", { key: cfg.hotkey, n: cfg.seconds }) : t("Turn on clips in Settings.")}
+              {cfg.enabled && cfg.keys[0] ? t("Press {key} to save the last {n} seconds.", { key: cfg.keys[0].hotkey, n: cfg.keys[0].seconds }) : t("Turn on clips in Settings.")}
             </p>
           )}
         </div>

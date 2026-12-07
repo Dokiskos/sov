@@ -2,6 +2,7 @@ mod activity;
 mod autostart;
 mod chess;
 mod clips;
+mod voice;
 mod commands;
 mod discord;
 mod logfile;
@@ -134,6 +135,10 @@ pub fn run() {
             clips::clips_open_folder,
             clips::clip_rename,
             clips::clip_delete,
+            clips::clips_test_sound,
+            voice::voice_ready,
+            voice::voice_install,
+            voice::voice_listening,
             mcserver::mc_server_status,
             playit::playit_link,
             mcserver::mc_server_start,

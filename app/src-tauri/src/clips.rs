@@ -48,13 +48,15 @@ struct Recorder {
     pieces: PathBuf,
     /// What is recorded (the clip's name) and the settings it was started with.
     want: Want,
-    hotkey: Shortcut,
+    hotkeys: Vec<Shortcut>,
     out_dir: PathBuf,
 }
 
 impl Drop for Recorder {
     fn drop(&mut self) {
-        let _ = self.app.global_shortcut().unregister(self.hotkey);
+        for k in &self.hotkeys {
+            let _ = self.app.global_shortcut().unregister(*k);
+        }
         self.stop.store(true, Ordering::Relaxed);
         let _ = self.ffmpeg.kill();
         let _ = self.ffmpeg.wait();
@@ -62,7 +64,7 @@ impl Drop for Recorder {
     }
 }
 
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let s = app.state::<SharedState>();
     let s = s.lock().map_err(|e| e.to_string())?;
     Ok(s.data_dir.clone())
@@ -206,8 +208,20 @@ fn encoder(exe: &Path) -> Result<&'static Encoder, String> {
     found.map(|i| &ENCODERS[i]).ok_or_else(|| "No video encoder works on this PC".into())
 }
 
-fn seconds(c: &ClipSettings) -> u32 {
-    c.seconds.clamp(10, 600)
+/// Each key's shortcut and seconds (10 s to 20 min). Errs on a bad or repeated hotkey, or none.
+pub fn keys(c: &ClipSettings) -> Result<Vec<(Shortcut, u32)>, String> {
+    let mut out: Vec<(Shortcut, u32)> = Vec::new();
+    for k in &c.keys {
+        let s: Shortcut = k.hotkey.parse().map_err(|e| format!("Hotkey {}: {e}", k.hotkey))?;
+        if out.iter().any(|(o, _)| o.id() == s.id()) {
+            return Err(format!("{} is used twice", k.hotkey));
+        }
+        out.push((s, k.seconds.clamp(10, 1200)));
+    }
+    if out.is_empty() {
+        return Err("Add a clip key".into());
+    }
+    Ok(out)
 }
 
 /// (frames per second, bits per second) for a quality name.
@@ -226,9 +240,10 @@ impl Recorder {
         if !exe.is_file() {
             return Err("ffmpeg is not installed".into());
         }
-        let hotkey: Shortcut = c.hotkey.parse().map_err(|e| format!("hotkey {}: {e}", c.hotkey))?;
+        let keys = keys(c)?;
         let enc = encoder(&exe)?;
-        let seconds = seconds(c);
+        // The buffer keeps what the longest key needs.
+        let seconds = keys.iter().map(|k| k.1).max().unwrap_or(30);
         let pieces = data_dir(app)?.join("clip-buffer");
         let _ = std::fs::remove_dir_all(&pieces);
         std::fs::create_dir_all(&pieces).map_err(|e| e.to_string())?;
@@ -251,29 +266,50 @@ impl Recorder {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
         std::thread::spawn(move || pump_audio(stdin, &s));
+        if c.voice && crate::voice::ready(app) {
+            crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
+        }
         let out_dir = out_dir(app, c)?;
-        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkey, out_dir };
-        app.global_shortcut()
-            .on_shortcut(hotkey, |app, _, e| {
+        // Built first: if a hotkey fails, dropping it unregisters the ones already taken.
+        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: keys.iter().map(|k| k.0).collect(), out_dir };
+        // Each on its own: a key another program holds is skipped, the others still work.
+        let mut taken = Vec::new();
+        for ((shortcut, secs), k) in keys.iter().copied().zip(&c.keys) {
+            let ok = app.global_shortcut().on_shortcut(shortcut, move |app, _, e| {
                 if e.state == ShortcutState::Pressed {
-                    let app = app.clone();
-                    std::thread::spawn(move || match save(&app) {
-                        Ok(p) => {
-                            chime();
-                            toast(&app, &p);
-                            let _ = app.emit("clip-saved", p);
-                        }
-                        Err(e) => {
-                            log::warn!("clips: not saved: {e}");
-                            let _ = app.emit("clip-error", e);
-                        }
-                    });
+                    save_and_tell(app, secs);
                 }
-            })
-            .map_err(|e| format!("hotkey {}: {e}", c.hotkey))?;
+            });
+            if let Err(e) = ok {
+                log::warn!("clips: {} not registered: {e}", k.hotkey);
+                taken.push(k.hotkey.clone());
+            }
+        }
+        if taken.len() == keys.len() {
+            return Err(format!("Another program uses {}", taken.join(", ")));
+        }
+        if !taken.is_empty() {
+            let _ = app.emit("clip-error", format!("Another program uses {}", taken.join(", ")));
+        }
         log::info!("clips: recording {} for {seconds} s with {}", rec.want.0, enc.codec);
         Ok(rec)
     }
+}
+
+/// Saves the last `secs` seconds off the caller's thread, then chimes, shows the toast and tells the app.
+pub fn save_and_tell(app: &AppHandle, secs: u32) {
+    let app = app.clone();
+    std::thread::spawn(move || match save(&app, secs) {
+        Ok(p) => {
+            chime_if_on(&app);
+            toast(&app, &p);
+            let _ = app.emit("clip-saved", p);
+        }
+        Err(e) => {
+            log::warn!("clips: not saved: {e}");
+            let _ = app.emit("clip-error", e);
+        }
+    });
 }
 
 /// Feeds the default output device's sound (loopback) to ffmpeg, paced to the clock: silence
@@ -341,12 +377,12 @@ pub fn file_name(s: &str) -> String {
     if s.is_empty() { "Clip".into() } else { s.into() }
 }
 
-fn save(app: &AppHandle) -> Result<String, String> {
-    let (exe, pieces, game, seconds, out_dir) = {
+fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
+    let (exe, pieces, game, out_dir) = {
         let clips = app.state::<Clips>();
         let rec = clips.rec.lock().unwrap_or_else(|e| e.into_inner());
         let r = rec.as_ref().ok_or("Not recording")?;
-        (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), seconds(&r.want.1), r.out_dir.clone())
+        (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), r.out_dir.clone())
     };
     let all = std::fs::read_dir(&pieces)
         .map_err(|e| e.to_string())?
@@ -408,18 +444,33 @@ fn stamp() -> String {
     format!("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", t.year, t.month, t.day, t.hour, t.minute, t.second)
 }
 
-/// A short two-note chime as a WAV file (16-bit mono), made here so no sound file ships.
-fn chime_wav() -> Vec<u8> {
-    const SR: u32 = 44_100;
-    let mut pcm = Vec::new();
-    for (hz, secs) in [(1318.5_f32, 0.09_f32), (1760.0, 0.25)] {
-        let n = (SR as f32 * secs) as usize;
-        for i in 0..n {
-            let t = i as f32 / SR as f32;
-            let env = (t / 0.005).min(1.0) * (-t * 14.0).exp();
-            pcm.push((0.3 * env * (std::f32::consts::TAU * hz * t).sin() * i16::MAX as f32) as i16);
+const SR: u32 = 44_100;
+/// Peak of the chime at full volume: −18 dBFS.
+const PEAK: f32 = 0.126;
+
+/// A soft two-note chime (G5 then C6, 280 ms) as 16-bit mono samples, peaking at `PEAK × volume/100`.
+/// Each note rises over 12 ms and dies away; the end fades to silence, so nothing clicks.
+fn chime_samples(volume: u32) -> Vec<i16> {
+    let len = (SR as f32 * 0.28) as usize;
+    let mut s = vec![0f32; len];
+    for (hz, start) in [(784.0_f32, 0.0_f32), (1046.5, 0.07)] {
+        for (i, v) in s.iter_mut().enumerate().skip((start * SR as f32) as usize) {
+            let t = i as f32 / SR as f32 - start;
+            let rise = if t < 0.012 { 0.5 - 0.5 * (std::f32::consts::PI * t / 0.012).cos() } else { 1.0 };
+            let w = std::f32::consts::TAU * hz * t;
+            *v += rise * (-t * 11.0).exp() * (w.sin() + 0.12 * (2.0 * w).sin());
         }
     }
+    let fade = (SR as f32 * 0.06) as usize;
+    for (k, v) in s.iter_mut().rev().take(fade).enumerate() {
+        *v *= k as f32 / fade as f32;
+    }
+    let max = s.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let gain = PEAK * volume.min(100) as f32 / 100.0 / max;
+    s.iter().map(|v| (v * gain * i16::MAX as f32) as i16).collect()
+}
+
+fn wav(pcm: &[i16]) -> Vec<u8> {
     let data = (pcm.len() * 2) as u32;
     let mut w = Vec::with_capacity(44 + data as usize);
     w.extend_from_slice(b"RIFF");
@@ -434,12 +485,35 @@ fn chime_wav() -> Vec<u8> {
     w
 }
 
-/// Played from memory without waiting; the bytes must outlive the sound, hence static.
-fn chime() {
-    static WAV: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    let wav = WAV.get_or_init(chime_wav);
+/// Played from memory without waiting. The bytes must outlive the sound, so each volume's
+/// chime is made once and kept (at most 101 of ~25 KB).
+fn chime(volume: u32) {
+    static MADE: Mutex<Vec<(u32, &'static [u8])>> = Mutex::new(Vec::new());
+    let volume = volume.min(100);
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    let bytes = match made.iter().find(|(v, _)| *v == volume) {
+        Some((_, b)) => *b,
+        None => {
+            let b: &'static [u8] = Box::leak(wav(&chime_samples(volume)).into_boxed_slice());
+            made.push((volume, b));
+            b
+        }
+    };
     // SND_ASYNC | SND_NODEFAULT | SND_MEMORY
-    unsafe { PlaySoundW(wav.as_ptr().cast(), 0, 0x1 | 0x2 | 0x4) };
+    unsafe { PlaySoundW(bytes.as_ptr().cast(), 0, 0x1 | 0x2 | 0x4) };
+}
+
+/// The clip chime, if it is on.
+fn chime_if_on(app: &AppHandle) {
+    if let Some(c) = settings(app).ok().filter(|c| c.sound) {
+        chime(c.volume);
+    }
+}
+
+/// Settings' preview of the chime at `volume`.
+#[tauri::command]
+pub fn clips_test_sound(volume: u32) {
+    chime(volume);
 }
 
 /// "Clip saved" at the bottom right of the main screen for a few seconds: a small window on top
@@ -518,8 +592,14 @@ fn install(app: &AppHandle) -> Result<(), String> {
     if exe.is_file() {
         return Ok(());
     }
+    let zip = fetch(app, URL, "clips-progress")?;
+    extract(&zip, exe.parent().ok_or("bad path")?)
+}
+
+/// Downloads `url` whole, emitting `event` with progress every MB.
+pub(crate) fn fetch(app: &AppHandle, url: &str, event: &str) -> Result<Vec<u8>, String> {
     let client = reqwest::blocking::Client::builder().user_agent("SovereignClient").build().map_err(|e| e.to_string())?;
-    let mut resp = client.get(URL).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+    let mut resp = client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
     let total = resp.content_length().unwrap_or(0);
     let mut zip = Vec::with_capacity(total as usize);
     let mut buf = vec![0; 1 << 16];
@@ -532,10 +612,10 @@ fn install(app: &AppHandle) -> Result<(), String> {
         zip.extend_from_slice(&buf[..n]);
         if zip.len() as u64 - last >= 1 << 20 {
             last = zip.len() as u64;
-            let _ = app.emit("clips-progress", Progress { done: last, total });
+            let _ = app.emit(event, Progress { done: last, total });
         }
     }
-    extract(&zip, exe.parent().ok_or("bad path")?)
+    Ok(zip)
 }
 
 /// Checks the pinned hash, then writes the files (each through a temp name, so a half file never counts).
@@ -682,9 +762,9 @@ pub fn clips_folder(app: AppHandle) -> Result<String, String> {
     Ok(folder(&app)?.to_string_lossy().into_owned())
 }
 
-/// Checks a hotkey before it is saved.
-pub fn valid_hotkey(s: &str) -> Result<(), String> {
-    s.parse::<Shortcut>().map(|_| ()).map_err(|e| format!("Hotkey {s}: {e}"))
+/// Checks the clip keys before they are saved.
+pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
+    keys(c).map(|_| ())
 }
 
 #[cfg(test)]
@@ -712,8 +792,18 @@ mod tests {
     }
 
     #[test]
-    fn chime_is_a_valid_wav() {
-        let w = chime_wav();
+    fn chime_is_soft_short_and_clickless() {
+        let s = chime_samples(100);
+        assert!(s.len() < (SR as usize * 3 / 10), "under 300 ms");
+        let peak = s.iter().map(|v| v.unsigned_abs()).max().unwrap() as f32 / i16::MAX as f32;
+        let db = 20.0 * peak.log10();
+        assert!((-18.5..=-17.5).contains(&db), "peak {db} dBFS");
+        // No click: it starts and ends at (near) zero.
+        assert!(s[..10].iter().all(|v| v.abs() < 50) && s[s.len() - 10..].iter().all(|v| v.abs() < 50));
+        let half = chime_samples(50).iter().map(|v| v.unsigned_abs()).max().unwrap() as f32 / i16::MAX as f32;
+        assert!((half / peak - 0.5).abs() < 0.01);
+        assert!(chime_samples(0).iter().all(|v| *v == 0));
+        let w = wav(&s);
         assert_eq!(&w[..4], b"RIFF");
         assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()) as usize, w.len() - 8);
         assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()) as usize, w.len() - 44);
@@ -733,12 +823,18 @@ mod tests {
     }
 
     #[test]
-    fn hotkeys_parse() {
-        assert!(valid_hotkey("F8").is_ok());
-        assert!(valid_hotkey("Alt+F10").is_ok());
-        assert!(valid_hotkey("Ctrl+Shift+KeyC").is_ok());
-        assert!(valid_hotkey("Ctrl+Shift+C").is_ok());
-        assert!(valid_hotkey("Alt+1").is_ok());
-        assert!(valid_hotkey("Banana+").is_err());
+    fn keys_parse_and_refuse_repeats() {
+        use aurum_library::ClipKey;
+        let with = |keys: &[(&str, u32)]| ClipSettings {
+            keys: keys.iter().map(|(h, s)| ClipKey { hotkey: (*h).into(), seconds: *s }).collect(),
+            ..Default::default()
+        };
+        let k = keys(&with(&[("F8", 30), ("F5", 300), ("Alt+F10", 5), ("Ctrl+Shift+C", 9999), ("Alt+1", 60)])).unwrap();
+        assert_eq!(k.iter().map(|k| k.1).collect::<Vec<_>>(), [30, 300, 10, 1200, 60]);
+        assert!(keys(&with(&[("Ctrl+Shift+KeyC", 30)])).is_ok());
+        assert!(keys(&with(&[("F8", 30), ("f8", 60)])).is_err());
+        assert!(keys(&with(&[("Alt+F8", 30), ("alt+F8", 60)])).is_err());
+        assert!(keys(&with(&[("Banana+", 30)])).is_err());
+        assert!(keys(&with(&[])).is_err());
     }
 }

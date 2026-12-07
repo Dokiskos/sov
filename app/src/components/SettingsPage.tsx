@@ -3,6 +3,7 @@ import {
   clipsFolder,
   clipsInstall,
   clipsReady,
+  clipsTestSound,
   getSettings,
   hiddenGames,
   onClipsProgress,
@@ -13,6 +14,9 @@ import {
   setSettings,
   unhideGame,
   updateCheck,
+  voiceInstall,
+  voiceReady,
+  onVoiceProgress,
   type ClipSettings,
   type HiddenGame,
   type Settings,
@@ -37,7 +41,23 @@ export function accelerator(e: { key: string; code: string; ctrlKey: boolean; al
   return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", key].filter(Boolean).join("+");
 }
 
-const LENGTHS = [15, 30, 60, 120, 300];
+const LENGTHS = [15, 30, 60, 120, 300, 600, 1200];
+/** Video bit rate per quality, as clips.rs sets it (Mbit/s). */
+const MBPS = { low: 8, medium: 15, high: 30 };
+
+/** Most disk the buffer takes for `seconds` (2 s pieces, 4 spare, plus 160 kbit/s sound), in GB. */
+export function bufferGb(seconds: number, quality: keyof typeof MBPS): number {
+  return ((seconds + 8) * (MBPS[quality] + 0.16)) / 8 / 1024;
+}
+
+function lengthLabel(s: number, quality: keyof typeof MBPS) {
+  if (s < 60) return t("{n} seconds", { n: s });
+  const min = t("{n} min", { n: +(s / 60).toFixed(1) });
+  // Long buffers cost gigabytes of disk: say so where the length is picked.
+  return s >= 300 ? `${min} · ${t("up to {gb} GB", { gb: bufferGb(s, quality).toFixed(1) })}` : min;
+}
+/** Offered in turn for a new clip key. */
+const SPARE_KEYS = ["F8", "F9", "F7", "F6", "F5", "F10", "F11", "F12"];
 
 type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rpc" | "start_with_windows" | "close_to_tray";
 
@@ -47,7 +67,12 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [clipsDir, setClipsDir] = useState("");
   /** ffmpeg download progress 0..1 while it runs */
   const [fetching, setFetching] = useState<number | null>(null);
-  const [binding, setBinding] = useState(false);
+  /** index of the clip key waiting for a new hotkey */
+  const [binding, setBinding] = useState<number | null>(null);
+  /** the volume slider while it is dragged; saved and played when let go */
+  const [volume, setVolume] = useState<number | null>(null);
+  /** voice recognition download progress 0..1 while it runs */
+  const [voiceFetch, setVoiceFetch] = useState<number | null>(null);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
@@ -101,13 +126,51 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     await setClips({ enabled: on });
   }
 
-  function bindKey(e: KeyboardEvent) {
+  const clipKeys = saved?.clips.keys ?? [];
+  const setKeys = (keys: ClipSettings["keys"]) => setClips({ keys });
+
+  function bindKey(i: number, e: KeyboardEvent) {
     e.preventDefault();
-    if (e.key === "Escape") return setBinding(false);
+    if (e.key === "Escape") return setBinding(null);
     const k = accelerator(e);
     if (!k) return;
-    setBinding(false);
-    setClips({ hotkey: k });
+    setBinding(null);
+    if (clipKeys.some((o, j) => j !== i && o.hotkey.toLowerCase() === k.toLowerCase())) return notify(t("{key} is already a clip key", { key: k }));
+    setKeys(clipKeys.map((o, j) => (j === i ? { ...o, hotkey: k } : o)));
+  }
+
+  /** Turning voice on fetches Vosk and its model first, once. */
+  async function enableVoice(on: boolean) {
+    if (on && !(await voiceReady().catch(() => false))) {
+      setVoiceFetch(0);
+      const off = await onVoiceProgress((p) => setVoiceFetch(p.total ? p.done / p.total : 0));
+      try {
+        await voiceInstall();
+      } catch (e) {
+        notify(String(e));
+        return;
+      } finally {
+        off();
+        setVoiceFetch(null);
+      }
+    }
+    await setClips({ voice: on });
+  }
+
+  const phrases = saved?.clips.phrases ?? [];
+  const setPhrases = (p: ClipSettings["phrases"]) => setClips({ phrases: p });
+
+  /** Saves the dragged volume and plays the chime at it. */
+  function commitVolume() {
+    if (volume === null) return;
+    clipsTestSound(volume).catch(() => {});
+    setClips({ volume });
+    setVolume(null);
+  }
+
+  function addKey() {
+    const free = SPARE_KEYS.find((k) => !clipKeys.some((o) => o.hotkey.toLowerCase() === k.toLowerCase()));
+    if (free) setKeys([...clipKeys, { hotkey: free, seconds: 300 }]);
   }
 
   async function pickClipApp() {
@@ -207,27 +270,128 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </select>
           {saved?.clips.source === "app" && <button className="btn" onClick={pickClipApp}>{t("Change")}</button>}
         </label>
-        <label className="toggle">
-          <span>{t("Clip length")}</span>
-          <select className="input" disabled={!saved} value={saved?.clips.seconds ?? 30} onChange={(e) => setClips({ seconds: Number(e.target.value) })}>
-            {LENGTHS.map((s) => (
-              <option key={s} value={s}>{s < 60 ? t("{n} seconds", { n: s }) : t("{n} min", { n: s / 60 })}</option>
+        <div className="toggle clip-keys">
+          <span>{t("Clip keys")}</span>
+          <ul>
+            {clipKeys.map((k, i) => (
+              <li key={i}>
+                <button
+                  className="btn hotkey"
+                  aria-label={`${t("Clip key")}: ${k.hotkey}`}
+                  onClick={() => setBinding(i)}
+                  onKeyDown={binding === i ? (e) => bindKey(i, e) : undefined}
+                  onBlur={() => setBinding(null)}
+                >
+                  {binding === i ? t("Press a key…") : k.hotkey}
+                </button>
+                <select
+                  className="input"
+                  aria-label={t("Length for {key}", { key: k.hotkey })}
+                  value={k.seconds}
+                  onChange={(e) => setKeys(clipKeys.map((o, j) => (j === i ? { ...o, seconds: Number(e.target.value) } : o)))}
+                >
+                  {[...new Set([...LENGTHS, k.seconds])].sort((a, b) => a - b).map((s) => (
+                    <option key={s} value={s}>{lengthLabel(s, saved?.clips.quality ?? "medium")}</option>
+                  ))}
+                </select>
+                <button
+                  className="btn"
+                  aria-label={t("Remove {key}", { key: k.hotkey })}
+                  disabled={clipKeys.length < 2}
+                  onClick={() => setKeys(clipKeys.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </button>
+              </li>
             ))}
-          </select>
-        </label>
-        <div className="toggle">
-          <span>{t("Save clip hotkey")}</span>
-          <button
-            className="btn hotkey"
-            disabled={!saved}
-            aria-label={`${t("Save clip hotkey")}: ${saved?.clips.hotkey ?? ""}`}
-            onClick={() => setBinding(true)}
-            onKeyDown={binding ? bindKey : undefined}
-            onBlur={() => setBinding(false)}
-          >
-            {binding ? t("Press a key…") : saved?.clips.hotkey}
-          </button>
+            {clipKeys.length < SPARE_KEYS.length && (
+              <li>
+                <button className="btn" disabled={!saved} onClick={addKey}>{t("Add key")}</button>
+              </li>
+            )}
+          </ul>
         </div>
+        <label className="toggle">
+          <span>{voiceFetch !== null ? t("Downloading voice recognition… {pct}%", { pct: Math.round(voiceFetch * 100) }) : t("Save clips by voice")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            disabled={!saved || voiceFetch !== null}
+            checked={saved?.clips.voice ?? false}
+            onChange={(e) => enableVoice(e.target.checked)}
+          />
+        </label>
+        {saved?.clips.voice && (
+          <div className="toggle clip-keys">
+            <span>{t("Phrases (English)")}</span>
+            <ul>
+              {phrases.map((p, i) => (
+                <li key={`${i}-${p.phrase}`}>
+                  <input
+                    className="input clip-phrase"
+                    defaultValue={p.phrase}
+                    aria-label={t("Phrase {n}", { n: i + 1 })}
+                    placeholder="clip that"
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (!v) return void (e.target.value = p.phrase);
+                      if (v !== p.phrase) setPhrases(phrases.map((o, j) => (j === i ? { ...o, phrase: v } : o)));
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  />
+                  <select
+                    className="input"
+                    aria-label={t("Length for phrase {n}", { n: i + 1 })}
+                    value={p.seconds}
+                    onChange={(e) => setPhrases(phrases.map((o, j) => (j === i ? { ...o, seconds: Number(e.target.value) } : o)))}
+                  >
+                    {[...new Set([...LENGTHS, p.seconds])].sort((a, b) => a - b).map((s) => (
+                      <option key={s} value={s}>{lengthLabel(s, saved?.clips.quality ?? "medium")}</option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn"
+                    aria-label={t("Remove phrase {n}", { n: i + 1 })}
+                    disabled={phrases.length < 2}
+                    onClick={() => setPhrases(phrases.filter((_, j) => j !== i))}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button className="btn" onClick={() => setPhrases([...phrases, { phrase: "save the last five", seconds: 300 }])}>{t("Add phrase")}</button>
+              </li>
+            </ul>
+          </div>
+        )}
+        <label className="toggle">
+          <span>{t("Sound when a clip is saved")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            disabled={!saved}
+            checked={saved?.clips.sound ?? true}
+            onChange={(e) => setClips({ sound: e.target.checked })}
+          />
+        </label>
+        {saved?.clips.sound && (
+          <label className="toggle">
+            <span>{t("Sound volume")}</span>
+            <input
+              type="range"
+              className="clip-volume"
+              min={0}
+              max={100}
+              value={volume ?? saved.clips.volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              onPointerUp={commitVolume}
+              onKeyUp={commitVolume}
+            />
+          </label>
+        )}
         <label className="toggle">
           <span>{t("Quality")}</span>
           <select className="input" disabled={!saved} value={saved?.clips.quality ?? "medium"} onChange={(e) => setClips({ quality: e.target.value as ClipSettings["quality"] })}>
