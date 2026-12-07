@@ -271,16 +271,19 @@ export function ChessPage() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  function start() {
-    try {
-      localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
-    } catch {
-      // storage blocked: the choices just reset next time
+  /** `s` defaults to the setup screen's choices, which are remembered; a rematch passes its own. */
+  function start(s: Setup = setup) {
+    if (s === setup) {
+      try {
+        localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
+      } catch {
+        // storage blocked: the choices just reset next time
+      }
     }
     setSel(null);
     setPromo(null);
     setView(null);
-    setG(newGame(setup));
+    setG(newGame(s));
   }
 
   // The bot's turn.
@@ -453,7 +456,7 @@ export function ChessPage() {
             </select>
           </label>
           <div className="field-row">
-            <button className="btn-primary" onClick={start}>{t("Play")}</button>
+            <button className="btn-primary" onClick={() => start()}>{t("Play")}</button>
           </div>
         </section>
       </section>
@@ -629,7 +632,12 @@ export function ChessPage() {
           )}
           <div className="field-row">
             {g.over.over ? (
-              <button className="btn-primary" onClick={() => setG(null)}>{t("New game")}</button>
+              <>
+                <button className="btn-primary" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
+                  {t("Rematch")}
+                </button>
+                <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
+              </>
             ) : (
               <button className="btn" onClick={() => setG({ ...g, over: { over: true, winner: bot, reason: "resign" } })}>
                 {t("Resign")}

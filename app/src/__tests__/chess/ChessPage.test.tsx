@@ -52,3 +52,15 @@ test("accuracy_averages_each_side", () => {
   const g = { ...newGame({ level: "easy", color: "w", clock: "none" }), acc: [100, 50, 80, null] };
   expect(accuracy(g)).toEqual([90, 50]);
 });
+
+test("rematch_swaps_colours_and_keeps_the_rest", () => {
+  localStorage.setItem("sovereign-chess", JSON.stringify({ level: "easy", color: "w", clock: "none" }));
+  render(<ChessPage />);
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  fireEvent.click(screen.getByRole("button", { name: "Resign" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rematch" }));
+  // Now Black: the board is turned, so a8 is at the bottom right and White's pawns are at the top.
+  expect(screen.getByRole("button", { name: "Resign" })).toBeInTheDocument();
+  expect(screen.getAllByRole("button").find((b) => /white pawn|black pawn|^[a-h][1-8]/.test(b.getAttribute("aria-label") ?? ""))?.getAttribute("aria-label")).toMatch(/^h1/);
+  expect(JSON.parse(localStorage.getItem("sovereign-chess")!).color).toBe("w"); // the saved choice stays
+});

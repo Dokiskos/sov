@@ -207,6 +207,7 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "Rematch": "Rövanş",
   "Link playit.gg": "playit.gg'yi bağla",
   "Waiting for approval…": "Onay bekleniyor…",
   "Link playit.gg first": "Önce playit.gg'yi bağla",
