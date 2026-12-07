@@ -29,7 +29,7 @@ Son güncelleme: 6 Aralık 2026. (Eski adı Doki Launcher.)
 21. **Spotify:** Doki içinden Spotify hesabıyla giriş (resmî Web API, OAuth PKCE). Çalma listelerini görme, şarkı arama, listeye şarkı ekleme/çıkarma; bilgisayardaki Spotify uygulamasını kumanda etme (oynat/durdur/sonraki, Premium gerekir). Sesin Doki'nin içinden çalınması (Web Playback SDK) WebView2'de DRM nedeniyle büyük ihtimalle çalışmaz, denenecek. Spotify Developer Dashboard'da ücretsiz uygulama kaydı gerekir; geliştirme modunda kullanıcılar e-postayla tek tek eklenir (arkadaş grubu için yeterli).
 
 23. **Hesap:** e-postayla hesap açma (doğrulama e-postası, şifre sıfırlama) ya da Discord/Microsoft ile giriş. Sosyal kısımla (sunucu, sohbet, arkadaşlar, kozmetikler) birlikte yapılır, çünkü sunucu gerektiriyor.
-24. **Tanıtım videoları:** client yeterince iyi olunca TikTok, YouTube ve Instagram için kısa videolar (uygulamadan ekran kayıtları: oyunlar, satranç, Minecraft sunucusu).
+24. **Tanıtım videoları:** client yeterince iyi olunca TikTok, YouTube ve Instagram için kısa videolar (yaklaşık 30 saniye, dikey; ilk 5 saniyede izleyiciyi yakalayan bir giriş; uygulamadan ekran kayıtları: oyunlar, satranç, Minecraft sunucusu).
 
 ## Şimdilik yok
 
