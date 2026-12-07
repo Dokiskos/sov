@@ -212,29 +212,27 @@ fn valid_fen(fen: &str) -> Result<(), String> {
 }
 
 /// Runs `f` on the engine, starting it if needed; a crashed or closed engine is started again once.
-fn with_engine<T: Send + 'static>(
+async fn with_engine<T: Send + 'static>(
     app: AppHandle,
     f: impl Fn(&mut Proc) -> std::io::Result<T> + Send + 'static,
-) -> impl std::future::Future<Output = Result<T, String>> {
-    async move {
-        tauri::async_runtime::spawn_blocking(move || {
-            let exe = dir(&app)?.join("stockfish.exe");
-            let engine = app.state::<Engine>();
-            let mut g = engine.0.lock().map_err(|e| e.to_string())?;
-            for _ in 0..2 {
-                if g.is_none() {
-                    *g = Some(Proc::start(&exe).map_err(|e| format!("Chess engine could not start: {e}"))?);
-                }
-                match f(g.as_mut().unwrap()) {
-                    Ok(v) => return Ok(v),
-                    Err(_) => *g = None,
-                }
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let exe = dir(&app)?.join("stockfish.exe");
+        let engine = app.state::<Engine>();
+        let mut g = engine.0.lock().map_err(|e| e.to_string())?;
+        for _ in 0..2 {
+            if g.is_none() {
+                *g = Some(Proc::start(&exe).map_err(|e| format!("Chess engine could not start: {e}"))?);
             }
-            Err("Chess engine stopped".into())
-        })
-        .await
-        .map_err(|e| e.to_string())?
-    }
+            match f(g.as_mut().unwrap()) {
+                Ok(v) => return Ok(v),
+                Err(_) => *g = None,
+            }
+        }
+        Err("Chess engine stopped".into())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

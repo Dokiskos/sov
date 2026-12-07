@@ -43,12 +43,12 @@ fn extract(exe: &Path) -> Option<image::RgbaImage> {
             let rows = GetDIBits(dc, info.hbmColor, 0, h as u32, px.as_mut_ptr().cast(), &mut bi, DIB_RGB_COLORS);
             DeleteDC(dc);
             (rows != 0 && w > 0 && h > 0).then(|| {
-                for p in px.chunks_exact_mut(4) {
+                for p in px.as_chunks_mut::<4>().0 {
                     p.swap(0, 2); // BGRA -> RGBA
                 }
                 // shortcut: icons without an alpha channel (old 24-bit) are shown fully opaque, not mask-cut.
-                if px.chunks_exact(4).all(|p| p[3] == 0) {
-                    px.chunks_exact_mut(4).for_each(|p| p[3] = 255);
+                if px.as_chunks::<4>().0.iter().all(|p| p[3] == 0) {
+                    px.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p[3] = 255);
                 }
                 image::RgbaImage::from_raw(w as u32, h as u32, px)
             })

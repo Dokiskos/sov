@@ -79,7 +79,7 @@ fn backups_of(instance: &Path, folder: &str) -> Vec<Backup> {
             Some(Backup { size: e.metadata().map(|m| m.len()).unwrap_or(0), file, time })
         })
         .collect();
-    v.sort_by(|a, b| b.time.cmp(&a.time));
+    v.sort_by_key(|b| std::cmp::Reverse(b.time));
     v
 }
 
@@ -100,7 +100,7 @@ pub fn list(instance: &Path) -> Vec<World> {
             }
         })
         .collect();
-    v.sort_by(|a, b| b.last_played.cmp(&a.last_played));
+    v.sort_by_key(|w| std::cmp::Reverse(w.last_played));
     v
 }
 

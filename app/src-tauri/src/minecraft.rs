@@ -66,11 +66,10 @@ impl McState {
     pub fn new(root: PathBuf) -> Self {
         let paths = McPaths { root };
         let mut store = ProfileStore::load(&paths.profiles_file());
-        if rename_old_defaults(&mut store) {
-            if let Err(e) = store.save(&paths.profiles_file()) {
+        if rename_old_defaults(&mut store)
+            && let Err(e) = store.save(&paths.profiles_file()) {
                 log::warn!("could not save renamed profiles: {e}");
             }
-        }
         McState { paths, inner: Mutex::new(McInner { store, ..Default::default() }) }
     }
 
@@ -257,11 +256,10 @@ fn guarded<T>(instance: &Path, f: impl FnOnce() -> Result<T, McError>) -> Result
     };
     let before = latest();
     let r = f();
-    if r.is_err() && latest() != before {
-        if let Err(e) = mods::undo_last(instance) {
+    if r.is_err() && latest() != before
+        && let Err(e) = mods::undo_last(instance) {
             log::warn!("başarısız mod değişikliği geri alınamadı: {e}");
         }
-    }
     let _ = std::fs::remove_dir_all(mods::staging_dir(instance));
     r.map_err(err)
 }
@@ -959,11 +957,10 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         let enabled = ModIndex::load(&instance).mods.iter().filter(|m| m.enabled).count();
         entry.ram_mb = Some(official::auto_ram_mb(total_memory_mb(), enabled));
     }
-    if p.kind == ProfileKind::DokiClient {
-        if let Err(e) = aurum_minecraft::doki_client::uncap_fps(&instance) {
+    if p.kind == ProfileKind::DokiClient
+        && let Err(e) = aurum_minecraft::doki_client::uncap_fps(&instance) {
             log::warn!("FPS limit not lifted: {e}");
         }
-    }
     let now = now_unix();
     official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
 

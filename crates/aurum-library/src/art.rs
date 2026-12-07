@@ -344,8 +344,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let mut s = mockito::Server::new();
         let u = s.url();
-        let ms = vec![
-            s.mock("GET", "/search/autocomplete/Ate%C5%9F%20Oyunu")
+        let ms = [s.mock("GET", "/search/autocomplete/Ate%C5%9F%20Oyunu")
                 .with_body(r#"{"success":true,"data":[{"id":7}]}"#)
                 .create(),
             s.mock("GET", "/heroes/game/7")
@@ -355,8 +354,7 @@ mod tests {
                 .with_body(format!(r#"{{"data":[{{"url":"{u}/l.png"}}]}}"#))
                 .create(),
             s.mock("GET", "/h.jpg").with_body("H").create(),
-            s.mock("GET", "/l.png").with_body("L").create(),
-        ];
+            s.mock("GET", "/l.png").with_body("L").create()];
         let mut g = game(Source::Epic, "e1", "Ateş Oyunu");
         resolver(d.path(), Some("k"), u).fill(&mut g);
         assert!(g.art.hero.unwrap().ends_with("epic_e1/hero.jpg"));
@@ -429,16 +427,14 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let mut s = mockito::Server::new();
         let u = s.url();
-        let ms = vec![
-            epic_mock(
+        let ms = [epic_mock(
                 &mut s,
                 &format!(
                     r#"{{"type":"Thumbnail","url":"{u}/t.jpg"}},{{"type":"DieselGameBox","url":"{u}/h.jpg"}},{{"type":"DieselGameBoxLogo","url":"{u}/l.png"}}"#
                 ),
             ),
             s.mock("GET", "/h.jpg").with_body("H").create(),
-            s.mock("GET", "/l.png").with_body("L").create(),
-        ];
+            s.mock("GET", "/l.png").with_body("L").create()];
         let mut g = epic_game("Among Us");
         epic_resolver(d.path(), u).fill(&mut g);
         assert_eq!(std::fs::read(g.art.hero.unwrap()).unwrap(), b"H");

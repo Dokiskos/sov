@@ -712,7 +712,7 @@ mod tests {
             .match_query(Matcher::Any)
             .with_body(ver("sodium", r#"[{"project_id":"lib","version_id":"vlib","dependency_type":"required"}]"#, "http://x/s.jar", "aa"))
             .create();
-        let b = s.mock("GET", "/version/vlib").with_body(pin_json.to_string()).create();
+        let b = s.mock("GET", "/version/vlib").with_body(pin_json).create();
         (a, b)
     }
 
