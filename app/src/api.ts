@@ -95,7 +95,24 @@ export const mcWorlds = (id: string) => invoke<World[]>("mc_worlds", { id });
 export const mcWorldBackup = (id: string, folder: string) => invoke<void>("mc_world_backup", { id, folder });
 export const mcWorldRestore = (id: string, folder: string, file: string) => invoke<void>("mc_world_restore", { id, folder, file });
 
-export interface ServerSettings { level: string; difficulty: string; gamemode: string; pvp: boolean }
+export interface ServerSettings {
+  level: string;
+  difficulty: string;
+  gamemode: string;
+  pvp: boolean;
+  motd: string;
+  max_players: number;
+  view_distance: number;
+  simulation_distance: number;
+  hardcore: boolean;
+  allow_flight: boolean;
+  whitelist: boolean;
+  spawn_protection: number;
+  allow_nether: boolean;
+  command_blocks: boolean;
+  seed: string;
+  cracked: boolean;
+}
 export interface ServerView { running: boolean; starting: boolean; address: string | null; address_error?: string | null; log: string[]; eula: boolean; busy: boolean; settings: ServerSettings; total_mb: number; playit: boolean }
 /** Opens playit.gg to approve this PC and waits for it (up to 10 minutes). */
 export const playitLink = () => invoke<void>("playit_link");

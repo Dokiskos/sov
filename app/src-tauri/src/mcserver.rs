@@ -167,7 +167,7 @@ fn start(
             .ok_or("No Fabric version for this Minecraft version")?,
     };
     push(sh, format!("Preparing the server for Minecraft {}…", p.mc_version));
-    let jar = prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new()).map_err(|e| e.to_string())?;
+    let jar = prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new(), settings.cracked).map_err(|e| e.to_string())?;
     let java = JavaFinder::default_windows()
         .find()
         .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;

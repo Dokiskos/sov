@@ -6,6 +6,23 @@ import { t } from "../../i18n";
 const DIFFICULTY: Record<string, string> = { peaceful: "Peaceful", easy: "Easy", normal: "Normal", hard: "Hard" };
 const GAMEMODE: Record<string, string> = { survival: "Survival", creative: "Creative", adventure: "Adventure" };
 
+type NumKey = "max_players" | "view_distance" | "simulation_distance" | "spawn_protection";
+type FlagKey = "hardcore" | "allow_flight" | "whitelist" | "allow_nether" | "command_blocks" | "cracked";
+const NUMBERS: [NumKey, string, number, number][] = [
+  ["max_players", "Max players", 1, 200],
+  ["view_distance", "View distance", 2, 32],
+  ["simulation_distance", "Simulation distance", 2, 32],
+  ["spawn_protection", "Spawn protection", 0, 64],
+];
+const SWITCHES: [FlagKey, string][] = [
+  ["whitelist", "Whitelist only"],
+  ["hardcore", "Hardcore"],
+  ["allow_flight", "Allow flight"],
+  ["allow_nether", "Nether"],
+  ["command_blocks", "Command blocks"],
+  ["cracked", "Players without an account (adds a login plugin)"],
+];
+
 interface Props {
   profile: McProfileView;
   notify: Notify;
@@ -144,6 +161,36 @@ export function ServerPanel({ profile: p, notify }: Props) {
             <span>PvP</span>
             <input type="checkbox" role="switch" className="switch" checked={form.pvp} onChange={(e) => setForm({ ...form, pvp: e.target.checked })} />
           </label>
+          <details className="mc-field mc-server-more">
+            <summary className="field-label">{t("More settings")}</summary>
+            <label className="mc-field">
+              <span className="field-help">{t("Server description")}</span>
+              <input className="input" maxLength={120} value={form.motd} onChange={(e) => setForm({ ...form, motd: e.target.value })} />
+            </label>
+            {NUMBERS.map(([key, label, min, max]) => (
+              <label key={key} className="toggle">
+                <span>{t(label)}</span>
+                <input
+                  className="input mc-num"
+                  type="number"
+                  min={min}
+                  max={max}
+                  value={form[key]}
+                  onChange={(e) => setForm({ ...form, [key]: Math.min(max, Math.max(min, Number(e.target.value) || min)) })}
+                />
+              </label>
+            ))}
+            {SWITCHES.map(([key, label]) => (
+              <label key={key} className="toggle">
+                <span>{t(label)}</span>
+                <input type="checkbox" role="switch" className="switch" checked={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.checked })} />
+              </label>
+            ))}
+            <label className="mc-field">
+              <span className="field-help">{t("Seed (new worlds)")}</span>
+              <input className="input" maxLength={64} value={form.seed} onChange={(e) => setForm({ ...form, seed: e.target.value })} />
+            </label>
+          </details>
           <label className="toggle">
             <span>{t("RAM: automatic")}</span>
             <input type="checkbox" role="switch" className="switch" checked={ram === null} onChange={(e) => setRam(e.target.checked ? null : 4096)} />

@@ -6,7 +6,7 @@ import { profile } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
 
-const settings = { level: "world", difficulty: "normal", gamemode: "survival", pvp: true };
+const settings = { level: "world", difficulty: "normal", gamemode: "survival", pvp: true, motd: "Hi", max_players: 20, view_distance: 10, simulation_distance: 10, hardcore: false, allow_flight: false, whitelist: false, spawn_protection: 16, allow_nether: true, command_blocks: false, seed: "", cracked: false };
 const off = { running: false, starting: false, address: null, log: [], eula: false, busy: false, total_mb: 16384, settings, playit: true };
 
 beforeEach(() => vi.mocked(invoke).mockReset());
@@ -56,4 +56,16 @@ test("a_chosen_ram_limit_is_sent_and_remembered", async () => {
   unmount();
   render(<ServerPanel profile={profile({ loader: "fabric" })} notify={() => {}} />);
   expect(await screen.findByRole("slider", { name: "Server RAM" })).toHaveValue("6144");
+});
+
+test("more_settings_reach_the_server", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_server_status" ? { ...off, eula: true } : cmd === "mc_worlds" ? [] : undefined));
+  render(<ServerPanel profile={profile({ loader: "fabric" })} notify={() => {}} />);
+  fireEvent.click(await screen.findByRole("switch", { name: "Players without an account (adds a login plugin)" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Max players" }), { target: { value: "8" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start server" }));
+  expect(invoke).toHaveBeenCalledWith(
+    "mc_server_start",
+    expect.objectContaining({ settings: expect.objectContaining({ cracked: true, max_players: 8 }) }),
+  );
 });

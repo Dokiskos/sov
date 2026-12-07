@@ -220,3 +220,5 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-thumb .mc-origin svg { height: 62%; filter: none; }
 .mc-origin-curseforge { --origin: #f16436; }
 .mc-origin-modrinth { --origin: #1bd96a; }
+.mc-server-more { display: flex; flex-direction: column; gap: 4px; }
+.mc-num { width: 84px; }
