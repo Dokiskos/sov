@@ -133,6 +133,7 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
           )}
         </div>
       )}
+      {on && v?.dpi_tool && <p className="mc-error">{t("{tool} is on: nobody else can join while it runs. Close it while you host.", { tool: v.dpi_tool })}</p>}
       {on && (
         // The host joins locally: through the public address the game would go out to playit and back.
         <div className="mc-server-address mc-server-local">

@@ -87,3 +87,10 @@ test("voice_chat_switch_is_sent_with_start", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Start server" }));
   expect(invoke).toHaveBeenCalledWith("mc_server_start", expect.objectContaining({ voice: false }));
 });
+
+test("warns_when_zapret_blocks_friends", async () => {
+  const on = { ...off, running: true, eula: true, address: "a.tun.ply.gg", dpi_tool: "zapret" };
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_server_status" ? on : cmd === "mc_worlds" ? [] : undefined));
+  render(<ServerPanel id={profile().id} worldsOf={profile().id} notify={() => {}} />);
+  expect(await screen.findByText(/zapret is on/)).toBeInTheDocument();
+});

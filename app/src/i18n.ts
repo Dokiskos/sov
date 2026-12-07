@@ -353,6 +353,7 @@ const TR: Record<string, string> = {
   "Time's up. You lose": "Süre bitti. Kaybettin",
   "You resigned": "Pes ettin",
   "Voice chat": "Sesli sohbet",
+  "{tool} is on: nobody else can join while it runs. Close it while you host.": "{tool} açık: o çalışırken kimse giremez. Sunucu açıkken kapat.",
   "RAM: automatic": "RAM: otomatik",
   Resolution: "Çözünürlük",
   Width: "Genişlik",

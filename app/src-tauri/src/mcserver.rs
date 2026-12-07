@@ -55,6 +55,42 @@ pub struct ServerView {
     pub total_mb: u64,
     /// Simple Voice Chat is on
     pub voice: bool,
+    /// an anti-censorship tool that rewrites packets (zapret, GoodbyeDPI) runs while the server
+    /// does: it garbles playit's connections, so nobody else can join
+    pub dpi_tool: Option<&'static str>,
+}
+
+fn dpi_tool_in<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
+    let mut found = None;
+    for n in names {
+        let n = n.to_lowercase();
+        if n == "winws.exe" || n == "winws2.exe" {
+            return Some("zapret");
+        }
+        if n.starts_with("goodbyedpi") {
+            found = Some("GoodbyeDPI");
+        }
+    }
+    found
+}
+
+/// Looked up at most every 5 s: the panel asks every second.
+fn dpi_tool() -> Option<&'static str> {
+    use std::sync::OnceLock;
+    use std::time::Instant;
+    static LAST: OnceLock<Mutex<Option<(Instant, Option<&'static str>)>>> = OnceLock::new();
+    let mut last = LAST.get_or_init(Default::default).lock().ok()?;
+    if let Some((at, tool)) = *last {
+        if at.elapsed() < Duration::from_secs(5) {
+            return tool;
+        }
+    }
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    let tool = dpi_tool_in(sys.processes().values().filter_map(|p| p.name().to_str()));
+    *last = Some((Instant::now(), tool));
+    tool
 }
 
 fn push(sh: &Arc<Mutex<Shared>>, line: String) {
@@ -80,6 +116,11 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
     let s = app.state::<McServer>();
     let s = s.0.lock().map_err(|e| e.to_string())?;
     let mine = s.id.as_deref() == Some(id.as_str());
+    let running = mine && s.running;
+    drop(s);
+    let dpi_tool = if running { dpi_tool() } else { None };
+    let s = app.state::<McServer>();
+    let s = s.0.lock().map_err(|e| e.to_string())?;
     Ok(ServerView {
         running: mine && s.running,
         starting: mine && s.starting,
@@ -92,6 +133,7 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
         total_mb: total_memory_mb(),
         playit: crate::playit::secret(&app).is_some(),
         voice: servers::voice_on(&dir),
+        dpi_tool,
     })
 }
 
@@ -390,6 +432,13 @@ pub fn stop_on_exit(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::server_ram;
+
+    #[test]
+    fn packet_rewriting_tools_are_noticed() {
+        assert_eq!(super::dpi_tool_in(["explorer.exe", "winws2.exe"]), Some("zapret"));
+        assert_eq!(super::dpi_tool_in(["GoodbyeDPI.exe"]), Some("GoodbyeDPI"));
+        assert_eq!(super::dpi_tool_in(["java.exe", "playitd.exe"]), None);
+    }
 
     #[test]
     fn ram_choice_is_kept_within_the_pc() {

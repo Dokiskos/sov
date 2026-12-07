@@ -29,10 +29,10 @@ pub struct Tunnel {
 }
 
 pub const GAME: Tunnel = Tunnel { tunnel_type: "minecraft-java", port_type: "tcp", port: 25565, name: "Sovereign Client", by_name: false };
-/// Simple Voice Chat's UDP port. playit's free plan takes no custom UDP tunnel without a
-/// description, but its Bedrock type is plain UDP to any port (checked 2026-12-07).
+/// Simple Voice Chat's UDP port: playit's own type for it (its site's id, 2026-12-08). The
+/// Bedrock type the app used before passes only Bedrock's RakNet packets, so voice never got through.
 pub const VOICE: Tunnel = Tunnel {
-    tunnel_type: "minecraft-bedrock",
+    tunnel_type: "mc-simple-voice-chat",
     port_type: "udp",
     port: aurum_minecraft::servers::VOICE_PORT,
     name: "Sovereign Voice",
@@ -183,6 +183,17 @@ pub fn mc_tunnel_ids(rundata: &Value) -> Vec<String> {
         .collect()
 }
 
+/// The voice tunnel older versions made, as a Bedrock one: replaced by the voice chat type.
+fn old_voice_ids(rundata: &Value) -> Vec<String> {
+    rundata["tunnels"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|t| t["tunnel_type"] == "minecraft-bedrock" && t["name"] == VOICE.name)
+        .filter_map(|t| t["id"].as_str().map(str::to_string))
+        .collect()
+}
+
 fn already_gone(error: &str) -> bool {
     let e = error.to_lowercase();
     e.contains("notfound") || e.contains("not found")
@@ -226,6 +237,9 @@ pub fn address(key: &str, kind: &Tunnel) -> Result<String, String> {
     }
     let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| kind.is(t)));
     if !pending {
+        for id in old_voice_ids(&run).into_iter().filter(|_| kind.name == VOICE.name) {
+            let _ = call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key));
+        }
         let agent = run["agent_id"].as_str().ok_or("playit: no agent id")?;
         // This form of the request is the one playit accepts (its "/v1/tunnels/create" turned the
         // agent-config form down with "failed to parse body", checked 2026-12-07).
@@ -325,10 +339,12 @@ mod tests {
         assert_eq!(tunnel_address(&json!({ "tunnels": [] }), &GAME), None);
         // A Bedrock tunnel of the user's own is not the voice chat's.
         let run = json!({ "tunnels": [
-            { "tunnel_type": "minecraft-bedrock", "name": "My Bedrock", "display_address": "a.ply.gg:1" },
-            { "tunnel_type": "minecraft-bedrock", "name": "Sovereign Voice", "display_address": "b.ply.gg:2" },
+            { "id": "u", "tunnel_type": "minecraft-bedrock", "name": "My Bedrock", "display_address": "a.ply.gg:1" },
+            { "id": "old", "tunnel_type": "minecraft-bedrock", "name": "Sovereign Voice", "display_address": "b.ply.gg:2" },
+            { "id": "new", "tunnel_type": "mc-simple-voice-chat", "name": "Sovereign Voice", "display_address": "c.ply.gg:3" },
         ]});
-        assert_eq!(tunnel_address(&run, &VOICE).as_deref(), Some("b.ply.gg:2"));
+        assert_eq!(tunnel_address(&run, &VOICE).as_deref(), Some("c.ply.gg:3"));
+        assert_eq!(old_voice_ids(&run), ["old"]); // the user's own Bedrock tunnel stays
     }
 
     #[test]
