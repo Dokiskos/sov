@@ -125,6 +125,7 @@ pub fn run() {
             mcserver::mc_server_start,
             mcserver::mc_server_command,
             mcserver::mc_server_stop,
+            commands::discord_status,
             commands::list_games,
             commands::rescan,
             commands::hide_game,

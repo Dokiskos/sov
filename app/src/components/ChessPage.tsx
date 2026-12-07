@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chessBestMove, chessEngineInstall, chessEngineReady, onChessEngineProgress } from "../api";
+import { chessBestMove, chessEngineInstall, chessEngineReady, discordStatus, onChessEngineProgress } from "../api";
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
 import { stockfishEval, uci } from "../chess/stockfish";
 import { PieceSvg } from "../chess/pieces";
@@ -300,6 +300,13 @@ export function ChessPage() {
       live = false;
     };
   }, [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Discord shows the game while it lasts (no-op outside the app).
+  const playing = g && !g.over.over ? `${t("Chess")} · ${t("Bot")} ${t(LEVEL_LABEL[g.level])}` : null;
+  useEffect(() => {
+    discordStatus(playing).catch(() => {});
+    return () => void discordStatus(null).catch(() => {});
+  }, [playing]);
 
   // A sound for each move, and one when the game ends.
   useEffect(() => {

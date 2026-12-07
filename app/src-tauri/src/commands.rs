@@ -416,6 +416,16 @@ fn unix_now() -> i64 {
 }
 
 /// Opens the Terms or the Privacy Policy on GitHub in the browser (only these two addresses).
+/// Discord status for something inside the app (chess). A running game keeps its own status.
+#[tauri::command]
+pub fn discord_status(text: Option<String>, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
+    if lock(&state)?.running.is_some() {
+        return Ok(());
+    }
+    app.state::<Presence>().send(text.map_or(discord::Msg::Idle, discord::Msg::Playing));
+    Ok(())
+}
+
 #[tauri::command]
 pub fn open_doc(doc: String) -> Result<(), String> {
     let url = match doc.as_str() {
