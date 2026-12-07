@@ -23,10 +23,16 @@ import { useDebounced } from "./ModsPanel";
 import { t } from "../../i18n";
 import "./minecraft.css";
 
-const KIND_LABEL: Record<ServerKind, string> = { vanilla: "Vanilla", fabric: "Fabric", paper: "Paper" };
+const KIND_LABEL: Record<ServerKind, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", paper: "Paper" };
 const CONTENT_LABEL: Record<ServerContent, string> = { mod: "Mods", plugin: "Plugins", datapack: "Datapacks" };
 /** What each kind of server takes: mods on Fabric, plugins on Paper, datapacks everywhere. */
-export const CONTENTS: Record<ServerKind, ServerContent[]> = { vanilla: ["datapack"], fabric: ["mod", "datapack"], paper: ["plugin", "datapack"] };
+export const CONTENTS: Record<ServerKind, ServerContent[]> = {
+  vanilla: ["datapack"],
+  fabric: ["mod", "datapack"],
+  forge: ["mod", "datapack"],
+  neoforge: ["mod", "datapack"],
+  paper: ["plugin", "datapack"],
+};
 const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 /** Minecraft servers of their own: any version, Vanilla, Fabric or Paper, with their content. */
@@ -95,7 +101,7 @@ export function ServersPage({ notify }: { notify: Notify }) {
             <button className="btn mc-danger" onClick={() => remove(server)}>{t("Delete")}</button>
           </header>
           {tab === "server" ? (
-            <ServerPanel key={server.id} id={server.id} supported notify={notify} />
+            <ServerPanel key={server.id} id={server.id} notify={notify} />
           ) : (
             <ServerContentPanel key={server.id} server={server} notify={notify} />
           )}
@@ -157,10 +163,10 @@ export function NewServerModal({ notify, onClose, onCreated }: { notify: Notify;
           <input className="input" maxLength={64} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="mc-types" role="radiogroup" aria-label={t("Type")}>
-          {(["vanilla", "fabric", "paper"] as ServerKind[]).map((k) => (
+          {(Object.keys(KIND_LABEL) as ServerKind[]).map((k) => (
             <button key={k} role="radio" aria-checked={kind === k} className={`mc-type${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>
               <b>{KIND_LABEL[k]}</b>
-              <small>{t(k === "vanilla" ? "Plain Minecraft" : k === "fabric" ? "Mods" : "Plugins")}</small>
+              <small>{t(k === "vanilla" ? "Plain Minecraft" : k === "paper" ? "Plugins" : "Mods")}</small>
             </button>
           ))}
         </div>

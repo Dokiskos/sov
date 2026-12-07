@@ -120,7 +120,7 @@ export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_stat
 export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null) =>
   invoke<void>("mc_server_start", { id, accept, settings, world, ramMb });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
-export type ServerKind = "vanilla" | "fabric" | "paper";
+export type ServerKind = "vanilla" | "fabric" | "forge" | "neoforge" | "paper";
 export type ServerContent = "mod" | "plugin" | "datapack";
 export interface ServerMeta { id: string; name: string; mc: string; kind: ServerKind; created: number }
 export const mcServers = () => invoke<ServerMeta[]>("mc_servers");

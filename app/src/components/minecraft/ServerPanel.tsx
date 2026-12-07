@@ -27,14 +27,13 @@ interface Props {
   /** a profile's id, or a server of its own ("srv…") */
   id: string;
   /** this server can run (profiles: Fabric and vanilla only) */
-  supported: boolean;
   /** a profile whose single-player worlds can be played on the server */
   worldsOf?: string;
   notify: Notify;
 }
 
 /** Runs a server on this PC (a profile's, or one of its own); friends join with the address. */
-export function ServerPanel({ id, supported, worldsOf, notify }: Props) {
+export function ServerPanel({ id, worldsOf, notify }: Props) {
   const [v, setV] = useState<ServerView | null>(null);
   const [accept, setAccept] = useState(false);
   const [cmd, setCmd] = useState("");
@@ -57,7 +56,6 @@ export function ServerPanel({ id, supported, worldsOf, notify }: Props) {
 
   // The server keeps no event stream to the page: it is read once a second while the panel is open.
   useEffect(() => {
-    if (!supported) return;
     let live = true;
     const read = () => mcServerStatus(id).then((s) => live && setV(s)).catch(() => {});
     read();
@@ -66,15 +64,15 @@ export function ServerPanel({ id, supported, worldsOf, notify }: Props) {
       live = false;
       clearInterval(timer);
     };
-  }, [id, supported]);
+  }, [id]);
 
   // The form starts from the server's saved settings; the player's worlds can be played on it.
   useEffect(() => {
     if (v && !form) setForm(v.settings);
   }, [v, form]);
   useEffect(() => {
-    if (supported && worldsOf) mcWorlds(worldsOf).then((w) => setWorlds(w.map((x) => x.folder))).catch(() => {});
-  }, [worldsOf, supported]);
+    if (worldsOf) mcWorlds(worldsOf).then((w) => setWorlds(w.map((x) => x.folder))).catch(() => {});
+  }, [worldsOf]);
 
   useEffect(() => {
     const el = logRef.current;
@@ -107,14 +105,6 @@ export function ServerPanel({ id, supported, worldsOf, notify }: Props) {
     } catch {
       notify(t("Could not copy"));
     }
-  }
-
-  if (!supported) {
-    return (
-      <div className="mc-panel-body">
-        <p className="mc-modal-sub">{t("Servers work with Fabric and vanilla profiles")}</p>
-      </div>
-    );
   }
 
   const on = !!v?.running;

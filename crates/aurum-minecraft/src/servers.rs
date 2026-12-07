@@ -1,5 +1,5 @@
-//! Servers of their own (not tied to a profile), in `<root>/servers/<id>`: a Vanilla, Fabric
-//! (mods) or Paper (plugins) server of any Minecraft version, with datapacks for its world.
+//! Servers of their own (not tied to a profile), in `<root>/servers/<id>`: a Vanilla, Fabric,
+//! Forge, NeoForge (mods) or Paper (plugins) server of any Minecraft version, with datapacks for its world.
 //! The run itself (EULA, settings, playit, console) is shared with profile servers.
 
 use std::path::{Path, PathBuf};
@@ -17,7 +17,21 @@ use crate::{Loader, LoaderMeta, McError};
 pub enum ServerKind {
     Vanilla,
     Fabric,
+    Forge,
+    NeoForge,
     Paper,
+}
+
+impl ServerKind {
+    /// The mod loader its mods are for (Paper and Vanilla take none).
+    pub fn loader(self) -> Loader {
+        match self {
+            ServerKind::Fabric => Loader::Fabric,
+            ServerKind::Forge => Loader::Forge,
+            ServerKind::NeoForge => Loader::NeoForge,
+            ServerKind::Vanilla | ServerKind::Paper => Loader::Vanilla,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -57,10 +71,10 @@ impl Content {
         }
     }
 
-    /// Whether this kind of server takes it: mods on Fabric, plugins on Paper, datapacks everywhere.
+    /// Whether this kind of server takes it: mods on a mod loader, plugins on Paper, datapacks everywhere.
     pub fn fits(self, kind: ServerKind) -> bool {
         match self {
-            Content::Mod => kind == ServerKind::Fabric,
+            Content::Mod => kind.loader() != Loader::Vanilla,
             Content::Plugin => kind == ServerKind::Paper,
             Content::Datapack => true,
         }
@@ -164,7 +178,7 @@ pub fn add_from_modrinth(server_dir: &Path, meta: &ServerMeta, c: Content, proje
     }
     let to = content_dir(server_dir, c);
     let files = if c == Content::Mod {
-        modrinth.resolve(project_id, &meta.mc, Loader::Fabric, &[])?
+        modrinth.resolve(project_id, &meta.mc, meta.kind.loader(), &[])?
     } else {
         vec![modrinth.pack_file(project_id, &meta.mc, c.project_type())?]
     };
@@ -220,19 +234,21 @@ fn download_to(url: &str, to: &Path) -> Result<Vec<u8>, McError> {
     Ok(bytes)
 }
 
-/// The jar to run, fetched the first time: Mojang's server, Fabric's server launcher, or Paper's
-/// newest stable build (checked against its published SHA-256).
-pub fn prepare_jar(server_dir: &Path, meta: &ServerMeta, loaders: &LoaderMeta, mojang: &Mojang, paper_base: &str) -> Result<PathBuf, McError> {
+/// What to run (the java arguments after the memory flags), fetched the first time: Mojang's
+/// server, Fabric's server launcher, Paper's newest stable build (checked against its published
+/// SHA-256), or a Forge/NeoForge server set up by its installer.
+pub fn prepare_server(server_dir: &Path, meta: &ServerMeta, loaders: &LoaderMeta, mojang: &Mojang, paper_base: &str, java: &Path) -> Result<Vec<String>, McError> {
     std::fs::create_dir_all(server_dir)?;
     let mc = &meta.mc;
-    match meta.kind {
+    let jar = match meta.kind {
+        ServerKind::Forge | ServerKind::NeoForge => return loaders.install_server(meta.kind.loader(), mc, None, java, server_dir),
         ServerKind::Vanilla => {
             let jar = server_dir.join(format!("minecraft-server-{mc}.jar"));
             if !jar.is_file() {
                 // shortcut: trusts HTTPS from Mojang without checking the SHA-1 it lists, until a sha1 crate is around
                 download_to(&mojang.server_jar_url(mc)?, &jar)?;
             }
-            Ok(jar)
+            jar
         }
         ServerKind::Fabric => {
             let loader = loaders
@@ -246,7 +262,7 @@ pub fn prepare_jar(server_dir: &Path, meta: &ServerMeta, loaders: &LoaderMeta, m
                 let bytes = http()?.get(url).send()?.error_for_status()?.bytes()?;
                 aurum_library::write_atomic(&jar, &bytes)?;
             }
-            Ok(jar)
+            jar
         }
         ServerKind::Paper => {
             let builds: Vec<PaperBuild> = http()?
@@ -269,21 +285,22 @@ pub fn prepare_jar(server_dir: &Path, meta: &ServerMeta, loaders: &LoaderMeta, m
                     return Err(McError::Hash { file: file.name });
                 }
             }
-            Ok(jar)
+            jar
         }
-    }
+    };
+    Ok(vec!["-jar".into(), jar.to_string_lossy().into_owned()])
 }
 
 /// Players without an account need a password login on the server: added when `cracked` is on
-/// (EasyAuth on Fabric, AuthMe on Paper), and the files we added go again when it is off.
+/// (EasyAuth on mod loaders, AuthMe on Paper), and the files we added go again when it is off.
 pub fn login_plugin(server_dir: &Path, meta: &ServerMeta, cracked: bool, modrinth: &Modrinth) -> Result<(), McError> {
     let marker = server_dir.join(".sovereign-login");
     let ours: Vec<String> = std::fs::read_to_string(&marker).map(|s| s.lines().map(str::to_string).collect()).unwrap_or_default();
     let (c, project) = match meta.kind {
-        ServerKind::Fabric => (Content::Mod, crate::server::EASYAUTH),
+        ServerKind::Fabric | ServerKind::Forge | ServerKind::NeoForge => (Content::Mod, crate::server::EASYAUTH),
         ServerKind::Paper => (Content::Plugin, AUTHME),
         ServerKind::Vanilla if cracked => {
-            return Err(McError::Invalid("Players without an account need a Fabric or Paper server".into()))
+            return Err(McError::Invalid("Players without an account need a modded or Paper server".into()))
         }
         ServerKind::Vanilla => return Ok(()),
     };
@@ -340,6 +357,7 @@ mod tests {
         assert_eq!(content_dir(d, Content::Plugin), d.join("plugins"));
         assert_eq!(content_dir(d, Content::Datapack), d.join("world").join("datapacks"));
         assert!(Content::Mod.fits(ServerKind::Fabric) && !Content::Mod.fits(ServerKind::Paper));
+        assert!(Content::Mod.fits(ServerKind::NeoForge) && !Content::Mod.fits(ServerKind::Vanilla));
         assert!(Content::Plugin.fits(ServerKind::Paper) && !Content::Plugin.fits(ServerKind::Vanilla));
         assert!(Content::Datapack.fits(ServerKind::Vanilla));
 

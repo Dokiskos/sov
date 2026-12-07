@@ -297,7 +297,6 @@ const TR: Record<string, string> = {
   "Server console": "Sunucu konsolu",
   "Server command": "Sunucu komutu",
   "Send": "Gönder",
-  "Servers work with Fabric and vanilla profiles": "Sunucu Fabric ve vanilla profillerinde çalışır",
   "A server is already running": "Zaten açık bir sunucu var",
   "Accept the Minecraft EULA to start a server": "Sunucu açmak için Minecraft EULA'sını kabul et",
   "No Fabric version for this Minecraft version": "Bu Minecraft sürümü için Fabric yok",

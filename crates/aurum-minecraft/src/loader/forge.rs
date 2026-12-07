@@ -148,6 +148,71 @@ impl LoaderMeta {
     }
 }
 
+impl LoaderMeta {
+    /// A Forge or NeoForge server in `dir`, set up by the installer's own `--installServer` the
+    /// first time (and when the version changes). Returns what goes after the memory flags.
+    pub fn install_server(&self, loader: Loader, mc: &str, lv: Option<&str>, java: &Path, dir: &Path) -> Result<Vec<String>, McError> {
+        let lv = match lv {
+            Some(v) => v.to_string(),
+            None => self
+                .loader_versions(loader, mc)?
+                .into_iter()
+                .next()
+                .ok_or_else(|| McError::NotFound(format!("No {loader:?} for Minecraft {mc}")))?,
+        };
+        let lv = if loader == Loader::Forge { forge_maven_version(mc, &lv) } else { lv };
+        if lv.is_empty() || lv.contains(['/', '\\', ' ']) || lv.contains("..") {
+            return Err(McError::Invalid("Invalid loader version".into()));
+        }
+        let marker = dir.join(".sovereign-loader");
+        if std::fs::read_to_string(&marker).is_ok_and(|s| s == lv) {
+            if let Some(args) = server_launch_args(dir, &lv) {
+                return Ok(args);
+            }
+        }
+        let (url, flag) = match loader {
+            Loader::Forge => (format!("{0}/net/minecraftforge/forge/{lv}/forge-{lv}-installer.jar", self.forge_maven), "--installServer"),
+            Loader::NeoForge => (
+                format!("{0}/net/neoforged/neoforge/{lv}/neoforge-{lv}-installer.jar", self.neoforge_maven),
+                "--install-server",
+            ),
+            _ => return Err(McError::Invalid("Not a Forge or NeoForge server".into())),
+        };
+        std::fs::create_dir_all(dir)?;
+        let jar = dir.join("sovereign-installer.jar");
+        let dl = reqwest::blocking::Client::builder().timeout(Duration::from_secs(300)).build()?;
+        aurum_library::write_atomic(&jar, &dl.get(url).send()?.error_for_status()?.bytes()?)?;
+        let log = dir.join("installer.log");
+        let r = run_with_timeout(java, &jar, flag, dir, &log, TIMEOUT);
+        let _ = std::fs::remove_file(&jar);
+        r?;
+        let args = server_launch_args(dir, &lv).ok_or_else(|| {
+            McError::Invalid(format!("The server was installed, but how to start it was not found. Log: {}", log.display()))
+        })?;
+        aurum_library::write_atomic(&marker, lv.as_bytes())?;
+        Ok(args)
+    }
+}
+
+/// How the installer says to start the server: the java line of its `run.bat` (1.17 and later),
+/// else the `forge-<v>.jar` older Forge leaves.
+fn server_launch_args(dir: &Path, lv: &str) -> Option<Vec<String>> {
+    let bat = std::fs::read_to_string(dir.join("run.bat")).unwrap_or_default();
+    if let Some(line) = bat.lines().map(str::trim).find(|l| l.starts_with("java ")) {
+        let args: Vec<String> = line
+            .split_whitespace()
+            .skip(1)
+            .filter(|a| !matches!(*a, "@user_jvm_args.txt" | "%*" | "nogui"))
+            .map(str::to_string)
+            .collect();
+        // Only file arguments inside the server folder: run.bat is a file anyone could edit.
+        let safe = |a: &str| !a.contains("..") && !a.contains(':') && (a == "-jar" || a.starts_with("@libraries/") || a.ends_with(".jar"));
+        return (!args.is_empty() && args.iter().all(|a| safe(a))).then_some(args);
+    }
+    let jar = [format!("forge-{lv}.jar"), format!("forge-{lv}-universal.jar")].into_iter().find(|j| dir.join(j).is_file())?;
+    Some(vec!["-jar".into(), jar])
+}
+
 /// Kurucu `launcher_profiles.json` dosyasına yazar: dosya kilidi altında, önce tek seferlik yedek
 /// alınarak çalıştırılır. Başarısız çalışmada önbellekteki jar silinir (bozuksa sonsuza dek
 /// yeniden kullanılmasın).
@@ -249,6 +314,23 @@ mod tests {
         std::fs::write(&jar, b"jar").unwrap();
         run_locked(&o, &jar, || Ok(())).unwrap();
         assert!(jar.exists());
+    }
+
+    #[test]
+    fn server_starts_the_way_the_installer_says() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path();
+        assert_eq!(server_launch_args(dir, "1.16.5-36.2.39"), None);
+        std::fs::write(dir.join("forge-1.16.5-36.2.39.jar"), "").unwrap();
+        assert_eq!(server_launch_args(dir, "1.16.5-36.2.39").unwrap(), ["-jar", "forge-1.16.5-36.2.39.jar"]);
+        std::fs::write(
+            dir.join("run.bat"),
+            "REM Add custom JVM arguments to the user_jvm_args.txt\r\njava @user_jvm_args.txt @libraries/net/neoforged/neoforge/21.1.77/win_args.txt %*\r\npause\r\n",
+        )
+        .unwrap();
+        assert_eq!(server_launch_args(dir, "21.1.77").unwrap(), ["@libraries/net/neoforged/neoforge/21.1.77/win_args.txt"]);
+        std::fs::write(dir.join("run.bat"), "java -jar C:/evil.jar %*\r\n").unwrap();
+        assert_eq!(server_launch_args(dir, "x"), None);
     }
 
     #[test]

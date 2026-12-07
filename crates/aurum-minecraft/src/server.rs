@@ -306,17 +306,25 @@ pub fn prepare(
         let bytes = http()?.get(url).send()?.error_for_status()?.bytes()?;
         aurum_library::write_atomic(&jar, &bytes)?;
     }
+    server_mods(instance, mc, Loader::Fabric, modrinth, cracked)?;
+    Ok(jar)
+}
 
+/// Puts the profile's mods that run on a server in `server/mods` (and EasyAuth when `cracked`).
+/// A mod Modrinth doesn't know goes along: a modpack server missing mods turns its players away.
+pub fn server_mods(instance: &Path, mc: &str, loader: Loader, modrinth: &Modrinth, cracked: bool) -> Result<(), McError> {
+    let dir = server_dir(instance);
     let index = ModIndex::load(instance);
     let on: Vec<_> = index.mods.iter().filter(|m| m.enabled && !m.project_id.is_empty() && m.project_id != E4MC).collect();
-    let ids: Vec<String> = on.iter().map(|m| m.project_id.clone()).collect();
+    // "dosya:" marks a file Modrinth does not have.
+    let ids: Vec<String> = on.iter().map(|m| m.project_id.clone()).filter(|id| !id.starts_with("dosya:")).collect();
     let runs: HashMap<String, bool> = if ids.is_empty() { HashMap::new() } else { modrinth.runs_on_server(&ids)? };
-    let wanted: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) == Some(&true)).map(|m| m.file_name.clone()).collect();
+    let wanted: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) != Some(&false)).map(|m| m.file_name.clone()).collect();
     let mut keep = Vec::new();
     if cracked {
-        let have: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) == Some(&true)).map(|m| m.project_id.clone()).collect();
+        let have: Vec<String> = on.iter().filter(|m| runs.get(&m.project_id) != Some(&false)).map(|m| m.project_id.clone()).collect();
         // Without the plugin anyone could join under the owner's name: no plugin, no server.
-        let files = modrinth.resolve(EASYAUTH, mc, Loader::Fabric, &have).map_err(|_| {
+        let files = modrinth.resolve(EASYAUTH, mc, loader, &have).map_err(|_| {
             McError::NotFound("No login plugin for this Minecraft version, so players without an account can't be let in".into())
         })?;
         for f in files {
@@ -326,8 +334,7 @@ pub fn prepare(
             keep.push(f.file_name);
         }
     }
-    sync_mods(instance, &dir, &wanted, &keep)?;
-    Ok(jar)
+    sync_mods(instance, &dir, &wanted, &keep)
 }
 
 #[cfg(test)]

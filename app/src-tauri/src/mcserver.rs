@@ -7,7 +7,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, read_settings, server_dir, use_world, write_settings, Settings};
+use aurum_minecraft::server::{accept_eula, eula_accepted, prepare, read_settings, server_dir, server_mods, use_world, write_settings, Settings};
 use aurum_minecraft::{JavaFinder, Loader, LoaderMeta};
 use aurum_minecraft::modrinth::Modrinth;
 use aurum_minecraft::servers;
@@ -155,27 +155,34 @@ fn start(
         settings.level = use_world(&mc.paths.instance(id), &w).map_err(|e| e.to_string())?;
     }
     write_settings(&dir, &settings).map_err(|e| e.to_string())?;
-    let jar = match &standalone {
+    let java = JavaFinder::default_windows()
+        .find()
+        .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
+    let args = match &standalone {
         Some(meta) => {
             push(sh, format!("Preparing the server for Minecraft {}…", meta.mc));
             servers::login_plugin(&dir, meta, settings.cracked, &Modrinth::new()).map_err(|e| e.to_string())?;
-            servers::prepare_jar(&dir, meta, &LoaderMeta::new(), &Mojang::new(), servers::PAPER_API).map_err(|e| e.to_string())?
+            servers::prepare_server(&dir, meta, &LoaderMeta::new(), &Mojang::new(), servers::PAPER_API, &java).map_err(|e| e.to_string())?
         }
-        None => profile_jar(&mc, sh, id, settings.cracked)?,
+        None => profile_args(&mc, sh, id, settings.cracked, &java)?,
     };
-    launch(app, sh, id, &dir, &jar, ram_mb)
+    launch(app, sh, id, &dir, &java, &args, ram_mb)
 }
 
-/// A profile's server: the profile's Minecraft and Fabric, its mods that run on a server.
-fn profile_jar(mc: &McState, sh: &Arc<Mutex<Shared>>, id: &str, cracked: bool) -> Result<std::path::PathBuf, String> {
+/// A profile's server: the profile's Minecraft and loader, its mods that run on a server.
+fn profile_args(mc: &McState, sh: &Arc<Mutex<Shared>>, id: &str, cracked: bool, java: &std::path::Path) -> Result<Vec<String>, String> {
     let p = mc.profile(id)?;
     let instance = mc.paths.instance(id);
     let meta = LoaderMeta::new();
-    let loader = match p.loader {
-        Loader::Fabric => p.loader_version.clone(),
-        Loader::Vanilla => None,
-        _ => return Err("Servers work with Fabric and vanilla profiles".into()),
-    };
+    push(sh, format!("Preparing the server for Minecraft {}…", p.mc_version));
+    if matches!(p.loader, Loader::Forge | Loader::NeoForge) {
+        let args = meta
+            .install_server(p.loader, &p.mc_version, p.loader_version.as_deref(), java, &server_dir(&instance))
+            .map_err(|e| e.to_string())?;
+        server_mods(&instance, &p.mc_version, p.loader, &Modrinth::new(), cracked).map_err(|e| e.to_string())?;
+        return Ok(args);
+    }
+    let loader = if p.loader == Loader::Fabric { p.loader_version.clone() } else { None };
     let loader = match loader {
         Some(v) => v,
         None => meta
@@ -185,22 +192,27 @@ fn profile_jar(mc: &McState, sh: &Arc<Mutex<Shared>>, id: &str, cracked: bool) -
             .next()
             .ok_or("No Fabric version for this Minecraft version")?,
     };
-    push(sh, format!("Preparing the server for Minecraft {}…", p.mc_version));
-    prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new(), cracked).map_err(|e| e.to_string())
+    let jar = prepare(&instance, &p.mc_version, &loader, &meta.fabric_base, &Modrinth::new(), cracked).map_err(|e| e.to_string())?;
+    Ok(vec!["-jar".into(), jar.to_string_lossy().into_owned()])
 }
 
-/// Runs `jar` in `dir` with playitd beside it.
-fn launch(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, dir: &std::path::Path, jar: &std::path::Path, ram_mb: Option<u64>) -> Result<(), String> {
-    let java = JavaFinder::default_windows()
-        .find()
-        .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
+/// Runs the server (`args` after the memory flags) in `dir` with playitd beside it.
+fn launch(
+    app: &AppHandle,
+    sh: &Arc<Mutex<Shared>>,
+    id: &str,
+    dir: &std::path::Path,
+    java: &std::path::Path,
+    args: &[String],
+    ram_mb: Option<u64>,
+) -> Result<(), String> {
     // A quarter of the PC's memory, between 2 and 6 GB: the game itself may run beside it.
     let ram = server_ram(ram_mb, total_memory_mb());
     let mut cmd = Command::new(java);
     // The same G1 settings as the game: shorter GC pauses, fewer lag spikes.
     cmd.args(aurum_minecraft::official::DEFAULT_JVM.split_whitespace())
-        .args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
-        .arg(jar)
+        .args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2)])
+        .args(args)
         .arg("nogui")
         .current_dir(dir)
         .stdin(Stdio::piped())
@@ -423,7 +435,7 @@ pub async fn mc_server_search(
 ) -> Result<Vec<aurum_minecraft::modrinth::ModHit>, String> {
     let (_, meta) = standalone(&app, &id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        Modrinth::new().search(&query, &meta.mc, Loader::Fabric, content.project_type(), offset).map_err(|e| e.to_string())
+        Modrinth::new().search(&query, &meta.mc, meta.kind.loader(), content.project_type(), offset).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
