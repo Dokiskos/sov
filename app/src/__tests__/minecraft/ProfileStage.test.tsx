@@ -6,7 +6,7 @@ import { profile } from "./fixtures";
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
 
 const noop = () => {};
-const handlers = { onPlay: noop, onMods: noop, onSettings: noop, onServer: noop, onOpenFolder: noop, onUndo: noop, onDelete: noop };
+const handlers = { onPlay: noop, onMods: noop, onSettings: noop, onServer: noop, onWorlds: noop, onOpenFolder: noop, onUndo: noop, onDelete: noop };
 
 test("play_disabled_while_installing", () => {
   render(<ProfileStage profile={profile({ installing: true, launcher_version_id: null })} running={false} {...handlers} />);

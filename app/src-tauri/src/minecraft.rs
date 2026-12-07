@@ -826,6 +826,25 @@ pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32
 }
 
 #[tauri::command]
+pub async fn mc_worlds(id: String, app: AppHandle) -> Result<Vec<aurum_minecraft::worlds::World>, String> {
+    blocking(move || Ok(aurum_minecraft::worlds::list(&instance_of(&app, &id)?.1))).await
+}
+
+#[tauri::command]
+pub async fn mc_world_backup(id: String, folder: String, app: AppHandle) -> Result<(), String> {
+    blocking(move || aurum_minecraft::worlds::backup(&instance_of(&app, &id)?.1, &folder).map(drop).map_err(err)).await
+}
+
+/// Not while this profile's game is open: it would be writing to the world being replaced.
+#[tauri::command]
+pub async fn mc_world_restore(id: String, folder: String, file: String, app: AppHandle) -> Result<(), String> {
+    if running_id(&app).as_deref() == Some(id.as_str()) {
+        return Err("Close the game first".into());
+    }
+    blocking(move || aurum_minecraft::worlds::restore(&instance_of(&app, &id)?.1, &folder, &file).map_err(err)).await
+}
+
+#[tauri::command]
 pub fn mc_list_packs(id: String, app: AppHandle) -> Result<Vec<PackEntry>, String> {
     Ok(packs::list(&instance_of(&app, &id)?.1))
 }

@@ -89,6 +89,12 @@ export interface TuneProfile {
 export interface PingResult { samples: number[]; lost: number }
 export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host });
 
+export interface WorldBackup { file: string; time: number; size: number }
+export interface World { folder: string; last_played: number | null; size: number; backups: WorldBackup[] }
+export const mcWorlds = (id: string) => invoke<World[]>("mc_worlds", { id });
+export const mcWorldBackup = (id: string, folder: string) => invoke<void>("mc_world_backup", { id, folder });
+export const mcWorldRestore = (id: string, folder: string, file: string) => invoke<void>("mc_world_restore", { id, folder, file });
+
 export interface ServerView { running: boolean; starting: boolean; address: string | null; log: string[]; eula: boolean; busy: boolean }
 export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_status", { id });
 export const mcServerStart = (id: string, accept: boolean) => invoke<void>("mc_server_start", { id, accept });

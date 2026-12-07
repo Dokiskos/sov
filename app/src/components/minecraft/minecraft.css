@@ -200,3 +200,16 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-eula { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
 .mc-eula .link { padding: 0; border: 0; background: none; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }
 .mc-console { max-height: 280px; overflow: auto; margin: 0; padding: 10px; border-radius: 8px; background: #08080a; border: 1px solid var(--line); color: #c9c6bd; font: 11.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+
+/* Worlds panel */
+.mc-worlds { display: flex; flex-direction: column; gap: 10px; }
+.mc-world { padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); }
+.mc-world header { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
+.mc-world header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-world header small { grid-row: 2; color: var(--ink-mute); font-size: 11.5px; }
+.mc-world header .btn { grid-row: 1 / span 2; grid-column: 2; }
+.mc-world ul { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.mc-world li { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12.5px; color: var(--ink-soft); }
+.mc-world li span { flex: 1; }
+.mc-world li small { color: var(--ink-mute); }
+.mc-world li .btn { padding: 4px 10px; font-size: 12px; }

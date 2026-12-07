@@ -23,6 +23,7 @@ import { Ambient } from "../Art";
 import type { Notify } from "../Toast";
 import { ModsPanel } from "./ModsPanel";
 import { ServerPanel } from "./ServerPanel";
+import { WorldsPanel } from "./WorldsPanel";
 import { NewProfileModal } from "./NewProfileModal";
 import { ProfileList } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
@@ -41,13 +42,13 @@ interface Props {
   initialCrash?: McCrashed | null;
 }
 
-const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server" } as const;
+const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server", worlds: "Worlds" } as const;
 
 export function MinecraftPage({ running, onLaunched, notify, initialCrash = null }: Props) {
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
-  const [panel, setPanel] = useState<"mods" | "settings" | "server" | null>(null);
+  const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | null>(null);
   const [adding, setAdding] = useState(false);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
@@ -151,6 +152,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
           onServer={() => setPanel(panel === "server" ? null : "server")}
+          onWorlds={() => setPanel(panel === "worlds" ? null : "worlds")}
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
           onUndo={() => run(mcUndo(selected.id), "Last change undone")}
           onDelete={() => remove(selected)}
@@ -181,6 +183,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           </header>
           {panel === "mods" ? (
             <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
+          ) : panel === "worlds" ? (
+            <WorldsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} />
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} profile={selected} notify={notify} />
           ) : (
