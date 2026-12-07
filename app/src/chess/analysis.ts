@@ -40,7 +40,16 @@ export function isSacrifice(before: State, m: Move): boolean {
  * Mistake ≤ 20, Blunder above (in percent here). `prevWp`: the mover's winning chance after their own
  * previous move, if known.
  */
-export function classify(before: State, m: Move, e: Eval, prevWp?: number): { mark: Mark; wp: number } {
+export function classify(before: State, m: Move, e: Eval, prevWp?: number): { mark: Mark; wp: number; acc: number } {
+  return { ...pick(before, m, e, prevWp), acc: moveAccuracy(winPct(e.bestV) - winPct(e.playedV)) };
+}
+
+/** Accuracy of one move from the winning chance it lost (lichess's published curve), 0–100. */
+export function moveAccuracy(loss: number): number {
+  return Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * Math.max(0, loss)) - 3.1669));
+}
+
+function pick(before: State, m: Move, e: Eval, prevWp?: number): { mark: Mark; wp: number } {
   const wpBest = winPct(e.bestV);
   const wp = winPct(e.playedV);
   const loss = Math.max(0, wpBest - wp);

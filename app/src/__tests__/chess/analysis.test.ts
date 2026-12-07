@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { analyse, classify, isSacrifice, winPct } from "../../chess/analysis";
+import { analyse, classify, isSacrifice, moveAccuracy, winPct } from "../../chess/analysis";
 import { legalMoves, parseFen, san } from "../../chess/rules";
 
 const move = (fen: string, name: string) => {
@@ -61,4 +61,11 @@ test("brilliant_needs_a_sound_sacrifice", () => {
   expect(classify(s, m, { bestV: -200, playedV: -200, playedIsBest: true }).mark).toBe("best");
   // Already completely winning before: not brilliant.
   expect(classify(s, m, { bestV: 2000, playedV: 2000, playedIsBest: true }, 99).mark).not.toBe("brilliant");
+});
+
+test("move_accuracy_curve", () => {
+  expect(moveAccuracy(0)).toBeCloseTo(100, 0);
+  expect(moveAccuracy(10)).toBeGreaterThan(60);
+  expect(moveAccuracy(10)).toBeLessThan(70);
+  expect(moveAccuracy(80)).toBeLessThan(1);
 });

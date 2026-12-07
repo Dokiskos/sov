@@ -89,6 +89,8 @@ export interface Game {
   before: State | null;
   /** one per move, filled in as each analysis finishes */
   marks: (Mark | null)[];
+  /** each move's accuracy (0–100), filled in with its mark */
+  acc: (number | null)[];
   /** each side's winning chance after its latest analysed move */
   wp: { w?: number; b?: number };
   seen: string[];
@@ -113,6 +115,7 @@ export function newGame(s: Setup, rng = Math.random): Game {
     st,
     before: null,
     marks: [],
+    acc: [],
     wp: {},
     seen: [positionKey(st)],
     moves: [],
@@ -134,7 +137,7 @@ export function play(g: Game, m: Move): Game {
   const seen = [...g.seen, positionKey(st)];
   const inc = CLOCKS[g.clock]?.inc ?? 0;
   const time = { ...g.time, [g.st.turn]: g.time[g.st.turn] + inc };
-  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], played: [...g.played, m], positions: [...g.positions, st], marks: [...g.marks, null], last: m, over: result(st, seen), time };
+  return { ...g, st, before: g.st, seen, moves: [...g.moves, label], played: [...g.played, m], positions: [...g.positions, st], marks: [...g.marks, null], acc: [...g.acc, null], last: m, over: result(st, seen), time };
 }
 
 /** Work for the worker (bot move, move analysis); where workers don't exist (tests) it runs here. */
@@ -173,6 +176,15 @@ async function think(st: State, level: Level, ms: number, stockfish: boolean): P
 }
 
 /** Counts of each mark per side: [you, bot]. */
+/** Average accuracy per side, [you, bot], or null before any move of that side is analysed. */
+export function accuracy(g: Game): [number | null, number | null] {
+  const avg = (mine: boolean) => {
+    const v = g.acc.filter((a, ply): a is number => a !== null && (ply % 2 === 0) === (g.you === "w") === mine);
+    return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+  };
+  return [avg(true), avg(false)];
+}
+
 export function tally(g: Game): Record<Mark, [number, number]> {
   const out = Object.fromEntries(MARKS.map((m) => [m, [0, 0]])) as Record<Mark, [number, number]>;
   // Ply 0 is White's first move.
@@ -312,7 +324,12 @@ export function ChessPage() {
     run.then((r) =>
       setG((cur) =>
         cur && cur.id === id && cur.marks.length > ply
-          ? { ...cur, marks: cur.marks.map((m, i) => (i === ply ? r.mark : m)), wp: { ...cur.wp, [mover]: r.wp } }
+          ? {
+              ...cur,
+              marks: cur.marks.map((m, i) => (i === ply ? r.mark : m)),
+              acc: cur.acc.map((a, i) => (i === ply ? r.acc : a)),
+              wp: { ...cur.wp, [mover]: r.wp },
+            }
           : cur,
       ),
     );
@@ -577,6 +594,19 @@ export function ChessPage() {
                 </tr>
               </thead>
               <tbody>
+                <tr className="chess-acc">
+                  <th>{t("Accuracy")}</th>
+                  {(() => {
+                    const [you, them] = accuracy(g).map((a) => (a === null ? "–" : a.toFixed(1)));
+                    return (
+                      <>
+                        <td>{you}</td>
+                        <td />
+                        <td>{them}</td>
+                      </>
+                    );
+                  })()}
+                </tr>
                 {Object.entries(tally(g)).map(([m, [you, them]]) => (
                   <tr key={m} className={`row-${m}`}>
                     <th>{t(MARK_LABEL[m as Mark])}</th>

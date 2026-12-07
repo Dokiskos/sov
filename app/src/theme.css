@@ -750,6 +750,7 @@ select.input option { background: var(--raised); color: var(--ink); }
 .mk-blunder { background: #cf3434; }
 .chess-tally { width: 100%; border-collapse: collapse; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .chess-tally th, .chess-tally td { padding: 5px 10px; text-align: center; font-weight: 700; }
+.chess-tally .chess-acc td { font-size: 18px; color: var(--ink); }
 .chess-tally thead th { color: var(--ink-mute); font-weight: 600; font-size: 12px; }
 .chess-tally tbody th { text-align: left; color: var(--ink); }
 .chess-tally .row-brilliant td { color: #1ba8a0; }

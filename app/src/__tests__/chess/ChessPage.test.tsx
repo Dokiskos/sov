@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ChessPage, fmtClock, newGame, play, tally } from "../../components/ChessPage";
+import { accuracy, ChessPage, fmtClock, newGame, play, tally } from "../../components/ChessPage";
 import { legalMoves, san } from "../../chess/rules";
 
 test("player_moves_and_the_bot_answers", { timeout: 10000 }, async () => {
@@ -46,4 +46,9 @@ test("stepping_back_shows_the_earlier_position", async () => {
   expect(screen.getByRole("button", { name: "e2 white pawn" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Last move" }));
   expect(screen.getByRole("button", { name: "e4 white pawn" })).toBeInTheDocument();
+});
+
+test("accuracy_averages_each_side", () => {
+  const g = { ...newGame({ level: "easy", color: "w", clock: "none" }), acc: [100, 50, 80, null] };
+  expect(accuracy(g)).toEqual([90, 50]);
 });

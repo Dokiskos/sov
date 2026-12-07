@@ -207,6 +207,7 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "Accuracy": "Doğruluk",
   "First move": "İlk hamle",
   "Previous move": "Önceki hamle",
   "Next move": "Sonraki hamle",
