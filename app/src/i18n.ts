@@ -207,6 +207,8 @@ const TR: Record<string, string> = {
   "Installing {name}": "{name} kuruluyor",
   Retry: "Tekrar dene",
   "Settings saved": "Ayarlar kaydedildi",
+  "Server RAM": "Sunucu RAM'i",
+  "Verify your playit.gg account's email (check your inbox), then start the server again": "playit.gg hesabının e-postasını doğrula (gelen kutuna bak), sonra sunucuyu yeniden başlat",
   "Rematch": "Rövanş",
   "Link playit.gg": "playit.gg'yi bağla",
   "Waiting for approval…": "Onay bekleniyor…",

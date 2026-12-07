@@ -7,7 +7,7 @@ import { profile } from "./fixtures";
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
 
 const settings = { level: "world", difficulty: "normal", gamemode: "survival", pvp: true };
-const off = { running: false, starting: false, address: null, log: [], eula: false, busy: false, settings, playit: true };
+const off = { running: false, starting: false, address: null, log: [], eula: false, busy: false, total_mb: 16384, settings, playit: true };
 
 beforeEach(() => vi.mocked(invoke).mockReset());
 
@@ -21,7 +21,7 @@ test("start_needs_the_eula_ticked_and_sends_it", async () => {
   expect(start).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(start);
-  expect(invoke).toHaveBeenCalledWith("mc_server_start", { id: profile().id, accept: true, settings: { ...settings, level: "Home" }, world: "Home" });
+  expect(invoke).toHaveBeenCalledWith("mc_server_start", { id: profile().id, accept: true, settings: { ...settings, level: "Home" }, world: "Home", ramMb: null });
 });
 
 test("running_server_shows_the_address", async () => {
@@ -43,4 +43,17 @@ test("link_playit_before_the_first_start", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Link playit.gg" }));
   expect(invoke).toHaveBeenCalledWith("playit_link");
   expect(screen.queryByRole("button", { name: "Start server" })).toBeNull();
+});
+
+test("a_chosen_ram_limit_is_sent_and_remembered", async () => {
+  localStorage.clear();
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_server_status" ? { ...off, eula: true } : cmd === "mc_worlds" ? [] : undefined));
+  const { unmount } = render(<ServerPanel profile={profile({ loader: "fabric" })} notify={() => {}} />);
+  fireEvent.click(await screen.findByRole("switch", { name: "RAM: automatic" }));
+  fireEvent.change(screen.getByRole("slider", { name: "Server RAM" }), { target: { value: "6144" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start server" }));
+  expect(invoke).toHaveBeenCalledWith("mc_server_start", expect.objectContaining({ ramMb: 6144 }));
+  unmount();
+  render(<ServerPanel profile={profile({ loader: "fabric" })} notify={() => {}} />);
+  expect(await screen.findByRole("slider", { name: "Server RAM" })).toHaveValue("6144");
 });

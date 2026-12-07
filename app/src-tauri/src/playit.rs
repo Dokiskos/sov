@@ -17,6 +17,7 @@ const API: &str = "https://api.playit.gg";
 const DAEMON_URL: &str = "https://github.com/playit-cloud/playit-agent/releases/download/v2.1.0/playitd-windows-x86_64-signed.exe";
 const DAEMON_SHA256: &str = "0d41b44091894fa9f4648264bf6a5dd3e11d17ba2ebcb9ebf7f5f5e0d7613fd6";
 const MC_PORT: u16 = 25565;
+pub const EMAIL_NOT_VERIFIED: &str = "Verify your playit.gg account's email (check your inbox), then start the server again";
 
 pub fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     let s = app.state::<SharedState>();
@@ -141,12 +142,20 @@ pub fn mc_address(rundata: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
+fn email_unverified(rundata: &Value) -> bool {
+    rundata["permissions"]["account_status"] == "email-not-verified"
+}
+
 /// The public address, making the Minecraft tunnel the first time. A new tunnel can take a little
 /// while to get its address.
 pub fn address(key: &str) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
     if let Some(a) = mc_address(&run) {
         return Ok(a);
+    }
+    // playit opens no tunnel until the account's email is verified.
+    if email_unverified(&run) {
+        return Err(EMAIL_NOT_VERIFIED.into());
     }
     let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| t["tunnel_type"] == "minecraft-java"));
     if !pending {
@@ -211,6 +220,13 @@ mod tests {
             unwrap::<Value>(json!({"status":"error","data":{"type":"auth","message":"InvalidAgentKey"}})).unwrap_err(),
             "playit: InvalidAgentKey"
         );
+    }
+
+    #[test]
+    fn unverified_email_is_noticed() {
+        assert!(email_unverified(&json!({ "permissions": { "account_status": "email-not-verified" } })));
+        assert!(!email_unverified(&json!({ "permissions": { "account_status": "verified" } })));
+        assert!(!email_unverified(&json!({})));
     }
 
     #[test]

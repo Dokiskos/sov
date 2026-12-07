@@ -29,6 +29,8 @@ struct Shared {
     stdin: Option<ChildStdin>,
     pid: Option<u32>,
     address: Option<String>,
+    /// why there is no address (shown in its place)
+    address_error: Option<String>,
     log: VecDeque<String>,
     /// playitd, running for as long as the server does
     playit: Option<Child>,
@@ -39,6 +41,7 @@ pub struct ServerView {
     pub running: bool,
     pub starting: bool,
     pub address: Option<String>,
+    pub address_error: Option<String>,
     pub log: Vec<String>,
     pub eula: bool,
     /// another profile's server is running
@@ -46,6 +49,8 @@ pub struct ServerView {
     pub settings: Settings,
     /// a playit.gg account is linked
     pub playit: bool,
+    /// this PC's memory, for the RAM slider
+    pub total_mb: u64,
 }
 
 fn push(sh: &Arc<Mutex<Shared>>, line: String) {
@@ -75,17 +80,27 @@ pub fn mc_server_status(id: String, app: AppHandle) -> Result<ServerView, String
         running: mine && s.running,
         starting: mine && s.starting,
         address: if mine && s.running { s.address.clone() } else { None },
+        address_error: if mine && s.running { s.address_error.clone() } else { None },
         log: if mine { s.log.iter().cloned().collect() } else { vec![] },
         eula: eula_accepted(&dir),
         busy: !mine && (s.running || s.starting),
         settings: read_settings(&dir),
+        total_mb: total_memory_mb(),
         playit: crate::playit::secret(&app).is_some(),
     })
 }
 
 #[tauri::command]
 /// `world`: a single-player world folder to play (copied into the server once), else `settings.level`.
-pub async fn mc_server_start(id: String, accept: bool, settings: Settings, world: Option<String>, app: AppHandle) -> Result<(), String> {
+/// `ram_mb`: the most memory the server may use; None = automatic.
+pub async fn mc_server_start(
+    id: String,
+    accept: bool,
+    settings: Settings,
+    world: Option<String>,
+    ram_mb: Option<u64>,
+    app: AppHandle,
+) -> Result<(), String> {
     let sh = app.state::<McServer>().0.clone();
     {
         let mut s = sh.lock().map_err(|e| e.to_string())?;
@@ -96,7 +111,7 @@ pub async fn mc_server_start(id: String, accept: bool, settings: Settings, world
     }
     let result = tauri::async_runtime::spawn_blocking({
         let (app, sh, id) = (app.clone(), sh.clone(), id.clone());
-        move || start(&app, &sh, &id, accept, settings, world)
+        move || start(&app, &sh, &id, accept, settings, world, ram_mb)
     })
     .await
     .map_err(|e| e.to_string())
@@ -110,7 +125,15 @@ pub async fn mc_server_start(id: String, accept: bool, settings: Settings, world
     result
 }
 
-fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut settings: Settings, world: Option<String>) -> Result<(), String> {
+fn start(
+    app: &AppHandle,
+    sh: &Arc<Mutex<Shared>>,
+    id: &str,
+    accept: bool,
+    mut settings: Settings,
+    world: Option<String>,
+    ram_mb: Option<u64>,
+) -> Result<(), String> {
     let mc = app.state::<McState>();
     let p = mc.profile(id)?;
     let instance = mc.paths.instance(id);
@@ -149,7 +172,7 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
         .find()
         .ok_or("Java not found. Open this version once in the official launcher, then try again.")?;
     // A quarter of the PC's memory, between 2 and 6 GB: the game itself may run beside it.
-    let ram = (total_memory_mb() / 4).clamp(2048, 6144);
+    let ram = server_ram(ram_mb, total_memory_mb());
     let mut cmd = Command::new(java);
     cmd.args([format!("-Xmx{ram}M"), format!("-Xms{}M", ram / 2), "-jar".into()])
         .arg(&jar)
@@ -184,7 +207,12 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
                         s.address = s.running.then_some(a);
                     }
                 }
-                Err(e) => push(&sh, e),
+                Err(e) => {
+                    if let Ok(mut s) = sh.lock() {
+                        s.address_error = Some(e.clone());
+                    }
+                    push(&sh, e);
+                }
             });
         }
         Err(e) => push(sh, e),
@@ -204,6 +232,15 @@ fn start(app: &AppHandle, sh: &Arc<Mutex<Shared>>, id: &str, accept: bool, mut s
         }
     });
     Ok(())
+}
+
+/// The server's memory: the user's choice, kept between 1 GB and all but 2 GB of the PC; else a
+/// quarter of the PC, 2 to 6 GB (the game itself may run beside it).
+pub fn server_ram(chosen: Option<u64>, total: u64) -> u64 {
+    match chosen {
+        Some(mb) => mb.clamp(1024, total.saturating_sub(2048).max(1024)),
+        None => (total / 4).clamp(2048, 6144),
+    }
 }
 
 #[tauri::command]
@@ -256,5 +293,20 @@ pub fn stop_on_exit(app: &AppHandle) {
         if let Some(mut d) = s.playit.take() {
             let _ = d.kill();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::server_ram;
+
+    #[test]
+    fn ram_choice_is_kept_within_the_pc() {
+        assert_eq!(server_ram(None, 16384), 4096);
+        assert_eq!(server_ram(None, 4096), 2048);
+        assert_eq!(server_ram(Some(8192), 16384), 8192);
+        assert_eq!(server_ram(Some(15000), 16384), 14336); // 2 GB stays free
+        assert_eq!(server_ram(Some(100), 16384), 1024);
+        assert_eq!(server_ram(Some(4096), 2048), 1024); // a tiny PC still gets the minimum
     }
 }

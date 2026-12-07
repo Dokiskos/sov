@@ -19,6 +19,18 @@ export function ServerPanel({ profile: p, notify }: Props) {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<ServerSettings | null>(null);
   const [worlds, setWorlds] = useState<string[]>([]);
+  // The server's RAM limit, remembered per profile on this PC; null = automatic.
+  const ramKey = `sovereign-server-ram:${p.id}`;
+  const [ram, setRamState] = useState<number | null>(() => Number(localStorage.getItem(ramKey)) || null);
+  const setRam = (mb: number | null) => {
+    setRamState(mb);
+    try {
+      if (mb) localStorage.setItem(ramKey, String(mb));
+      else localStorage.removeItem(ramKey);
+    } catch {
+      // storage blocked: the choice lasts until the panel closes
+    }
+  };
   const logRef = useRef<HTMLPreElement>(null);
   const supported = p.loader === "fabric" || p.loader === "vanilla";
 
@@ -94,7 +106,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
               <button className="btn" onClick={() => copy(v.address!)}>{t("Copy")}</button>
             </>
           ) : (
-            <span className="mc-modal-sub">{t("Getting the address…")}</span>
+            <span className={v?.address_error ? "mc-error" : "mc-modal-sub"}>{v?.address_error ? t(v.address_error) : t("Getting the address…")}</span>
           )}
         </div>
       )}
@@ -132,6 +144,24 @@ export function ServerPanel({ profile: p, notify }: Props) {
             <span>PvP</span>
             <input type="checkbox" role="switch" className="switch" checked={form.pvp} onChange={(e) => setForm({ ...form, pvp: e.target.checked })} />
           </label>
+          <label className="toggle">
+            <span>{t("RAM: automatic")}</span>
+            <input type="checkbox" role="switch" className="switch" checked={ram === null} onChange={(e) => setRam(e.target.checked ? null : 4096)} />
+          </label>
+          {ram !== null && v && (
+            <label className="mc-ram">
+              <input
+                type="range"
+                min={1024}
+                max={Math.max(1024, Math.floor((v.total_mb - 2048) / 512) * 512)}
+                step={512}
+                value={ram}
+                aria-label={t("Server RAM")}
+                onChange={(e) => setRam(Number(e.target.value))}
+              />
+              <span>{(ram / 1024).toFixed(1)} GB</span>
+            </label>
+          )}
         </div>
       )}
 
@@ -158,7 +188,7 @@ export function ServerPanel({ profile: p, notify }: Props) {
           <button
             className="btn-primary"
             disabled={starting || !v || v.busy || (!v.eula && !accept)}
-            onClick={() => form && act(() => mcServerStart(p.id, accept, form, worlds.includes(form.level) ? form.level : null))}
+            onClick={() => form && act(() => mcServerStart(p.id, accept, form, worlds.includes(form.level) ? form.level : null, ram))}
           >
             {t("Start server")}
           </button>
