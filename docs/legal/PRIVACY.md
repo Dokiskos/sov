@@ -33,7 +33,7 @@ Only when you use the related feature. Requests to these services are covered by
 |---|---|---|
 | Steam store and CDN | Cover art | Game name or ID |
 | SteamGridDB (optional) | Cover art | Game name and your API key |
-| Mojang / Minecraft | Version list and version art | No personal information |
+| Mojang / Minecraft | Version list | No personal information |
 | Fabric, Forge, NeoForge | Mod loader and server installation | Requested Minecraft and loader version |
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
@@ -91,7 +91,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 |---|---|---|
 | Steam mağazası ve CDN | Oyun kapakları | Oyun adı ya da kimliği |
 | SteamGridDB (isteğe bağlı) | Oyun kapakları | Oyun adı ve senin API anahtarın |
-| Mojang / Minecraft | Sürüm listesi ve sürüm görselleri | Hiçbir kişisel bilgi |
+| Mojang / Minecraft | Sürüm listesi | Hiçbir kişisel bilgi |
 | Fabric, Forge, NeoForge | Mod yükleyicisi ve sunucu kurulumu | İstenen Minecraft ve yükleyici sürümü |
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
