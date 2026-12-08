@@ -7,3 +7,4 @@ build-installer.log
 c.json
 *.local.json
 .env
+*.log
