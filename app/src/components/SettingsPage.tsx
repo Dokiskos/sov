@@ -367,6 +367,17 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </div>
         )}
         <label className="toggle">
+          <span>{t("Record my microphone")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            disabled={!saved}
+            checked={saved?.clips.mic ?? false}
+            onChange={(e) => setClips({ mic: e.target.checked })}
+          />
+        </label>
+        <label className="toggle">
           <span>{t("Sound when a clip is saved")}</span>
           <input
             type="checkbox"

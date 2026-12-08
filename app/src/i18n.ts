@@ -441,6 +441,7 @@ const TR: Record<string, string> = {
   "Sound when a clip is saved": "Klip kaydedilince ses çal",
   "Sound volume": "Ses düzeyi",
   "Save clips by voice": "Sesle klip kaydet",
+  "Record my microphone": "Mikrofonumu da kaydet",
   "Downloading voice recognition… {pct}%": "Ses tanıma indiriliyor… %{pct}",
   "Phrases (English)": "İfadeler (İngilizce)",
   "Phrase {n}": "İfade {n}",
