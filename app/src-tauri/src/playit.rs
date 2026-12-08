@@ -159,11 +159,12 @@ fn link(app: &AppHandle) -> Result<(), String> {
 }
 
 /// That tunnel's public address in the agent's run data, if there is one yet.
-pub fn tunnel_address(rundata: &Value, kind: &Tunnel) -> Option<String> {
+/// `gone`: tunnels just deleted, which playit can still list for a while.
+pub fn tunnel_address(rundata: &Value, kind: &Tunnel, gone: &[String]) -> Option<String> {
     rundata["tunnels"]
         .as_array()?
         .iter()
-        .find(|t| kind.is(t))
+        .find(|t| kind.is(t) && !gone.iter().any(|id| t["id"] == id.as_str()))
         .and_then(|t| t["display_address"].as_str())
         .filter(|a| !a.is_empty())
         .map(str::to_string)
@@ -221,21 +222,21 @@ pub fn new_address(key: &str) -> Result<String, String> {
         }
         std::thread::sleep(Duration::from_secs(2));
     }
-    address(key, &GAME)
+    address(key, &GAME, &old)
 }
 
 /// The public address, making the tunnel the first time. A new tunnel can take a little while to
 /// get its address.
-pub fn address(key: &str, kind: &Tunnel) -> Result<String, String> {
+pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
-    if let Some(a) = tunnel_address(&run, kind) {
+    if let Some(a) = tunnel_address(&run, kind, gone) {
         return Ok(a);
     }
     // playit opens no tunnel until the account's email is verified.
     if email_unverified(&run) {
         return Err(EMAIL_NOT_VERIFIED.into());
     }
-    let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| kind.is(t)));
+    let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| kind.is(t) && !gone.iter().any(|id| t["id"] == id.as_str())));
     if !pending {
         for id in old_voice_ids(&run).into_iter().filter(|_| kind.name == VOICE.name) {
             let _ = call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key));
@@ -262,7 +263,7 @@ pub fn address(key: &str, kind: &Tunnel) -> Result<String, String> {
     let end = Instant::now() + Duration::from_secs(90);
     while Instant::now() < end {
         std::thread::sleep(Duration::from_secs(3));
-        if let Some(a) = tunnel_address(&call("/v1/agents/rundata", json!({}), Some(key))?, kind) {
+        if let Some(a) = tunnel_address(&call("/v1/agents/rundata", json!({}), Some(key))?, kind, gone) {
             return Ok(a);
         }
     }
@@ -335,15 +336,16 @@ mod tests {
             { "tunnel_type": "terraria", "display_address": "x.ply.gg:1" },
             { "tunnel_type": "minecraft-java", "display_address": "brave-fox.gl.joinmc.link" },
         ]});
-        assert_eq!(tunnel_address(&run, &GAME).as_deref(), Some("brave-fox.gl.joinmc.link"));
-        assert_eq!(tunnel_address(&json!({ "tunnels": [] }), &GAME), None);
+        assert_eq!(tunnel_address(&run, &GAME, &[]).as_deref(), Some("brave-fox.gl.joinmc.link"));
+        assert_eq!(tunnel_address(&json!({ "tunnels": [] }), &GAME, &[]), None);
         // A Bedrock tunnel of the user's own is not the voice chat's.
         let run = json!({ "tunnels": [
             { "id": "u", "tunnel_type": "minecraft-bedrock", "name": "My Bedrock", "display_address": "a.ply.gg:1" },
             { "id": "old", "tunnel_type": "minecraft-bedrock", "name": "Sovereign Voice", "display_address": "b.ply.gg:2" },
             { "id": "new", "tunnel_type": "mc-simple-voice-chat", "name": "Sovereign Voice", "display_address": "c.ply.gg:3" },
         ]});
-        assert_eq!(tunnel_address(&run, &VOICE).as_deref(), Some("c.ply.gg:3"));
+        assert_eq!(tunnel_address(&run, &VOICE, &[]).as_deref(), Some("c.ply.gg:3"));
+        assert_eq!(tunnel_address(&run, &VOICE, &["new".into()]), None); // just deleted, still listed
         assert_eq!(old_voice_ids(&run), ["old"]); // the user's own Bedrock tunnel stays
     }
 

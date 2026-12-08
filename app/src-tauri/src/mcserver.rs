@@ -227,7 +227,7 @@ fn start(
     servers::voice_chat(&dir, paper, loader, &version, voice, &Modrinth::new()).map_err(|e| e.to_string())?;
     if voice {
         let key = crate::playit::secret(app).unwrap_or_default();
-        match crate::playit::address(&key, &crate::playit::VOICE) {
+        match crate::playit::address(&key, &crate::playit::VOICE, &[]) {
             Ok(host) => {
                 servers::set_voice_host(&dir, paper, &host).map_err(|e| e.to_string())?;
                 push(sh, format!("Voice chat: {host}"));
@@ -307,7 +307,7 @@ fn launch(
         Ok(d) => {
             sh.lock().map_err(|e| e.to_string())?.playit = Some(d);
             let (sh, key) = (sh.clone(), crate::playit::secret(app).unwrap_or_default());
-            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME) {
+            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[]) {
                 Ok(a) => {
                     if let Ok(mut s) = sh.lock() {
                         s.address = s.running.then_some(a);
