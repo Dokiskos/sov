@@ -25,7 +25,7 @@ vi.mock("../api", () => ({
   onVoiceProgress: vi.fn(async () => () => {}),
 }));
 
-const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null, sound: true, volume: 70, voice: false, phrases: [{ phrase: "clip that", seconds: 30 }] } };
+const stored = { sgdb_api_key: null, hide_on_launch: true, restore_on_exit: true, theme: "aurora", auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: { enabled: false, keys: [{ hotkey: "F8", seconds: 30 }], quality: "medium" as const, source: "games" as const, app: null, dir: null, sound: true, volume: 70, voice: false, phrases: [{ phrase: "clip that", seconds: 30 }], mic: false } };
 const idle: UpdateStatus = { current: "1.3.0", state: "idle", version: null, message: null, dismissed: false };
 const noop = () => {};
 let emit: (s: UpdateStatus) => void = noop;
@@ -236,4 +236,15 @@ test("voice clips download recognition first, then phrases can be edited, added 
   await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith(two));
   fireEvent.click(screen.getByRole("button", { name: "Remove phrase 1" }));
   await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...two, clips: { ...two.clips, phrases: [{ phrase: "save the last five", seconds: 300 }] } }));
+});
+
+test("the microphone can be mixed into clips", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const sw = await screen.findByRole("switch", { name: "Record my microphone" });
+  await waitFor(() => expect(sw).toBeEnabled());
+  expect(sw).not.toBeChecked();
+  fireEvent.click(sw);
+  await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...stored, clips: { ...stored.clips, mic: true } }));
 });

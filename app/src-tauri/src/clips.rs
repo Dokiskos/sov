@@ -265,7 +265,8 @@ impl Recorder {
         let stdin = ffmpeg.stdin.take().ok_or("ffmpeg has no input")?;
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
-        std::thread::spawn(move || pump_audio(stdin, &s));
+        let mic = c.mic;
+        std::thread::spawn(move || pump_audio(stdin, &s, mic));
         if c.voice && crate::voice::ready(app) {
             crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
         }
@@ -315,16 +316,20 @@ pub fn save_and_tell(app: &AppHandle, secs: u32) {
 /// Feeds the default output device's sound (loopback) to ffmpeg, paced to the clock: silence
 /// fills the gaps (Windows sends nothing while nothing plays) and a lead over 100 ms is dropped,
 /// so the sound stays in step with the screen. With no device it sends silence.
-fn pump_audio(mut out: ChildStdin, stop: &AtomicBool) {
-    let capture = loopback().map_err(|e| log::warn!("clips: no sound: {e}")).ok();
+/// With `mic`, the default microphone is mixed in.
+fn pump_audio(mut out: ChildStdin, stop: &AtomicBool, mic: bool) {
+    use wasapi::Direction;
+    let capture = open(Direction::Render).map_err(|e| log::warn!("clips: no sound: {e}")).ok();
+    let mic = if mic { open(Direction::Capture).map_err(|e| log::warn!("clips: no microphone: {e}")).ok() } else { None };
     let start = Instant::now();
     let mut sent: u64 = 0;
     let mut q: VecDeque<u8> = VecDeque::new();
+    let mut mq: VecDeque<u8> = VecDeque::new();
     while !stop.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_millis(10));
-        if let Some((_, cap)) = &capture {
+        for ((_, cap), q) in [(&capture, &mut q), (&mic, &mut mq)].into_iter().filter_map(|(c, q)| Some((c.as_ref()?, q))) {
             while let Ok(Some(n)) = cap.get_next_packet_size() {
-                if n == 0 || cap.read_from_device_to_deque(&mut q).is_err() {
+                if n == 0 || cap.read_from_device_to_deque(q).is_err() {
                     break;
                 }
             }
@@ -336,8 +341,8 @@ fn pump_audio(mut out: ChildStdin, stop: &AtomicBool) {
         } else if have > due + RATE / 10 {
             q.drain(..((have - due) as usize * FRAME).min(q.len()));
         }
-        let (a, b) = q.as_slices();
-        if out.write_all(a).and_then(|_| out.write_all(b)).is_err() {
+        let mixed = mix(q.make_contiguous(), &mut mq);
+        if out.write_all(&mixed).is_err() {
             return; // ffmpeg ended
         }
         sent += (q.len() / FRAME) as u64;
@@ -345,10 +350,29 @@ fn pump_audio(mut out: ChildStdin, stop: &AtomicBool) {
     }
 }
 
-fn loopback() -> Result<(wasapi::AudioClient, wasapi::AudioCaptureClient), String> {
+/// Adds the microphone's oldest samples onto the system sound (both f32 stereo), clipped to ±1.
+/// shortcut: the mic's own clock is not matched; a lead over 200 ms is dropped and a lag is a
+/// moment of no mic, which is fine for voice, revisit if music through a mic needs to be exact.
+fn mix(sys: &[u8], mic: &mut VecDeque<u8>) -> Vec<u8> {
+    let keep = RATE as usize / 5 * FRAME;
+    if mic.len() > sys.len() + keep {
+        mic.drain(..mic.len() - sys.len() - keep);
+    }
+    let take = (sys.len().min(mic.len()) / 4) * 4;
+    let m: Vec<u8> = mic.drain(..take).collect();
+    let mut out = sys.to_vec();
+    for (o, m) in out.chunks_exact_mut(4).zip(m.chunks_exact(4)) {
+        let v = f32::from_le_bytes([o[0], o[1], o[2], o[3]]) + f32::from_le_bytes([m[0], m[1], m[2], m[3]]);
+        o.copy_from_slice(&v.clamp(-1.0, 1.0).to_le_bytes());
+    }
+    out
+}
+
+/// A shared 48 kHz f32 stereo capture: of what plays (Render, as loopback) or of the microphone.
+fn open(device: wasapi::Direction) -> Result<(wasapi::AudioClient, wasapi::AudioCaptureClient), String> {
     use wasapi::*;
     let _ = initialize_mta();
-    let device = DeviceEnumerator::new().and_then(|d| d.get_default_device(Direction::Render)).map_err(|e| e.to_string())?;
+    let device = DeviceEnumerator::new().and_then(|d| d.get_default_device(device)).map_err(|e| e.to_string())?;
     let mut client = device.get_iaudioclient().map_err(|e| e.to_string())?;
     let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, 2, None);
     let mode = StreamMode::PollingShared { autoconvert: true, buffer_duration_hns: 2_000_000 };
@@ -808,6 +832,40 @@ mod tests {
         assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()) as usize, w.len() - 8);
         assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()) as usize, w.len() - 44);
         assert_eq!(urlencode("Clip Test 2026-12-07"), "Clip%20Test%202026-12-07");
+    }
+
+    #[test]
+    fn mic_is_mixed_in_clipped_and_kept_short() {
+        let f = |v: &[f32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        let back = |b: &[u8]| b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<f32>>();
+        let mut mic: VecDeque<u8> = f(&[0.25, 0.5, 0.9]).into();
+        assert_eq!(back(&mix(&f(&[0.5, 0.0, 0.5, -1.0]), &mut mic)), [0.75, 0.5, 1.0, -1.0]);
+        assert!(mic.is_empty());
+        // More than 200 ms ahead: the oldest goes.
+        let mut long: VecDeque<u8> = vec![0u8; FRAME * RATE as usize].into();
+        mix(&f(&[0.0; 2]), &mut long);
+        assert_eq!(long.len(), RATE as usize / 5 * FRAME);
+    }
+
+    /// Real hardware: the default microphone opens and hands over about a second of sound.
+    #[test]
+    #[ignore]
+    fn microphone_delivers_sound() {
+        let (_c, cap) = open(wasapi::Direction::Capture).unwrap();
+        let mut q = VecDeque::new();
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_millis(1000) {
+            std::thread::sleep(Duration::from_millis(10));
+            while let Ok(Some(n)) = cap.get_next_packet_size() {
+                if n == 0 || cap.read_from_device_to_deque(&mut q).is_err() {
+                    break;
+                }
+            }
+        }
+        let peak = q.make_contiguous().chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]).abs()).fold(0f32, f32::max);
+        let name = wasapi::DeviceEnumerator::new().and_then(|d| d.get_default_device(wasapi::Direction::Capture)).and_then(|d| d.get_friendlyname());
+        println!("mic {name:?}: {} ms of sound, peak {:.1} dBFS", q.len() / FRAME * 1000 / RATE as usize, 20.0 * peak.max(1e-9).log10());
+        assert!(q.len() / FRAME > RATE as usize / 2);
     }
 
     #[test]

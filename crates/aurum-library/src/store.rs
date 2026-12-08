@@ -53,6 +53,8 @@ pub struct ClipSettings {
     /// Listen to the microphone (on this PC only) for `phrases` while recording.
     pub voice: bool,
     pub phrases: Vec<ClipPhrase>,
+    /// Mix the default microphone into the clips' sound.
+    pub mic: bool,
 }
 
 impl Default for ClipSettings {
@@ -68,6 +70,7 @@ impl Default for ClipSettings {
             volume: 70,
             voice: false,
             phrases: vec![ClipPhrase { phrase: "clip that".into(), seconds: 30 }],
+            mic: false,
         }
     }
 }
@@ -88,12 +91,13 @@ struct ClipSettingsFile {
     volume: u32,
     voice: bool,
     phrases: Vec<ClipPhrase>,
+    mic: bool,
 }
 
 impl Default for ClipSettingsFile {
     fn default() -> Self {
         let d = ClipSettings::default();
-        ClipSettingsFile { enabled: d.enabled, keys: None, hotkey: None, seconds: None, quality: d.quality, source: d.source, app: d.app, dir: d.dir, sound: d.sound, volume: d.volume, voice: d.voice, phrases: d.phrases }
+        ClipSettingsFile { enabled: d.enabled, keys: None, hotkey: None, seconds: None, quality: d.quality, source: d.source, app: d.app, dir: d.dir, sound: d.sound, volume: d.volume, voice: d.voice, phrases: d.phrases, mic: d.mic }
     }
 }
 
@@ -103,7 +107,7 @@ impl From<ClipSettingsFile> for ClipSettings {
             let d = &ClipSettings::default().keys[0];
             vec![ClipKey { hotkey: f.hotkey.unwrap_or_else(|| d.hotkey.clone()), seconds: f.seconds.unwrap_or(d.seconds) }]
         });
-        ClipSettings { enabled: f.enabled, keys, quality: f.quality, source: f.source, app: f.app, dir: f.dir, sound: f.sound, volume: f.volume.min(100), voice: f.voice, phrases: f.phrases }
+        ClipSettings { enabled: f.enabled, keys, quality: f.quality, source: f.source, app: f.app, dir: f.dir, sound: f.sound, volume: f.volume.min(100), voice: f.voice, phrases: f.phrases, mic: f.mic }
     }
 }
 

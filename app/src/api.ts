@@ -56,6 +56,8 @@ export interface ClipSettings {
   /** listen to the microphone (on this PC only) for `phrases` while recording */
   voice: boolean;
   phrases: { phrase: string; seconds: number }[];
+  /** mix the default microphone into the clips' sound */
+  mic: boolean;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
