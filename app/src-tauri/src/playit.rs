@@ -237,6 +237,8 @@ pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, Stri
         return Err(EMAIL_NOT_VERIFIED.into());
     }
     let pending = run["pending"].as_array().is_some_and(|p| p.iter().any(|t| kind.is(t) && !gone.iter().any(|id| t["id"] == id.as_str())));
+    // The tunnel made here is looked for by its id: playit's list of tunnels can lag or flip.
+    let mut made: Option<String> = None;
     if !pending {
         for id in old_voice_ids(&run).into_iter().filter(|_| kind.name == VOICE.name) {
             let _ = call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key));
@@ -244,7 +246,7 @@ pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, Stri
         let agent = run["agent_id"].as_str().ok_or("playit: no agent id")?;
         // This form of the request is the one playit accepts (its "/v1/tunnels/create" turned the
         // agent-config form down with "failed to parse body", checked 2026-12-07).
-        call::<Value>(
+        let created: Value = call(
             "/tunnels/create",
             json!({
                 "name": kind.name,
@@ -259,11 +261,17 @@ pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, Stri
             }),
             Some(key),
         )?;
+        made = created["id"].as_str().map(str::to_string);
     }
     let end = Instant::now() + Duration::from_secs(90);
     while Instant::now() < end {
         std::thread::sleep(Duration::from_secs(3));
-        if let Some(a) = tunnel_address(&call("/v1/agents/rundata", json!({}), Some(key))?, kind, gone) {
+        let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
+        let found = match &made {
+            Some(id) => run["tunnels"].as_array().into_iter().flatten().find(|t| t["id"] == id.as_str()).and_then(|t| t["display_address"].as_str()).filter(|a| !a.is_empty()).map(str::to_string),
+            None => tunnel_address(&run, kind, gone),
+        };
+        if let Some(a) = found {
             return Ok(a);
         }
     }
