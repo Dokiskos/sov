@@ -474,4 +474,5 @@ const TR: Record<string, string> = {
   "A name can't contain < > : \" / \\ | ? *": "Ad şunları içeremez: < > : \" / \\ | ? *",
   "Save the last seconds of a game with one key, then watch, rename or delete them here.": "Bir oyunun son saniyelerini tek tuşla kaydet; burada izle, yeniden adlandır ya da sil.",
   "Several clip keys, each with its own length up to 20 minutes, a softer sound, and clips by voice.": "Birden fazla klip tuşu, her biri kendi süresiyle (20 dakikaya kadar), daha yumuşak bir ses ve sesle klip alma.",
+  "Clips can record your microphone too. Turn it on in Settings.": "Klipler artık mikrofonunu da kaydedebiliyor. Ayarlar'dan aç.",
 };
