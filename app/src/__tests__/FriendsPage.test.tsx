@@ -18,10 +18,12 @@ test("pick a name, accept a request, save a shared clip", async () => {
   render(<FriendsPage notify={() => {}} />);
   fireEvent.change(await screen.findByRole("textbox", { name: "Your name" }), { target: { value: "Doki_1" } });
   fireEvent.click(screen.getByRole("button", { name: "Start" }));
-  expect(await screen.findByText("ABCD2345")).toBeInTheDocument();
+  expect(await screen.findByText("#ABCD2345")).toBeInTheDocument();
   expect(await screen.findByText("Playing Subnautica")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: /Pending/ }));
   fireEvent.click(screen.getByRole("button", { name: "Accept" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_accept", { id: "a".repeat(16) }));
+  fireEvent.click(screen.getByRole("tab", { name: /Clips/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("shared_download", { id: "c".repeat(24), name: "Ace", sender: "Bob" }));
 });

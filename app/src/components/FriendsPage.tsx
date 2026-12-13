@@ -11,6 +11,7 @@ import {
   sharedDelete,
   sharedDownload,
   sharedInbox,
+  type Friend,
   type FriendMe,
   type FriendsView,
   type SharedClip,
@@ -31,6 +32,8 @@ export function FriendsPage({ notify }: { notify: Notify }) {
   const [v, setV] = useState<FriendsView | null>(null);
   const [inbox, setInbox] = useState<SharedClip[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tab, setTab] = useState<"online" | "all" | "pending" | "clips" | "add">("online");
+  const [filter, setFilter] = useState("");
 
   const load = useCallback(() => {
     friendsList().then(setV).catch((e) => notify(t(String(e))));
@@ -91,111 +94,208 @@ export function FriendsPage({ notify }: { notify: Notify }) {
   }
 
   const online = v?.friends.filter((f) => f.online) ?? [];
-  const offline = v?.friends.filter((f) => !f.online) ?? [];
-  return (
-    <section className="settings friends">
-      <h1>{t("Friends")}</h1>
-      <div className="friends-grid">
-        <div className="friends-col">
-          <section className="set-card friends-me">
-            <span className="friend-avatar big">{initial(me.name)}</span>
-            <div>
-              <b>{me.name}</b>
-              <small>
-                {t("Your code")}: <code>{me.code}</code>
-              </small>
-            </div>
-            <button className="btn" onClick={() => navigator.clipboard.writeText(me.code).then(() => notify(t("Code copied"), "info"))}>{t("Copy")}</button>
-          </section>
+  const pending = (v?.incoming.length ?? 0) + (v?.outgoing.length ?? 0);
+  const fresh = inbox.filter((c) => !c.seen).length;
+  const shown = (tab === "online" ? online : v?.friends ?? []).filter((f) => f.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  const playing = online.filter((f) => f.playing);
+  const tabs: ["online" | "all" | "pending" | "clips", string, number][] = [
+    ["online", t("Online"), 0],
+    ["all", t("All"), 0],
+    ["pending", t("Pending"), v?.incoming.length ?? 0],
+    ["clips", t("Clips"), fresh],
+  ];
+  const row = (f: Friend, actions: React.ReactNode, sub?: string) => (
+    <li key={f.id} className={`dc-row${f.online ? " on" : ""}`}>
+      <Avatar name={f.name} online={f.online} />
+      <span className="dc-who">
+        <b>{f.name}</b>
+        <small>{sub ?? (f.online ? (f.playing ? t("Playing {game}", { game: f.playing }) : t("Online")) : t("Offline"))}</small>
+      </span>
+      <span className="dc-acts">{actions}</span>
+    </li>
+  );
 
-          <section className="set-card">
-            <h2 className="field-label">{t("Add a friend")}</h2>
+  return (
+    <section className="dc">
+      <div className="dc-main">
+        <header className="dc-bar">
+          <span className="dc-title">
+            <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8.5" r="3.5" /><path d="M3 19.5c.7-3.2 3.1-5 6-5s5.3 1.8 6 5M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.8c1.7.7 2.9 2.3 3.4 4.7" /></svg>
+            {t("Friends")}
+          </span>
+          <span className="dc-sep" />
+          <div className="dc-tabs" role="tablist">
+            {tabs.map(([k, label, badge]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={`dc-tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
+                {label}
+                {badge > 0 && <i className="dc-badge">{badge}</i>}
+              </button>
+            ))}
+            <button role="tab" aria-selected={tab === "add"} className={`dc-tab dc-add${tab === "add" ? " on" : ""}`} onClick={() => setTab("add")}>
+              {t("Add Friend")}
+            </button>
+          </div>
+        </header>
+
+        {tab === "add" ? (
+          <div className="dc-addpage">
+            <h2>{t("Add Friend")}</h2>
+            <p>{t("You can add friends with their SOV name or code.")}</p>
             <form
-              className="field-row"
+              className="dc-addbox"
               onSubmit={(e) => {
                 e.preventDefault();
                 run("add", () => friendsRequest(who), t("Request sent")).then(() => setWho(""));
               }}
             >
-              <input className="input" maxLength={20} placeholder={t("Their code or name")} aria-label={t("Their code or name")} value={who} onChange={(e) => setWho(e.target.value)} />
-              <button className="btn-primary" disabled={!who.trim() || busy === "add"}>{t("Add")}</button>
+              <input maxLength={20} placeholder={t("Their code or name")} aria-label={t("Their code or name")} value={who} onChange={(e) => setWho(e.target.value)} />
+              <button className="dc-send" disabled={!who.trim() || busy === "add"}>{t("Send Friend Request")}</button>
             </form>
-            {!!v?.incoming.length && (
+            <p className="dc-mycode">
+              {t("Your code")}: <code>{me.code}</code>{" "}
+              <button className="link" onClick={() => navigator.clipboard.writeText(me.code).then(() => notify(t("Code copied"), "info"))}>{t("Copy")}</button>
+            </p>
+          </div>
+        ) : (
+          <div className="dc-list">
+            {tab !== "clips" && tab !== "pending" && (
+              <input className="dc-search" placeholder={t("Search")} aria-label={t("Search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            )}
+            {(tab === "online" || tab === "all") && (
               <>
-                <h3 className="field-label">{t("Requests")}</h3>
-                <ul className="friend-list">
-                  {v.incoming.map((f) => (
-                    <li key={f.id}>
-                      <span className="friend-avatar">{initial(f.name)}</span>
-                      <b>{f.name}</b>
-                      <button className="btn-primary" onClick={() => run(f.id, () => friendsAccept(f.id))}>{t("Accept")}</button>
-                      <button className="btn" onClick={() => run(f.id, () => friendsRemove(f.id))}>{t("Decline")}</button>
+                <h3 className="dc-head">
+                  {tab === "online" ? t("Online") : t("All friends")} — {shown.length}
+                </h3>
+                {v && !shown.length && <p className="dc-empty">{tab === "online" ? t("No one's around right now.") : t("No friends yet. Send them your code.")}</p>}
+                <ul>
+                  {shown.map((f) =>
+                    row(
+                      f,
+                      <button
+                        className="dc-ico danger"
+                        aria-label={t("Remove {name} from friends?", { name: f.name })}
+                        title={t("Remove")}
+                        onClick={async () => (await confirmDialog(t("Remove {name} from friends?", { name: f.name }))) && run(f.id, () => friendsRemove(f.id))}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                      </button>,
+                    ),
+                  )}
+                </ul>
+              </>
+            )}
+            {tab === "pending" && (
+              <>
+                <h3 className="dc-head">{t("Pending")} — {pending}</h3>
+                {!pending && <p className="dc-empty">{t("There are no pending friend requests.")}</p>}
+                <ul>
+                  {v?.incoming.map((f) =>
+                    row(
+                      f,
+                      <>
+                        <button className="dc-ico ok" aria-label={t("Accept")} title={t("Accept")} onClick={() => run(f.id, () => friendsAccept(f.id))}>
+                          <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                        </button>
+                        <button className="dc-ico danger" aria-label={t("Decline")} title={t("Decline")} onClick={() => run(f.id, () => friendsRemove(f.id))}>
+                          <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
+                      </>,
+                      t("Incoming Friend Request"),
+                    ),
+                  )}
+                  {v?.outgoing.map((f) =>
+                    row(
+                      f,
+                      <button className="dc-ico danger" aria-label={t("Cancel")} title={t("Cancel")} onClick={() => run(f.id, () => friendsRemove(f.id))}>
+                        <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                      </button>,
+                      t("Outgoing Friend Request"),
+                    ),
+                  )}
+                </ul>
+              </>
+            )}
+            {tab === "clips" && (
+              <>
+                <h3 className="dc-head">{t("Shared with you")} — {inbox.length}</h3>
+                {!inbox.length && <p className="dc-empty">{t("Clips friends send you show up here for 7 days. Share yours from the Clips page.")}</p>}
+                <ul>
+                  {inbox.map((c) => (
+                    <li key={c.id} className={`dc-row dc-clip${c.seen ? "" : " new"}`}>
+                      <Avatar name={c.sender} />
+                      <span className="dc-who">
+                        <b title={c.name}>{c.name}</b>
+                        <small>
+                          {t("From {name}", { name: c.sender })} · {ago(c.created)} · {mb(c.size)} · {t("{n} days left", { n: daysLeft(c.expires) })}
+                        </small>
+                      </span>
+                      <span className="dc-acts show">
+                        <button className="dc-save" disabled={busy === c.id} onClick={() => run(c.id, () => sharedDownload(c.id, c.name, c.sender), t("Saved to your clips"))}>
+                          {busy === c.id ? t("Downloading…") : t("Save")}
+                        </button>
+                        <button className="dc-ico danger" aria-label={t("Delete")} title={t("Delete")} onClick={() => run(c.id, () => sharedDelete(c.id))}>
+                          <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ul>
               </>
             )}
-            {!!v?.outgoing.length && (
-              <p className="field-help">
-                {t("Waiting for")}: {v.outgoing.map((f) => f.name).join(", ")}
-              </p>
-            )}
-          </section>
-
-          <section className="set-card">
-            <h2 className="field-label">
-              {t("Friends")} {v && <i className="friends-count">{online.length} / {v.friends.length} {t("online")}</i>}
-            </h2>
-            {v && !v.friends.length && <p className="field-help">{t("No friends yet. Send them your code.")}</p>}
-            <ul className="friend-list">
-              {[...online, ...offline].map((f) => (
-                <li key={f.id} className={f.online ? "on" : ""}>
-                  <span className="friend-avatar">
-                    {initial(f.name)}
-                    <i className="friend-dot" />
-                  </span>
-                  <span className="friend-text">
-                    <b>{f.name}</b>
-                    <small>{f.online ? (f.playing ? t("Playing {game}", { game: f.playing }) : t("Online")) : t("Offline")}</small>
-                  </span>
-                  <button
-                    className="link friend-remove"
-                    onClick={async () => (await confirmDialog(t("Remove {name} from friends?", { name: f.name }))) && run(f.id, () => friendsRemove(f.id))}
-                  >
-                    {t("Remove")}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <section className="set-card friends-inbox">
-          <h2 className="field-label">{t("Shared with you")}</h2>
-          {!inbox.length && <p className="field-help">{t("Clips friends send you show up here for 7 days. Share yours from the Clips page.")}</p>}
-          <ul className="shared-list">
-            {inbox.map((c) => (
-              <li key={c.id} className={c.seen ? "" : "new"}>
-                <span className="shared-icon" aria-hidden>▶</span>
-                <span className="friend-text">
-                  <b title={c.name}>{c.name}</b>
-                  <small>
-                    {t("From {name}", { name: c.sender })} · {ago(c.created)} · {mb(c.size)} · {t("{n} days left", { n: daysLeft(c.expires) })}
-                  </small>
-                </span>
-                <button
-                  className="btn-primary"
-                  disabled={busy === c.id}
-                  onClick={() => run(c.id, () => sharedDownload(c.id, c.name, c.sender), t("Saved to your clips"))}
-                >
-                  {busy === c.id ? t("Downloading…") : t("Save")}
-                </button>
-                <button className="btn" aria-label={t("Delete")} onClick={() => run(c.id, () => sharedDelete(c.id))}>✕</button>
-              </li>
-            ))}
-          </ul>
-        </section>
+          </div>
+        )}
       </div>
+
+      <aside className="dc-side">
+        <div className="dc-me">
+          <Avatar name={me.name} online />
+          <span className="dc-who">
+            <b>{me.name}</b>
+            <small>#{me.code}</small>
+          </span>
+          <button className="dc-ico" aria-label={t("Copy")} title={t("Copy")} onClick={() => navigator.clipboard.writeText(me.code).then(() => notify(t("Code copied"), "info"))}>
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M8 8h11v12H8zM5 16V4h11" /></svg>
+          </button>
+        </div>
+        <h2>{t("Active Now")}</h2>
+        {!playing.length ? (
+          <div className="dc-quiet">
+            <b>{t("It's quiet for now...")}</b>
+            <small>{t("When a friend starts playing, you'll see it here.")}</small>
+          </div>
+        ) : (
+          playing.map((f) => (
+            <div key={f.id} className="dc-active">
+              <div className="dc-active-top">
+                <Avatar name={f.name} online />
+                <span className="dc-who">
+                  <b>{f.name}</b>
+                  <small>{f.playing}</small>
+                </span>
+              </div>
+              <div className="dc-active-game">
+                <span className="dc-game-ico" aria-hidden>🎮</span>
+                <span>
+                  <b>{f.playing}</b>
+                  <small>{t("Playing now")}</small>
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </aside>
     </section>
+  );
+}
+
+const COLORS = ["#5865f2", "#3ba55c", "#faa61a", "#ed4245", "#eb459e", "#9b59b6", "#1abc9c", "#e67e22"];
+/** A round avatar in a colour of its own (from the name), with a status dot. */
+function Avatar({ name, online }: { name: string; online?: boolean }) {
+  const c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+  return (
+    <span className="dc-av" style={{ background: c }} aria-hidden>
+      {initial(name)}
+      {online !== undefined && <i className={`dc-dot${online ? " on" : ""}`} />}
+    </span>
   );
 }

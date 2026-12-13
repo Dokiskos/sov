@@ -6,7 +6,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "sov"
-database_id = "local"
+database_id = "c531e147-a7b4-4181-98dd-15f953a0f8a5"
 
 [[r2_buckets]]
 binding = "CLIPS"
