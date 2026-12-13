@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSettings, onClipSaved, type ClipFile, type ClipSettings } from "../api";
 import { LANG, t } from "../i18n";
 import type { Notify } from "./Toast";
+import { ClipViewer } from "./ClipViewer";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`;
 const when = (s: number) => new Date(s * 1000).toLocaleString(LANG === "tr" ? "tr-TR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -20,13 +21,6 @@ export function ClipsPage({ notify }: { notify: Notify }) {
     const off = onClipSaved(() => load());
     return () => void off.then((f) => f());
   }, [load]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPlaying(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [playing]);
 
   async function rename(c: ClipFile, name: string) {
     setRenaming(null);
@@ -107,10 +101,20 @@ export function ClipsPage({ notify }: { notify: Notify }) {
           </li>
         ))}
       </ul>
-      {playing && (
-        <div className="clip-player" role="dialog" aria-modal="true" aria-label={playing.name} onClick={() => setPlaying(null)}>
-          <video src={clipSrc(playing.path)} controls autoPlay onClick={(e) => e.stopPropagation()} />
-        </div>
+      {playing && clips && (
+        <ClipViewer
+          clip={playing}
+          index={clips.findIndex((c) => c.path === playing.path)}
+          count={clips.length}
+          meta={`${when(playing.modified)} · ${mb(playing.size)}`}
+          onNav={(step) => {
+            const i = clips.findIndex((c) => c.path === playing.path) + step;
+            if (clips[i]) setPlaying(clips[i]);
+          }}
+          onClose={() => setPlaying(null)}
+          onFolder={() => open(playing.path)}
+          onDelete={() => remove(playing)}
+        />
       )}
     </section>
   );

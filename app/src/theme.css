@@ -837,8 +837,6 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .clip-name { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clip-name-input { font-size: 13.5px; padding: 4px 8px; }
 .clip-meta { font-size: 12px; color: var(--ink-mute); }
-.clip-player { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); }
-.clip-player video { max-width: 90vw; max-height: 86vh; border-radius: 10px; }
 .settings .hotkey { min-width: 120px; font-family: Consolas, "Cascadia Mono", monospace; }
 .clips-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 12.5px; color: var(--ink-mute); }
 .toast-window, .toast-window body { background: transparent !important; overflow: hidden; }
@@ -993,3 +991,40 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 :focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 80%, white); outline-offset: 2px; }
 .input:focus { border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); outline: none; }
 * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+
+/* Clip viewer: the clip large on a blurred backdrop, our own controls under it. */
+.clipv { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px 40px; background: rgba(6, 5, 10, 0.82); backdrop-filter: blur(18px) saturate(1.2); animation: pop 0.2s ease-out both; }
+.clipv-head { display: flex; align-items: center; gap: 6px; width: min(1180px, 100%); }
+.clipv-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.clipv-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; color: #fff; }
+.clipv-title small { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.clipv-btn { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; color: rgba(255, 255, 255, 0.85); transition: background 0.15s, color 0.15s, transform 0.12s; }
+.clipv-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.clipv-btn:active { transform: scale(0.92); }
+.clipv-btn.danger:hover { background: #e5484d; }
+.clipv-btn svg, .clipv-big svg, .clipv-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.clipv-row .clipv-btn:first-child svg, .clipv-big svg { fill: currentColor; stroke: none; }
+.clipv-stage { position: relative; width: min(1180px, 100%); aspect-ratio: 16 / 9; max-height: calc(100vh - 150px); border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 90px -30px rgba(0, 0, 0, 0.9); }
+.clipv-stage:fullscreen { max-height: none; border-radius: 0; }
+.clipv-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; display: block; }
+.clipv-stage.idle { cursor: none; }
+.clipv-big { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--brand-grad); color: var(--brand-ink); box-shadow: 0 12px 40px -8px var(--brand); animation: pop 0.18s ease-out both; }
+.clipv-big svg { width: 32px; height: 32px; margin-left: 4px; }
+.clipv-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transform: translateY(-50%); background: rgba(0, 0, 0, 0.5); color: #fff; opacity: 0; transition: opacity 0.2s, background 0.15s; }
+.clipv-nav.prev { left: 14px; }
+.clipv-nav.next { right: 14px; }
+.clipv-stage:hover .clipv-nav:not(:disabled) { opacity: 1; }
+.clipv-nav:hover { background: rgba(0, 0, 0, 0.8); }
+.clipv-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); transition: opacity 0.3s, transform 0.3s; }
+.clipv-stage.idle .clipv-bar, .clipv-stage.idle .clipv-nav { opacity: 0; transform: translateY(6px); }
+.clipv-row { display: flex; align-items: center; gap: 4px; }
+.clipv-time { margin-left: 8px; font-size: 13px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.clipv-spacer { flex: 1; }
+.clipv-speed { min-width: 44px; height: 30px; padding: 0 8px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, 0.1); }
+.clipv-speed:hover { background: rgba(255, 255, 255, 0.2); }
+.clipv-scrub, .clipv-vol { -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px; cursor: pointer; background: linear-gradient(90deg, var(--brand) var(--p), rgba(255, 255, 255, 0.25) var(--p)); }
+.clipv-scrub { display: block; width: 100%; margin: 0 0 8px; transition: height 0.15s; }
+.clipv-scrub:hover { height: 7px; }
+.clipv-vol { width: 90px; margin-right: 6px; }
+.clipv-scrub::-webkit-slider-thumb, .clipv-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 35%, transparent); }
+.clipv-count { margin: 0; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
