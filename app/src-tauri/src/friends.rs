@@ -71,11 +71,99 @@ async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + '
 pub struct Me {
     name: String,
     code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    /// the picture's version (None: no picture); blocked after reports
+    avatar: Option<String>,
+    avatar_blocked: bool,
+}
+
+/// The account, with its picture from the server when it can be reached.
+#[tauri::command]
+pub async fn friends_me(app: AppHandle) -> Option<Me> {
+    let a = account(&app)?;
+    let live = off({
+        let app = app.clone();
+        move || call(&app, reqwest::Method::GET, "/me", None)
+    })
+    .await
+    .ok();
+    Some(Me {
+        name: a.name,
+        code: a.code,
+        id: Some(a.id),
+        avatar: live.as_ref().and_then(|v| v["avatar"].as_str().map(str::to_string)),
+        avatar_blocked: live.as_ref().is_some_and(|v| v["avatar_blocked"] == true),
+    })
+}
+
+/// Sets my picture (already cropped, sized and checked on this PC).
+#[tauri::command]
+pub async fn friends_set_avatar(bytes: Vec<u8>, app: AppHandle) -> Result<String, String> {
+    if bytes.len() > 300 * 1024 {
+        return Err("The picture is too big".into());
+    }
+    off(move || {
+        let a = account(&app).ok_or("Pick a name on the Friends page first")?;
+        let r = http(30)?
+            .put(format!("{}/avatar", server()))
+            .bearer_auth(format!("{}.{}", a.id, a.token))
+            .body(bytes)
+            .send()
+            .map_err(|_| "SOV's server can't be reached".to_string())?;
+        answer(r).map(|v| v["avatar"].as_str().unwrap_or_default().to_string())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn friends_me(app: AppHandle) -> Option<Me> {
-    account(&app).map(|a| Me { name: a.name, code: a.code })
+pub async fn friends_remove_avatar(app: AppHandle) -> Result<(), String> {
+    off(move || call(&app, reqwest::Method::DELETE, "/avatar", None).map(|_| ())).await
+}
+
+/// A friend's (or my) picture as a data URL, kept on disk per version so it is fetched once.
+#[tauri::command]
+pub async fn friends_avatar(id: String, version: String, app: AppHandle) -> Result<String, String> {
+    if !valid_id(&id, 16) || !valid_id(&version, 8) {
+        return Err("Unknown player".into());
+    }
+    off(move || {
+        use base64::Engine;
+        let dir = file(&app)?.with_file_name("avatars");
+        let cached = dir.join(format!("{id}-{version}"));
+        let bytes = match std::fs::read(&cached) {
+            Ok(b) => b,
+            Err(_) => {
+                let a = account(&app).ok_or("Pick a name on the Friends page first")?;
+                let r = http(20)?.get(format!("{}/avatar/{id}", server())).bearer_auth(format!("{}.{}", a.id, a.token)).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+                if !r.status().is_success() {
+                    return Err("No picture".into());
+                }
+                let b = r.bytes().map_err(|e| e.to_string())?.to_vec();
+                let _ = std::fs::create_dir_all(&dir);
+                // older versions of this person's picture go
+                for old in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                    if old.file_name().to_string_lossy().starts_with(&format!("{id}-")) {
+                        let _ = std::fs::remove_file(old.path());
+                    }
+                }
+                let _ = std::fs::write(&cached, &b);
+                b
+            }
+        };
+        let mime = if bytes.starts_with(&[0x89, b'P']) { "image/png" } else if bytes.starts_with(&[0xff, 0xd8]) { "image/jpeg" } else { "image/webp" };
+        Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+    })
+    .await
+}
+
+/// Reports a friend's picture; enough reports from different friends remove it.
+#[tauri::command]
+pub async fn friends_report(id: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/report", Some(json!({ "id": id }))).map(|_| ())).await
 }
 
 #[tauri::command]
@@ -85,7 +173,7 @@ pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String
         let v = answer(r)?;
         let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        Ok(Me { name: a.name, code: a.code })
+        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false })
     })
     .await
 }

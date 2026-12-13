@@ -63,8 +63,23 @@ test("friends find each other, share a clip, and only they can get it", async ()
   assert.equal((await call(`/messages/${a.id}?after=${msgs[0].id}`, { auth: b })).data.length, 1, "only newer ones");
   assert.equal((await call(`/messages/${a.id}`, { auth: b, method: "POST", body: { text: "x".repeat(2001) } })).status, 400);
 
+  // pictures: real type only, friends only, and two reports take one down for good
+  assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) })).status, 400);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1]);
+  assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: png })).status, 200);
+  assert.ok((await call("/friends", { auth: b })).data.friends[0].avatar, "a friend sees the version");
+  assert.deepEqual([...(await call(`/avatar/${a.id}`, { auth: b })).data], [...png]);
+  assert.equal((await call(`/avatar/${a.id}`, { auth: c })).status, 404, "a stranger doesn't");
+  await call("/friends/request", { auth: c, method: "POST", body: { who: a.name } });
+  await call("/friends/accept", { auth: a, method: "POST", body: { id: c.id } });
+  await call("/report", { auth: b, method: "POST", body: { id: a.id } });
+  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 200, "one report isn't enough");
+  await call("/report", { auth: c, method: "POST", body: { id: a.id } });
+  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 404, "two remove it");
+  assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: png })).status, 403, "and no new one");
+
   await call(`/clips/${clip.id}`, { auth: a, method: "DELETE" });
   assert.equal((await call("/inbox", { auth: b })).data.length, 0, "the sender's delete removes it for everyone");
   await call("/friends/remove", { auth: b, method: "POST", body: { id: a.id } });
-  assert.equal((await call("/friends", { auth: a })).data.friends.length, 0);
+  assert.deepEqual((await call("/friends", { auth: a })).data.friends.map((f) => f.name), [c.name], "only the one added later is left");
 });

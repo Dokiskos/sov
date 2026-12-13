@@ -9,6 +9,8 @@ const QUOTA = 1024 * 1024 * 1024; // each person's clips at a time
 const ONLINE = 150; // seconds since the last heartbeat
 const MAX_TEXT = 2000;
 const KEEP_MESSAGES = 180 * DAY;
+const MAX_AVATAR = 300 * 1024;
+const REPORTS_TO_REMOVE = 2; // distinct friends reporting a picture take it down for good
 
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const fail = (msg, status = 400) => json({ error: msg }, status);
@@ -27,6 +29,13 @@ function friendCode() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const b = crypto.getRandomValues(new Uint8Array(8));
   return [...b].map((x) => abc[x % abc.length]).join("");
+}
+/** The picture's type from its first bytes (what it claims doesn't count). */
+export function imageType(b) {
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  return null;
 }
 export const validName = (n) => typeof n === "string" && /^[A-Za-z0-9_]{3,20}$/.test(n);
 const pair = (x, y) => (x < y ? [x, y] : [y, x]);
@@ -73,7 +82,46 @@ export default {
     const u = await me(req, env);
     if (!u) return fail("Not signed in", 401);
 
-    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code });
+    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code, avatar: u.avatar, avatar_blocked: !!u.avatar_blocked });
+
+    // my picture: checked on the PC before it comes; here only its size and real type
+    if (path === "/avatar" && method === "PUT") {
+      if (u.avatar_blocked) return fail("Your profile picture was removed after reports; you can't set a new one", 403);
+      const b = new Uint8Array(await req.arrayBuffer());
+      if (b.length > MAX_AVATAR) return fail("The picture is too big", 413);
+      const type = imageType(b);
+      if (!type) return fail("Use a PNG, JPEG or WebP picture");
+      await env.CLIPS.put(`avatars/${u.id}`, b, { httpMetadata: { contentType: type } });
+      const version = rand(4);
+      await env.DB.prepare("UPDATE users SET avatar = ? WHERE id = ?").bind(version, u.id).run();
+      return json({ avatar: version });
+    }
+    if (path === "/avatar" && method === "DELETE") {
+      await env.CLIPS.delete(`avatars/${u.id}`);
+      await env.DB.prepare("UPDATE users SET avatar = NULL WHERE id = ?").bind(u.id).run();
+      return json({ ok: true });
+    }
+    const av = /^\/avatar\/([0-9a-f]{16})$/.exec(path);
+    if (av && method === "GET") {
+      // friends only: a picture is never public
+      if (av[1] !== u.id && !(await areFriends(env, u.id, av[1]))) return fail("Not found", 404);
+      const obj = await env.CLIPS.get(`avatars/${av[1]}`);
+      if (!obj) return fail("Not found", 404);
+      return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType ?? "image/webp", "cache-control": "private, max-age=86400" } });
+    }
+    // a friend's picture is reported; enough reports remove it and stop new ones
+    if (path === "/report" && method === "POST") {
+      const { id } = await body(req);
+      const target = String(id);
+      if (!(await areFriends(env, u.id, target))) return fail("Unknown player", 404);
+      await env.DB.prepare("INSERT OR IGNORE INTO reports (reporter, target, created) VALUES (?, ?, ?)").bind(u.id, target, now()).run();
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE target = ?").bind(target).first();
+      if (n.n >= REPORTS_TO_REMOVE) {
+        await env.CLIPS.delete(`avatars/${target}`);
+        await env.DB.prepare("UPDATE users SET avatar = NULL, avatar_blocked = 1 WHERE id = ?").bind(target).run();
+      }
+      return json({ ok: true });
+    }
 
     // heartbeat: online, what is being played, and how many shared clips are new
     if (method === "POST" && path === "/heartbeat") {
@@ -88,7 +136,7 @@ export default {
 
     if (method === "GET" && path === "/friends") {
       const rows = await env.DB.prepare(
-        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing FROM friends f
+        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing, u.avatar FROM friends f
          JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
          WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name_key`,
       )
@@ -97,7 +145,7 @@ export default {
       const t = now();
       const out = { friends: [], incoming: [], outgoing: [] };
       for (const r of rows.results) {
-        const p = { id: r.id, name: r.name };
+        const p = { id: r.id, name: r.name, avatar: r.accepted ? r.avatar : null };
         if (r.accepted) out.friends.push({ ...p, online: t - r.seen < ONLINE, playing: t - r.seen < ONLINE ? r.playing : null, seen: r.seen });
         else (r.requester === u.id ? out.outgoing : out.incoming).push(p);
       }

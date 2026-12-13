@@ -308,8 +308,8 @@ export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks",
 export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
 export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
-export interface FriendMe { name: string; code: string }
-export interface Friend { id: string; name: string; online?: boolean; playing?: string | null; seen?: number }
+export interface FriendMe { name: string; code: string; id?: string; avatar?: string | null; avatar_blocked?: boolean }
+export interface Friend { id: string; name: string; online?: boolean; playing?: string | null; seen?: number; avatar?: string | null }
 export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
 export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
 export const friendsMe = () => invoke<FriendMe | null>("friends_me");
@@ -331,6 +331,10 @@ export interface ChatMessage {
   created: number;
   read: boolean;
 }
+export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
+export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
+export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
+export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
 export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });
 export const chatSend = (friend: string, text: string) => invoke<void>("chat_send", { friend, text });

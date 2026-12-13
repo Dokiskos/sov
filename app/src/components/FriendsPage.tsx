@@ -12,7 +12,10 @@ import {
   friendsMe,
   friendsRegister,
   friendsRemove,
+  friendsRemoveAvatar,
+  friendsReport,
   friendsRequest,
+  friendsSetAvatar,
   onFriendsNews,
   sharedDelete,
   sharedDownload,
@@ -28,6 +31,7 @@ import {
 } from "../api";
 import { LANG, t } from "../i18n";
 import { ClipViewer } from "./ClipViewer";
+import { avatarUrl, prepareAvatar } from "../avatar";
 import type { Notify } from "./Toast";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
@@ -58,11 +62,20 @@ const Ico = ({ d }: { d: string }) => (
 
 const COLORS = ["#5865f2", "#3ba55c", "#faa61a", "#ed4245", "#eb459e", "#9b59b6", "#1abc9c", "#e67e22"];
 /** A round avatar in a colour of its own (from the name), with a status dot. */
-function Avatar({ name, online, size = 36 }: { name: string; online?: boolean; size?: number }) {
+function Avatar({ name, online, size = 36, id, pic }: { name: string; online?: boolean; size?: number; id?: string; pic?: string | null }) {
   const c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setUrl(null);
+    if (id && pic) avatarUrl(id, pic).then((u) => live && setUrl(u));
+    return () => {
+      live = false;
+    };
+  }, [id, pic]);
   return (
     <span className="dc-av" style={{ background: `linear-gradient(135deg, ${c}, color-mix(in srgb, ${c} 55%, #000))`, width: size, height: size, fontSize: size * 0.42 }} aria-hidden>
-      {name[0]?.toUpperCase() ?? "?"}
+      {url ? <img src={url} alt="" /> : (name[0]?.toUpperCase() ?? "?")}
       {online !== undefined && <i className={`dc-dot${online ? " on" : ""}`} />}
     </span>
   );
@@ -78,6 +91,8 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
   const [inbox, setInbox] = useState<SharedClip[]>([]);
   const [open, setOpen] = useState<string | null>(null); // a friend's chat, or the friends list
   const [busy, setBusy] = useState<string | null>(null);
+  const [picMenu, setPicMenu] = useState(false);
+  const [picBusy, setPicBusy] = useState(false);
 
   const load = useCallback(() => {
     friendsList().then(setV).catch((e) => notify(t(String(e))));
@@ -158,7 +173,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           {dms.map(({ f, c }) => (
             <li key={f.id}>
               <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}`} onClick={() => setOpen(f.id)}>
-                <Avatar name={f.name} online={f.online} size={34} />
+                <Avatar name={f.name} online={f.online} size={34} id={f.id} pic={f.avatar} />
                 <span className="dc-who">
                   <b>{f.name}</b>
                   <small>{c ? (c.mine ? `${t("You")}: ` : "") + preview(c) : f.online && f.playing ? t("Playing {game}", { game: f.playing }) : t(f.online ? "Online" : "Offline")}</small>
@@ -170,7 +185,48 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           {v && !friends.length && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
         </ul>
         <div className="dc-me">
-          <Avatar name={me.name} online size={34} />
+          <button className="dc-me-pic" aria-label={t("Profile picture")} title={t("Profile picture")} onClick={() => setPicMenu(!picMenu)}>
+            <Avatar name={me.name} online size={34} id={me.id} pic={me.avatar} />
+            {picBusy && <span className="spinner" />}
+          </button>
+          {picMenu && (
+            <div className="dc-pic-menu">
+              {me.avatar_blocked ? (
+                <small>{t("Your profile picture was removed after reports; you can't set a new one")}</small>
+              ) : (
+                <label className="dc-pic-item">
+                  {t("Change picture")}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    hidden
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      setPicMenu(false);
+                      setPicBusy(true);
+                      try {
+                        const v = await friendsSetAvatar(await prepareAvatar(file));
+                        setMe({ ...me, avatar: v });
+                        notify(t("Profile picture updated"), "info");
+                      } catch (err) {
+                        notify(t(err instanceof Error ? err.message : String(err)));
+                      } finally {
+                        setPicBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+              )}
+              {me.avatar && (
+                <button className="dc-pic-item" onClick={() => (setPicMenu(false), friendsRemoveAvatar().then(() => setMe({ ...me, avatar: null })).catch((e) => notify(t(String(e)))))}>
+                  {t("Remove picture")}
+                </button>
+              )}
+              <small>{t("Only your friends see it. Pictures are checked on this PC first, and friends can report them.")}</small>
+            </div>
+          )}
           <span className="dc-who">
             <b>{me.name}</b>
             <small>#{me.code}</small>
@@ -182,7 +238,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
       </aside>
 
       {friend ? (
-        <Chat key={friend.id} me={me.name} friend={friend} notify={notify} onRead={load} />
+        <Chat key={friend.id} me={me} friend={friend} notify={notify} onRead={load} />
       ) : (
         <FriendsHome me={me} v={v} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} />
       )}
@@ -213,7 +269,7 @@ function ActiveNow({ friends, games, onChat }: { friends: Friend[]; games: Game[
           <button key={f.id} className="dc-active" onClick={() => onChat(f.id)}>
             <span className="dc-active-art" style={img ? { backgroundImage: `url("${img}")` } : undefined} />
             <span className="dc-active-top">
-              <Avatar name={f.name} online size={32} />
+              <Avatar name={f.name} online size={32} id={f.id} pic={f.avatar} />
               <span className="dc-who">
                 <b>{f.name}</b>
                 <small>{t("Playing {game}", { game: f.playing! })}</small>
@@ -260,7 +316,7 @@ function FriendsHome({
   ];
   const row = (f: Friend, actions: React.ReactNode, sub?: string, onClick?: () => void) => (
     <li key={f.id} className={`dc-row${f.online ? " on" : ""}`} onClick={onClick}>
-      <Avatar name={f.name} online={f.online} />
+      <Avatar name={f.name} online={f.online} id={f.id} pic={f.avatar} />
       <span className="dc-who">
         <b>{f.name}</b>
         <small>{sub ?? (f.online ? (f.playing ? t("Playing {game}", { game: f.playing }) : t("Online")) : t("Offline"))}</small>
@@ -411,7 +467,7 @@ function FriendsHome({
 }
 
 /** One conversation: messages (grouped like Discord), clips as cards, and the message box. */
-function Chat({ me, friend, notify, onRead }: { me: string; friend: Friend; notify: Notify; onRead: () => void }) {
+function Chat({ me, friend, notify, onRead }: { me: FriendMe; friend: Friend; notify: Notify; onRead: () => void }) {
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
   const [watching, setWatching] = useState<ClipFile | null>(null);
@@ -489,13 +545,24 @@ function Chat({ me, friend, notify, onRead }: { me: string; friend: Friend; noti
   return (
     <div className="dc-main dc-chat">
       <header className="dc-bar">
-        <Avatar name={friend.name} online={friend.online} size={28} />
+        <Avatar name={friend.name} online={friend.online} size={28} id={friend.id} pic={friend.avatar} />
         <span className="dc-title">{friend.name}</span>
         <small className="dc-status">{friend.online ? (friend.playing ? t("Playing {game}", { game: friend.playing }) : t("Online")) : t("Offline")}</small>
+        {friend.avatar && (
+          <button
+            className="dc-report"
+            onClick={async () => {
+              if (!(await confirmDialog(t("Report {name}'s profile picture as inappropriate?", { name: friend.name })))) return;
+              friendsReport(friend.id).then(() => notify(t("Thanks, the picture was reported"), "info")).catch((e) => notify(t(String(e))));
+            }}
+          >
+            {t("Report picture")}
+          </button>
+        )}
       </header>
       <div className="dc-msgs">
         <div className="dc-welcome">
-          <Avatar name={friend.name} size={72} />
+          <Avatar name={friend.name} size={72} id={friend.id} pic={friend.avatar} />
           <h2>{friend.name}</h2>
           <p>{t("This is the beginning of your direct message history with {name}.", { name: friend.name })}</p>
         </div>
@@ -505,7 +572,7 @@ function Chat({ me, friend, notify, onRead }: { me: string; friend: Friend; noti
           const who = m.mine ? t("You") : friend.name;
           return (
             <div key={m.id} className={`dc-msg${head ? " head" : ""}`}>
-              {head ? <Avatar name={m.mine ? me : friend.name} size={38} /> : <span className="dc-time-side">{clock(m.created)}</span>}
+              {head ? <Avatar name={m.mine ? me.name : friend.name} size={38} id={m.mine ? me.id : friend.id} pic={m.mine ? me.avatar : friend.avatar} /> : <span className="dc-time-side">{clock(m.created)}</span>}
               <div className="dc-msg-body">
                 {head && (
                   <div className="dc-msg-top">
