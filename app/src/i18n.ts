@@ -96,6 +96,8 @@ const TR: Record<string, string> = {
   "Link playit.gg on a Minecraft server first; Terraria uses the same link.": "Önce bir Minecraft sunucusunda playit.gg'yi bağla; Terraria aynı bağlantıyı kullanır.",
   "A new world takes a minute or two to make.": "Yeni bir dünyanın oluşması bir iki dakika sürer.",
   "Terraria server download is damaged": "Terraria sunucusu indirmesi bozuk",
+  "XNA download is damaged": "XNA indirmesi bozuk",
+  "XNA could not be unpacked": "XNA açılamadı",
   "Download the Terraria server first": "Önce Terraria sunucusunu indir",
   "The server is already running": "Sunucu zaten çalışıyor",
   "World name: 1–32 letters, digits, spaces, - or _": "Dünya adı: 1–32 harf, rakam, boşluk, - ya da _",

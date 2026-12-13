@@ -16,6 +16,17 @@ const SHA256: &str = "51a1f96c9f2c781cfaa28bd2467d4d11427fad3da90c3e6d21984ba627
 /// The Windows build inside the zip.
 const INNER: &str = "1462/Windows/";
 const LOG_LINES: usize = 500;
+/// The Windows server needs XNA Framework 4.0, which most PCs lack. Microsoft's redistributable
+/// (signed) is unpacked with `msiexec /a`, nothing installed: its DLLs go next to the server.
+const XNA_URL: &str = "https://download.microsoft.com/download/A/C/2/AC2C903B-E6E8-42C2-9FD7-BEBAC362A930/xnafx40_redist.msi";
+const XNA_SHA256: &str = "47260420773a20443fb1e38a89b7f39c5237a80a842de598e6c8f7f90a3bbd6d";
+/// What the server loads from the unpacked package; a folder means its Microsoft.Xna.Framework*.dll.
+const XNA_FILES: [&str; 4] = [
+    "Program Files/Microsoft XNA/XNA Game Studio/",
+    "Program Files/Microsoft Shared/XNA/Framework/v4.0/XnaNative.dll",
+    "Win/System/msvcr100.dll",
+    "Win/System/msvcp100.dll",
+];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct TrSettings {
@@ -64,6 +75,42 @@ pub fn config(s: &TrSettings, worlds: &Path) -> String {
         c.push_str(&format!("password={}\n", s.password));
     }
     c
+}
+
+/// Unpacks the XNA package into `work` and copies its DLLs into `server`.
+pub fn add_xna(msi: &[u8], server: &Path, work: &Path) -> Result<(), String> {
+    if format!("{:x}", Sha256::digest(msi)) != XNA_SHA256 {
+        return Err("XNA download is damaged".into());
+    }
+    let _ = std::fs::remove_dir_all(work);
+    let out = work.join("out");
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let file = work.join("xna.msi");
+    std::fs::write(&file, msi).map_err(|e| e.to_string())?;
+    let mut cmd = Command::new("msiexec");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // msiexec wants quotes around the value only, which Command's own quoting won't give
+        cmd.raw_arg(format!("/a \"{}\" /qn TARGETDIR=\"{}\"", file.display(), out.display()));
+    }
+    if !cmd.status().map_err(|e| e.to_string())?.success() {
+        return Err("XNA could not be unpacked".into());
+    }
+    for rel in XNA_FILES {
+        let src = out.join(rel);
+        let files: Vec<PathBuf> = if rel.ends_with('/') {
+            let xna = |p: &PathBuf| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("Microsoft.Xna.Framework"));
+            std::fs::read_dir(&src).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(xna).collect()
+        } else {
+            vec![src]
+        };
+        for f in files {
+            std::fs::copy(&f, server.join(f.file_name().ok_or("bad XNA file")?)).map_err(|e| format!("XNA: {e}"))?;
+        }
+    }
+    let _ = std::fs::remove_dir_all(work);
+    Ok(())
 }
 
 /// Puts the zip's Windows build in `dir` after checking its hash.
@@ -152,7 +199,7 @@ pub fn tr_status(app: AppHandle) -> Result<TrView, String> {
     let s = app.state::<TrServer>();
     let s = s.0.lock().map_err(|e| e.to_string())?;
     Ok(TrView {
-        installed: exe(&d).is_file(),
+        installed: exe(&d).is_file() && d.join("server").join("Microsoft.Xna.Framework.dll").is_file(),
         running: s.running,
         address: s.address.clone().filter(|_| s.running),
         address_error: s.address_error.clone().filter(|_| s.running),
@@ -168,8 +215,11 @@ pub fn tr_status(app: AppHandle) -> Result<TrView, String> {
 #[tauri::command]
 pub async fn tr_install(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let d = dir(&app)?;
         let zip = crate::clips::fetch(&app, URL, "tr-progress")?;
-        unpack(&zip, &dir(&app)?.join("server"))
+        let msi = crate::clips::fetch(&app, XNA_URL, "tr-progress")?;
+        unpack(&zip, &d.join("server"))?;
+        add_xna(&msi, &d.join("server"), &d.join("xna"))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -305,13 +355,17 @@ mod tests {
         assert!(!d.exists());
     }
 
-    /// `DOKI_TR_ZIP=<the downloaded zip> cargo test -p aurum-app live_terraria_unpack -- --ignored`
+    /// `DOKI_TR_ZIP=<zip> DOKI_XNA=<msi> DOKI_TR_OUT=<dir>/server cargo test -p aurum-app live_terraria_unpack -- --ignored`
     #[test]
     #[ignore]
     fn live_terraria_unpack() {
         let zip = std::fs::read(std::env::var("DOKI_TR_ZIP").unwrap()).unwrap();
+        let msi = std::fs::read(std::env::var("DOKI_XNA").unwrap()).unwrap();
         let out = PathBuf::from(std::env::var("DOKI_TR_OUT").unwrap());
         unpack(&zip, &out).unwrap();
-        assert!(exe(out.parent().unwrap()).is_file() || out.join("TerrariaServer.exe").is_file());
+        add_xna(&msi, &out, &out.with_file_name("xna")).unwrap();
+        for f in ["TerrariaServer.exe", "Microsoft.Xna.Framework.dll", "Microsoft.Xna.Framework.Game.dll", "XnaNative.dll", "msvcr100.dll"] {
+            assert!(out.join(f).is_file(), "{f}");
+        }
     }
 }

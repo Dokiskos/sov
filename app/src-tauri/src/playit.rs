@@ -370,6 +370,15 @@ mod tests {
         }
     }
 
+    /// Makes (or finds) the real Terraria tunnel: `cargo test -p aurum-app live_terraria_tunnel -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_terraria_tunnel() {
+        let dir = std::path::PathBuf::from(std::env::var("APPDATA").unwrap()).join("Doki Launcher").join("playit");
+        let key = std::fs::read_to_string(dir.join("secret.txt")).unwrap().trim().to_string();
+        println!("terraria: {:?}", address(&key, &TERRARIA, &[], &dir));
+    }
+
     /// Changes the real address: `cargo test -p aurum-app live_new_address -- --ignored --nocapture`.
     #[test]
     #[ignore]
