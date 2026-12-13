@@ -23,7 +23,7 @@ export const TOUR: Step[] = [
   { target: '[data-tour="library"]', page: "library", title: "Library", body: "Every game on this PC, from every store, in one place." },
   { target: '[data-tour="tune"]', page: "tune", title: "FPS Profiles", body: "Tune a game for more FPS while it runs: power plan, priority and background apps." },
   { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Save the last seconds of a game with one key, then watch, rename or delete them here." },
-  { target: '[data-tour="chess"]', page: "chess", title: "Chess", body: "Play bots from easy to master and review your games move by move." },
+  { target: '[data-tour="minigames"]', page: "minigames", title: "Minigames", body: "Quick games inside the app. Chess first: play bots and review your games move by move." },
   { target: ".halves", page: "library", title: "Games and Minecraft", body: "Switch between your games and Minecraft here." },
   { target: '[data-tour="minecraft"]', page: "minecraft", title: "Profiles", body: "Minecraft with mods and modpacks, each in its own profile. Sovereign Client is tuned for FPS." },
   { target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "A free Minecraft server on this PC that friends can join." },

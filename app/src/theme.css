@@ -709,11 +709,11 @@ select.input option { background: var(--raised); color: var(--ink); }
 .chess-play { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
 .chess-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(560px, calc(100vh - 170px), 100%); aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
 .chess-board .sq { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; cursor: pointer; aspect-ratio: 1; }
-.chess-board .sq.light { background: color-mix(in srgb, var(--brand-2) 70%, #ffffff); }
-.chess-board .sq.dark { background: color-mix(in srgb, var(--brand) 55%, var(--raised)); }
-.chess-board .sq.last { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.18); }
+.chess-board .sq.light { background: #ebe6d9; }
+.chess-board .sq.dark { background: #7d8796; }
+.chess-board .sq.last { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--brand) 38%, transparent); }
 .chess-board .sq.sel { box-shadow: inset 0 0 0 999px rgba(0, 0, 0, 0.22); }
-.chess-board .sq.check { background: radial-gradient(circle, #ef4444 0%, rgba(239, 68, 68, 0.5) 45%, transparent 75%), color-mix(in srgb, var(--brand) 55%, var(--raised)); }
+.chess-board .sq.check { background: radial-gradient(circle, #ef4444 0%, rgba(239, 68, 68, 0.5) 45%, transparent 75%), #7d8796; }
 .chess-board .sq.target::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, 0.25); }
 .chess-board .sq.capture::after { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 5px solid rgba(0, 0, 0, 0.25); }
 .chess-board .sq:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
@@ -731,7 +731,7 @@ select.input option { background: var(--raised); color: var(--ink); }
 .chess-last .mk { width: 16px; height: 16px; font-size: 9px; margin-right: 2px; }
 .mkt-brilliant { color: #1ba8a0; } .mkt-great { color: #4f86d8; } .mkt-best, .mkt-excellent { color: #78b13f; } .mkt-good { color: #8c9b72; }
 .mkt-inaccuracy { color: #e3ae1c; } .mkt-mistake { color: #e8823a; } .mkt-miss { color: #e25c55; } .mkt-blunder { color: #cf3434; }
-.chess-steps { display: flex; gap: 6px; order: 3; width: 100%; max-width: min(560px, calc(100vh - 170px)); justify-content: center; }
+.chess-steps { display: flex; gap: 6px; order: 3; width: 100%; max-width: min(560px, calc(100vh - 210px)); justify-content: center; }
 .chess-steps .btn-icon { min-width: 44px; }
 .chess-past { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--brand); border-radius: 8px; }
 .chess-moves li { display: flex; gap: 4px; }
@@ -859,3 +859,73 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .np-btn { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; color: var(--ink-soft); }
 .np-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink); }
 .np-btn svg { width: 14px; height: 14px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+
+/* Chess, redesigned: a calm board with coordinates, player cards, a setup with a preview. */
+.chess-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.chess-head h1 { margin: 0; }
+.chess-back { width: 34px; height: 34px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--ink-soft); transition: background 0.2s, color 0.2s, transform 0.2s; }
+.chess-back:hover { background: rgba(255, 255, 255, 0.1); color: var(--ink); transform: translateX(-2px); }
+.chess-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chess-sub { margin-left: 4px; padding: 4px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); font-size: 12px; color: var(--ink-mute); }
+.chess-play > .chess-board { width: min(560px, calc(100vh - 210px), 100%); }
+.chess-board { border-radius: 14px; border: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px -18px rgba(0, 0, 0, 0.7); }
+.chess-board .coord { position: absolute; font: 700 10px/1 var(--body, system-ui); font-style: normal; opacity: 0.75; pointer-events: none; }
+.chess-board .coord.rank { top: 4px; left: 5px; }
+.chess-board .coord.file { bottom: 3px; right: 5px; }
+.chess-board .sq.light .coord { color: #7d8796; }
+.chess-board .sq.dark .coord { color: #ebe6d9; }
+.chess-board .sq { transition: box-shadow 0.15s ease; }
+.chess-side { width: 280px; gap: 12px; }
+.chess-player { gap: 10px; justify-content: flex-start; padding: 10px 12px; border-radius: 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+.chess-player.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+.chess-player .chess-name { flex: 1; min-width: 0; font-weight: 600; }
+.chess-player .chess-clock { padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); font-size: 20px; }
+.chess-player.on .chess-clock { background: var(--brand-grad); color: var(--brand-ink); }
+.chess-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; }
+.chess-avatar.w { background: #ebe6d9; }
+.chess-avatar.b { background: #8b95a5; }
+.chess-avatar .pc { width: 26px; height: 26px; }
+.chess-moves { border-radius: 12px; padding: 8px; }
+.chess-moves li:nth-child(odd) { background: rgba(255, 255, 255, 0.025); border-radius: 6px; }
+.chess-moves .chess-empty { display: block; padding: 18px 0; text-align: center; color: var(--ink-dim); background: none; }
+.chess-steps .btn-icon { min-width: 48px; border-radius: 10px; }
+.chess-setup { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; max-width: none; }
+.chess-preview { width: min(420px, calc(100vh - 220px), 100%); pointer-events: none; }
+.chess-preview .sq { cursor: default; }
+.chess-setup-card { flex: 1; min-width: 280px; max-width: 420px; display: flex; flex-direction: column; gap: 16px; padding: 22px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.7); }
+.chess-setup-card h2 { margin: 0; font: 400 20px var(--display); }
+.chess-opt { display: flex; flex-direction: column; gap: 8px; }
+.chess-opt-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { flex: 1; min-width: 70px; padding: 9px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--ink-soft); font-size: 13px; font-weight: 600; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s; }
+.chip:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); color: var(--ink); }
+.chip.on { background: color-mix(in srgb, var(--brand) 20%, var(--raised)); border-color: var(--brand); color: var(--ink); }
+.chess-go { margin-top: 4px; padding: 13px; font-size: 15px; border-radius: 12px; }
+
+/* Minigames */
+.page-sub { margin: -10px 0 20px; color: var(--ink-mute); font-size: 13.5px; }
+.mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; max-width: 900px; }
+.mg-card { display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: inherit; cursor: pointer; animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.25s, box-shadow 0.25s; }
+.mg-card:nth-child(2) { animation-delay: 50ms; }
+.mg-card:hover:not(.mg-soon) { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); box-shadow: 0 18px 36px -18px var(--brand); }
+.mg-art { position: relative; display: grid; place-items: center; height: 140px; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%), var(--raised); }
+.mg-art-chess { background: repeating-conic-gradient(#7d8796 0 25%, #ebe6d9 0 50%) 0 0 / 46px 46px; }
+.mg-art-chess::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.55)); }
+.mg-art .pc { position: relative; z-index: 1; width: 78px; height: 78px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)); transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.mg-art .pc + .pc { margin-left: -18px; }
+.mg-art { grid-auto-flow: column; }
+.mg-card:hover .mg-art .pc:first-child { transform: translate(-4px, -4px) rotate(-6deg); }
+.mg-card:hover .mg-art .pc:last-child { transform: translate(4px, -2px) rotate(5deg); }
+.mg-art svg { width: 40px; height: 40px; fill: none; stroke: var(--ink-dim); stroke-width: 2; stroke-linecap: round; }
+.mg-text { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px; }
+.mg-text b { font-size: 15px; color: var(--ink); }
+.mg-text small { font-size: 12.5px; color: var(--ink-mute); line-height: 1.4; }
+.mg-soon { cursor: default; opacity: 0.6; border-style: dashed; }
+
+/* Smoother everywhere: eased transitions, a press feedback, clear focus, quiet scrollbars. */
+.btn, .btn-primary, .btn-icon, .half, .tab, .input { transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease; }
+.btn:active:not(:disabled), .btn-primary:active:not(:disabled), .chip:active, .btn-icon:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 8px 22px -10px var(--brand); }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 80%, white); outline-offset: 2px; }
+.input:focus { border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); outline: none; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }

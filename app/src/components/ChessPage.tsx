@@ -218,7 +218,22 @@ function outcome(r: Result, you: Color): string {
   return t("You resigned");
 }
 
-export function ChessPage() {
+/** The page title with a way back to Minigames. */
+function Head({ onBack, children }: { onBack?: () => void; children?: React.ReactNode }) {
+  return (
+    <header className="chess-head">
+      {onBack && (
+        <button className="btn-icon chess-back" aria-label={t("Back to minigames")} onClick={onBack}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+      )}
+      <h1>{t("Chess")}</h1>
+      {children}
+    </header>
+  );
+}
+
+export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
   const [setup, setSetup] = useState<Setup>(loadSetup);
   const [g, setG] = useState<Game | null>(null);
   const [sel, setSel] = useState<number | null>(null);
@@ -426,39 +441,42 @@ export function ChessPage() {
 
   if (!g) {
     const pick = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((s) => ({ ...s, [k]: v }));
+    const start0 = parseFen(START);
+    const chips = <T extends string>(label: string, value: T, items: [T, string][], set: (v: T) => void) => (
+      <div className="chess-opt">
+        <span className="chess-opt-label">{label}</span>
+        <div className="chips" role="radiogroup" aria-label={label}>
+          {items.map(([v, name]) => (
+            <button key={v} role="radio" aria-checked={value === v} className={`chip${value === v ? " on" : ""}`} onClick={() => set(v)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
     return (
       <section className="settings chess">
-        <h1>{t("Chess")}</h1>
-        <section className="set-card chess-setup">
-          {downloading}
-          <label className="toggle">
-            <span>{t("Bot")}</span>
-            <select className="input" value={setup.level} onChange={(e) => pick("level", e.target.value as Level)}>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>{t(LEVEL_LABEL[l])}</option>
-              ))}
-            </select>
-          </label>
-          <label className="toggle">
-            <span>{t("Color")}</span>
-            <select className="input" value={setup.color} onChange={(e) => pick("color", e.target.value as Setup["color"])}>
-              <option value="w">{t("White")}</option>
-              <option value="b">{t("Black")}</option>
-              <option value="random">{t("Random")}</option>
-            </select>
-          </label>
-          <label className="toggle">
-            <span>{t("Time")}</span>
-            <select className="input" value={setup.clock} onChange={(e) => pick("clock", e.target.value as Clock)}>
-              <option value="1+1">1 + 1</option>
-              <option value="5">{t("5 min")}</option>
-              <option value="none">{t("Unlimited")}</option>
-            </select>
-          </label>
-          <div className="field-row">
-            <button className="btn-primary" onClick={() => start()}>{t("Play")}</button>
+        <Head onBack={onBack} />
+        <div className="chess-setup">
+          <div className="chess-board chess-preview" aria-hidden>
+            {squareOrder(setup.color === "b" ? "b" : "w").map((sq) => {
+              const p = start0.board[sq];
+              return (
+                <span key={sq} className={`sq ${((sq & 7) + (sq >> 3)) % 2 === 1 ? "light" : "dark"}`}>
+                  {p && <PieceSvg c={p.c} k={p.k} />}
+                </span>
+              );
+            })}
           </div>
-        </section>
+          <div className="chess-setup-card">
+            <h2>{t("New game")}</h2>
+            {downloading}
+            {chips(t("Bot"), setup.level, LEVELS.map((l) => [l, t(LEVEL_LABEL[l])]), (v) => pick("level", v))}
+            {chips(t("Color"), setup.color, [["w", t("White")], ["random", t("Random")], ["b", t("Black")]], (v) => pick("color", v))}
+            {chips(t("Time"), setup.clock, [["1+1", "1 + 1"], ["5", t("5 min")], ["none", t("Unlimited")]], (v) => pick("clock", v))}
+            <button className="btn-primary chess-go" onClick={() => start()}>{t("Play")}</button>
+          </div>
+        </div>
       </section>
     );
   }
@@ -489,7 +507,9 @@ export function ChessPage() {
 
   return (
     <section className="settings chess">
-      <h1>{t("Chess")}</h1>
+      <Head onBack={onBack}>
+        <span className="chess-sub">{t("Bot")} · {t(LEVEL_LABEL[g.level])}{timed ? ` · ${g.clock === "5" ? t("5 min") : "1 + 1"}` : ""}</span>
+      </Head>
       <div className="chess-play">
         <div
           className={`chess-board${drag ? " dragging" : ""}`}
@@ -503,6 +523,7 @@ export function ChessPage() {
           {order.map((sq) => {
             const p = shown.board[sq];
             const light = ((sq & 7) + (sq >> 3)) % 2 === 1;
+            const idx = order.indexOf(sq);
             const cls = [
               "sq",
               light ? "light" : "dark",
@@ -523,6 +544,8 @@ export function ChessPage() {
               >
                 {p && <PieceSvg c={p.c} k={p.k} className={drag?.from === sq ? "lifted" : ""} />}
                 {badges.map((b) => b!.sq === sq && <Badge key={b!.side} mark={b!.mark!} />)}
+                {idx % 8 === 0 && <i className="coord rank" aria-hidden>{sqName(sq)[1]}</i>}
+                {idx >= 56 && <i className="coord file" aria-hidden>{sqName(sq)[0]}</i>}
               </button>
             );
           })}
@@ -561,13 +584,17 @@ export function ChessPage() {
         <aside className="chess-side">
           {downloading}
           <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
-            <span>
+            <span className={`chess-avatar ${bot}`} aria-hidden>
+              <PieceSvg c={bot} k="k" />
+            </span>
+            <span className="chess-name">
               {t("Bot")} · {t(LEVEL_LABEL[g.level])}
               {lastOf(bot) && <LastMark mark={lastOf(bot)!} />}
             </span>
             {timed && <b className="chess-clock">{fmtClock(g.time[bot])}</b>}
           </div>
           <ol className="chess-moves" aria-label={t("Moves")}>
+            {!g.moves.length && <li className="chess-empty">{t("No moves yet")}</li>}
             {g.moves
               .filter((_, i) => i % 2 === 0)
               .map((_, i) => (
@@ -586,7 +613,10 @@ export function ChessPage() {
               ))}
           </ol>
           <div className={`chess-player${yourTurn ? " on" : ""}`}>
-            <span>
+            <span className={`chess-avatar ${g.you}`} aria-hidden>
+              <PieceSvg c={g.you} k="k" />
+            </span>
+            <span className="chess-name">
               {t("You")}
               {lastOf(g.you) && <LastMark mark={lastOf(g.you)!} />}
             </span>
