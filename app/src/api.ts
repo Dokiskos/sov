@@ -367,6 +367,7 @@ export const friendsDeleteAccount = () => invoke<void>("friends_delete_account")
 /** Only the given fields change; custom_status null clears it. */
 export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean }) =>
   invoke<void>("friends_presence", { status: p.status, customStatus: p.custom_status === null ? "" : p.custom_status, shareGame: p.share_game, shareServer: p.share_server });
+export const friendsSetMuted = (ids: string[]) => invoke<void>("friends_set_muted", { ids });
 export const chatMessage = (action: "edit" | "delete" | "pin", scope: "d" | "g", chat: string, msg: number, text?: string) =>
   invoke<{ pinned?: boolean }>("chat_message", { action, scope, chat, msg, text });
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });

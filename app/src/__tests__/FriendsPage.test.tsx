@@ -108,6 +108,10 @@ test("status menu, replies, edits, pins, mentions and the unread line", async ()
   fireEvent.submit(box);
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_message", { action: "edit", scope: "d", chat: bob, msg: 1, text: "who's up for a game" }));
 
+  // muting the chat tells the notifier
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_set_muted", { ids: [bob] }));
+
   // @ suggests people
   fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "hey @B" } });
   fireEvent.click(await screen.findByRole("option", { name: /Bob/ }));

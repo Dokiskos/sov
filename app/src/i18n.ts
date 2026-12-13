@@ -82,6 +82,8 @@ const TR: Record<string, string> = {
   yesterday: "dün",
   "{n} days ago": "{n} gün önce",
   "just now": "az önce",
+  "Unmute: show pop-ups again": "Sesi aç: bildirimler yine çıksın",
+  "Mute: no pop-ups from this chat": "Sessize al: bu sohbetten bildirim çıkmaz",
   "Friends is now Social. Click your name at the bottom left: set Idle, Do Not Disturb or Invisible, write a status, choose what friends see, and pick a theme.": "Arkadaşlar artık Sosyal. Sol alttaki adına tıkla: Boşta, Rahatsız Etmeyin ya da Görünmez ol, bir durum yaz, arkadaşlarının neyi göreceğini seç ve bir tema seç.",
   "Chats": "Sohbetler",
   "Reply to, edit, delete and pin messages, and @mention people. Unread messages start under a red line.": "Mesajları yanıtla, düzenle, sil ve sabitle; insanlardan @ ile bahset. Okunmamış mesajlar kırmızı çizginin altından başlar.",

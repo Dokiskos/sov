@@ -33,6 +33,8 @@ static PLAYING: Mutex<Option<String>> = Mutex::new(None);
 static HOSTING: Mutex<Option<Value>> = Mutex::new(None);
 /// My status as last read or set: "dnd" keeps message toasts quiet.
 static STATUS: Mutex<String> = Mutex::new(String::new());
+/// Chats (a friend's or a group's id) whose messages make no toast.
+static MUTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 const STATUSES: [&str; 4] = ["online", "idle", "dnd", "invisible"];
 /// No mouse or keys for this long: shown to friends as idle.
 const AWAY_AFTER: u64 = 10 * 60;
@@ -159,6 +161,14 @@ pub async fn friends_presence(status: Option<String>, custom_status: Option<Stri
         *m = s;
     }
     Ok(())
+}
+
+/// The muted chats, as the page keeps them.
+#[tauri::command]
+pub fn friends_set_muted(ids: Vec<String>) {
+    if let Ok(mut m) = MUTED.lock() {
+        *m = ids.into_iter().filter(|i| valid_id(i, 16)).collect();
+    }
 }
 
 /// Edit or delete my message, or pin/unpin any in the chat. `action`: "edit", "delete" or "pin".
@@ -364,8 +374,9 @@ pub fn heartbeat(app: AppHandle) {
 /// A new message while SOV isn't in front (or is closed for a game): a toast at the bottom right.
 fn notify_message(app: &AppHandle, m: &Value) {
     let focused = app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false) && w.is_visible().unwrap_or(false));
-    // do not disturb: no toasts (the badge still counts them)
-    if focused || STATUS.lock().is_ok_and(|s| *s == "dnd") {
+    // do not disturb, or a muted chat: no toasts (the badge still counts them)
+    let muted = m["chat"].as_str().is_some_and(|c| MUTED.lock().is_ok_and(|l| l.iter().any(|x| x == c)));
+    if focused || muted || STATUS.lock().is_ok_and(|s| *s == "dnd") {
         return;
     }
     let who = match m["grp_name"].as_str() {

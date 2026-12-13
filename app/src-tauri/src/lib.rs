@@ -180,6 +180,7 @@ pub fn run() {
             friends::friends_delete_account,
             friends::friends_presence,
             friends::chat_message,
+            friends::friends_set_muted,
             friends::friends_avatar,
             friends::friends_report,
             friends::groups_list,

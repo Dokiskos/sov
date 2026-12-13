@@ -24,6 +24,7 @@ import {
   friendsRemoveAvatar,
   friendsDeleteAccount,
   friendsPresence,
+  friendsSetMuted,
   friendsReport,
   friendsRequest,
   friendsHosting,
@@ -100,6 +101,14 @@ export const THEMES_SOCIAL = [
 ] as const;
 type SocialTheme = (typeof THEMES_SOCIAL)[number][0];
 const THEME_KEY = "sov-social-theme";
+const MUTED_KEY = "sov-muted-chats";
+const readMuted = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(MUTED_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+};
 
 const STATUS_LABEL: Record<Status | "offline", string> = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", invisible: "Invisible", offline: "Offline" };
 /** What a friend's row says under the name: their own status first, then the game. */
@@ -147,6 +156,13 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
   const [busy, setBusy] = useState<string | null>(null);
   const [picMenu, setPicMenu] = useState(false);
   const [statusMenu, setStatusMenu] = useState(false);
+  // muted chats: no pop-ups for them; kept on this PC and told to the notifier
+  const [muted, setMuted] = useState<string[]>(readMuted);
+  useEffect(() => {
+    localStorage.setItem(MUTED_KEY, JSON.stringify(muted));
+    friendsSetMuted(muted).catch(() => {});
+  }, [muted]);
+  const toggleMute = (id: string) => setMuted((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
   const [theme, setTheme] = useState<SocialTheme>(() => (localStorage.getItem(THEME_KEY) as SocialTheme) || "default");
   const presence = (p: Parameters<typeof friendsPresence>[0]) => {
     const before = me;
@@ -251,7 +267,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
         <ul className="dc-dm-list">
           {groups.map((g) => (
             <li key={g.id}>
-              <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}`} onClick={() => setOpen(g.id)}>
+              <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}${muted.includes(g.id) ? " muted" : ""}`} onClick={() => setOpen(g.id)}>
                 <span className="dc-group-ico" aria-hidden>#</span>
                 <span className="dc-who">
                   <b>{g.name}</b>
@@ -263,7 +279,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           ))}
           {dms.map(({ f, c }) => (
             <li key={f.id}>
-              <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}`} onClick={() => setOpen(f.id)}>
+              <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}${muted.includes(f.id) ? " muted" : ""}`} onClick={() => setOpen(f.id)}>
                 <Avatar name={f.name} online={f.online} status={f.status} size={34} id={f.id} pic={f.avatar} />
                 <span className="dc-who">
                   <b>{f.name}</b>
@@ -354,7 +370,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           <ChessPage key={chess.id} online={chess} onBack={() => (setChess(null), setOpen(chess.back || null))} />
         </div>
       ) : target ? (
-        <Chat key={open!} me={me} target={target} friends={friends} notify={notify} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
+        <Chat key={open!} me={me} target={target} friends={friends} notify={notify} muted={muted.includes(open!)} onMute={() => toggleMute(open!)} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
       ) : (
         <FriendsHome me={me} v={v} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} onProfile={setProfile} />
       )}
@@ -739,7 +755,7 @@ function InviteCard({ inv, mine, notify }: { inv: Invite; mine: boolean; notify:
 type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; friends: Friend[]; notify: Notify; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
+function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
   const title = isGroup ? target.group.name : target.friend.name;
@@ -916,6 +932,9 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile
             ? t("{n} members", { n: target.group.members.length })
             : statusLine(target.friend)}
         </small>
+        <button className={`dc-ico dc-mute-btn${muted ? " on" : ""}`} aria-label={muted ? t("Unmute") : t("Mute")} title={muted ? t("Unmute: show pop-ups again") : t("Mute: no pop-ups from this chat")} onClick={onMute}>
+          {muted ? "🔕" : "🔔"}
+        </button>
         <button className={`dc-ico dc-pins-btn${showPins ? " on" : ""}`} aria-label={t("Pinned messages")} title={t("Pinned messages")} onClick={() => setShowPins(!showPins)}>
           📌{!!pinned.length && <i>{pinned.length}</i>}
         </button>
