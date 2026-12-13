@@ -64,3 +64,12 @@ test("rematch_swaps_colours_and_keeps_the_rest", () => {
   expect(screen.getAllByRole("button").find((b) => /white pawn|black pawn|^[a-h][1-8]/.test(b.getAttribute("aria-label") ?? ""))?.getAttribute("aria-label")).toMatch(/^h1/);
   expect(JSON.parse(localStorage.getItem("sovereign-chess")!).color).toBe("w"); // the saved choice stays
 });
+
+test("taken pieces and the material lead", async () => {
+  const { taken } = await import("../../components/ChessPage");
+  const { parseFen } = await import("../../chess/rules");
+  // White has taken a knight and a pawn, Black a pawn: White is 3 up.
+  const b = parseFen("rnbqkb1r/ppp1pppp/8/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1").board;
+  expect(taken(b, "w")).toEqual({ kinds: ["n", "p"], lead: 3 });
+  expect(taken(b, "b")).toEqual({ kinds: ["p"], lead: 0 });
+});
