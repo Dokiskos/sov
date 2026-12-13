@@ -298,7 +298,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "aurum-app"
-version = "1.9.6"
+version = "1.9.7"
 dependencies = [
  "aurum-library",
  "aurum-minecraft",
@@ -1149,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "doki-setup"
-version = "1.9.6"
+version = "1.9.7"
 dependencies = [
  "dirs 6.0.0",
  "mslnk",
