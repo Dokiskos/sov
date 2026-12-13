@@ -275,3 +275,9 @@ details.mc-field summary { display: list-item; cursor: pointer; }
   background: repeating-linear-gradient(90deg, #6aa84f 0 11px, transparent 11px 22px, #4f8a3a 22px 33px, transparent 33px 44px); }
 .mc-gcard:hover .mc-block { filter: brightness(1.08); }
 .mc-when { opacity: 0.8; }
+/* On the big profile page the block is a backdrop: larger pixels, no letter, fading into the page. */
+.mc-stage-art .mc-block { font-size: 0; background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55) 70%, var(--base, #0b0a0f)),
+    repeating-conic-gradient(rgba(0, 0, 0, 0.1) 0 25%, transparent 0 50%) 0 0 / 64px 64px,
+    linear-gradient(180deg, #6aa84f 0 34%, #4f8a3a 34% 38%, #8b6a45 38% 100%); }
+.mc-stage-art .mc-block::before { display: none; }
