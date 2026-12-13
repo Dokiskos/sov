@@ -1,0 +1,201 @@
+// SOV's friends and clip sharing, on Cloudflare Workers (D1 for people, R2 for clips).
+// An account is a name and a random token made on the PC (no password, no e-mail).
+// Every request but /register carries "Authorization: Bearer <id>.<token>".
+
+const DAY = 86400;
+const KEEP = 7 * DAY; // shared clips last a week
+const MAX_CLIP = 95 * 1024 * 1024; // the Workers free plan takes up to 100 MB per request
+const QUOTA = 1024 * 1024 * 1024; // each person's clips at a time
+const ONLINE = 150; // seconds since the last heartbeat
+
+const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+const fail = (msg, status = 400) => json({ error: msg }, status);
+const now = () => Math.floor(Date.now() / 1000);
+
+function rand(bytes) {
+  const b = crypto.getRandomValues(new Uint8Array(bytes));
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function sha256(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** A friend code people can read out: 8 letters and digits without look-alikes. */
+function friendCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = crypto.getRandomValues(new Uint8Array(8));
+  return [...b].map((x) => abc[x % abc.length]).join("");
+}
+export const validName = (n) => typeof n === "string" && /^[A-Za-z0-9_]{3,20}$/.test(n);
+const pair = (x, y) => (x < y ? [x, y] : [y, x]);
+
+async function me(req, env) {
+  const m = /^Bearer ([0-9a-f]{16})\.([0-9a-f]{64})$/.exec(req.headers.get("authorization") ?? "");
+  if (!m) return null;
+  const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(m[1]).first();
+  return u && u.token_hash === (await sha256(m[2])) ? u : null;
+}
+
+async function areFriends(env, x, y) {
+  const [a, b] = pair(x, y);
+  return !!(await env.DB.prepare("SELECT 1 FROM friends WHERE a = ? AND b = ? AND accepted = 1").bind(a, b).first());
+}
+
+async function body(req) {
+  try {
+    return await req.json();
+  } catch {
+    return {};
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const method = req.method;
+
+    if (method === "POST" && path === "/register") {
+      const { name } = await body(req);
+      if (!validName(name)) return fail("Name: 3–20 letters, digits or _");
+      if (await env.DB.prepare("SELECT 1 FROM users WHERE name_key = ?").bind(name.toLowerCase()).first()) return fail("That name is taken", 409);
+      const id = rand(8);
+      const token = rand(32);
+      const code = friendCode();
+      await env.DB.prepare("INSERT INTO users (id, name, name_key, code, token_hash, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, name, name.toLowerCase(), code, await sha256(token), now(), now())
+        .run();
+      return json({ id, token, name, code });
+    }
+
+    const u = await me(req, env);
+    if (!u) return fail("Not signed in", 401);
+
+    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code });
+
+    // heartbeat: online, what is being played, and how many shared clips are new
+    if (method === "POST" && path === "/heartbeat") {
+      const { playing } = await body(req);
+      const p = typeof playing === "string" ? playing.slice(0, 80) : null;
+      await env.DB.prepare("UPDATE users SET seen = ?, playing = ? WHERE id = ?").bind(now(), p, u.id).run();
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares s JOIN clips c ON c.id = s.clip WHERE s.recipient = ? AND s.seen = 0 AND c.uploaded = 1").bind(u.id).first();
+      const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND accepted = 0 AND requester != ?").bind(u.id, u.id, u.id).first();
+      return json({ new_clips: n.n, requests: r.n });
+    }
+
+    if (method === "GET" && path === "/friends") {
+      const rows = await env.DB.prepare(
+        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing FROM friends f
+         JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
+         WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name_key`,
+      )
+        .bind(u.id)
+        .all();
+      const t = now();
+      const out = { friends: [], incoming: [], outgoing: [] };
+      for (const r of rows.results) {
+        const p = { id: r.id, name: r.name };
+        if (r.accepted) out.friends.push({ ...p, online: t - r.seen < ONLINE, playing: t - r.seen < ONLINE ? r.playing : null, seen: r.seen });
+        else (r.requester === u.id ? out.outgoing : out.incoming).push(p);
+      }
+      return json(out);
+    }
+
+    // a request by friend code or by exact name; asking someone who asked you accepts
+    if (method === "POST" && path === "/friends/request") {
+      const { who } = await body(req);
+      if (typeof who !== "string" || who.length > 20) return fail("Unknown player");
+      const them = await env.DB.prepare("SELECT id FROM users WHERE code = ? OR name_key = ?").bind(who.trim().toUpperCase(), who.trim().toLowerCase()).first();
+      if (!them || them.id === u.id) return fail("Unknown player", 404);
+      const [a, b] = pair(u.id, them.id);
+      const row = await env.DB.prepare("SELECT * FROM friends WHERE a = ? AND b = ?").bind(a, b).first();
+      if (!row) await env.DB.prepare("INSERT INTO friends (a, b, requester, created) VALUES (?, ?, ?, ?)").bind(a, b, u.id, now()).run();
+      else if (!row.accepted && row.requester !== u.id) await env.DB.prepare("UPDATE friends SET accepted = 1 WHERE a = ? AND b = ?").bind(a, b).run();
+      return json({ ok: true });
+    }
+
+    if (method === "POST" && path === "/friends/accept") {
+      const { id } = await body(req);
+      const [a, b] = pair(u.id, String(id));
+      await env.DB.prepare("UPDATE friends SET accepted = 1 WHERE a = ? AND b = ? AND requester != ?").bind(a, b, u.id).run();
+      return json({ ok: true });
+    }
+
+    // decline, cancel or unfriend
+    if (method === "POST" && path === "/friends/remove") {
+      const { id } = await body(req);
+      const [a, b] = pair(u.id, String(id));
+      await env.DB.prepare("DELETE FROM friends WHERE a = ? AND b = ?").bind(a, b).run();
+      return json({ ok: true });
+    }
+
+    // a clip: first its record and recipients, then the bytes with PUT /clips/<id>
+    if (method === "POST" && path === "/clips") {
+      const { name, size, to } = await body(req);
+      if (typeof name !== "string" || !name.trim() || name.length > 120) return fail("Invalid clip name");
+      if (!Number.isInteger(size) || size <= 0 || size > MAX_CLIP) return fail("The clip is too big to share", 413);
+      if (!Array.isArray(to) || !to.length || to.length > 50) return fail("Pick who gets it");
+      for (const f of to) if (!(await areFriends(env, u.id, String(f)))) return fail("You can only share with friends", 403);
+      const used = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS s FROM clips WHERE owner = ?").bind(u.id).first();
+      if (used.s + size > QUOTA) return fail("Your shared clips are full (1 GB); they free up after 7 days", 413);
+      const id = rand(12);
+      const batch = [env.DB.prepare("INSERT INTO clips (id, owner, name, size, created) VALUES (?, ?, ?, ?, ?)").bind(id, u.id, name.trim(), size, now())];
+      for (const f of to) batch.push(env.DB.prepare("INSERT OR IGNORE INTO shares (clip, recipient) VALUES (?, ?)").bind(id, String(f)));
+      await env.DB.batch(batch);
+      return json({ id });
+    }
+
+    const m = /^\/clips\/([0-9a-f]{24})$/.exec(path);
+    if (m) {
+      const clip = await env.DB.prepare("SELECT * FROM clips WHERE id = ?").bind(m[1]).first();
+      if (!clip) return fail("This clip is gone", 404);
+      if (method === "PUT") {
+        if (clip.owner !== u.id || clip.uploaded) return fail("Not yours", 403);
+        const len = Number(req.headers.get("content-length"));
+        if (len !== clip.size) return fail("Size does not match", 400);
+        await env.CLIPS.put(clip.id, req.body, { httpMetadata: { contentType: "video/mp4" } });
+        await env.DB.prepare("UPDATE clips SET uploaded = 1 WHERE id = ?").bind(clip.id).run();
+        return json({ ok: true });
+      }
+      const mine = clip.owner === u.id;
+      const share = await env.DB.prepare("SELECT 1 FROM shares WHERE clip = ? AND recipient = ?").bind(clip.id, u.id).first();
+      if (!mine && !share) return fail("This clip is gone", 404);
+      if (method === "GET") {
+        const obj = await env.CLIPS.get(clip.id);
+        if (!obj) return fail("This clip is gone", 404);
+        if (share) await env.DB.prepare("UPDATE shares SET seen = 1 WHERE clip = ? AND recipient = ?").bind(clip.id, u.id).run();
+        return new Response(obj.body, { headers: { "content-type": "video/mp4", "content-length": String(clip.size) } });
+      }
+      if (method === "DELETE") {
+        // the sender deletes it for everyone; a recipient only from their list
+        if (mine) {
+          await env.CLIPS.delete(clip.id);
+          await env.DB.batch([env.DB.prepare("DELETE FROM shares WHERE clip = ?").bind(clip.id), env.DB.prepare("DELETE FROM clips WHERE id = ?").bind(clip.id)]);
+        } else await env.DB.prepare("DELETE FROM shares WHERE clip = ? AND recipient = ?").bind(clip.id, u.id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // clips shared with me (and the ones I sent), newest first
+    if (method === "GET" && path === "/inbox") {
+      const got = await env.DB.prepare(
+        `SELECT c.id, c.name, c.size, c.created, s.seen, u.name AS sender FROM shares s JOIN clips c ON c.id = s.clip
+         JOIN users u ON u.id = c.owner WHERE s.recipient = ? AND c.uploaded = 1 ORDER BY c.created DESC`,
+      )
+        .bind(u.id)
+        .all();
+      return json(got.results.map((r) => ({ ...r, seen: !!r.seen, expires: r.created + KEEP })));
+    }
+
+    return fail("Not found", 404);
+  },
+
+  // daily: clips past a week, and uploads that never finished, go
+  async scheduled(_event, env) {
+    const old = await env.DB.prepare("SELECT id FROM clips WHERE created < ? OR (uploaded = 0 AND created < ?)").bind(now() - KEEP, now() - DAY).all();
+    for (const { id } of old.results) {
+      await env.CLIPS.delete(id);
+      await env.DB.batch([env.DB.prepare("DELETE FROM shares WHERE clip = ?").bind(id), env.DB.prepare("DELETE FROM clips WHERE id = ?").bind(id)]);
+    }
+  },
+};
