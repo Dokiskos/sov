@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { LOADER_LABEL, type McProfileView } from "../../api";
-import { ProfileArt } from "./ProfileStage";
+import { lastPlayed, ProfileArt } from "./ProfileStage";
 import { t } from "../../i18n";
 
 interface Props {
@@ -40,6 +40,9 @@ export function ProfileList({ profiles, progress, onSelect, onNew, onRetry }: Pr
                           <small className="mc-sub mc-sub-rust">Rust engine · {p.mc_version}</small>
                         ) : (
                           <small className="mc-sub">{`${LOADER_LABEL[p.loader]} · ${p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}`}</small>
+                        )}
+                        {p.kind !== "rust" && (
+                          <small className="mc-sub mc-when">{p.last_played ? lastPlayed(p.last_played) : t("Not played yet")}</small>
                         )}
                       </span>
                     </button>

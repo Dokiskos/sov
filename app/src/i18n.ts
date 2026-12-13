@@ -82,6 +82,7 @@ const TR: Record<string, string> = {
   yesterday: "dün",
   "{n} days ago": "{n} gün önce",
   "just now": "az önce",
+  "Not played yet": "Henüz oynanmadı",
   "You won!": "Kazandın!",
   "You lost": "Kaybettin",
   "Draw": "Berabere",

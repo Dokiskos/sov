@@ -39,6 +39,7 @@ export function ProfileArt({ profile, className }: { profile: McProfileView; cla
       {src && src !== broken && (
         <img className={profile.art ? undefined : "own"} src={src} alt="" decoding="async" onError={() => setBroken(src)} />
       )}
+      {!src && !origin && <span className="mc-block">{profile.name.trim()[0]?.toUpperCase()}</span>}
       {origin && (
         <span className={`mc-origin mc-origin-${origin}`}>
           <svg viewBox="0 0 24 24">
