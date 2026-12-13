@@ -470,6 +470,21 @@ pub fn open_logs() -> Result<(), String> {
     std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
 
+/// Saves a PNG the page made (the Wrapped card) in Pictures\SOV and shows it in Explorer.
+#[tauri::command]
+pub fn save_png(name: String, bytes: Vec<u8>, app: AppHandle) -> Result<String, String> {
+    if !bytes.starts_with(&[0x89, b'P', b'N', b'G']) || bytes.len() > 20 * 1024 * 1024 {
+        return Err("Not a picture".into());
+    }
+    let clean = crate::clips::file_name(&name);
+    let dir = app.path().picture_dir().map_err(|e| e.to_string())?.join("SOV");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let out = dir.join(format!("{clean}.png"));
+    std::fs::write(&out, bytes).map_err(|e| e.to_string())?;
+    let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", out.display())).spawn();
+    Ok(out.to_string_lossy().into_owned())
+}
+
 /// Play time and favorites for the library page.
 #[derive(Serialize)]
 pub struct LibraryMeta {

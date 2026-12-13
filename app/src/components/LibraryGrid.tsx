@@ -16,6 +16,8 @@ interface Props {
   sort: SortOrder;
   onSort: (s: SortOrder) => void;
   favorites: string[];
+  /** shown in December and January: opens SOV Wrapped */
+  onWrapped?: () => void;
 }
 
 const TABS: { value: SourceFilter; label: string }[] = [
@@ -25,11 +27,16 @@ const TABS: { value: SourceFilter; label: string }[] = [
   { value: "other", label: t("Other") },
 ];
 
-export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame, sort, onSort, favorites }: Props) {
+export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame, sort, onSort, favorites, onWrapped }: Props) {
   return (
     <section className="shelf">
       <div className="shelf-head">
         <h2>{t("Library")}</h2>
+        {onWrapped && [11, 0].includes(new Date().getMonth()) && (
+          <button className="wrapped-btn" onClick={onWrapped}>
+            ✨ {t("Your {year} Wrapped", { year: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear() })}
+          </button>
+        )}
         <div className="tabs" role="radiogroup" aria-label={t("Source")}>
           {TABS.map((t) => (
             <button

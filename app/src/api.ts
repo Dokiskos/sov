@@ -257,6 +257,7 @@ export const clipsList = () => invoke<ClipFile[]>("clips_list");
 export const clipsFolder = () => invoke<string>("clips_folder");
 export const clipsOpenFolder = (path: string | null) => invoke<void>("clips_open_folder", { path });
 export const clipRename = (path: string, name: string) => invoke<string>("clip_rename", { path, name });
+export const savePng = (name: string, bytes: Uint8Array) => invoke<string>("save_png", { name, bytes: Array.from(bytes) });
 export const clipCut = (path: string, start: number, end: number, gif: boolean) => invoke<string>("clip_cut", { path, start, end, gif });
 export const clipDelete = (path: string) => invoke<void>("clip_delete", { path });
 /** The saved clip's path. */

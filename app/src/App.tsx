@@ -40,6 +40,7 @@ import { TunePage } from "./components/TunePage";
 import { MinigamesPage } from "./components/MinigamesPage";
 import { MusicPage } from "./components/MusicPage";
 import { FriendsPage } from "./components/FriendsPage";
+import { Wrapped } from "./components/Wrapped";
 import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
@@ -172,6 +173,7 @@ export default function App() {
     };
   }, []);
 
+  const [wrapped, setWrapped] = useState(false);
   // unread messages and friend requests, as a badge on Friends
   const [friendNews, setFriendNews] = useState(0);
   useEffect(() => {
@@ -308,6 +310,7 @@ export default function App() {
   return (
     <div className="app">
       {page !== "minecraft" && <Ambient src={ambient} />}
+      {wrapped && <Wrapped games={games} notify={notify} onClose={() => setWrapped(false)} />}
       <Rail
         active={page}
         half={half}
@@ -361,6 +364,7 @@ export default function App() {
               sort={sort}
               onSort={setSort}
               favorites={meta?.favorites ?? []}
+              onWrapped={() => setWrapped(true)}
             />
           </>
         ) : page === "tune" ? (

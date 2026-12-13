@@ -142,6 +142,7 @@ pub fn run() {
             clips::clips_open_folder,
             clips::clip_rename,
             clips::clip_cut,
+            commands::save_png,
             clips::clip_delete,
             clips::clips_test_sound,
             voice::voice_ready,
