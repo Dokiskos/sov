@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { artSrc, clipsList, libraryMeta, mcProfiles, savePng, type ClipFile, type Game, type McProfileView, type PlayStats } from "../api";
 import { playTime } from "../filter";
 import { t } from "../i18n";
 import type { Notify } from "./Toast";
+import { startMusic, type Music } from "../wrappedMusic";
 
 export interface WrapData {
   year: number;
@@ -104,6 +105,24 @@ export async function drawCard(d: WrapData): Promise<Uint8Array> {
 export function Wrapped({ games, notify, onClose }: { games: Game[]; notify: Notify; onClose: () => void }) {
   const [d, setD] = useState<WrapData | null>(null);
   const [i, setI] = useState(0);
+  const music = useRef<Music | null>(null);
+  const [muted, setMuted] = useState(() => localStorage.getItem("sov-wrapped-muted") === "1");
+  // the music starts with Wrapped (it opens on a click, so the browser lets it play)
+  useEffect(() => {
+    music.current = startMusic();
+    return () => music.current?.stop();
+  }, []);
+  useEffect(() => {
+    music.current?.setMuted(muted);
+    try {
+      localStorage.setItem("sov-wrapped-muted", muted ? "1" : "0");
+    } catch {
+      // storage blocked
+    }
+  }, [muted]);
+  useEffect(() => {
+    if (i > 0 && !muted) music.current?.chime();
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
   const year = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear();
 
   useEffect(() => {
@@ -260,6 +279,9 @@ export function Wrapped({ games, notify, onClose }: { games: Game[]; notify: Not
         ))}
       </div>
       <button className="wr-x" aria-label={t("Close")} onClick={onClose}>✕</button>
+      <button className="wr-x wr-mute" aria-label={muted ? t("Unmute") : t("Mute")} title={muted ? t("Unmute") : t("Mute")} onClick={() => setMuted(!muted)}>
+        {muted ? "🔇" : "🔊"}
+      </button>
       <div className="wr-tap prev" onClick={() => setI(Math.max(0, i - 1))} />
       <div className="wr-tap next" onClick={() => setI(Math.min(last, i + 1))} />
       {!d && <div className="wr-slide"><span className="spinner" /></div>}
