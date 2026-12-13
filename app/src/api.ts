@@ -322,6 +322,15 @@ export const friendsRemove = (id: string) => invoke<void>("friends_remove", { id
 export const sharedInbox = () => invoke<SharedClip[]>("shared_inbox");
 export const clipShare = (path: string, to: string[], group?: string) => invoke<void>("clip_share", { path, to, group });
 export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
+export interface Reaction { msg: number; emoji: string; count: number; mine: boolean; names: string[] }
+export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
+export const chatState = (scope: "d" | "g", chat: string) => invoke<{ reactions: Reaction[]; typing: string[] }>("chat_state", { scope, chat });
+export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
+export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
+export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
+export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
+export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
+export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
 export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess"; body: string; created: number; unread: number }
 export interface ChatMessage {
   id: number;

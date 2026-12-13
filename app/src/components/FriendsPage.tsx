@@ -3,7 +3,13 @@ import { createPortal } from "react-dom";
 import {
   artSrc,
   chatMessages,
+  chatReact,
+  chatState,
+  chatTyping,
   chatsList,
+  EMOJIS,
+  friendsLeaderboard,
+  friendsProfile,
   chessGame,
   chessNew,
   clipShare,
@@ -37,9 +43,13 @@ import {
   type Game,
   type Group,
   type Invite,
+  type BoardRow,
+  type FriendProfile,
+  type Reaction,
   type SharedClip,
 } from "../api";
 import { LANG, t } from "../i18n";
+import { playTime } from "../filter";
 import { ClipViewer } from "./ClipViewer";
 import { ChessPage, type OnlineChess } from "./ChessPage";
 import { avatarUrl, prepareAvatar } from "../avatar";
@@ -104,6 +114,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
   const [groups, setGroups] = useState<Group[]>([]);
   const [making, setMaking] = useState(false);
   const [chess, setChess] = useState<(OnlineChess & { back: string }) | null>(null);
+  const [profile, setProfile] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [picMenu, setPicMenu] = useState(false);
   const [picBusy, setPicBusy] = useState(false);
@@ -286,14 +297,20 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           <ChessPage key={chess.id} online={chess} onBack={() => (setChess(null), setOpen(chess.back || null))} />
         </div>
       ) : target ? (
-        <Chat key={open!} me={me} target={target} friends={friends} notify={notify} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} />
+        <Chat key={open!} me={me} target={target} friends={friends} notify={notify} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
       ) : (
-        <FriendsHome me={me} v={v} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} />
+        <FriendsHome me={me} v={v} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} onProfile={setProfile} />
       )}
 
       <aside className="dc-side">
-        <h2>{t("Active Now")}</h2>
-        <ActiveNow friends={friends} games={games} onChat={setOpen} notify={notify} />
+        {profile ? (
+          <ProfileCard key={profile} id={profile} games={games} notify={notify} onClose={() => setProfile(null)} onChat={(id) => (setProfile(null), setOpen(id))} />
+        ) : (
+          <>
+            <h2>{t("Active Now")}</h2>
+            <ActiveNow friends={friends} games={games} onChat={setOpen} notify={notify} />
+          </>
+        )}
       </aside>
       {making && <NewGroup friends={friends} notify={notify} onClose={() => setMaking(false)} onMade={(id) => (setMaking(false), load(), setOpen(id))} />}
     </section>
@@ -343,7 +360,7 @@ function ActiveNow({ friends, games, onChat, notify }: { friends: Friend[]; game
   );
 }
 
-type Tab = "online" | "all" | "pending" | "clips" | "add";
+type Tab = "online" | "all" | "pending" | "clips" | "week" | "add";
 
 function FriendsHome({
   me,
@@ -353,6 +370,7 @@ function FriendsHome({
   run,
   notify,
   onChat,
+  onProfile,
 }: {
   me: FriendMe;
   v: FriendsView | null;
@@ -361,8 +379,13 @@ function FriendsHome({
   run: (key: string, f: () => Promise<unknown>, done?: string) => Promise<void>;
   notify: Notify;
   onChat: (id: string) => void;
+  onProfile: (id: string) => void;
 }) {
   const [tab, setTab] = useState<Tab>("online");
+  const [board, setBoard] = useState<BoardRow[] | null>(null);
+  useEffect(() => {
+    if (tab === "week") friendsLeaderboard().then(setBoard).catch((e) => notify(t(String(e))));
+  }, [tab, notify]);
   const [filter, setFilter] = useState("");
   const [who, setWho] = useState("");
   const online = v?.friends.filter((f) => f.online) ?? [];
@@ -374,6 +397,7 @@ function FriendsHome({
     ["all", t("All"), 0],
     ["pending", t("Pending"), v?.incoming.length ?? 0],
     ["clips", t("Clips"), fresh],
+    ["week", t("This week"), 0],
   ];
   const row = (f: Friend, actions: React.ReactNode, sub?: string, onClick?: () => void) => (
     <li key={f.id} className={`dc-row${f.online ? " on" : ""}`} onClick={onClick}>
@@ -494,6 +518,26 @@ function FriendsHome({
               </ul>
             </>
           )}
+          {tab === "week" && (
+            <>
+              <h3 className="dc-head">{t("Most played this week")}</h3>
+              {board && !board.length && <p className="dc-empty">{t("Nobody has played yet this week. Play something through SOV!")}</p>}
+              <ol className="dc-board">
+                {board?.map((r, i) => (
+                  <li key={r.id} className={r.me ? "me" : ""} onClick={() => onProfile(r.id)}>
+                    <span className={`dc-rank r${i + 1}`}>{i + 1}</span>
+                    <Avatar name={r.name} size={36} id={r.id} pic={r.avatar} />
+                    <span className="dc-who">
+                      <b>{r.me ? `${r.name} (${t("You")})` : r.name}</b>
+                      <small>{r.top ? t("Mostly {game}", { game: r.top }) : ""}</small>
+                    </span>
+                    <span className="dc-hours">{playTime(r.seconds)}</span>
+                    <span className="dc-bar-fill" style={{ width: `${(r.seconds / (board[0]?.seconds || 1)) * 100}%` }} />
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
           {tab === "clips" && (
             <>
               <h3 className="dc-head">{t("Shared with you")} — {inbox.length}</h3>
@@ -563,7 +607,7 @@ function InviteCard({ inv, mine, notify }: { inv: Invite; mine: boolean; notify:
 type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: FriendMe; target: Target; friends: Friend[]; notify: Notify; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void }) {
+function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; friends: Friend[]; notify: Notify; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
   const title = isGroup ? target.group.name : target.friend.name;
@@ -575,11 +619,15 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
   const [clips, setClips] = useState<ClipFile[]>([]);
   const [hosting, setHosting] = useState<Invite | null>(null);
   const [sending, setSending] = useState(false);
+  const [extra, setExtra] = useState<{ reactions: Reaction[]; typing: string[] }>({ reactions: [], typing: [] });
+  const scope = isGroup ? "g" : "d";
+  const lastTyped = useRef(0);
   const last = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const fetchMsgs = (after: number) => (isGroup ? groupMessages(tid, after) : chatMessages(tid, after));
 
   const pull = useCallback(() => {
+    chatState(scope, tid).then((x) => x && setExtra(x)).catch(() => {});
     fetchMsgs(last.current)
       .then((m) => {
         if (!m.length) return;
@@ -590,6 +638,7 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
       .catch((e) => notify(t(String(e))));
   }, [tid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    chatState(scope, tid).then((x) => x && setExtra(x)).catch(() => {});
     fetchMsgs(0)
       .then((m) => {
         last.current = m.length ? m[m.length - 1].id : 0;
@@ -659,8 +708,17 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
   return (
     <div className="dc-main dc-chat">
       <header className="dc-bar">
-        {isGroup ? <span className="dc-group-ico" aria-hidden>#</span> : <Avatar name={title} online={target.friend.online} size={28} id={target.friend.id} pic={target.friend.avatar} />}
-        <span className="dc-title">{title}</span>
+        {isGroup ? (
+          <>
+            <span className="dc-group-ico" aria-hidden>#</span>
+            <span className="dc-title">{title}</span>
+          </>
+        ) : (
+          <button className="dc-who-btn" onClick={() => onProfile(target.friend.id)} title={t("Profile")}>
+            <Avatar name={title} online={target.friend.online} size={28} id={target.friend.id} pic={target.friend.avatar} />
+            <span className="dc-title">{title}</span>
+          </button>
+        )}
         <small className="dc-status">
           {isGroup
             ? t("{n} members", { n: target.group.members.length })
@@ -716,6 +774,13 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
                     <small>{when(m.created)}</small>
                   </div>
                 )}
+                <span className="dc-react-bar" role="group" aria-label={t("React")}>
+                  {EMOJIS.map((e) => (
+                    <button key={e} aria-label={t("React {emoji}", { emoji: e })} onClick={() => chatReact(scope, tid, m.id, e).then(pull).catch((er) => notify(t(String(er))))}>
+                      {e}
+                    </button>
+                  ))}
+                </span>
                 {m.kind === "text" && <p>{m.text}</p>}
                 {m.kind === "invite" && m.invite && <InviteCard inv={m.invite} mine={m.mine} notify={notify} />}
                 {m.kind === "chess" && m.chess && (
@@ -746,6 +811,17 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
                       </button>
                     )}
                   </div>
+                )}
+                {extra.reactions.some((r) => r.msg === m.id) && (
+                  <span className="dc-reactions">
+                    {extra.reactions
+                      .filter((r) => r.msg === m.id)
+                      .map((r) => (
+                        <button key={r.emoji} className={r.mine ? "mine" : ""} title={r.names.join(", ")} onClick={() => chatReact(scope, tid, m.id, r.emoji).then(pull).catch(() => {})}>
+                          {r.emoji} <b>{r.count}</b>
+                        </button>
+                      ))}
+                  </span>
                 )}
               </div>
             </div>
@@ -802,7 +878,28 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess }: { me: F
             ))}
           </div>
         )}
-        <input maxLength={2000} placeholder={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })} aria-label={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })} value={text} onChange={(e) => setText(e.target.value)} />
+        {!!extra.typing.length && (
+          <span className="dc-typing" role="status">
+            <i />
+            <i />
+            <i />
+            {extra.typing.length === 1 ? t("{name} is typing…", { name: extra.typing[0] }) : t("{names} are typing…", { names: extra.typing.join(", ") })}
+          </span>
+        )}
+        <input
+          maxLength={2000}
+          placeholder={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
+          aria-label={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            // tell the others at most every 3 s
+            if (e.target.value && Date.now() - lastTyped.current > 3000) {
+              lastTyped.current = Date.now();
+              chatTyping(scope, tid).catch(() => {});
+            }
+          }}
+        />
         <button className="dc-sendbtn" aria-label={t("Send")} disabled={!text.trim()}>
           <Ico d={ICON.send} />
         </button>
@@ -867,5 +964,54 @@ function NewGroup({ friends, notify, onClose, onMade }: { friends: Friend[]; not
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** A friend's (or my) card: picture, how long you've been friends, this week's and all-time top games. */
+function ProfileCard({ id, games, notify, onClose, onChat }: { id: string; games: Game[]; notify: Notify; onClose: () => void; onChat: (id: string) => void }) {
+  const [p, setP] = useState<FriendProfile | null>(null);
+  useEffect(() => {
+    friendsProfile(id).then(setP).catch((e) => notify(t(String(e))));
+  }, [id, notify]);
+  const art = useMemo(() => new Map(games.map((g) => [g.name.toLowerCase(), artSrc(g.art.hero ?? g.art.card)])), [games]);
+  const banner = p?.week[0] ?? p?.all_time[0];
+  const img = banner ? art.get(banner.game.toLowerCase()) : null;
+  const list = (rows: { game: string; seconds: number }[]) => (
+    <ul className="dc-pgames">
+      {rows.map((r) => (
+        <li key={r.game}>
+          <span className="dc-pgame-art" style={art.get(r.game.toLowerCase()) ? { backgroundImage: `url("${art.get(r.game.toLowerCase())}")` } : undefined} />
+          <b>{r.game}</b>
+          <small>{playTime(r.seconds)}</small>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="dc-profile">
+      <div className="dc-profile-banner" style={img ? { backgroundImage: `url("${img}")` } : undefined}>
+        <button className="dc-ico" aria-label={t("Close")} onClick={onClose}>
+          <Ico d={ICON.x} />
+        </button>
+      </div>
+      {p && (
+        <>
+          <div className="dc-profile-head">
+            <Avatar name={p.name} size={76} id={p.id} pic={p.avatar} />
+            <h2>{p.name}</h2>
+            <small>{p.friends_since ? t("Friends since {date}", { date: new Date(p.friends_since * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) }) : t("On SOV since {date}", { date: new Date(p.created * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) })}</small>
+          </div>
+          <h3 className="dc-head">{t("This week")}</h3>
+          {p.week.length ? list(p.week) : <p className="dc-empty small">{t("Nothing played this week")}</p>}
+          <h3 className="dc-head">{t("All time")}</h3>
+          {p.all_time.length ? list(p.all_time) : <p className="dc-empty small">{t("No play time yet")}</p>}
+          {p.friends_since && (
+            <button className="dc-save wide" onClick={() => onChat(p.id)}>
+              {t("Message")}
+            </button>
+          )}
+        </>
+      )}
+    </div>
   );
 }

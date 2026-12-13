@@ -299,6 +299,44 @@ fn notify_message(app: &AppHandle, m: &Value) {
     crate::clips::toast_window(app, "msg-toast", &format!("index.html#msg-toast={}|{}", crate::clips::urlencode(&who), crate::clips::urlencode(&text)), 4500);
 }
 
+// ---- reactions, typing, play time ----
+
+/// `scope`: "d" (chat = a friend's id) or "g" (chat = a group's id).
+fn chat_ok(scope: &str, chat: &str) -> Result<(), String> {
+    if matches!(scope, "d" | "g") && valid_id(chat, 16) { Ok(()) } else { Err("Unknown chat".into()) }
+}
+
+#[tauri::command]
+pub async fn chat_react(scope: String, chat: String, msg: u64, emoji: String, app: AppHandle) -> Result<(), String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/react", Some(json!({ "scope": scope, "chat": chat, "msg": msg, "emoji": emoji }))).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn chat_typing(scope: String, chat: String, app: AppHandle) -> Result<(), String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/typing", Some(json!({ "scope": scope, "chat": chat }))).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn chat_state(scope: String, chat: String, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::GET, &format!("/chat-state?scope={scope}&chat={chat}"), None)).await
+}
+
+#[tauri::command]
+pub async fn friends_leaderboard(app: AppHandle) -> Result<Value, String> {
+    off(move || call(&app, reqwest::Method::GET, "/leaderboard", None)).await
+}
+
+#[tauri::command]
+pub async fn friends_profile(id: String, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::GET, &format!("/profile/{id}"), None)).await
+}
+
 // ---- groups, invites, chess ----
 
 #[tauri::command]
