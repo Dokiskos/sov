@@ -819,17 +819,24 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 /* clips */
 .clips-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .clips-head h1 { margin-bottom: 0; }
-.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; list-style: none; }
-.clip { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-.clip-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: #000; }
+.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; list-style: none; }
+.clip { position: relative; display: flex; flex-direction: column; gap: 4px; animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.clip-thumb { position: relative; aspect-ratio: 16 / 9; margin-bottom: 6px; border-radius: 12px; overflow: hidden; background: var(--raised); box-shadow: 0 0 0 1px var(--line); transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s; }
+.clip:hover .clip-thumb { transform: translateY(-3px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 50%, var(--line)), 0 16px 32px -16px var(--brand); }
 .clip-thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.clip-play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #fff; opacity: 0; background: rgba(0, 0, 0, 0.35); transition: opacity 0.15s; }
-.clip-thumb:hover .clip-play, .clip-thumb:focus-visible .clip-play { opacity: 1; }
-.clip-name { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px); color: #fff; transform: translate(-50%, -50%) scale(0.9); opacity: 0.85; transition: transform 0.2s, opacity 0.2s, background 0.2s; }
+.clip-play svg { width: 22px; height: 22px; fill: currentColor; margin-left: 3px; }
+.clip-thumb:hover .clip-play, .clip-thumb:focus-visible .clip-play { opacity: 1; transform: translate(-50%, -50%) scale(1); background: var(--brand); color: var(--brand-ink); }
+.clip-size { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); font-size: 11px; font-weight: 600; color: #fff; }
+.clip-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transform: translateY(-4px); transition: opacity 0.2s, transform 0.2s; }
+.clip:hover .clip-actions, .clip:focus-within .clip-actions { opacity: 1; transform: none; }
+.clip-act { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px); color: #fff; transition: background 0.15s; }
+.clip-act:hover { background: rgba(255, 255, 255, 0.22); }
+.clip-act.danger:hover { background: #e5484d; }
+.clip-act svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.clip-name { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clip-name-input { font-size: 13.5px; padding: 4px 8px; }
 .clip-meta { font-size: 12px; color: var(--ink-mute); }
-.clip-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.clip-actions .btn { padding: 6px 10px; font-size: 12px; }
 .clip-player { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); }
 .clip-player video { max-width: 90vw; max-height: 86vh; border-radius: 10px; }
 .settings .hotkey { min-width: 120px; font-family: Consolas, "Cascadia Mono", monospace; }

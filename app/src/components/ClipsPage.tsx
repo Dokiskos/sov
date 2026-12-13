@@ -72,8 +72,22 @@ export function ClipsPage({ notify }: { notify: Notify }) {
           <li key={c.path} className="clip">
             <button className="clip-thumb" onClick={() => setPlaying(c)} aria-label={t("Play {name}", { name: c.name })}>
               <video src={`${clipSrc(c.path)}#t=1`} preload="metadata" muted />
-              <span className="clip-play" aria-hidden>▶</span>
+              <span className="clip-play" aria-hidden>
+                <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              </span>
+              <span className="clip-size" aria-hidden>{mb(c.size)}</span>
             </button>
+            <div className="clip-actions">
+              <button className="clip-act" aria-label={t("Rename")} title={t("Rename")} onClick={() => setRenaming(c.path)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16z" /></svg>
+              </button>
+              <button className="clip-act" aria-label={t("Show in folder")} title={t("Show in folder")} onClick={() => open(c.path)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg>
+              </button>
+              <button className="clip-act danger" aria-label={t("Delete")} title={t("Delete")} onClick={() => remove(c)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+              </button>
+            </div>
             {renaming === c.path ? (
               <input
                 className="input clip-name-input"
@@ -89,12 +103,7 @@ export function ClipsPage({ notify }: { notify: Notify }) {
             ) : (
               <p className="clip-name" title={c.name}>{c.name}</p>
             )}
-            <p className="clip-meta">{when(c.modified)} · {mb(c.size)}</p>
-            <div className="clip-actions">
-              <button className="btn" onClick={() => setRenaming(c.path)}>{t("Rename")}</button>
-              <button className="btn" onClick={() => open(c.path)}>{t("Show in folder")}</button>
-              <button className="btn" onClick={() => remove(c)}>{t("Delete")}</button>
-            </div>
+            <p className="clip-meta">{when(c.modified)}</p>
           </li>
         ))}
       </ul>
