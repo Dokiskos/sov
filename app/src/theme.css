@@ -1315,7 +1315,7 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .dc-game-badge.chess { background: #739552; color: #fff; }
 .dc-addr { font-family: ui-monospace, Consolas, monospace; }
 .dc-picker button:disabled { opacity: 0.45; cursor: default; }
-.dc-pick-ico { width: 18px; text-align: center; }
+.dc-picker button .dc-pick-ico { flex: none; width: 18px; text-align: center; font-size: 15px; }
 .dc-active { cursor: pointer; }
 .dc-join { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 8px; border-radius: 8px; background: #248046; color: #fff; font-weight: 700; font-size: 13px; transition: filter 0.15s; }
 .dc-join:hover { filter: brightness(1.12); }
@@ -1323,3 +1323,4 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .dc-chess .settings.chess { background: transparent; padding: 12px 18px; }
 .msg-toast { box-shadow: inset 3px 0 0 #5865f2; }
 .msg-toast-av { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #5865f2; color: #fff; font-weight: 700; }
+.mc-modal.share .input { width: 100%; background: rgba(0, 0, 0, 0.35); }

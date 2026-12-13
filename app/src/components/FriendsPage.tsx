@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   artSrc,
   chatMessages,
@@ -817,7 +818,8 @@ function NewGroup({ friends, notify, onClose, onMade }: { friends: Friend[]; not
   const [name, setName] = useState("");
   const [pick, setPick] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  return (
+  // on <body>: inside the page its entrance animation would clip it
+  return createPortal(
     <div className="mc-backdrop share-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="mc-modal share" role="dialog" aria-modal="true" aria-label={t("New group")}>
         <h2>{t("New group")}</h2>
@@ -863,6 +865,7 @@ function NewGroup({ friends, notify, onClose, onMade }: { friends: Friend[]; not
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
