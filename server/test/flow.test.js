@@ -46,6 +46,23 @@ test("friends find each other, share a clip, and only they can get it", async ()
   assert.equal((await call("/clips", { auth: a, method: "POST", body: { name: "x", size: 3, to: [c.id] } })).status, 403, "only friends");
   assert.equal((await call("/clips", { auth: a, method: "POST", body: { name: "x", size: 200 * 1024 * 1024, to: [b.id] } })).status, 413);
 
+  // messages: only friends, both ways, unread counts, and the clip shows in the chat
+  assert.equal((await call(`/messages/${c.id}`, { auth: a, method: "POST", body: { text: "hi" } })).status, 403);
+  await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { text: "  gg wp  " } });
+  assert.equal((await call("/heartbeat", { auth: b, method: "POST", body: {} })).data.unread, 2, "the clip and the text");
+  const chats = (await call("/chats", { auth: b })).data;
+  assert.equal(chats[0].friend, a.id);
+  assert.equal(chats[0].unread, 2);
+  const msgs = (await call(`/messages/${a.id}`, { auth: b })).data;
+  assert.deepEqual(msgs.map((m) => m.kind), ["clip", "text"]);
+  assert.equal(msgs[0].clip.name, "Ace!");
+  assert.equal(msgs[0].clip.ready, true);
+  assert.equal(msgs[1].text, "gg wp");
+  assert.equal(msgs[1].mine, false);
+  assert.equal((await call("/heartbeat", { auth: b, method: "POST", body: {} })).data.unread, 0, "reading marks them read");
+  assert.equal((await call(`/messages/${a.id}?after=${msgs[0].id}`, { auth: b })).data.length, 1, "only newer ones");
+  assert.equal((await call(`/messages/${a.id}`, { auth: b, method: "POST", body: { text: "x".repeat(2001) } })).status, 400);
+
   await call(`/clips/${clip.id}`, { auth: a, method: "DELETE" });
   assert.equal((await call("/inbox", { auth: b })).data.length, 0, "the sender's delete removes it for everyone");
   await call("/friends/remove", { auth: b, method: "POST", body: { id: a.id } });

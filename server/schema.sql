@@ -33,3 +33,15 @@ CREATE TABLE IF NOT EXISTS shares (
 );
 CREATE INDEX IF NOT EXISTS shares_to ON shares (recipient);
 CREATE INDEX IF NOT EXISTS clips_owner ON clips (owner);
+-- direct messages between two friends (a < b); kind "text" (body = the text) or "clip" (body = clip id)
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  a TEXT NOT NULL,
+  b TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  read INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS messages_pair ON messages (a, b, id);

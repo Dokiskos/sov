@@ -7,6 +7,8 @@ const KEEP = 7 * DAY; // shared clips last a week
 const MAX_CLIP = 95 * 1024 * 1024; // the Workers free plan takes up to 100 MB per request
 const QUOTA = 1024 * 1024 * 1024; // each person's clips at a time
 const ONLINE = 150; // seconds since the last heartbeat
+const MAX_TEXT = 2000;
+const KEEP_MESSAGES = 180 * DAY;
 
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const fail = (msg, status = 400) => json({ error: msg }, status);
@@ -80,7 +82,8 @@ export default {
       await env.DB.prepare("UPDATE users SET seen = ?, playing = ? WHERE id = ?").bind(now(), p, u.id).run();
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares s JOIN clips c ON c.id = s.clip WHERE s.recipient = ? AND s.seen = 0 AND c.uploaded = 1").bind(u.id).first();
       const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND accepted = 0 AND requester != ?").bind(u.id, u.id, u.id).first();
-      return json({ new_clips: n.n, requests: r.n });
+      const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE (a = ?1 OR b = ?1) AND sender != ?1 AND read = 0").bind(u.id).first();
+      return json({ new_clips: n.n, requests: r.n, unread: m.n });
     }
 
     if (method === "GET" && path === "/friends") {
@@ -140,7 +143,11 @@ export default {
       if (used.s + size > QUOTA) return fail("Your shared clips are full (1 GB); they free up after 7 days", 413);
       const id = rand(12);
       const batch = [env.DB.prepare("INSERT INTO clips (id, owner, name, size, created) VALUES (?, ?, ?, ?, ?)").bind(id, u.id, name.trim(), size, now())];
-      for (const f of to) batch.push(env.DB.prepare("INSERT OR IGNORE INTO shares (clip, recipient) VALUES (?, ?)").bind(id, String(f)));
+      for (const f of to) {
+        batch.push(env.DB.prepare("INSERT OR IGNORE INTO shares (clip, recipient) VALUES (?, ?)").bind(id, String(f)));
+        const [a, b] = pair(u.id, String(f));
+        batch.push(env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'clip', ?, ?)").bind(a, b, u.id, id, now()));
+      }
       await env.DB.batch(batch);
       return json({ id });
     }
@@ -176,6 +183,55 @@ export default {
       }
     }
 
+    // conversations: each friend with the last message and how many are unread
+    if (method === "GET" && path === "/chats") {
+      const rows = await env.DB.prepare(
+        `SELECT CASE WHEN m.a = ?1 THEN m.b ELSE m.a END AS friend, m.sender, m.kind, m.body, m.created,
+           (SELECT COUNT(*) FROM messages x WHERE x.a = m.a AND x.b = m.b AND x.sender != ?1 AND x.read = 0) AS unread
+         FROM messages m WHERE m.id IN (SELECT MAX(id) FROM messages WHERE a = ?1 OR b = ?1 GROUP BY a, b) ORDER BY m.id DESC`,
+      )
+        .bind(u.id)
+        .all();
+      return json(rows.results.map((r) => ({ ...r, mine: r.sender === u.id })));
+    }
+
+    const chat = /^\/messages\/([0-9a-f]{16})$/.exec(path);
+    if (chat) {
+      const friend = chat[1];
+      if (!(await areFriends(env, u.id, friend))) return fail("You can only message friends", 403);
+      const [a, b] = pair(u.id, friend);
+      if (method === "POST") {
+        const { text } = await body(req);
+        if (typeof text !== "string" || !text.trim()) return fail("Empty message");
+        if (text.length > MAX_TEXT) return fail("Messages can be up to 2000 characters");
+        const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'text', ?, ?)").bind(a, b, u.id, text.trim(), now()).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === "GET") {
+        const after = Number(url.searchParams.get("after") ?? 0) || 0;
+        const rows = await env.DB.prepare(
+          `SELECT m.id, m.sender, m.kind, m.body, m.created, m.read, c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
+           FROM messages m LEFT JOIN clips c ON m.kind = 'clip' AND c.id = m.body
+           WHERE m.a = ? AND m.b = ? AND m.id > ? ORDER BY m.id DESC LIMIT 100`,
+        )
+          .bind(a, b, after)
+          .all();
+        // reading the chat marks the friend's messages read
+        await env.DB.prepare("UPDATE messages SET read = 1 WHERE a = ? AND b = ? AND sender != ? AND read = 0").bind(a, b, u.id).run();
+        return json(
+          rows.results.reverse().map((r) => ({
+            id: r.id,
+            mine: r.sender === u.id,
+            kind: r.kind,
+            text: r.kind === "text" ? r.body : null,
+            clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
+            created: r.created,
+            read: !!r.read,
+          })),
+        );
+      }
+    }
+
     // clips shared with me (and the ones I sent), newest first
     if (method === "GET" && path === "/inbox") {
       const got = await env.DB.prepare(
@@ -192,6 +248,7 @@ export default {
 
   // daily: clips past a week, and uploads that never finished, go
   async scheduled(_event, env) {
+    await env.DB.prepare("DELETE FROM messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     const old = await env.DB.prepare("SELECT id FROM clips WHERE created < ? OR (uploaded = 0 AND created < ?)").bind(now() - KEEP, now() - DAY).all();
     for (const { id } of old.results) {
       await env.CLIPS.delete(id);
