@@ -651,6 +651,7 @@ pub fn launch_and_watch(
     }
     app.state::<Presence>().send(discord::Msg::Playing(game.name.clone()));
     crate::clips::game_started(&app, game.name.clone());
+    crate::spotify::game_started(&app, &game.id.0);
     let id = event_id;
     let cancel = Arc::new(AtomicBool::new(false));
     let (hide, restore) = {

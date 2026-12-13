@@ -7,6 +7,7 @@ mod commands;
 mod discord;
 mod logfile;
 mod media;
+mod spotify;
 mod terraria;
 mod mcserver;
 mod playit;
@@ -122,6 +123,7 @@ pub fn run() {
                 }
             }
             clips::supervise(app.handle().clone());
+            media::register_keys(app.handle());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
             Ok(())
@@ -148,6 +150,14 @@ pub fn run() {
             mcserver::mc_server_command,
             media::media_now,
             media::media_control,
+            spotify::spotify_status,
+            spotify::spotify_link,
+            spotify::spotify_unlink,
+            spotify::spotify_playlists,
+            spotify::spotify_tracks,
+            spotify::spotify_search,
+            spotify::spotify_play,
+            spotify::spotify_set_game_playlist,
             terraria::tr_status,
             terraria::tr_install,
             terraria::tr_start,

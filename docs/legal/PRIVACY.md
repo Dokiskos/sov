@@ -48,6 +48,7 @@ Only when you use the related feature. Requests to these services are covered by
 | GitHub (GyanD/codexffmpeg releases) | Downloading the ffmpeg program the first time you turn on Clips | No personal information |
 | GitHub (alphacep/vosk-api releases) and alphacephei.com | Downloading the Vosk speech recognizer and its model the first time you turn on Clips by voice | No personal information; no microphone sound is ever sent |
 | terraria.org | Downloading the official Terraria dedicated server the first time you set up a Terraria server | No personal information |
+| Spotify (accounts.spotify.com, api.spotify.com) | Only if you connect Spotify on the Music page: sign-in, your playlists, liked songs, search, and playing them | Your Spotify sign-in (a token kept on this PC, never your password), what you search and play |
 | download.microsoft.com | Downloading Microsoft XNA Framework 4.0 (only unpacked next to the Terraria server, never installed) the first time you set up a Terraria server | No personal information |
 | e4mc | A public address for your world, so friends can join (when you open to LAN in the game) | The game traffic of players who join; anyone with the address can try to connect |
 | playit.gg (and its GitHub releases) | Linking your free playit account, its program, and a stable public address for the servers you start | The link request and your playit agent key; the game traffic of players who join; anyone with the address can try to connect |
@@ -117,6 +118,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | GitHub (GyanD/codexffmpeg sürümleri) | Klipler'i ilk açtığında ffmpeg programını indirme | Hiçbir kişisel bilgi |
 | GitHub (alphacep/vosk-api sürümleri) ve alphacephei.com | Sesle klip'i ilk açtığında Vosk konuşma tanıyıcıyı ve modelini indirme | Hiçbir kişisel bilgi; mikrofon sesi asla gönderilmez |
 | terraria.org | Terraria sunucusunu ilk kurduğunda resmi Terraria sunucu programını indirme | Hiçbir kişisel bilgi |
+| Spotify (accounts.spotify.com, api.spotify.com) | Yalnızca Müzik sayfasında Spotify'ı bağlarsan: giriş, çalma listelerin, beğendiklerin, arama ve çalma | Spotify girişin (bu bilgisayarda saklanan bir anahtar, asla şifren değil), aradıkların ve çaldıkların |
 | download.microsoft.com | Terraria sunucusunu ilk kurduğunda Microsoft XNA Framework 4.0'ı indirme (yalnızca sunucunun yanına açılır, sisteme kurulmaz) | Hiçbir kişisel bilgi |
 | e4mc | Arkadaşlarının girebilmesi için dünyana herkese açık bir adres (oyunda LAN'a açtığında) | Bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | playit.gg (ve GitHub'daki sürümleri) | Ücretsiz playit hesabını bağlama, programı ve başlattığın sunucular için sabit, herkese açık bir adres | Bağlama isteği ve playit anahtarın; bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |

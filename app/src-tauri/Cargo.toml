@@ -38,9 +38,9 @@ discord-rich-presence = "1.1.0"
 wasapi = "0.28"
 windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_System_Com"] }
 tauri-plugin-global-shortcut = "2"
+# Spotify sign-in (PKCE) and the doki-sign example's keygen.
+getrandom = "0.3"
 
 [dev-dependencies]
-# Only for the doki-sign example's keygen.
-getrandom = "0.3"
 
 

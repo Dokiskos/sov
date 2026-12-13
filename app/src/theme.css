@@ -1050,3 +1050,56 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .wordmark { display: inline-flex; align-items: baseline; gap: 8px; }
 .wordmark b { font-size: 20px; letter-spacing: 0.18em; }
 .wordmark small { font: 600 10.5px var(--body, system-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+
+/* In-game music panel (its own window) */
+.music-panel { display: flex; align-items: center; gap: 12px; height: 100vh; padding: 0 14px 0 10px; border-radius: 14px; background: rgba(16, 15, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 3px 0 0 #1db954; animation: toast-in 0.25s ease-out; }
+.music-panel img, .music-panel-art { width: 62px; height: 62px; flex: none; border-radius: 8px; object-fit: cover; background: #1db954; }
+.music-panel div { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.music-panel b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #fff; }
+.music-panel small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.music-panel .music-panel-keys { margin-top: 2px; font-size: 10.5px; color: rgba(255, 255, 255, 0.4); }
+
+/* Music (Spotify) */
+.music-connect { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; margin: 30px auto; padding: 36px 30px; text-align: center; border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(29, 185, 84, 0.2), transparent 60%), var(--surface); border: 1px solid var(--line); animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.music-connect h2 { margin: 4px 0 0; font: 400 22px var(--display); }
+.music-connect p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+.music-connect small { color: var(--ink-mute); font-size: 12px; line-height: 1.5; }
+.music-logo { width: 54px; height: 54px; fill: #1db954; }
+.music-go { padding: 13px 28px; border-radius: 999px; background: #1db954; color: #000; font-weight: 800; font-size: 15px; }
+.music-go:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 10px 26px -10px #1db954; }
+.music-page { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 14px var(--pad) var(--pad); animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.music-side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.music-me { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 13px; }
+.music-me .music-logo { width: 22px; height: 22px; }
+.music-me span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-me .link { font-size: 11.5px; color: var(--ink-mute); }
+.music-li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; text-align: left; font-size: 13px; color: var(--ink-soft); transition: background 0.15s, color 0.15s; }
+.music-li:hover { background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+.music-li.on { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.music-li > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-li-art { width: 40px; height: 40px; flex: none; border-radius: 6px; object-fit: cover; background: var(--raised); display: grid; place-items: center; }
+.music-li-art.liked, .music-head-art.liked { background: linear-gradient(135deg, #450af5, #c4efd9); color: #fff; font-size: 18px; }
+.music-game-dot { margin-left: 6px; font-style: normal; font-size: 9px; color: #1db954; }
+.music-main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border-radius: 14px; background: linear-gradient(180deg, rgba(29, 185, 84, 0.12), transparent 280px), var(--surface); border: 1px solid var(--line); }
+.music-search { width: auto; margin: 14px 16px 0; }
+.music-head { display: flex; align-items: flex-end; gap: 20px; padding: 20px 20px 16px; }
+.music-head img, .music-head-art { width: 150px; height: 150px; flex: none; border-radius: 8px; object-fit: cover; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7); display: grid; place-items: center; font-size: 52px; }
+.music-head small { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.music-head h2 { margin: 4px 0 12px; font: 800 34px var(--body, system-ui); color: #fff; line-height: 1.1; }
+.music-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.music-play { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #1db954; color: #000; transition: transform 0.15s, filter 0.15s; }
+.music-play:hover { transform: scale(1.06); filter: brightness(1.08); }
+.music-play svg { width: 24px; height: 24px; fill: currentColor; margin-left: 3px; }
+.music-with { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-mute); }
+.music-with .input { min-width: 180px; }
+.music-tracks { list-style: none; margin: 0; padding: 0 10px 14px; }
+.music-track { display: grid; grid-template-columns: 30px 40px minmax(0, 1.4fr) minmax(0, 1fr) 50px; align-items: center; gap: 12px; width: 100%; padding: 6px 10px; border-radius: 6px; text-align: left; transition: background 0.12s; }
+.music-track:hover { background: rgba(255, 255, 255, 0.07); }
+.music-track img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; }
+.music-no { text-align: right; font-size: 13px; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.music-tt { display: flex; flex-direction: column; min-width: 0; }
+.music-tt b, .music-tt small, .music-album { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-tt b { font-size: 14px; font-weight: 600; color: #fff; }
+.music-tt small, .music-album { font-size: 12.5px; color: var(--ink-mute); }
+.music-dur { text-align: right; font-size: 12.5px; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.music-empty { padding: 30px; text-align: center; color: var(--ink-mute); }

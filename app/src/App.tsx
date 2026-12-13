@@ -37,6 +37,7 @@ import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
 import { MinigamesPage } from "./components/MinigamesPage";
+import { MusicPage } from "./components/MusicPage";
 import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
@@ -111,7 +112,7 @@ export default function App() {
   /** Opens `p`, and the half it belongs to (remembered for the library and Minecraft pages). */
   function go(p: Page) {
     setPage(p);
-    const h: Half | null = ["library", "tune", "minigames"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
+    const h: Half | null = ["library", "tune", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
     if (!h) return;
     setHalf(h);
     try {
@@ -356,6 +357,8 @@ export default function App() {
           <TunePage games={filterGames(games, "all", "")} notify={notify} />
         ) : page === "servers" ? (
           <ServersPage notify={notify} />
+        ) : page === "music" ? (
+          <MusicPage games={games} notify={notify} />
         ) : page === "minigames" ? (
           <MinigamesPage />
         ) : page === "clips" ? (

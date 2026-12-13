@@ -297,6 +297,17 @@ export const trStop = () => invoke<void>("tr_stop");
 export const trCommand = (line: string) => invoke<void>("tr_command", { line });
 export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
+export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string> }
+export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number }
+export interface SpTrack { uri: string; name: string; artists: string; album: string; image: string | null; ms: number }
+export const spotifyStatus = () => invoke<SpotifyStatus>("spotify_status");
+export const spotifyLink = () => invoke<SpotifyStatus>("spotify_link");
+export const spotifyUnlink = () => invoke<void>("spotify_unlink");
+export const spotifyPlaylists = () => invoke<SpPlaylist[]>("spotify_playlists");
+export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks", { id });
+export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
+export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
+export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------

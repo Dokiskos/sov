@@ -100,6 +100,84 @@ pub async fn media_control(action: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+/// In-game music keys: they act on the player, then the panel shows what plays for a few seconds.
+/// The panel never takes focus or clicks: a fullscreen game would lose focus (and minimize).
+pub const KEYS: [(&str, &str); 4] = [("Ctrl+Alt+M", "show"), ("Ctrl+Alt+Space", "toggle"), ("Ctrl+Alt+Right", "next"), ("Ctrl+Alt+Left", "previous")];
+
+pub fn register_keys(app: &tauri::AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+    for (key, action) in KEYS {
+        let Ok(shortcut) = key.parse::<Shortcut>() else { continue };
+        let r = app.global_shortcut().on_shortcut(shortcut, move |app, _, e| {
+            if e.state != ShortcutState::Pressed {
+                return;
+            }
+            let app = app.clone();
+            std::thread::spawn(move || {
+                if action != "show" {
+                    let _ = session().ok().flatten().map(|s| match action {
+                        "toggle" => s.TryTogglePlayPauseAsync().and_then(|o| o.join()),
+                        "next" => s.TrySkipNextAsync().and_then(|o| o.join()),
+                        _ => s.TrySkipPreviousAsync().and_then(|o| o.join()),
+                    });
+                    std::thread::sleep(std::time::Duration::from_millis(350)); // the player updates its title
+                }
+                show_panel(&app);
+            });
+        });
+        if let Err(e) = r {
+            log::warn!("music: {key} not registered: {e}");
+        }
+    }
+}
+
+/// The now-playing panel at the top right for 4 s; pressing again keeps it up.
+fn show_panel(app: &tauri::AppHandle) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use tauri::Manager;
+    static SHOWN: AtomicU64 = AtomicU64::new(0);
+    const LABEL: &str = "music-panel";
+    const W: f64 = 340.0;
+    const H: f64 = 84.0;
+    let n = SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
+    if app.get_webview_window(LABEL).is_none() {
+        let built = tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App("index.html#music-panel".into()))
+            .title("Now playing")
+            .inner_size(W, H)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .visible(false)
+            .build();
+        let w = match built {
+            Ok(w) => w,
+            Err(e) => return log::warn!("music: no panel: {e}"),
+        };
+        if let Ok(Some(m)) = app.primary_monitor() {
+            let area = m.work_area();
+            let scale = m.scale_factor();
+            let gap = (16.0 * scale) as i32;
+            let x = area.position.x + area.size.width as i32 - (W * scale) as i32 - gap;
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, area.position.y + gap));
+        }
+        let _ = w.set_ignore_cursor_events(true);
+        let _ = w.show();
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        if SHOWN.load(Ordering::SeqCst) == n {
+            if let Some(w) = app.get_webview_window(LABEL) {
+                let _ = w.destroy();
+            }
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +190,8 @@ mod tests {
         assert_eq!(pick(&apps(&["chrome", "vlc"]), Some("vlc")), Some(1));
         assert_eq!(pick(&apps(&["chrome", "vlc"]), None), Some(0));
         assert_eq!(pick(&[], None), None);
+        use tauri_plugin_global_shortcut::Shortcut;
+        assert!(KEYS.iter().all(|(k, _)| k.parse::<Shortcut>().is_ok()));
     }
 
     /// Needs a player running: `cargo test -p aurum-app live_media -- --ignored --nocapture`.

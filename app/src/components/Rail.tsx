@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import logo from "../assets/doki-logo.svg";
 import { t } from "../i18n";
 
-export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "clips" | "settings";
+export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -71,6 +71,19 @@ const ITEMS: Item[] = [
       <>
         <path d="M12 3 19.5 7.25v9.5L12 21l-7.5-4.25v-9.5z" />
         <path d="M4.5 7.25 12 11.5l7.5-4.25M12 11.5V21" />
+      </>
+    ),
+  },
+  {
+    page: "music",
+    half: "games",
+    label: t("Music"),
+    short: t("Music"),
+    icon: (
+      <>
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="17.5" cy="16" r="2.5" />
       </>
     ),
   },
