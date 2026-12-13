@@ -7,6 +7,7 @@ mod commands;
 mod discord;
 mod logfile;
 mod media;
+mod terraria;
 mod mcserver;
 mod playit;
 mod minecraft;
@@ -73,6 +74,7 @@ pub fn run() {
             app.manage(chess::Engine::default());
             app.manage(clips::Clips::default());
             app.manage(mcserver::McServer::default());
+            app.manage(terraria::TrServer::default());
             app.manage(discord::start(store.discord_rpc));
             if store.start_with_windows {
                 // Rewritten each start: the exe path could have moved.
@@ -146,6 +148,11 @@ pub fn run() {
             mcserver::mc_server_command,
             media::media_now,
             media::media_control,
+            terraria::tr_status,
+            terraria::tr_install,
+            terraria::tr_start,
+            terraria::tr_stop,
+            terraria::tr_command,
             mcserver::mc_server_players,
             mcserver::mc_server_player_action,
             mcserver::mc_server_banned_ips,
@@ -230,6 +237,7 @@ pub fn run() {
             // Quitting with an update waiting ("Later") installs it.
             RunEvent::Exit => {
                 mcserver::stop_on_exit(app);
+                terraria::stop_on_exit(app);
                 clips::stop_on_exit(app);
                 updater::apply_on_exit(app);
             }

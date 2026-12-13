@@ -31,6 +31,8 @@ pub struct Tunnel {
 pub const GAME: Tunnel = Tunnel { tunnel_type: "minecraft-java", port_type: "tcp", port: 25565, name: "Sovereign Client", by_name: false };
 /// Simple Voice Chat's UDP port: playit's own type for it (its site's id, 2026-12-08). The
 /// Bedrock type the app used before passes only Bedrock's RakNet packets, so voice never got through.
+/// A Terraria server's TCP port, as playit's own "terraria" type.
+pub const TERRARIA: Tunnel = Tunnel { tunnel_type: "terraria", port_type: "tcp", port: 7777, name: "Sovereign Terraria", by_name: true };
 pub const VOICE: Tunnel = Tunnel {
     tunnel_type: "mc-simple-voice-chat",
     port_type: "udp",

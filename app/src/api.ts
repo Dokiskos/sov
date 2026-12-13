@@ -278,6 +278,25 @@ export interface NowPlayingInfo { title: string; artist: string; app: string; pl
 export type MediaAction = "toggle" | "next" | "previous";
 export const mediaNow = () => invoke<NowPlayingInfo | null>("media_now");
 export const mediaControl = (action: MediaAction) => invoke<void>("media_control", { action });
+export interface TrSettings { world: string; size: number; difficulty: number; password: string; max_players: number }
+export interface TrView {
+  installed: boolean;
+  running: boolean;
+  address: string | null;
+  address_error: string | null;
+  log: string[];
+  settings: TrSettings;
+  worlds: string[];
+  playit: boolean;
+  dpi_tool: string | null;
+}
+export const trStatus = () => invoke<TrView>("tr_status");
+export const trInstall = () => invoke<void>("tr_install");
+export const trStart = (settings: TrSettings) => invoke<void>("tr_start", { settings });
+export const trStop = () => invoke<void>("tr_stop");
+export const trCommand = (line: string) => invoke<void>("tr_command", { line });
+export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
+  listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
 export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });
 
 // ---------- Minecraft ----------

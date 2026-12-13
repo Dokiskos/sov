@@ -75,7 +75,7 @@ fn dpi_tool_in<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<&'static 
 }
 
 /// Looked up at most every 5 s: the panel asks every second.
-fn dpi_tool() -> Option<&'static str> {
+pub(crate) fn dpi_tool() -> Option<&'static str> {
     use std::sync::OnceLock;
     use std::time::Instant;
     static LAST: OnceLock<Mutex<Option<(Instant, Option<&'static str>)>>> = OnceLock::new();

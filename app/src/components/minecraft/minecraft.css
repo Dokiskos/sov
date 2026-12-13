@@ -262,3 +262,5 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-gcard .mc-bar { margin: 0 12px 10px; }
 .mc-gcard .mc-retry { margin: 0 12px 10px; align-self: flex-start; }
 .mc-back { position: absolute; top: 16px; left: 16px; z-index: 2; }
+.server-game { margin-bottom: 10px; align-self: stretch; }
+.server-game .half { flex: 1; }
