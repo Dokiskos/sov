@@ -47,3 +47,69 @@ test("pick a name, accept a request, save a shared clip", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Challenge to chess/ }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { friend: "f".repeat(16) }));
 });
+
+test("status menu, replies, edits, pins, mentions and the unread line", async () => {
+  vi.mocked(invoke).mockReset();
+  const bob = "f".repeat(16);
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: "e".repeat(16), status: "online", share_game: true, share_server: true };
+    if (cmd === "friends_list") return { friends: [{ id: bob, name: "Bob", online: true, status: "dnd", custom_status: "ranked grind" }], incoming: [], outgoing: [] };
+    if (cmd === "chats_list") return [];
+    if (cmd === "groups_list") return [];
+    if (cmd === "chat_state") return { reactions: [], typing: [] };
+    if (cmd === "friends_hosting") return null;
+    if (cmd === "shared_inbox") return [];
+    if (cmd === "friends_leaderboard") return [];
+    if (cmd === "chat_messages")
+      return (args as { after: number }).after
+        ? []
+        : [
+            { id: 1, mine: true, kind: "text", text: "who's up", clip: null, created: 1, read: true, pinned: true },
+            { id: 2, mine: false, kind: "text", text: "me @Doki", clip: null, created: 2, read: false, edited: true, reply: { id: 1, name: "Doki", text: "who's up" } },
+          ];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  // a friend's own status shows instead of "Online"
+  expect((await screen.findAllByText("ranked grind")).length).toBeGreaterThan(0);
+
+  // my status: do not disturb, a custom status, hiding my game, a theme
+  fireEvent.click(screen.getByRole("button", { name: "Set status" }));
+  fireEvent.click(screen.getByRole("button", { name: /Do Not Disturb/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ status: "dnd" })));
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom status" }), { target: { value: "afk 5" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Custom status" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ customStatus: "afk 5" })));
+  fireEvent.click(screen.getByRole("switch", { name: /Show what I'm playing/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ shareGame: false })));
+  fireEvent.click(screen.getByRole("radio", { name: /Sunset/ }));
+  expect(document.querySelector(".dc.theme-sunset")).not.toBeNull();
+
+  // the chat: reply line, mention, edited mark, unread line, pins
+  fireEvent.click(screen.getAllByRole("button", { name: /^Bob/ })[0]);
+  expect(await screen.findByText("me")).toBeInTheDocument();
+  expect(screen.getByText("@Doki", { selector: ".dc-mention.me" })).toBeInTheDocument();
+  expect(screen.getByText("(edited)")).toBeInTheDocument();
+  expect(screen.getAllByRole("separator").some((x) => x.textContent === "New messages")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Pinned messages" }));
+  expect(screen.getAllByText("who's up").length).toBeGreaterThan(1);
+
+  // reply to Bob's message, then send
+  fireEvent.click(screen.getAllByRole("button", { name: "Reply" })[1]);
+  expect(screen.getByText("Replying to")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "gg" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Message @Bob" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("message_send", expect.objectContaining({ text: "gg", replyTo: 2 })));
+
+  // edit my message
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const box = screen.getByRole("textbox", { name: "Edit message" });
+  fireEvent.change(box, { target: { value: "who's up for a game" } });
+  fireEvent.submit(box);
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_message", { action: "edit", scope: "d", chat: bob, msg: 1, text: "who's up for a game" }));
+
+  // @ suggests people
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "hey @B" } });
+  fireEvent.click(await screen.findByRole("option", { name: /Bob/ }));
+  expect(screen.getByRole("textbox", { name: "Message @Bob" })).toHaveValue("hey @Bob ");
+});

@@ -211,3 +211,78 @@ test("deleting my account removes me and what I left with friends", async () => 
   assert.equal((await call("/register", { method: "POST", body: { name: a.name } })).status, 200, "the name is free again");
   if (g?.id) assert.ok((await call(`/groups/${g.id}/messages`, { auth: b })).status < 500);
 });
+
+test("status, what friends see, replies, edits, deletes and pins", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("sun"), await reg("moon"), await reg("star")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+  const host = { name: "Island", address: "x.joinmc.link", game: "minecraft" };
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica", hosting: host } });
+  const seen = async () => (await call("/friends", { auth: b })).data.friends[0];
+
+  // do not disturb and a custom status show to friends
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { status: "dnd", custom_status: "  ranked grind " } })).status, 200);
+  let f = await seen();
+  assert.equal(f.status, "dnd");
+  assert.equal(f.custom_status, "ranked grind");
+  assert.equal(f.playing, "Subnautica");
+  assert.equal((await call("/me", { auth: a })).data.status, "dnd");
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { status: "away" } })).status, 400);
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { custom_status: "x".repeat(81) } })).status, 400);
+
+  // hiding the game and the server takes them away at once, and keeps them away
+  await call("/presence", { auth: a, method: "POST", body: { share_game: false, share_server: false } });
+  f = await seen();
+  assert.equal(f.playing, null);
+  assert.equal(f.hosting, null);
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica", hosting: host } });
+  assert.equal((await seen()).playing, null);
+  assert.equal((await seen()).custom_status, "ranked grind", "only the fields sent change");
+
+  // invisible looks offline
+  await call("/presence", { auth: a, method: "POST", body: { status: "invisible" } });
+  f = await seen();
+  assert.equal(f.online, false);
+  assert.equal(f.status, "offline");
+  assert.equal(f.seen, null);
+  await call("/presence", { auth: a, method: "POST", body: { status: "online", share_game: true } });
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica", away: true } });
+  assert.equal((await seen()).playing, "Subnautica");
+  assert.equal((await seen()).status, "idle", "away from the PC shows as idle");
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica" } });
+  assert.equal((await seen()).status, "online");
+
+  // replies point at a message of the same chat
+  const first = (await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { text: "who's up" } })).data;
+  await call(`/messages/${a.id}`, { auth: b, method: "POST", body: { text: "me!", reply_to: first.id } });
+  await call(`/messages/${a.id}`, { auth: b, method: "POST", body: { text: "stray", reply_to: 999999 } });
+  let ms = (await call(`/messages/${b.id}`, { auth: a })).data;
+  assert.deepEqual(ms[1].reply, { id: first.id, name: a.name, text: "who's up" });
+  assert.equal(ms[2].reply, null);
+
+  // edit and delete only my own; pin any
+  const msg = { scope: "d", chat: b.id, msg: first.id };
+  assert.equal((await call("/message", { auth: b, method: "PATCH", body: { scope: "d", chat: a.id, msg: first.id, text: "hacked" } })).status, 403);
+  assert.equal((await call("/message", { auth: a, method: "PATCH", body: { ...msg, text: "who's up for a game" } })).status, 200);
+  assert.equal((await call("/message", { auth: c, method: "POST", body: { scope: "d", chat: a.id, msg: first.id } })).status, 400, "strangers can't pin");
+  assert.deepEqual((await call("/message", { auth: b, method: "POST", body: { scope: "d", chat: a.id, msg: first.id } })).data, { pinned: true });
+  ms = (await call(`/messages/${b.id}`, { auth: a })).data;
+  assert.equal(ms[0].text, "who's up for a game");
+  assert.equal(ms[0].edited, true);
+  assert.equal(ms[0].pinned, true);
+  assert.equal(ms[1].reply.text, "who's up for a game");
+  assert.equal((await call("/message", { auth: a, method: "DELETE", body: msg })).status, 200);
+  ms = (await call(`/messages/${b.id}`, { auth: a })).data;
+  assert.equal(ms.length, 2);
+  assert.equal(ms[0].reply.name, null, "a reply to a deleted message stays, without it");
+
+  // the same in a group
+  const g = (await call("/groups", { auth: a, method: "POST", body: { name: "Duo", members: [b.id] } })).data;
+  const gm = (await call(`/groups/${g.id}/messages`, { auth: a, method: "POST", body: { text: "hi all" } })).data;
+  await call(`/groups/${g.id}/messages`, { auth: b, method: "POST", body: { text: "yo", reply_to: gm.id } });
+  await call("/message", { auth: b, method: "POST", body: { scope: "g", chat: g.id, msg: gm.id } });
+  const gs = (await call(`/groups/${g.id}/messages`, { auth: a })).data;
+  assert.equal(gs[0].pinned, true);
+  assert.equal(gs[1].reply.text, "hi all");
+});

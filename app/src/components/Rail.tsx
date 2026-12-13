@@ -127,8 +127,8 @@ const ITEMS: Item[] = [
   },
   {
     page: "friends",
-    label: t("Friends"),
-    short: t("Friends"),
+    label: t("Social"),
+    short: t("Social"),
     icon: (
       <>
         <circle cx="9" cy="8.5" r="3.5" />

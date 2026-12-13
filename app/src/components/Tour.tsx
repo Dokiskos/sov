@@ -33,6 +33,13 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.0.1",
+    steps: [
+      { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Friends is now Social. Click your name at the bottom left: set Idle, Do Not Disturb or Invisible, write a status, choose what friends see, and pick a theme." },
+      { target: '[data-tour="friends"]', page: "friends", title: "Chats", body: "Reply to, edit, delete and pin messages, and @mention people. Unread messages start under a red line." },
+    ],
+  },
+  {
     version: "2.0.0",
     steps: [
       { target: ".wordmark", title: "Welcome to SOV", body: "Sovereign Client is now SOV, by Sovereign. Same app, new name, a lot more inside." },

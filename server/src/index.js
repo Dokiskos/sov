@@ -13,6 +13,8 @@ const MAX_AVATAR = 300 * 1024;
 /** One emoji (with its skin tone, ZWJ sequence or flag), nothing else. */
 export const isEmoji = (e) =>
   typeof e === "string" && e.length > 0 && e.length <= 32 && !/[A-Za-z<>"'`\\\s]/.test(e) && /^(\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3)/u.test(e);
+const STATUSES = ["online", "idle", "dnd", "invisible"];
+const MAX_CUSTOM = 80;
 const TYPING = 6; // seconds "is typing" lasts after the last key
 /** Weeks counted from a Monday (1970-01-05), so a week runs Monday to Sunday (UTC). */
 export const weekOf = (t) => Math.floor((t - 4 * DAY) / (7 * DAY));
@@ -71,12 +73,20 @@ function invite(v) {
   return JSON.stringify({ game, address, name: n });
 }
 /** A message body from {text} or {invite}: [kind, body] or an error string. */
+/** [kind, body, reply_to] or an error. */
 function messageBody(b) {
-  if (b.invite) return invite(b.invite) ? ["invite", invite(b.invite)] : "Invalid invite";
+  const reply = Number.isInteger(b.reply_to) ? b.reply_to : null;
+  if (b.invite) return invite(b.invite) ? ["invite", invite(b.invite), reply] : "Invalid invite";
   if (typeof b.text !== "string" || !b.text.trim()) return "Empty message";
   if (b.text.length > MAX_TEXT) return "Messages can be up to 2000 characters";
-  return ["text", b.text.trim()];
+  return ["text", b.text.trim(), reply];
 }
+/** What a message row adds since 2.0.1: edits, pins and the message it answers. */
+const extras = (r) => ({
+  edited: !!r.edited,
+  pinned: !!r.pinned,
+  reply: r.reply_to ? { id: r.reply_to, name: r.reply_name ?? null, text: r.reply_kind === "text" ? String(r.reply_body).slice(0, 140) : r.reply_kind ?? null } : null,
+});
 async function member(env, grp, user) {
   return !!(await env.DB.prepare("SELECT 1 FROM group_members WHERE grp = ? AND user = ?").bind(grp, user).first());
 }
@@ -110,8 +120,48 @@ export default {
 
     const u = await me(req, env);
     if (!u) return fail("Not signed in", 401);
+    // a reply must point at a message of the same chat, or it is dropped
+    const replyIn = async (scope, a, b, id) => {
+      if (!Number.isInteger(id)) return null;
+      const q = scope === "d" ? env.DB.prepare("SELECT id FROM messages WHERE id = ? AND a = ? AND b = ?").bind(id, a, b) : env.DB.prepare("SELECT id FROM group_messages WHERE id = ? AND grp = ?").bind(id, a);
+      return (await q.first())?.id ?? null;
+    };
 
-    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code, avatar: u.avatar, avatar_blocked: !!u.avatar_blocked, avatar_strikes: u.avatar_strikes ?? 0 });
+    if (method === "GET" && path === "/me")
+      return json({
+        id: u.id,
+        name: u.name,
+        code: u.code,
+        avatar: u.avatar,
+        avatar_blocked: !!u.avatar_blocked,
+        avatar_strikes: u.avatar_strikes ?? 0,
+        status: u.status ?? "online",
+        custom_status: u.custom_status ?? null,
+        share_game: u.share_game !== 0,
+        share_server: u.share_server !== 0,
+      });
+
+    // my status and what friends may see; only the fields sent change
+    if (method === "POST" && path === "/presence") {
+      const b = await body(req);
+      const next = {
+        status: b.status ?? u.status ?? "online",
+        custom: b.custom_status === undefined ? u.custom_status ?? null : b.custom_status,
+        game: b.share_game === undefined ? u.share_game !== 0 : b.share_game,
+        server: b.share_server === undefined ? u.share_server !== 0 : b.share_server,
+      };
+      if (!STATUSES.includes(next.status)) return fail("Unknown status");
+      if (next.custom !== null && (typeof next.custom !== "string" || next.custom.length > MAX_CUSTOM)) return fail(`A status can be up to ${MAX_CUSTOM} characters`);
+      if (typeof next.game !== "boolean" || typeof next.server !== "boolean") return fail("Invalid setting");
+      const custom = next.custom?.trim() || null;
+      // hidden now means hidden now: drop what friends could still see
+      await env.DB.prepare(
+        "UPDATE users SET status = ?, custom_status = ?, share_game = ?, share_server = ?, playing = CASE WHEN ? THEN playing ELSE NULL END, hosting = CASE WHEN ? THEN hosting ELSE NULL END WHERE id = ?",
+      )
+        .bind(next.status, custom, next.game ? 1 : 0, next.server ? 1 : 0, next.game ? 1 : 0, next.server ? 1 : 0, u.id)
+        .run();
+      return json({ ok: true });
+    }
 
     // my picture: checked on the PC before it comes; here only its size and real type
     if (path === "/avatar" && method === "PUT") {
@@ -191,14 +241,16 @@ export default {
 
     // heartbeat: online, what is being played, and how many shared clips are new
     if (method === "POST" && path === "/heartbeat") {
-      const { playing, hosting, since } = await body(req);
-      const p = typeof playing === "string" ? playing.slice(0, 80) : null;
-      // play time: what was being played since the last heartbeat (at most a minute of it)
-      if (p && u.playing === p) {
+      const { playing, hosting, since, away } = await body(req);
+      // a game or server friends may not see isn't kept at all
+      const p = typeof playing === "string" && u.share_game !== 0 ? playing.slice(0, 80) : null;
+      const host = u.share_server !== 0 ? invite(hosting) : null;
+      // play time: what was being played since the last heartbeat (at most a minute of it); not while invisible
+      if (p && u.playing === p && u.status !== "invisible") {
         const dt = Math.min(60, Math.max(0, now() - u.seen));
         if (dt) await env.DB.prepare("INSERT INTO playtime (user, game, week, seconds) VALUES (?, ?, ?, ?) ON CONFLICT (user, game, week) DO UPDATE SET seconds = seconds + excluded.seconds").bind(u.id, p, weekOf(now()), dt).run();
       }
-      await env.DB.prepare("UPDATE users SET seen = ?, playing = ?, hosting = ? WHERE id = ?").bind(now(), p, invite(hosting), u.id).run();
+      await env.DB.prepare("UPDATE users SET seen = ?, playing = ?, hosting = ?, away = ? WHERE id = ?").bind(now(), p, host, away === true ? 1 : 0, u.id).run();
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares s JOIN clips c ON c.id = s.clip WHERE s.recipient = ? AND s.seen = 0 AND c.uploaded = 1").bind(u.id).first();
       const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND accepted = 0 AND requester != ?").bind(u.id, u.id, u.id).first();
       const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE (a = ?1 OR b = ?1) AND sender != ?1 AND read = 0").bind(u.id).first();
@@ -220,7 +272,7 @@ export default {
 
     if (method === "GET" && path === "/friends") {
       const rows = await env.DB.prepare(
-        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing, u.hosting,
+        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing, u.hosting, u.status, u.custom_status, u.away,
            CASE WHEN EXISTS (SELECT 1 FROM reports r WHERE r.reporter = ?1 AND r.target = u.id AND r.version = u.avatar) THEN NULL ELSE u.avatar END AS avatar
          FROM friends f
          JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
@@ -232,8 +284,20 @@ export default {
       const out = { friends: [], incoming: [], outgoing: [] };
       for (const r of rows.results) {
         const p = { id: r.id, name: r.name, avatar: r.accepted ? r.avatar : null };
-        const on = t - r.seen < ONLINE;
-        if (r.accepted) out.friends.push({ ...p, online: on, playing: on ? r.playing : null, hosting: on && r.hosting ? JSON.parse(r.hosting) : null, seen: r.seen });
+        // invisible looks offline, down to the last-seen time
+        const hidden = r.status === "invisible";
+        const on = !hidden && t - r.seen < ONLINE;
+        if (r.accepted)
+          out.friends.push({
+            ...p,
+            online: on,
+            // away from the PC shows as idle, unless a status was picked
+            status: on ? (r.status === "online" && r.away ? "idle" : r.status ?? "online") : "offline",
+            custom_status: on ? r.custom_status : null,
+            playing: on ? r.playing : null,
+            hosting: on && r.hosting ? JSON.parse(r.hosting) : null,
+            seen: hidden ? null : r.seen,
+          });
         else (r.requester === u.id ? out.outgoing : out.incoming).push(p);
       }
       return json(out);
@@ -348,14 +412,17 @@ export default {
       if (method === "POST") {
         const mb = messageBody(await body(req));
         if (typeof mb === "string") return fail(mb);
-        const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, ?, ?, ?)").bind(a, b, u.id, mb[0], mb[1], now()).run();
+        const reply = await replyIn("d", a, b, mb[2]);
+        const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(a, b, u.id, mb[0], mb[1], now(), reply).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === "GET") {
         const after = Number(url.searchParams.get("after") ?? 0) || 0;
         const rows = await env.DB.prepare(
-          `SELECT m.id, m.sender, m.kind, m.body, m.created, m.read, c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
+          `SELECT m.id, m.sender, m.kind, m.body, m.created, m.read, m.edited, m.pinned, m.reply_to, rm.kind AS reply_kind, rm.body AS reply_body, ru.name AS reply_name,
+             c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
            FROM messages m LEFT JOIN clips c ON m.kind = 'clip' AND c.id = m.body
+           LEFT JOIN messages rm ON rm.id = m.reply_to AND rm.a = m.a AND rm.b = m.b LEFT JOIN users ru ON ru.id = rm.sender
            WHERE m.a = ? AND m.b = ? AND m.id > ? ORDER BY m.id DESC LIMIT 100`,
         )
           .bind(a, b, after)
@@ -373,6 +440,7 @@ export default {
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,
             read: !!r.read,
+            ...extras(r),
           })),
         );
       }
@@ -380,6 +448,31 @@ export default {
 
     // ---- reactions and typing: for a DM, chat is the friend's id; for a group, the group's ----
     const chatOk = async (scope, chat) => (scope === "d" ? areFriends(env, u.id, chat) : scope === "g" ? member(env, chat, u.id) : false);
+    // a message of that chat: its table and the WHERE that pins it there
+    const where = (scope, chat) => (scope === "d" ? ["messages", "a = ? AND b = ?", pair(u.id, chat)] : ["group_messages", "grp = ?", [chat]]);
+
+    // edit or delete my own message; pin or unpin any message in the chat
+    if (path === "/message" && (method === "PATCH" || method === "DELETE" || method === "POST")) {
+      const { scope, chat, msg, text } = await body(req);
+      if (!Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Unknown message");
+      const [table, w, args] = where(scope, String(chat));
+      const m = await env.DB.prepare(`SELECT sender, kind, pinned FROM ${table} WHERE id = ? AND ${w}`).bind(msg, ...args).first();
+      if (!m) return fail("Unknown message", 404);
+      if (method === "POST") {
+        await env.DB.prepare(`UPDATE ${table} SET pinned = ? WHERE id = ?`).bind(m.pinned ? 0 : 1, msg).run();
+        return json({ pinned: !m.pinned });
+      }
+      if (m.sender !== u.id) return fail("That's not your message", 403);
+      if (method === "DELETE") {
+        await env.DB.batch([env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(msg), env.DB.prepare("DELETE FROM reactions WHERE scope = ? AND msg = ?").bind(scope, msg)]);
+        return json({ ok: true });
+      }
+      if (m.kind !== "text") return fail("Only text can be edited");
+      const mb = messageBody({ text });
+      if (typeof mb === "string") return fail(mb);
+      await env.DB.prepare(`UPDATE ${table} SET body = ?, edited = ? WHERE id = ?`).bind(mb[1], now(), msg).run();
+      return json({ ok: true });
+    }
     if (path === "/react" && method === "POST") {
       const { scope, chat, msg, emoji } = await body(req);
       if (!isEmoji(emoji) || !Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Invalid reaction");
@@ -471,7 +564,7 @@ export default {
       for (const g of gs.results) {
         const ms = await env.DB.prepare("SELECT u.id, u.name, u.avatar FROM group_members mm JOIN users u ON u.id = mm.user WHERE mm.grp = ?").bind(g.id).all();
         const last = await env.DB.prepare("SELECT x.kind, x.body, x.sender, u.name AS sender_name FROM group_messages x JOIN users u ON u.id = x.sender WHERE x.grp = ? ORDER BY x.id DESC LIMIT 1").bind(g.id).first();
-        out.push({ id: g.id, name: g.name, owner: g.owner === u.id, unread: g.unread, members: ms.results, last: last ? { ...last, mine: last.sender === u.id } : null });
+        out.push({ id: g.id, name: g.name, owner: g.owner === u.id, unread: g.unread, last_read: g.last_read, members: ms.results, last: last ? { ...last, mine: last.sender === u.id } : null });
       }
       return json(out);
     }
@@ -482,14 +575,17 @@ export default {
       if (gpath[2] === "messages" && method === "POST") {
         const mb = messageBody(await body(req));
         if (typeof mb === "string") return fail(mb);
-        const r = await env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created) VALUES (?, ?, ?, ?, ?)").bind(grp, u.id, mb[0], mb[1], now()).run();
+        const reply = await replyIn("g", grp, grp, mb[2]);
+        const r = await env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created, reply_to) VALUES (?, ?, ?, ?, ?, ?)").bind(grp, u.id, mb[0], mb[1], now(), reply).run();
         return json({ id: r.meta.last_row_id });
       }
       if (gpath[2] === "messages" && method === "GET") {
         const after = Number(url.searchParams.get("after") ?? 0) || 0;
         const rows = await env.DB.prepare(
-          `SELECT x.id, x.sender, u.name AS sender_name, u.avatar AS sender_avatar, x.kind, x.body, x.created, c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
+          `SELECT x.id, x.sender, u.name AS sender_name, u.avatar AS sender_avatar, x.kind, x.body, x.created, x.edited, x.pinned, x.reply_to, rm.kind AS reply_kind, rm.body AS reply_body, ru.name AS reply_name,
+             c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
            FROM group_messages x JOIN users u ON u.id = x.sender LEFT JOIN clips c ON x.kind = 'clip' AND c.id = x.body
+           LEFT JOIN group_messages rm ON rm.id = x.reply_to AND rm.grp = x.grp LEFT JOIN users ru ON ru.id = rm.sender
            WHERE x.grp = ? AND x.id > ? ORDER BY x.id DESC LIMIT 100`,
         ).bind(grp, after).all();
         const top = rows.results[0]?.id;
@@ -504,6 +600,7 @@ export default {
             invite: r.kind === "invite" ? JSON.parse(r.body) : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,
+            ...extras(r),
           })),
         );
       }

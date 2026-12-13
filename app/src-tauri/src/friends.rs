@@ -31,6 +31,23 @@ pub struct Account {
 static PLAYING: Mutex<Option<String>> = Mutex::new(None);
 /// The server this PC hosts (game, address, name), for friends to join.
 static HOSTING: Mutex<Option<Value>> = Mutex::new(None);
+/// My status as last read or set: "dnd" keeps message toasts quiet.
+static STATUS: Mutex<String> = Mutex::new(String::new());
+const STATUSES: [&str; 4] = ["online", "idle", "dnd", "invisible"];
+/// No mouse or keys for this long: shown to friends as idle.
+const AWAY_AFTER: u64 = 10 * 60;
+
+/// Seconds since the last mouse move or key press on this PC.
+fn idle_secs() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut li = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: li is a valid LASTINPUTINFO with its size set, as the call requires
+    if !unsafe { GetLastInputInfo(&mut li) }.as_bool() {
+        return 0;
+    }
+    (unsafe { GetTickCount() }.wrapping_sub(li.dwTime) / 1000) as u64
+}
 pub fn set_hosting(h: Option<Value>) {
     if let Ok(mut x) = HOSTING.lock() {
         *x = h;
@@ -83,6 +100,10 @@ pub struct Me {
     /// the picture's version (None: no picture); blocked after reports
     avatar: Option<String>,
     avatar_blocked: bool,
+    status: String,
+    custom_status: Option<String>,
+    share_game: bool,
+    share_server: bool,
 }
 
 /// The account, with its picture from the server when it can be reached.
@@ -101,7 +122,56 @@ pub async fn friends_me(app: AppHandle) -> Option<Me> {
         id: Some(a.id),
         avatar: live.as_ref().and_then(|v| v["avatar"].as_str().map(str::to_string)),
         avatar_blocked: live.as_ref().is_some_and(|v| v["avatar_blocked"] == true),
+        status: {
+            let s = live.as_ref().and_then(|v| v["status"].as_str()).unwrap_or("online").to_string();
+            if let Ok(mut m) = STATUS.lock() {
+                *m = s.clone();
+            }
+            s
+        },
+        custom_status: live.as_ref().and_then(|v| v["custom_status"].as_str().map(str::to_string)),
+        share_game: live.as_ref().is_none_or(|v| v["share_game"] != false),
+        share_server: live.as_ref().is_none_or(|v| v["share_server"] != false),
     })
+}
+
+/// My status, custom status and what friends may see; only the given ones change.
+#[tauri::command]
+pub async fn friends_presence(status: Option<String>, custom_status: Option<String>, share_game: Option<bool>, share_server: Option<bool>, app: AppHandle) -> Result<(), String> {
+    if status.as_deref().is_some_and(|s| !STATUSES.contains(&s)) {
+        return Err("Unknown status".into());
+    }
+    let mut b = serde_json::Map::new();
+    if let Some(s) = &status {
+        b.insert("status".into(), json!(s));
+    }
+    if let Some(c) = custom_status {
+        b.insert("custom_status".into(), json!(c));
+    }
+    if let Some(g) = share_game {
+        b.insert("share_game".into(), json!(g));
+    }
+    if let Some(s) = share_server {
+        b.insert("share_server".into(), json!(s));
+    }
+    off(move || call(&app, reqwest::Method::POST, "/presence", Some(Value::Object(b)))).await?;
+    if let (Some(s), Ok(mut m)) = (status, STATUS.lock()) {
+        *m = s;
+    }
+    Ok(())
+}
+
+/// Edit or delete my message, or pin/unpin any in the chat. `action`: "edit", "delete" or "pin".
+#[tauri::command]
+pub async fn chat_message(action: String, scope: String, chat: String, msg: u64, text: Option<String>, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    let method = match action.as_str() {
+        "edit" => reqwest::Method::PATCH,
+        "delete" => reqwest::Method::DELETE,
+        "pin" => reqwest::Method::POST,
+        _ => return Err("Unknown action".into()),
+    };
+    off(move || call(&app, method, "/message", Some(json!({ "scope": scope, "chat": chat, "msg": msg, "text": text })))).await
 }
 
 /// Sets my picture (already cropped, sized and checked on this PC).
@@ -190,7 +260,7 @@ pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String
         let v = answer(r)?;
         let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false })
+        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true })
     })
     .await
 }
@@ -271,7 +341,8 @@ pub fn heartbeat(app: AppHandle) {
             if account(&app).is_some() {
                 let playing = PLAYING.lock().ok().and_then(|p| p.clone());
                 let hosting = HOSTING.lock().ok().and_then(|p| p.clone());
-                match call(&app, reqwest::Method::POST, "/heartbeat", Some(json!({ "playing": playing, "hosting": hosting, "since": since }))) {
+                let away = idle_secs() >= AWAY_AFTER;
+                match call(&app, reqwest::Method::POST, "/heartbeat", Some(json!({ "playing": playing, "hosting": hosting, "since": since, "away": away }))) {
                     Ok(v) => {
                         for m in v["latest"].as_array().into_iter().flatten().rev() {
                             let at = m["created"].as_u64().unwrap_or(0);
@@ -293,7 +364,8 @@ pub fn heartbeat(app: AppHandle) {
 /// A new message while SOV isn't in front (or is closed for a game): a toast at the bottom right.
 fn notify_message(app: &AppHandle, m: &Value) {
     let focused = app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false) && w.is_visible().unwrap_or(false));
-    if focused {
+    // do not disturb: no toasts (the badge still counts them)
+    if focused || STATUS.lock().is_ok_and(|s| *s == "dnd") {
         return;
     }
     let who = match m["grp_name"].as_str() {
@@ -372,13 +444,13 @@ pub async fn group_messages(id: String, after: u64, app: AppHandle) -> Result<Va
 
 /// `to`: a friend id or a group id; `group` says which. A text or an invite.
 #[tauri::command]
-pub async fn message_send(to: String, group: bool, text: Option<String>, invite: Option<Value>, app: AppHandle) -> Result<(), String> {
+pub async fn message_send(to: String, group: bool, text: Option<String>, invite: Option<Value>, reply_to: Option<u64>, app: AppHandle) -> Result<(), String> {
     if !valid_id(&to, 16) {
         return Err("Unknown player".into());
     }
     let body = match (text, invite) {
-        (_, Some(i)) => json!({ "invite": i }),
-        (Some(t), None) if !t.trim().is_empty() && t.chars().count() <= 2000 => json!({ "text": t.trim() }),
+        (_, Some(i)) => json!({ "invite": i, "reply_to": reply_to }),
+        (Some(t), None) if !t.trim().is_empty() && t.chars().count() <= 2000 => json!({ "text": t.trim(), "reply_to": reply_to }),
         _ => return Err("Messages can be up to 2000 characters".into()),
     };
     let path = if group { format!("/groups/{to}/messages") } else { format!("/messages/{to}") };
