@@ -163,6 +163,8 @@ export interface McPlayer {
   ender_chest: McItem[];
 }
 export type PlayerAction = "kick" | "ban" | "ban-ip" | "pardon" | "effect";
+export const mcServerBannedIps = (id: string) => invoke<string[]>("mc_server_banned_ips", { id });
+export const mcServerPardonIp = (id: string, ip: string) => invoke<void>("mc_server_pardon_ip", { id, ip });
 export const mcServerPlayers = (id: string) => invoke<McPlayer[]>("mc_server_players", { id });
 export const mcServerPlayerAction = (id: string, action: PlayerAction, name: string, effect?: string, seconds?: number, level?: number) =>
   invoke<void>("mc_server_player_action", { id, action, name, effect, seconds, level });

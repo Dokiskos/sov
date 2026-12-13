@@ -407,6 +407,16 @@ pub async fn mc_server_players(id: String, app: AppHandle) -> Result<Vec<aurum_m
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub fn mc_server_banned_ips(id: String, app: AppHandle) -> Vec<String> {
+    aurum_minecraft::players::banned_ips(&dir_of(&app, &id))
+}
+
+#[tauri::command]
+pub fn mc_server_pardon_ip(id: String, ip: String, app: AppHandle) -> Result<(), String> {
+    mc_server_command(id, aurum_minecraft::players::pardon_ip_command(&ip)?, app)
+}
+
 /// Kick, ban, IP-ban, pardon or give an effect: only commands `player_command` builds.
 #[tauri::command]
 pub fn mc_server_player_action(id: String, action: String, name: String, effect: Option<String>, seconds: Option<u32>, level: Option<u8>, app: AppHandle) -> Result<(), String> {

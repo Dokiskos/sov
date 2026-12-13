@@ -145,6 +145,8 @@ pub fn run() {
             mcserver::mc_server_command,
             mcserver::mc_server_players,
             mcserver::mc_server_player_action,
+            mcserver::mc_server_banned_ips,
+            mcserver::mc_server_pardon_ip,
             mcserver::mc_server_stop,
             mcserver::mc_server_new_address,
             mcserver::mc_servers,

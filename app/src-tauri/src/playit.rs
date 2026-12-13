@@ -226,7 +226,7 @@ pub fn new_address(key: &str) -> Result<String, String> {
     let now = address(key, &GAME, &old)?;
     // playit may hand a new tunnel the same address: say so instead of claiming a change
     if was.as_deref() == Some(now.as_str()) {
-        return Err("playit gave the same address back; try again in a few minutes".into());
+        return Err("playit kept the same address".into());
     }
     Ok(now)
 }

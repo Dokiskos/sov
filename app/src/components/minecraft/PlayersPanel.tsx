@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { confirmDialog, mcServerPlayerAction, mcServerPlayers, type McItem, type McPlayer, type PlayerAction } from "../../api";
+import { confirmDialog, mcServerBannedIps, mcServerPardonIp, mcServerPlayerAction, mcServerPlayers, type McItem, type McPlayer, type PlayerAction } from "../../api";
 import { playTime } from "../../filter";
 import { t } from "../../i18n";
 import type { Notify } from "../Toast";
@@ -22,6 +22,7 @@ function Items({ items }: { items: McItem[] }) {
 /** The server's players, read from its world; actions only while it runs. */
 export function PlayersPanel({ id, running, notify }: { id: string; running: boolean; notify: Notify }) {
   const [list, setList] = useState<McPlayer[] | null>(null);
+  const [ips, setIps] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [effect, setEffect] = useState(EFFECTS[0]);
   const [secs, setSecs] = useState(60);
@@ -31,6 +32,7 @@ export function PlayersPanel({ id, running, notify }: { id: string; running: boo
     setBusy(true);
     try {
       setList(await mcServerPlayers(id));
+      setIps(await mcServerBannedIps(id));
     } catch (e) {
       notify(t(String(e)));
     } finally {
@@ -49,11 +51,28 @@ export function PlayersPanel({ id, running, notify }: { id: string; running: boo
     }
   }
 
+  async function pardonIp(ip: string) {
+    try {
+      await mcServerPardonIp(id, ip);
+      setIps(ips.filter((i) => i !== ip));
+    } catch (e) {
+      notify(t(String(e)));
+    }
+  }
+
   return (
     <details className="mc-field mc-server-more" onToggle={(e) => (e.currentTarget.open && !list ? load() : undefined)}>
       <summary className="field-label">{t("Players")}</summary>
       <button className="btn" disabled={busy} onClick={load}>{busy ? t("Loading…") : t("Refresh")}</button>
       {list && !list.length && <p className="mc-modal-sub">{t("Nobody has joined yet")}</p>}
+      {running && ips.length > 0 && (
+        <div className="field-row">
+          <span>{t("IP bans")}</span>
+          {ips.map((ip) => (
+            <button key={ip} className="btn" onClick={() => pardonIp(ip)}>{t("pardon")} {ip}</button>
+          ))}
+        </div>
+      )}
       <ul className="mc-server-files">
         {list?.map((p) => (
           <li key={p.uuid} className="mc-player">

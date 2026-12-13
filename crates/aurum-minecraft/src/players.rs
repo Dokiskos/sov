@@ -213,6 +213,18 @@ pub fn players(world: &Path, server_dir: &Path) -> Vec<PlayerInfo> {
     out
 }
 
+/// The addresses in the server's `banned-ips.json` (friends through playit each come from their own 127.x).
+pub fn banned_ips(server_dir: &Path) -> Vec<String> {
+    let list: Vec<serde_json::Value> = std::fs::read(server_dir.join("banned-ips.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    list.iter().filter_map(|e| e["ip"].as_str().map(str::to_string)).collect()
+}
+
+/// `pardon-ip`: `pardon` lifts only name bans.
+pub fn pardon_ip_command(ip: &str) -> Result<String, String> {
+    let ip: std::net::IpAddr = ip.trim().parse().map_err(|_| "Invalid IP address")?;
+    Ok(format!("pardon-ip {ip}"))
+}
+
 /// Effects the app offers (vanilla ids).
 pub const EFFECTS: [&str; 14] = [
     "speed", "haste", "strength", "jump_boost", "regeneration", "resistance", "fire_resistance", "water_breathing",
@@ -330,5 +342,7 @@ mod tests {
         assert!(player_command("effect", "Alex", Some("instant_damage 1 255"), 10, 0).is_err());
         assert!(player_command("effect", "Alex", Some("speed"), 0, 0).is_err());
         assert!(player_command("kick", "", None, 0, 0).is_err());
+        assert_eq!(pardon_ip_command("127.43.136.195").unwrap(), "pardon-ip 127.43.136.195");
+        assert!(pardon_ip_command("1.2.3.4 && op Bob").is_err());
     }
 }
