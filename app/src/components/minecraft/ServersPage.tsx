@@ -52,7 +52,7 @@ export function ServersPage({ notify }: { notify: Notify }) {
   );
   if (game === "minecraft") return <MinecraftServers notify={notify} pick={pick} />;
   return (
-    <div className="mc">
+    <div className="mc mc-servers">
       <aside className="mc-list">{pick}</aside>
       <section className="mc-panel mc-server-page" aria-label="Terraria">
         <header>
@@ -98,7 +98,7 @@ function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode })
   }
 
   return (
-    <div className="mc">
+    <div className="mc mc-servers">
       <aside className="mc-list">
         {pick}
         <button className="btn-primary mc-new" onClick={() => setAdding(true)}>{t("+ New server")}</button>

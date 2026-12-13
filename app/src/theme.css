@@ -650,6 +650,8 @@ select.input option { background: var(--raised); color: var(--ink); }
 .set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .set-text b { font-weight: 700; color: var(--ink); }
 .set-text small { font-size: 12px; color: var(--ink-mute); }
+.set-text small i { font-style: normal; font-weight: 600; }
+.set-text small i.set-on { color: #3ddc84; }
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 14px; }
 .theme-opt { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 10px; border-radius: 11px; background: var(--raised); border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; transition: border-color 0.15s; }
 .theme-opt:hover { border-color: rgba(255, 255, 255, 0.22); }
@@ -1028,3 +1030,18 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .clipv-vol { width: 90px; margin-right: 6px; }
 .clipv-scrub::-webkit-slider-thumb, .clipv-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 35%, transparent); }
 .clipv-count { margin: 0; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
+
+/* Settings: themes as a compact strip of swatches, so the settings below are a short scroll away;
+   on a wide window the cards sit in two columns. */
+.themes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.theme-opt { padding: 6px 6px 7px; border-radius: 10px; }
+.theme-swatch { height: 34px; margin-bottom: 5px; }
+.theme-swatch i { left: 7px; bottom: 7px; width: 36px; height: 10px; }
+.theme-swatch b { left: 7px; top: 7px; height: 10px; }
+.theme-name { font-size: 12px; }
+@media (min-width: 1180px) {
+  .settings:not(.chess):not(.minigames):not(.clips) { columns: 2 520px; column-gap: 16px; }
+  .settings:not(.chess):not(.minigames):not(.clips) > h1 { column-span: all; }
+  .settings:not(.chess):not(.minigames):not(.clips) > .set-card { max-width: none; break-inside: avoid; }
+  .settings:not(.chess):not(.minigames):not(.clips) > .set-card:first-of-type { column-span: all; }
+}

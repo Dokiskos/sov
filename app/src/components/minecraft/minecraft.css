@@ -9,6 +9,10 @@
   padding: 14px var(--pad) var(--pad);
 }
 /* the side panel takes a real share of the window, so its cards get two or three columns */
+/* Servers: the list on the left, the selected server beside it */
+.mc.mc-servers { grid-template-columns: 250px minmax(0, 1fr); }
+.mc-servers .mc-list { display: flex; flex-direction: column; gap: 2px; }
+.mc-servers .server-game { margin: 0 0 10px; }
 .mc.with-panel { grid-template-columns: minmax(0, 1fr) clamp(380px, 42vw, 760px); }
 
 /* kind colors: art placeholders and tags */
