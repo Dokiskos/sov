@@ -188,6 +188,8 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 
 /* Server panel */
 .mc-server { display: flex; flex-direction: column; gap: 12px; }
+/* the panel scrolls; without this its flex children shrink and the console is drawn over the form */
+.mc-server > *, .mc-server-form > * { flex-shrink: 0; }
 .mc-server-head { display: flex; align-items: center; gap: 8px; }
 .mc-server-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-dim); }
 .mc-server-dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
