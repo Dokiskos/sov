@@ -23,10 +23,11 @@ interface Props {
   onClose: () => void;
   onFolder: () => void;
   onDelete: () => void;
+  onShare: () => void;
 }
 
 /** A clip, full size: our own controls (scrub, speed, volume, fullscreen) and the keyboard. */
-export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder, onDelete }: Props) {
+export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder, onDelete, onShare }: Props) {
   const v = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
@@ -99,6 +100,10 @@ export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder,
           <b title={clip.name}>{clip.name}</b>
           <small>{meta}</small>
         </div>
+        <button className="clipv-share" onClick={onShare}>
+          {icon("M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5")}
+          {t("Share")}
+        </button>
         <button className="clipv-btn" aria-label={t("Show in folder")} title={t("Show in folder")} onClick={onFolder}>
           {icon("M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z")}
         </button>

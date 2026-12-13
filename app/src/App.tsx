@@ -38,6 +38,7 @@ import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
 import { MinigamesPage } from "./components/MinigamesPage";
 import { MusicPage } from "./components/MusicPage";
+import { FriendsPage } from "./components/FriendsPage";
 import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
@@ -362,7 +363,9 @@ export default function App() {
         ) : page === "minigames" ? (
           <MinigamesPage />
         ) : page === "clips" ? (
-          <ClipsPage notify={notify} />
+          <ClipsPage notify={notify} onFriends={() => go("friends")} />
+        ) : page === "friends" ? (
+          <FriendsPage notify={notify} />
         ) : page === "minecraft" ? (
           <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (

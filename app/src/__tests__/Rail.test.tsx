@@ -4,7 +4,7 @@ import { Rail } from "../components/Rail";
 
 test("Rail shows coming-soon items disabled", () => {
   render(<Rail active="library" half="games" onNavigate={() => {}} />);
-  const soon = ["Smoothness (Frame Generation)", "Friends"].map((n) =>
+  const soon = ["Smoothness (Frame Generation)"].map((n) =>
     screen.getByRole("button", { name: `${n} (coming soon)` }),
   );
   for (const b of soon) {
@@ -12,7 +12,7 @@ test("Rail shows coming-soon items disabled", () => {
     expect(b).toHaveAttribute("aria-disabled", "true");
     expect(b).toHaveAttribute("title", b.getAttribute("aria-label"));
   }
-  expect(screen.getAllByRole("button", { name: /\(coming soon\)$/ })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /\(coming soon\)$/ })).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Library" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Settings" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Library" })).toHaveAttribute("aria-current", "page");

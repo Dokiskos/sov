@@ -4,11 +4,13 @@ import { clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSetting
 import { LANG, t } from "../i18n";
 import type { Notify } from "./Toast";
 import { ClipViewer } from "./ClipViewer";
+import { ShareDialog } from "./ShareDialog";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`;
 const when = (s: number) => new Date(s * 1000).toLocaleString(LANG === "tr" ? "tr-TR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
-export function ClipsPage({ notify }: { notify: Notify }) {
+export function ClipsPage({ notify, onFriends }: { notify: Notify; onFriends?: () => void }) {
+  const [sharing, setSharing] = useState<ClipFile | null>(null);
   const [clips, setClips] = useState<ClipFile[] | null>(null);
   const [cfg, setCfg] = useState<ClipSettings>();
   const [playing, setPlaying] = useState<ClipFile | null>(null);
@@ -78,6 +80,9 @@ export function ClipsPage({ notify }: { notify: Notify }) {
               <button className="clip-act" aria-label={t("Show in folder")} title={t("Show in folder")} onClick={() => open(c.path)}>
                 <svg viewBox="0 0 24 24" aria-hidden><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg>
               </button>
+              <button className="clip-act" aria-label={t("Share")} title={t("Share")} onClick={() => setSharing(c)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5" /></svg>
+              </button>
               <button className="clip-act danger" aria-label={t("Delete")} title={t("Delete")} onClick={() => remove(c)}>
                 <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
               </button>
@@ -114,8 +119,10 @@ export function ClipsPage({ notify }: { notify: Notify }) {
           onClose={() => setPlaying(null)}
           onFolder={() => open(playing.path)}
           onDelete={() => remove(playing)}
+          onShare={() => setSharing(playing)}
         />
       )}
+      {sharing && <ShareDialog clip={sharing} notify={notify} onClose={() => setSharing(null)} onFriends={() => onFriends?.()} />}
     </section>
   );
 }

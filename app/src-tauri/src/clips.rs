@@ -70,11 +70,11 @@ pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(s.data_dir.clone())
 }
 
-fn ffmpeg_exe(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn ffmpeg_exe(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("ffmpeg").join("ffmpeg.exe"))
 }
 
-fn settings(app: &AppHandle) -> Result<ClipSettings, String> {
+pub(crate) fn settings(app: &AppHandle) -> Result<ClipSettings, String> {
     let s = app.state::<SharedState>();
     let s = s.lock().map_err(|e| e.to_string())?;
     Ok(s.store.clips.clone())
@@ -184,7 +184,7 @@ const ENCODERS: [Encoder; 4] = [
 /// Index of the first encoder that works on this PC, found once per run.
 static ENCODER: Mutex<Option<usize>> = Mutex::new(None);
 
-fn command(exe: &Path) -> Command {
+pub(crate) fn command(exe: &Path) -> Command {
     let mut cmd = Command::new(exe);
     #[cfg(windows)]
     {
@@ -733,7 +733,7 @@ pub fn clips_list(app: AppHandle) -> Result<Vec<ClipFile>, String> {
 }
 
 /// `path` only when it is an MP4 right inside the clips folder: the page never reaches other files.
-fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
+pub(crate) fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(path);
     let inside = p.parent().zip(std::fs::canonicalize(folder(app)?).ok()).is_some_and(|(a, b)| std::fs::canonicalize(a).is_ok_and(|a| a == b));
     if !inside || !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4")) || !p.is_file() {

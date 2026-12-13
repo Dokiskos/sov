@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import logo from "../assets/doki-logo.svg";
 import { t } from "../i18n";
 
-export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "settings";
+export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -124,6 +124,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    page: "friends",
     label: t("Friends"),
     short: t("Friends"),
     icon: (

@@ -1,0 +1,336 @@
+//! Friends and shared clips, through SOV's server (`server/` in this repo, on Cloudflare).
+//! The account (a name and a token the server made) is kept in `friends.json` in the data folder.
+
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// The deployed server; `SOV_SERVER` points a dev build at `wrangler dev`.
+// shortcut: set to the real workers.dev address once the Worker is deployed
+const SERVER: &str = "https://sov-server.workers.dev";
+/// What the server takes per clip (its limit is 95 MB; a little room for the request).
+const MAX_UPLOAD: u64 = 90 * 1024 * 1024;
+
+fn server() -> String {
+    std::env::var("SOV_SERVER").unwrap_or_else(|_| SERVER.into())
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Account {
+    id: String,
+    token: String,
+    name: String,
+    code: String,
+}
+
+/// The game being played now, for friends to see.
+static PLAYING: Mutex<Option<String>> = Mutex::new(None);
+pub fn set_playing(game: Option<String>) {
+    if let Ok(mut p) = PLAYING.lock() {
+        *p = game;
+    }
+}
+
+fn file(app: &AppHandle) -> Result<PathBuf, String> {
+    let s = app.state::<crate::commands::SharedState>();
+    let s = s.lock().map_err(|e| e.to_string())?;
+    Ok(s.data_dir.join("friends.json"))
+}
+fn account(app: &AppHandle) -> Option<Account> {
+    std::fs::read(file(app).ok()?).ok().and_then(|b| serde_json::from_slice(&b).ok())
+}
+
+fn http(timeout: u64) -> Result<reqwest::blocking::Client, String> {
+    reqwest::blocking::Client::builder().user_agent("SOV").timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
+}
+
+fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
+    let a = account(app).ok_or("Pick a name on the Friends page first")?;
+    let mut rq = http(20)?.request(method, format!("{}{path}", server())).bearer_auth(format!("{}.{}", a.id, a.token));
+    if let Some(b) = body {
+        rq = rq.json(&b);
+    }
+    answer(rq.send().map_err(|_| "SOV's server can't be reached".to_string())?)
+}
+
+fn answer(r: reqwest::blocking::Response) -> Result<Value, String> {
+    let ok = r.status().is_success();
+    let v: Value = r.json().unwrap_or(Value::Null);
+    if ok { Ok(v) } else { Err(v["error"].as_str().unwrap_or("SOV's server failed").to_string()) }
+}
+
+async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
+}
+
+#[derive(Serialize)]
+pub struct Me {
+    name: String,
+    code: String,
+}
+
+#[tauri::command]
+pub fn friends_me(app: AppHandle) -> Option<Me> {
+    account(&app).map(|a| Me { name: a.name, code: a.code })
+}
+
+#[tauri::command]
+pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String> {
+    off(move || {
+        let r = http(20)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+        let v = answer(r)?;
+        let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
+        aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        Ok(Me { name: a.name, code: a.code })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn friends_list(app: AppHandle) -> Result<Value, String> {
+    off(move || call(&app, reqwest::Method::GET, "/friends", None)).await
+}
+
+/// `who`: a friend code or a name.
+#[tauri::command]
+pub async fn friends_request(who: String, app: AppHandle) -> Result<(), String> {
+    let who = who.trim().to_string();
+    if who.is_empty() || who.len() > 20 || !who.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/friends/request", Some(json!({ "who": who }))).map(|_| ())).await
+}
+
+fn valid_id(id: &str, len: usize) -> bool {
+    id.len() == len && id.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+#[tauri::command]
+pub async fn friends_accept(id: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/friends/accept", Some(json!({ "id": id }))).map(|_| ())).await
+}
+
+/// Decline, cancel or unfriend.
+#[tauri::command]
+pub async fn friends_remove(id: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/friends/remove", Some(json!({ "id": id }))).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn shared_inbox(app: AppHandle) -> Result<Value, String> {
+    off(move || call(&app, reqwest::Method::GET, "/inbox", None)).await
+}
+
+/// Every minute while the app runs: online for friends, and news (new clips, requests) for the page.
+pub fn heartbeat(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        if account(&app).is_some() {
+            let playing = PLAYING.lock().ok().and_then(|p| p.clone());
+            match call(&app, reqwest::Method::POST, "/heartbeat", Some(json!({ "playing": playing }))) {
+                Ok(v) => {
+                    let _ = app.emit("friends-news", v);
+                }
+                Err(e) => log::debug!("friends: {e}"),
+            }
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+}
+
+/// The clip's length in seconds, from ffmpeg's "Duration: 00:01:02.50".
+fn duration(ffmpeg_stderr: &str) -> Option<f64> {
+    let d = ffmpeg_stderr.split("Duration: ").nth(1)?.split(',').next()?;
+    let p: Vec<f64> = d.trim().split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
+    (p.len() == 3).then(|| p[0] * 3600.0 + p[1] * 60.0 + p[2])
+}
+
+/// The video bitrate (kbit/s) that fits `secs` into the upload limit with 128 kbit/s sound;
+/// None when it would be too low to watch.
+fn fit_kbps(secs: f64) -> Option<u32> {
+    let total = (MAX_UPLOAD as f64 * 8.0 * 0.92) / secs / 1000.0; // 8% for the container
+    let video = (total - 128.0).min(6000.0);
+    (video >= 400.0).then_some(video as u32)
+}
+
+/// A file small enough to share: the clip itself, or a 720p copy re-encoded to fit.
+fn shareable(app: &AppHandle, path: &Path) -> Result<(PathBuf, bool), String> {
+    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if size <= MAX_UPLOAD {
+        return Ok((path.to_path_buf(), false));
+    }
+    let exe = crate::clips::ffmpeg_exe(app)?;
+    let probe = crate::clips::command(&exe).arg("-hide_banner").arg("-i").arg(path).output().map_err(|e| e.to_string())?;
+    let secs = duration(&String::from_utf8_lossy(&probe.stderr)).ok_or("Could not read the clip")?;
+    let kbps = fit_kbps(secs).ok_or("This clip is too long to share; save a shorter one")?;
+    let out = std::env::temp_dir().join(format!("sov-share-{}.mp4", std::process::id()));
+    let _ = app.emit("share-progress", json!({ "step": "compress" }));
+    let ok = crate::clips::command(&exe)
+        .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
+        .arg(path)
+        .args(["-vf", "scale=-2:'min(720,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-b:v", &format!("{kbps}k"), "-maxrate", &format!("{kbps}k"), "-bufsize", &format!("{}k", kbps * 2)])
+        .args(["-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"])
+        .arg(&out)
+        .status()
+        .map_err(|e| e.to_string())?
+        .success();
+    if !ok || std::fs::metadata(&out).map(|m| m.len()).unwrap_or(u64::MAX) > MAX_UPLOAD {
+        let _ = std::fs::remove_file(&out);
+        return Err("The clip could not be made small enough to share".into());
+    }
+    Ok((out, true))
+}
+
+/// Counts what has been read, for the upload's progress.
+struct Counting<R> {
+    inner: R,
+    done: u64,
+    total: u64,
+    app: AppHandle,
+    last: u64,
+}
+impl<R: Read> Read for Counting<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.done += n as u64;
+        if self.done - self.last >= 512 * 1024 || self.done == self.total {
+            self.last = self.done;
+            let _ = self.app.emit("share-progress", json!({ "step": "upload", "done": self.done, "total": self.total }));
+        }
+        Ok(n)
+    }
+}
+
+/// Sends a saved clip to friends (ids from the friends list).
+#[tauri::command]
+pub async fn clip_share(path: String, to: Vec<String>, app: AppHandle) -> Result<(), String> {
+    if to.is_empty() || to.iter().any(|id| !valid_id(id, 16)) {
+        return Err("Pick who gets it".into());
+    }
+    let clip = crate::clips::clip_path(&app, &path)?;
+    off(move || {
+        let (file, temp) = shareable(&app, &clip)?;
+        let r = (|| {
+            let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
+            let name = clip.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Clip".into());
+            let made = call(&app, reqwest::Method::POST, "/clips", Some(json!({ "name": name, "size": size, "to": to })))?;
+            let id = made["id"].as_str().ok_or("SOV's server failed")?.to_string();
+            let a = account(&app).ok_or("Pick a name on the Friends page first")?;
+            let body = Counting { inner: std::fs::File::open(&file).map_err(|e| e.to_string())?, done: 0, total: size, app: app.clone(), last: 0 };
+            let r = http(30 * 60)?
+                .put(format!("{}/clips/{id}", server()))
+                .bearer_auth(format!("{}.{}", a.id, a.token))
+                .body(reqwest::blocking::Body::sized(body, size))
+                .send()
+                .map_err(|_| "The upload was cut off".to_string())?;
+            answer(r).map(|_| ())
+        })();
+        if temp {
+            let _ = std::fs::remove_file(&file);
+        }
+        r
+    })
+    .await
+}
+
+/// Saves a shared clip into the clips folder ("<sender> - <name>.mp4"); returns its path.
+#[tauri::command]
+pub async fn shared_download(id: String, name: String, sender: String, app: AppHandle) -> Result<String, String> {
+    if !valid_id(&id, 24) {
+        return Err("This clip is gone".into());
+    }
+    off(move || {
+        let a = account(&app).ok_or("Pick a name on the Friends page first")?;
+        let mut r = http(30 * 60)?
+            .get(format!("{}/clips/{id}", server()))
+            .bearer_auth(format!("{}.{}", a.id, a.token))
+            .send()
+            .map_err(|_| "SOV's server can't be reached".to_string())?;
+        if !r.status().is_success() {
+            return answer(r).map(|_| String::new());
+        }
+        let dir = crate::clips::out_dir(&app, &crate::clips::settings(&app)?)?;
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let base = crate::clips::file_name(&format!("{sender} - {name}"));
+        let mut out = dir.join(format!("{base}.mp4"));
+        let mut n = 2;
+        while out.exists() {
+            out = dir.join(format!("{base} ({n}).mp4"));
+            n += 1;
+        }
+        let part = out.with_extension("part");
+        let mut f = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+        if let Err(e) = r.copy_to(&mut f) {
+            let _ = std::fs::remove_file(&part);
+            return Err(format!("The download was cut off: {e}"));
+        }
+        drop(f);
+        std::fs::rename(&part, &out).map_err(|e| e.to_string())?;
+        let p = out.to_string_lossy().into_owned();
+        let _ = app.emit("clip-saved", &p);
+        Ok(p)
+    })
+    .await
+}
+
+/// Removes a shared clip from my list (or, if I sent it, for everyone).
+#[tauri::command]
+pub async fn shared_delete(id: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 24) {
+        return Err("This clip is gone".into());
+    }
+    off(move || call(&app, reqwest::Method::DELETE, &format!("/clips/{id}"), None).map(|_| ())).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The app's own requests against a running `wrangler dev`:
+    /// `SOV_SERVER=http://127.0.0.1:8787 cargo test -p aurum-app live_friends -- --ignored`
+    #[test]
+    #[ignore]
+    fn live_friends() {
+        let reg = |n: &str| -> Account {
+            let name = format!("{n}{}", std::process::id() % 100000);
+            serde_json::from_value(answer(http(20).unwrap().post(format!("{}/register", server())).json(&json!({ "name": name })).send().unwrap()).unwrap()).unwrap()
+        };
+        let (a, b) = (reg("rsa"), reg("rsb"));
+        let go = |who: &Account, m: reqwest::Method, path: &str, body: Value| {
+            answer(http(20).unwrap().request(m, format!("{}{path}", server())).bearer_auth(format!("{}.{}", who.id, who.token)).json(&body).send().unwrap())
+        };
+        go(&a, reqwest::Method::POST, "/friends/request", json!({ "who": b.code })).unwrap();
+        go(&b, reqwest::Method::POST, "/friends/accept", json!({ "id": a.id })).unwrap();
+        let f = std::env::temp_dir().join("sov-live-share.mp4");
+        std::fs::write(&f, vec![7u8; 300_000]).unwrap();
+        let made = go(&a, reqwest::Method::POST, "/clips", json!({ "name": "Live", "size": 300_000, "to": [b.id] })).unwrap();
+        let id = made["id"].as_str().unwrap();
+        let put = http(60).unwrap().put(format!("{}/clips/{id}", server())).bearer_auth(format!("{}.{}", a.id, a.token))
+            .body(reqwest::blocking::Body::sized(std::fs::File::open(&f).unwrap(), 300_000)).send().unwrap();
+        answer(put).unwrap();
+        let got = http(60).unwrap().get(format!("{}/clips/{id}", server())).bearer_auth(format!("{}.{}", b.id, b.token)).send().unwrap().bytes().unwrap();
+        assert_eq!(got.len(), 300_000);
+        assert!(got.iter().all(|x| *x == 7));
+    }
+
+    #[test]
+    fn long_clips_get_a_bitrate_that_fits() {
+        assert_eq!(duration("  Duration: 00:01:30.50, start: 0.0"), Some(90.5));
+        assert_eq!(duration("no duration"), None);
+        assert_eq!(fit_kbps(30.0), Some(6000)); // short: capped quality
+        let k = fit_kbps(600.0).unwrap(); // 10 min still fits
+        assert!(((k as f64 + 128.0) * 600.0 / 8.0 * 1000.0) < MAX_UPLOAD as f64);
+        assert_eq!(fit_kbps(3600.0), None); // an hour would be unwatchable
+        assert!(valid_id("0123456789abcdef", 16) && !valid_id("0123456789abcdeg", 16) && !valid_id("../x", 16));
+    }
+}

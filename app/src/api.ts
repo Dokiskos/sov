@@ -308,6 +308,24 @@ export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks",
 export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
 export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
+export interface FriendMe { name: string; code: string }
+export interface Friend { id: string; name: string; online?: boolean; playing?: string | null; seen?: number }
+export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
+export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
+export const friendsMe = () => invoke<FriendMe | null>("friends_me");
+export const friendsRegister = (name: string) => invoke<FriendMe>("friends_register", { name });
+export const friendsList = () => invoke<FriendsView>("friends_list");
+export const friendsRequest = (who: string) => invoke<void>("friends_request", { who });
+export const friendsAccept = (id: string) => invoke<void>("friends_accept", { id });
+export const friendsRemove = (id: string) => invoke<void>("friends_remove", { id });
+export const sharedInbox = () => invoke<SharedClip[]>("shared_inbox");
+export const clipShare = (path: string, to: string[]) => invoke<void>("clip_share", { path, to });
+export const sharedDownload = (id: string, name: string, sender: string) => invoke<string>("shared_download", { id, name, sender });
+export const sharedDelete = (id: string) => invoke<void>("shared_delete", { id });
+export const onShareProgress = (f: (p: { step: "compress" | "upload"; done?: number; total?: number }) => void) =>
+  listen<{ step: "compress" | "upload"; done?: number; total?: number }>("share-progress", (e) => f(e.payload));
+export const onFriendsNews = (f: (n: { new_clips: number; requests: number }) => void) =>
+  listen<{ new_clips: number; requests: number }>("friends-news", (e) => f(e.payload));
 export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------

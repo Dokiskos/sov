@@ -8,6 +8,7 @@ mod discord;
 mod logfile;
 mod media;
 mod spotify;
+mod friends;
 mod terraria;
 mod mcserver;
 mod playit;
@@ -124,6 +125,7 @@ pub fn run() {
             }
             clips::supervise(app.handle().clone());
             media::register_keys(app.handle());
+            friends::heartbeat(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
             Ok(())
@@ -158,6 +160,16 @@ pub fn run() {
             spotify::spotify_search,
             spotify::spotify_play,
             spotify::spotify_set_game_playlist,
+            friends::friends_me,
+            friends::friends_register,
+            friends::friends_list,
+            friends::friends_request,
+            friends::friends_accept,
+            friends::friends_remove,
+            friends::shared_inbox,
+            friends::clip_share,
+            friends::shared_download,
+            friends::shared_delete,
             terraria::tr_status,
             terraria::tr_install,
             terraria::tr_start,

@@ -652,6 +652,7 @@ pub fn launch_and_watch(
     app.state::<Presence>().send(discord::Msg::Playing(game.name.clone()));
     crate::clips::game_started(&app, game.name.clone());
     crate::spotify::game_started(&app, &game.id.0);
+    crate::friends::set_playing(Some(game.name.clone()));
     let id = event_id;
     let cancel = Arc::new(AtomicBool::new(false));
     let (hide, restore) = {
@@ -706,6 +707,7 @@ pub fn launch_and_watch(
         }
         // Before the window comes back, so its new page can already read what on_end recorded.
         app.state::<Presence>().send(discord::Msg::Idle);
+        crate::friends::set_playing(None);
         let end_name = format!("{end:?}");
         on_end(end);
         // Restore off: never show, unminimize or focus the window (game-ended still updates its page).
