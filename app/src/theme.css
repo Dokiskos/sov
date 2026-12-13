@@ -1435,3 +1435,4 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .dc-emoji-ico { font-size: 19px; filter: grayscale(1) brightness(1.4); transition: filter 0.15s; }
 .dc-plus:hover .dc-emoji-ico { filter: none; }
 .wr-mute { right: 76px; font-size: 16px; }
+.dc-pic-item.danger { color: var(--danger, #f26d6d); }

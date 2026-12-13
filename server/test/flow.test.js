@@ -196,3 +196,18 @@ test("reactions, typing, play time and the weekly board", async () => {
   assert.ok(p.friends_since);
   assert.equal((await call(`/profile/${a.id}`, { auth: c })).status, 404, "strangers can't see it");
 });
+
+test("deleting my account removes me and what I left with friends", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b] = [await reg("del"), await reg("stay")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+  await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { text: "bye" } });
+  const g = (await call("/groups", { auth: a, method: "POST", body: { name: "Duo", members: [b.id] } })).data;
+  assert.equal((await call("/me", { auth: a, method: "DELETE" })).status, 200);
+  assert.equal((await call("/me", { auth: a })).status, 401, "the token is gone");
+  assert.equal((await call("/friends", { auth: b })).data.friends.length, 0);
+  assert.equal((await call("/chats", { auth: b })).data.length, 0, "our messages are gone");
+  assert.equal((await call("/register", { method: "POST", body: { name: a.name } })).status, 200, "the name is free again");
+  if (g?.id) assert.ok((await call(`/groups/${g.id}/messages`, { auth: b })).status < 500);
+});

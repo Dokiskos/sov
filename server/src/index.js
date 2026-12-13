@@ -130,6 +130,29 @@ export default {
       await env.DB.prepare("UPDATE users SET avatar = NULL WHERE id = ?").bind(u.id).run();
       return json({ ok: true });
     }
+    // delete my account: everything kept about me goes, now
+    if (path === "/me" && method === "DELETE") {
+      const mine = await env.DB.prepare("SELECT id FROM clips WHERE owner = ?").bind(u.id).all();
+      for (const { id } of mine.results) await env.CLIPS.delete(id);
+      await env.CLIPS.delete(`avatars/${u.id}`);
+      const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+      await env.DB.batch([
+        q("DELETE FROM shares WHERE recipient = ? OR clip IN (SELECT id FROM clips WHERE owner = ?)", u.id, u.id),
+        q("DELETE FROM clips WHERE owner = ?", u.id),
+        q("DELETE FROM messages WHERE a = ? OR b = ?", u.id, u.id),
+        q("DELETE FROM group_messages WHERE sender = ?", u.id),
+        q("DELETE FROM group_members WHERE user = ?", u.id),
+        q("DELETE FROM groups WHERE id NOT IN (SELECT grp FROM group_members)"),
+        q("DELETE FROM reactions WHERE user = ?", u.id),
+        q("DELETE FROM typing WHERE user = ?", u.id),
+        q("DELETE FROM playtime WHERE user = ?", u.id),
+        q("DELETE FROM chess WHERE white = ? OR black = ?", u.id, u.id),
+        q("DELETE FROM reports WHERE reporter = ? OR target = ?", u.id, u.id),
+        q("DELETE FROM friends WHERE a = ? OR b = ?", u.id, u.id),
+        q("DELETE FROM users WHERE id = ?", u.id),
+      ]);
+      return json({ ok: true });
+    }
     const av = /^\/avatar\/([0-9a-f]{16})$/.exec(path);
     if (av && method === "GET") {
       // friends only: a picture is never public
@@ -570,6 +593,7 @@ export default {
   // daily: clips past a week, and uploads that never finished, go
   async scheduled(_event, env) {
     await env.DB.prepare("DELETE FROM messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
+    await env.DB.prepare("DELETE FROM group_messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     await env.DB.prepare("DELETE FROM typing WHERE at < ?").bind(now() - DAY).run();
     const old = await env.DB.prepare("SELECT id FROM clips WHERE created < ? OR (uploaded = 0 AND created < ?)").bind(now() - KEEP, now() - DAY).all();
     for (const { id } of old.results) {

@@ -348,6 +348,7 @@ export interface ChatMessage {
 }
 export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
 export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
+export const friendsDeleteAccount = () => invoke<void>("friends_delete_account");
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
 export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }

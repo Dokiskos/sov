@@ -21,6 +21,7 @@ import {
   friendsRegister,
   friendsRemove,
   friendsRemoveAvatar,
+  friendsDeleteAccount,
   friendsReport,
   friendsRequest,
   friendsHosting,
@@ -107,6 +108,7 @@ function Avatar({ name, online, size = 36, id, pic }: { name: string; online?: b
  *  middle, who's playing on the right. Shared clips arrive in the chat. */
 export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Game[] }) {
   const [me, setMe] = useState<FriendMe | null | undefined>(undefined);
+  const [sureDelete, setSureDelete] = useState(false);
   const [name, setName] = useState("");
   const [v, setV] = useState<FriendsView | null>(null);
   const [chats, setChats] = useState<ChatSummary[]>([]);
@@ -241,7 +243,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           {v && !friends.length && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
         </ul>
         <div className="dc-me">
-          <button className="dc-me-pic" aria-label={t("Profile picture")} title={t("Profile picture")} onClick={() => setPicMenu(!picMenu)}>
+          <button className="dc-me-pic" aria-label={t("Profile picture")} title={t("Profile picture")} onClick={() => (setPicMenu(!picMenu), setSureDelete(false))}>
             <Avatar name={me.name} online size={34} id={me.id} pic={me.avatar} />
             {picBusy && <span className="spinner" />}
           </button>
@@ -281,6 +283,18 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
                 </button>
               )}
               <small>{t("Only your friends see it. It's checked on this PC first. A friend who reports it stops seeing it; it comes down only if several do.")}</small>
+              <button
+                className="dc-pic-item danger"
+                onClick={() => {
+                  // asks twice: it can't be undone
+                  if (!sureDelete) return setSureDelete(true);
+                  friendsDeleteAccount()
+                    .then(() => (setPicMenu(false), setMe(null), notify(t("Your account and everything on SOV's server is deleted"), "info")))
+                    .catch((e) => notify(t(String(e))));
+                }}
+              >
+                {sureDelete ? t("Click again: delete it all for good") : t("Delete my account")}
+              </button>
             </div>
           )}
           <span className="dc-who">

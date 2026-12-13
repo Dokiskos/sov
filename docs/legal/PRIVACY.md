@@ -1,12 +1,13 @@
 # SOV — Privacy Policy
 
-Effective: December 13, 2026 · Version 1.9
+Effective: December 14, 2026 · Version 2.0
 
 SOV ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
 ## In short
-- **No accounts, no ads, no usage tracking (telemetry).**
-- The information Sovereign uses **stays on your computer**. We have no server, and no data about you reaches us.
+- **No ads, no usage tracking (telemetry).**
+- Unless you use Friends, the information Sovereign uses **stays on your computer** and no data about you reaches us.
+- **Friends is optional.** If you pick a name on the Friends page, a SOV account is made on SOV's server (on Cloudflare) so friends can find you, chat and share clips. What it keeps is listed under "SOV's server" below. You can delete the account and everything on the server about you at any time: Friends → your picture → Delete my account.
 - Sovereign connects to the services listed below only to make a feature work.
 
 ## Read on your computer
@@ -28,7 +29,10 @@ In the `%APPDATA%\Doki Launcher` folder:
 - the Terraria dedicated server and its worlds, once you set up a Terraria server
 - the ffmpeg program and its license, once you turn on Clips, and the temporary clip buffer while recording
 - the Vosk speech recognizer and its English model, once you turn on Clips by voice
+- your SOV account file (`friends.json`: your id and sign-in token), once you pick a name on the Friends page
 - a log file (`logs\sovereign.log`) of what the app did and any errors, for troubleshooting; it is never sent anywhere
+
+SOV Wrapped's card is saved to `Pictures\SOV` only when you click "Save as image".
 
 You can choose to delete this folder when uninstalling Sovereign.
 
@@ -49,7 +53,7 @@ Only when you use the related feature. Requests to these services are covered by
 | GitHub (alphacep/vosk-api releases) and alphacephei.com | Downloading the Vosk speech recognizer and its model the first time you turn on Clips by voice | No personal information; no microphone sound is ever sent |
 | terraria.org | Downloading the official Terraria dedicated server the first time you set up a Terraria server | No personal information |
 | Spotify (accounts.spotify.com, api.spotify.com) | Only if you connect Spotify on the Music page: sign-in, your playlists, liked songs, search, and playing them | Your Spotify sign-in (a token kept on this PC, never your password), what you search and play |
-| SOV's server (Cloudflare) | Only if you pick a name on the Friends page: your friends list, requests, whether you're online and the game you're playing, direct messages, and clips you choose to share | Your chosen name, friend code, a sign-in token, online status and current game; your profile picture if you set one (friends only, checked for nudity on your PC before upload, hidden from a friend who reports it, removed only after several established friends do); your messages (kept 180 days); shared clips (sent only to the friends you pick, deleted after 7 days) |
+| SOV's server (Cloudflare) | Only if you pick a name on the Friends page: your friends list, requests, whether you're online and the game you're playing, direct messages, and clips you choose to share | Your chosen name, friend code, a sign-in token, online status, the game you're playing and how long you play each game per week (shown to your friends on the weekly board), and the address of a server you host (so friends can join); your profile picture if you set one (friends only, checked for nudity on your PC before upload, hidden from a friend who reports it, removed only after several established friends do); your direct and group messages, reactions and chess games with friends (messages kept 180 days); shared clips (sent only to the friends you pick, deleted after 7 days). Deleting your account removes all of it at once. |
 | download.microsoft.com | Downloading Microsoft XNA Framework 4.0 (only unpacked next to the Terraria server, never installed) the first time you set up a Terraria server | No personal information |
 | e4mc | A public address for your world, so friends can join (when you open to LAN in the game) | The game traffic of players who join; anyone with the address can try to connect |
 | playit.gg (and its GitHub releases) | Linking your free playit account, its program, and a stable public address for the servers you start | The link request and your playit agent key; the game traffic of players who join; anyone with the address can try to connect |
@@ -59,10 +63,10 @@ Only when you use the related feature. Requests to these services are covered by
 As with any internet request, your IP address is visible to these services. Sovereign adds no personal information.
 
 ## Children
-Sovereign does not knowingly collect any personal data, so there is no age-specific data processing.
+Friends is not meant for children under 13; a child under 13 should not make a SOV account. If you think one has, tell us and we will delete it.
 
 ## Changes
-If features such as accounts, chat or a friends list are added, this policy will be updated (including for Turkey's personal data protection law, KVKK No. 6698) and the change will be announced in Sovereign.
+When what Sovereign keeps or sends changes, this policy is updated and the change is announced in Sovereign. For SOV accounts, you can ask what we keep about you, or ask us to correct or delete it, as Turkey's personal data protection law (KVKK No. 6698) and the GDPR allow; deleting your account in the app does the last one at once.
 
 ## Contact
 Questions: https://github.com/Dokiskos/sov/issues
@@ -71,13 +75,14 @@ Questions: https://github.com/Dokiskos/sov/issues
 
 # SOV — Gizlilik Politikası (Türkçe)
 
-Yürürlük tarihi: 13 Aralık 2026 · Sürüm 1.9
+Yürürlük tarihi: 14 Aralık 2026 · Sürüm 2.0
 
 SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
 ## Kısaca
-- **Hesap yok, reklam yok, kullanım takibi (telemetri) yok.**
-- Sovereign'in kullandığı bilgiler **senin bilgisayarında** kalır. Bizim bir sunucumuz yoktur. Senin hakkında bize hiçbir veri gelmez.
+- **Reklam yok, kullanım takibi (telemetri) yok.**
+- Arkadaşlar'ı kullanmadıkça Sovereign'in kullandığı bilgiler **senin bilgisayarında** kalır ve senin hakkında bize hiçbir veri gelmez.
+- **Arkadaşlar isteğe bağlıdır.** Arkadaşlar sayfasında bir ad seçersen, arkadaşların seni bulabilsin, sohbet edip klip paylaşabilesiniz diye SOV sunucusunda (Cloudflare üzerinde) bir SOV hesabı açılır. Neleri sakladığı aşağıda "SOV sunucusu" satırında yazar. Hesabını ve sunucudaki senin hakkındaki her şeyi istediğin an silebilirsin: Arkadaşlar → profil fotoğrafın → Hesabımı sil.
 - Sovereign, aşağıda listelenen servislere yalnızca bir özelliği çalıştırmak için bağlanır.
 
 ## Bilgisayarında okunan bilgiler
@@ -99,7 +104,10 @@ SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu meti
 - Terraria sunucusu kurduğunda Terraria sunucu programı ve dünyaları
 - Klipler'i açtığında ffmpeg programı ve lisansı; kayıt sürerken geçici klip arabelleği
 - Sesle klip'i açtığında Vosk konuşma tanıyıcı ve İngilizce modeli
+- Arkadaşlar sayfasında ad seçtiysen SOV hesap dosyan (`friends.json`: kimliğin ve giriş anahtarın)
 - sorun çözmek için uygulamanın ne yaptığını ve hataları yazan bir günlük dosyası (`logs\sovereign.log`); hiçbir yere gönderilmez
+
+SOV Wrapped kartı yalnızca "Resim olarak kaydet"e tıklarsan `Resimler\SOV` klasörüne kaydedilir.
 
 Sovereign'i kaldırırken bu klasörü silmeyi seçebilirsin.
 
@@ -120,7 +128,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | GitHub (alphacep/vosk-api sürümleri) ve alphacephei.com | Sesle klip'i ilk açtığında Vosk konuşma tanıyıcıyı ve modelini indirme | Hiçbir kişisel bilgi; mikrofon sesi asla gönderilmez |
 | terraria.org | Terraria sunucusunu ilk kurduğunda resmi Terraria sunucu programını indirme | Hiçbir kişisel bilgi |
 | Spotify (accounts.spotify.com, api.spotify.com) | Yalnızca Müzik sayfasında Spotify'ı bağlarsan: giriş, çalma listelerin, beğendiklerin, arama ve çalma | Spotify girişin (bu bilgisayarda saklanan bir anahtar, asla şifren değil), aradıkların ve çaldıkların |
-| SOV sunucusu (Cloudflare) | Yalnızca Arkadaşlar sayfasında bir ad seçersen: arkadaş listen, istekler, çevrimiçi olup olmadığın ve oynadığın oyun, direkt mesajlar ve paylaşmayı seçtiğin klipler | Seçtiğin ad, arkadaş kodu, bir giriş anahtarı, çevrimiçi durumu ve oynadığın oyun; koyarsan profil fotoğrafın (yalnızca arkadaşlar görür, yüklemeden önce bilgisayarında çıplaklık için kontrol edilir, şikâyet eden arkadaşa artık gösterilmez, ancak birkaç eski arkadaş şikâyet ederse kaldırılır); mesajların (180 gün saklanır); paylaşılan klipler (yalnızca seçtiğin arkadaşlara gider, 7 gün sonra silinir) |
+| SOV sunucusu (Cloudflare) | Yalnızca Arkadaşlar sayfasında bir ad seçersen: arkadaş listen, istekler, çevrimiçi olup olmadığın ve oynadığın oyun, direkt mesajlar ve paylaşmayı seçtiğin klipler | Seçtiğin ad, arkadaş kodu, bir giriş anahtarı, çevrimiçi durumu, oynadığın oyun ve her oyunu haftada ne kadar oynadığın (haftalık listede arkadaşlarına gösterilir), açtığın sunucunun adresi (arkadaşların katılabilsin diye); koyarsan profil fotoğrafın (yalnızca arkadaşlar görür, yüklemeden önce bilgisayarında çıplaklık için kontrol edilir, şikâyet eden arkadaşa artık gösterilmez, ancak birkaç eski arkadaş şikâyet ederse kaldırılır); direkt ve grup mesajların, tepkilerin ve arkadaşlarınla satranç oyunların (mesajlar 180 gün saklanır); paylaşılan klipler (yalnızca seçtiğin arkadaşlara gider, 7 gün sonra silinir). Hesabını silmek hepsini birden kaldırır. |
 | download.microsoft.com | Terraria sunucusunu ilk kurduğunda Microsoft XNA Framework 4.0'ı indirme (yalnızca sunucunun yanına açılır, sisteme kurulmaz) | Hiçbir kişisel bilgi |
 | e4mc | Arkadaşlarının girebilmesi için dünyana herkese açık bir adres (oyunda LAN'a açtığında) | Bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | playit.gg (ve GitHub'daki sürümleri) | Ücretsiz playit hesabını bağlama, programı ve başlattığın sunucular için sabit, herkese açık bir adres | Bağlama isteği ve playit anahtarın; bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
@@ -130,10 +138,10 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 Bu isteklerde, internetin doğası gereği IP adresin ilgili servise görünür. Sovereign ayrıca hiçbir kişisel bilgi eklemez.
 
 ## Çocuklar
-Sovereign bilerek hiçbir kişisel veri toplamaz. Bu yüzden yaşa özel bir veri işlemi de yoktur.
+Arkadaşlar 13 yaşından küçükler için değildir; 13 yaşından küçük biri SOV hesabı açmamalıdır. Açıldığını düşünüyorsan bize bildir, sileriz.
 
 ## Değişiklikler
-İleride hesap, sohbet ya da arkadaş listesi gibi özellikler eklenirse bu politika, **6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)** dahil olmak üzere güncellenir ve değişiklik Sovereign'de duyurulur.
+Sovereign'in sakladığı ya da gönderdiği şeyler değiştiğinde bu politika güncellenir ve değişiklik Sovereign'de duyurulur. SOV hesapları için, **6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)** ve GDPR'ın tanıdığı haklarla senin hakkında ne sakladığımızı sorabilir, düzeltilmesini ya da silinmesini isteyebilirsin; uygulamada hesabını silmek sonuncusunu hemen yapar.
 
 ## İletişim
 Soruların için: https://github.com/Dokiskos/sov/issues

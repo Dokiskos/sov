@@ -9,7 +9,8 @@ test("first run gets the tour, an update what's new, then nothing", () => {
   // every version since, up to this build's (a note written ahead for the next release waits)
   const upTo = (v: string) => v.split(".").map(Number).reduce((acc, n, i) => acc || n - Number(VERSION.split(".")[i]), 0) <= 0;
   expect(since?.steps).toEqual(WHATS_NEW.filter((w) => upTo(w.version)).flatMap((w) => w.steps));
-  expect(stepsToShow("1.9.7")?.steps).toEqual(WHATS_NEW.filter((w) => w.version === "1.9.8").flatMap((w) => w.steps));
+  // 1.9.8 was never published, so 1.9.7 gets its note too
+  expect(stepsToShow("1.9.7")?.steps).toEqual(WHATS_NEW.filter((w) => ["2.0.0", "1.9.8"].includes(w.version)).flatMap((w) => w.steps));
   expect(stepsToShow(VERSION)).toBeNull();
 });
 

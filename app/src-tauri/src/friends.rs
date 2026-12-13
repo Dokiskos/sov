@@ -128,6 +128,16 @@ pub async fn friends_remove_avatar(app: AppHandle) -> Result<(), String> {
     off(move || call(&app, reqwest::Method::DELETE, "/avatar", None).map(|_| ())).await
 }
 
+/// Deletes the account on the server (messages, clips, picture, friends, all of it), then here.
+#[tauri::command]
+pub async fn friends_delete_account(app: AppHandle) -> Result<(), String> {
+    off(move || {
+        call(&app, reqwest::Method::DELETE, "/me", None)?;
+        std::fs::remove_file(file(&app)?).map_err(|e| e.to_string())
+    })
+    .await
+}
+
 /// A friend's (or my) picture as a data URL, kept on disk per version so it is fetched once.
 #[tauri::command]
 pub async fn friends_avatar(id: String, version: String, app: AppHandle) -> Result<String, String> {
