@@ -192,7 +192,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           {picMenu && (
             <div className="dc-pic-menu">
               {me.avatar_blocked ? (
-                <small>{t("Your profile picture was removed after reports; you can't set a new one")}</small>
+                <small>{t("Your pictures were removed after reports three times; you can't set a new one")}</small>
               ) : (
                 <label className="dc-pic-item">
                   {t("Change picture")}
@@ -224,7 +224,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
                   {t("Remove picture")}
                 </button>
               )}
-              <small>{t("Only your friends see it. Pictures are checked on this PC first, and friends can report them.")}</small>
+              <small>{t("Only your friends see it. It's checked on this PC first. A friend who reports it stops seeing it; it comes down only if several do.")}</small>
             </div>
           )}
           <span className="dc-who">

@@ -63,23 +63,38 @@ test("friends find each other, share a clip, and only they can get it", async ()
   assert.equal((await call(`/messages/${a.id}?after=${msgs[0].id}`, { auth: b })).data.length, 1, "only newer ones");
   assert.equal((await call(`/messages/${a.id}`, { auth: b, method: "POST", body: { text: "x".repeat(2001) } })).status, 400);
 
-  // pictures: real type only, friends only, and two reports take one down for good
+  // pictures: real type only, friends only; reports can't be ganged up (needs MIN_* = 0 on the dev server)
   assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) })).status, 400);
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1]);
   assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: png })).status, 200);
   assert.ok((await call("/friends", { auth: b })).data.friends[0].avatar, "a friend sees the version");
   assert.deepEqual([...(await call(`/avatar/${a.id}`, { auth: b })).data], [...png]);
   assert.equal((await call(`/avatar/${a.id}`, { auth: c })).status, 404, "a stranger doesn't");
-  await call("/friends/request", { auth: c, method: "POST", body: { who: a.name } });
-  await call("/friends/accept", { auth: a, method: "POST", body: { id: c.id } });
+  const d = (await call("/register", { method: "POST", body: { name: name("dan") } })).data;
+  for (const x of [c, d]) {
+    await call("/friends/request", { auth: x, method: "POST", body: { who: a.name } });
+    await call("/friends/accept", { auth: a, method: "POST", body: { id: x.id } });
+  }
   await call("/report", { auth: b, method: "POST", body: { id: a.id } });
-  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 200, "one report isn't enough");
+  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 404, "the reporter stops seeing it at once");
+  assert.equal((await call("/friends", { auth: b })).data.friends[0].avatar, null);
+  assert.equal((await call(`/avatar/${a.id}`, { auth: c })).status, 200, "others still do");
   await call("/report", { auth: c, method: "POST", body: { id: a.id } });
-  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 404, "two remove it");
-  assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: png })).status, 403, "and no new one");
+  assert.equal((await call(`/avatar/${a.id}`, { auth: d })).status, 200, "two friends can't take it down");
+  await call("/report", { auth: d, method: "POST", body: { id: a.id } });
+  if (process.env.SOV_STRICT) {
+    // the real rules: these accounts and friendships are minutes old, so their reports don't count
+    assert.equal((await call(`/avatar/${a.id}`, { auth: a })).status, 200, "brand-new accounts can't take a picture down");
+    await call("/avatar", { auth: a, method: "DELETE" });
+  } else assert.equal((await call(`/avatar/${a.id}`, { auth: a })).status, 404, "three do");
+  const meA = (await call("/me", { auth: a })).data;
+  assert.equal(meA.avatar_strikes, process.env.SOV_STRICT ? 0 : 1);
+  assert.equal(meA.avatar_blocked, false);
+  assert.equal((await call("/avatar", { auth: a, method: "PUT", raw: png })).status, 200, "a new picture is allowed, and starts clean");
+  assert.equal((await call(`/avatar/${a.id}`, { auth: b })).status, 200, "the reporter sees the new one");
 
   await call(`/clips/${clip.id}`, { auth: a, method: "DELETE" });
   assert.equal((await call("/inbox", { auth: b })).data.length, 0, "the sender's delete removes it for everyone");
   await call("/friends/remove", { auth: b, method: "POST", body: { id: a.id } });
-  assert.deepEqual((await call("/friends", { auth: a })).data.friends.map((f) => f.name), [c.name], "only the one added later is left");
+  assert.deepEqual((await call("/friends", { auth: a })).data.friends.map((f) => f.name).sort(), [c.name, d.name].sort(), "only the ones added later are left");
 });

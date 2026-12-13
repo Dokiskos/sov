@@ -10,7 +10,10 @@ const ONLINE = 150; // seconds since the last heartbeat
 const MAX_TEXT = 2000;
 const KEEP_MESSAGES = 180 * DAY;
 const MAX_AVATAR = 300 * 1024;
-const REPORTS_TO_REMOVE = 2; // distinct friends reporting a picture take it down for good
+// A picture comes down only when several established friends report it, and a removal is a strike,
+// not a ban: three strikes block pictures. Two friends ganging up can't take someone's picture away.
+const REPORTS_TO_REMOVE = 3;
+const STRIKES_TO_BLOCK = 3;
 
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const fail = (msg, status = 400) => json({ error: msg }, status);
@@ -82,11 +85,11 @@ export default {
     const u = await me(req, env);
     if (!u) return fail("Not signed in", 401);
 
-    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code, avatar: u.avatar, avatar_blocked: !!u.avatar_blocked });
+    if (method === "GET" && path === "/me") return json({ id: u.id, name: u.name, code: u.code, avatar: u.avatar, avatar_blocked: !!u.avatar_blocked, avatar_strikes: u.avatar_strikes ?? 0 });
 
     // my picture: checked on the PC before it comes; here only its size and real type
     if (path === "/avatar" && method === "PUT") {
-      if (u.avatar_blocked) return fail("Your profile picture was removed after reports; you can't set a new one", 403);
+      if (u.avatar_blocked) return fail("Your pictures were removed after reports three times; you can't set a new one", 403);
       const b = new Uint8Array(await req.arrayBuffer());
       if (b.length > MAX_AVATAR) return fail("The picture is too big", 413);
       const type = imageType(b);
@@ -105,20 +108,34 @@ export default {
     if (av && method === "GET") {
       // friends only: a picture is never public
       if (av[1] !== u.id && !(await areFriends(env, u.id, av[1]))) return fail("Not found", 404);
+      const hidden = await env.DB.prepare("SELECT 1 FROM reports r JOIN users t ON t.id = r.target AND t.avatar = r.version WHERE r.reporter = ? AND r.target = ?").bind(u.id, av[1]).first();
+      if (hidden) return fail("Not found", 404);
       const obj = await env.CLIPS.get(`avatars/${av[1]}`);
       if (!obj) return fail("Not found", 404);
       return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType ?? "image/webp", "cache-control": "private, max-age=86400" } });
     }
-    // a friend's picture is reported; enough reports remove it and stop new ones
+    // a friend's picture is reported: the reporter stops seeing it at once; it comes down for everyone
+    // only on reports from REPORTS_TO_REMOVE friends who are not new (account and friendship old enough)
     if (path === "/report" && method === "POST") {
       const { id } = await body(req);
       const target = String(id);
       if (!(await areFriends(env, u.id, target))) return fail("Unknown player", 404);
-      await env.DB.prepare("INSERT OR IGNORE INTO reports (reporter, target, created) VALUES (?, ?, ?)").bind(u.id, target, now()).run();
-      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE target = ?").bind(target).first();
+      const t = await env.DB.prepare("SELECT avatar, avatar_strikes FROM users WHERE id = ?").bind(target).first();
+      if (!t?.avatar) return json({ ok: true });
+      await env.DB.prepare("INSERT OR IGNORE INTO reports (reporter, target, version, created) VALUES (?, ?, ?, ?)").bind(u.id, target, t.avatar, now()).run();
+      const minAccount = Number(env.MIN_ACCOUNT_AGE ?? 3 * DAY);
+      const minFriend = Number(env.MIN_FRIEND_AGE ?? DAY);
+      const n = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM reports r JOIN users ru ON ru.id = r.reporter
+         JOIN friends f ON f.a = MIN(r.reporter, r.target) AND f.b = MAX(r.reporter, r.target) AND f.accepted = 1
+         WHERE r.target = ? AND r.version = ? AND ru.created <= ? AND f.created <= ?`,
+      )
+        .bind(target, t.avatar, now() - minAccount, now() - minFriend)
+        .first();
       if (n.n >= REPORTS_TO_REMOVE) {
         await env.CLIPS.delete(`avatars/${target}`);
-        await env.DB.prepare("UPDATE users SET avatar = NULL, avatar_blocked = 1 WHERE id = ?").bind(target).run();
+        const strikes = t.avatar_strikes + 1;
+        await env.DB.prepare("UPDATE users SET avatar = NULL, avatar_strikes = ?, avatar_blocked = ? WHERE id = ?").bind(strikes, strikes >= STRIKES_TO_BLOCK ? 1 : 0, target).run();
       }
       return json({ ok: true });
     }
@@ -136,7 +153,9 @@ export default {
 
     if (method === "GET" && path === "/friends") {
       const rows = await env.DB.prepare(
-        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing, u.avatar FROM friends f
+        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing,
+           CASE WHEN EXISTS (SELECT 1 FROM reports r WHERE r.reporter = ?1 AND r.target = u.id AND r.version = u.avatar) THEN NULL ELSE u.avatar END AS avatar
+         FROM friends f
          JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
          WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name_key`,
       )
