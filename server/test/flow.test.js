@@ -98,3 +98,63 @@ test("friends find each other, share a clip, and only they can get it", async ()
   await call("/friends/remove", { auth: b, method: "POST", body: { id: a.id } });
   assert.deepEqual((await call("/friends", { auth: a })).data.friends.map((f) => f.name).sort(), [c.name, d.name].sort(), "only the ones added later are left");
 });
+
+test("groups, invites, hosting, notifications and chess between friends", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("gina"), await reg("hugo"), await reg("ivy")];
+  for (const x of [b, c]) {
+    await call("/friends/request", { auth: a, method: "POST", body: { who: x.code } });
+    await call("/friends/accept", { auth: x, method: "POST", body: { id: a.id } });
+  }
+  // hosting shows on the friends list; a bad address is dropped
+  await call("/heartbeat", { auth: a, method: "POST", body: { hosting: { game: "minecraft", address: "cheer-x.tun.ply.gg", name: "SMP" } } });
+  assert.deepEqual((await call("/friends", { auth: b })).data.friends[0].hosting, { game: "minecraft", address: "cheer-x.tun.ply.gg", name: "SMP" });
+  await call("/heartbeat", { auth: a, method: "POST", body: { hosting: { game: "minecraft", address: "evil; rm -rf" } } });
+  assert.equal((await call("/friends", { auth: b })).data.friends[0].hosting, null);
+
+  // an invite in a DM, and the notification feed
+  const since = Math.floor(Date.now() / 1000) - 5;
+  await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { invite: { game: "terraria", address: "x.ply.gg:7276", name: "World" } } });
+  assert.equal((await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { invite: { game: "doom", address: "x" } } })).status, 400);
+  const hb = (await call("/heartbeat", { auth: b, method: "POST", body: { since } })).data;
+  assert.equal(hb.latest[0].kind, "invite");
+  assert.equal(hb.latest[0].sender, a.name);
+  const dm = (await call(`/messages/${a.id}`, { auth: b })).data;
+  assert.deepEqual(dm.at(-1).invite, { game: "terraria", address: "x.ply.gg:7276", name: "World" });
+
+  // a group: create, talk, unread, a clip to everyone, leave
+  assert.equal((await call("/groups", { auth: b, method: "POST", body: { name: "x", members: [c.id] } })).status, 403, "only your friends");
+  const g = (await call("/groups", { auth: a, method: "POST", body: { name: "Squad", members: [b.id, c.id] } })).data;
+  await call(`/groups/${g.id}/messages`, { auth: a, method: "POST", body: { text: "tonight?" } });
+  await call(`/groups/${g.id}/messages`, { auth: b, method: "POST", body: { text: "yes" } });
+  const gc = (await call("/groups", { auth: c })).data[0];
+  assert.equal(gc.name, "Squad");
+  assert.equal(gc.unread, 2);
+  assert.equal(gc.members.length, 3);
+  assert.deepEqual((await call(`/groups/${g.id}/messages`, { auth: c })).data.map((m) => [m.sender.name, m.text]), [[a.name, "tonight?"], [b.name, "yes"]]);
+  assert.equal((await call("/groups", { auth: c })).data[0].unread, 0, "reading clears it");
+  const clip = (await call("/clips", { auth: c, method: "POST", body: { name: "Group clip", size: 3, group: g.id } })).data;
+  await call(`/clips/${clip.id}`, { auth: c, method: "PUT", raw: new Uint8Array([9, 9, 9]) });
+  const gm = (await call(`/groups/${g.id}/messages`, { auth: a })).data;
+  assert.equal(gm.at(-1).clip.name, "Group clip");
+  assert.deepEqual([...(await call(`/clips/${clip.id}`, { auth: b })).data], [9, 9, 9], "every member can get it");
+  await call(`/groups/${g.id}/leave`, { auth: c, method: "POST" });
+  assert.equal((await call(`/groups/${g.id}/messages`, { auth: c })).status, 403);
+
+  // chess: invite (as a DM), accept, moves only in turn, end
+  const game = (await call("/chess", { auth: a, method: "POST", body: { friend: b.id } })).data;
+  assert.equal((await call(`/messages/${a.id}`, { auth: b })).data.at(-1).chess, game.id);
+  assert.equal((await call(`/chess/${game.id}/accept`, { auth: a, method: "POST" })).status, 400, "the inviter can't accept");
+  const v = (await call(`/chess/${game.id}/accept`, { auth: b, method: "POST" })).data;
+  assert.equal(v.status, "playing");
+  const white = v.white.id === a.id ? a : b;
+  const black = white === a ? b : a;
+  assert.equal((await call(`/chess/${game.id}/move`, { auth: black, method: "POST", body: { ply: 0, uci: "e7e5" } })).status, 409, "not black's turn");
+  assert.equal((await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 0, uci: "e2e4; drop" } })).status, 400);
+  await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 0, uci: "e2e4" } });
+  assert.equal((await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 1, uci: "d2d4" } })).status, 409, "no two in a row");
+  await call(`/chess/${game.id}/move`, { auth: black, method: "POST", body: { ply: 1, uci: "e7e5" } });
+  assert.deepEqual((await call(`/chess/${game.id}`, { auth: c })).status, 404, "others can't see it");
+  const end = (await call(`/chess/${game.id}/end`, { auth: black, method: "POST", body: { winner: white === a ? (v.you === "w" ? "w" : "w") : "w", reason: "resign" } })).data;
+  assert.deepEqual([end.status, end.moves], ["over", ["e2e4", "e7e5"]]);
+});

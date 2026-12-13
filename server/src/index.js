@@ -55,6 +55,26 @@ async function areFriends(env, x, y) {
   return !!(await env.DB.prepare("SELECT 1 FROM friends WHERE a = ? AND b = ? AND accepted = 1").bind(a, b).first());
 }
 
+/** An invite to a server: the game, its address, and the server's name. */
+function invite(v) {
+  if (!v || typeof v !== "object") return null;
+  const { game, address, name } = v;
+  if (!["minecraft", "terraria"].includes(game)) return null;
+  if (typeof address !== "string" || !/^[A-Za-z0-9.-]{3,100}(:[0-9]{2,5})?$/.test(address)) return null;
+  const n = typeof name === "string" ? name.slice(0, 60) : "";
+  return JSON.stringify({ game, address, name: n });
+}
+/** A message body from {text} or {invite}: [kind, body] or an error string. */
+function messageBody(b) {
+  if (b.invite) return invite(b.invite) ? ["invite", invite(b.invite)] : "Invalid invite";
+  if (typeof b.text !== "string" || !b.text.trim()) return "Empty message";
+  if (b.text.length > MAX_TEXT) return "Messages can be up to 2000 characters";
+  return ["text", b.text.trim()];
+}
+async function member(env, grp, user) {
+  return !!(await env.DB.prepare("SELECT 1 FROM group_members WHERE grp = ? AND user = ?").bind(grp, user).first());
+}
+
 async function body(req) {
   try {
     return await req.json();
@@ -142,18 +162,31 @@ export default {
 
     // heartbeat: online, what is being played, and how many shared clips are new
     if (method === "POST" && path === "/heartbeat") {
-      const { playing } = await body(req);
+      const { playing, hosting, since } = await body(req);
       const p = typeof playing === "string" ? playing.slice(0, 80) : null;
-      await env.DB.prepare("UPDATE users SET seen = ?, playing = ? WHERE id = ?").bind(now(), p, u.id).run();
+      await env.DB.prepare("UPDATE users SET seen = ?, playing = ?, hosting = ? WHERE id = ?").bind(now(), p, invite(hosting), u.id).run();
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares s JOIN clips c ON c.id = s.clip WHERE s.recipient = ? AND s.seen = 0 AND c.uploaded = 1").bind(u.id).first();
       const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND accepted = 0 AND requester != ?").bind(u.id, u.id, u.id).first();
       const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE (a = ?1 OR b = ?1) AND sender != ?1 AND read = 0").bind(u.id).first();
-      return json({ new_clips: n.n, requests: r.n, unread: m.n });
+      const g = await env.DB.prepare("SELECT COUNT(*) AS n FROM group_messages gm JOIN group_members mm ON mm.grp = gm.grp AND mm.user = ?1 WHERE gm.sender != ?1 AND gm.id > mm.last_read").bind(u.id).first();
+      // the newest unread messages since `since` (unix seconds), for notifications
+      const t0 = Number(since) || now() - 120;
+      const dm = await env.DB.prepare(
+        `SELECT m.kind, m.body, m.created, u.name AS sender, m.sender AS chat, NULL AS grp, NULL AS grp_name FROM messages m JOIN users u ON u.id = m.sender
+         WHERE (m.a = ?1 OR m.b = ?1) AND m.sender != ?1 AND m.read = 0 AND m.created > ?2 ORDER BY m.id DESC LIMIT 3`,
+      ).bind(u.id, t0).all();
+      const gm = await env.DB.prepare(
+        `SELECT x.kind, x.body, x.created, u.name AS sender, x.grp AS chat, x.grp AS grp, g.name AS grp_name FROM group_messages x
+         JOIN group_members mm ON mm.grp = x.grp AND mm.user = ?1 JOIN users u ON u.id = x.sender JOIN groups g ON g.id = x.grp
+         WHERE x.sender != ?1 AND x.id > mm.last_read AND x.created > ?2 ORDER BY x.id DESC LIMIT 3`,
+      ).bind(u.id, t0).all();
+      const latest = [...dm.results, ...gm.results].sort((x, y) => y.created - x.created).slice(0, 3);
+      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, latest });
     }
 
     if (method === "GET" && path === "/friends") {
       const rows = await env.DB.prepare(
-        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing,
+        `SELECT f.accepted, f.requester, u.id, u.name, u.seen, u.playing, u.hosting,
            CASE WHEN EXISTS (SELECT 1 FROM reports r WHERE r.reporter = ?1 AND r.target = u.id AND r.version = u.avatar) THEN NULL ELSE u.avatar END AS avatar
          FROM friends f
          JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
@@ -165,7 +198,8 @@ export default {
       const out = { friends: [], incoming: [], outgoing: [] };
       for (const r of rows.results) {
         const p = { id: r.id, name: r.name, avatar: r.accepted ? r.avatar : null };
-        if (r.accepted) out.friends.push({ ...p, online: t - r.seen < ONLINE, playing: t - r.seen < ONLINE ? r.playing : null, seen: r.seen });
+        const on = t - r.seen < ONLINE;
+        if (r.accepted) out.friends.push({ ...p, online: on, playing: on ? r.playing : null, hosting: on && r.hosting ? JSON.parse(r.hosting) : null, seen: r.seen });
         else (r.requester === u.id ? out.outgoing : out.incoming).push(p);
       }
       return json(out);
@@ -201,20 +235,30 @@ export default {
 
     // a clip: first its record and recipients, then the bytes with PUT /clips/<id>
     if (method === "POST" && path === "/clips") {
-      const { name, size, to } = await body(req);
+      const req_ = await body(req);
+      const { name, size, group } = req_;
+      let { to } = req_;
       if (typeof name !== "string" || !name.trim() || name.length > 120) return fail("Invalid clip name");
       if (!Number.isInteger(size) || size <= 0 || size > MAX_CLIP) return fail("The clip is too big to share", 413);
-      if (!Array.isArray(to) || !to.length || to.length > 50) return fail("Pick who gets it");
-      for (const f of to) if (!(await areFriends(env, u.id, String(f)))) return fail("You can only share with friends", 403);
+      if (group) {
+        if (!(await member(env, String(group), u.id))) return fail("You're not in that group", 403);
+        to = (await env.DB.prepare("SELECT user FROM group_members WHERE grp = ? AND user != ?").bind(String(group), u.id).all()).results.map((r) => r.user);
+        if (!to.length) return fail("Nobody else is in that group");
+      } else {
+        if (!Array.isArray(to) || !to.length || to.length > 50) return fail("Pick who gets it");
+        for (const f of to) if (!(await areFriends(env, u.id, String(f)))) return fail("You can only share with friends", 403);
+      }
       const used = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS s FROM clips WHERE owner = ?").bind(u.id).first();
       if (used.s + size > QUOTA) return fail("Your shared clips are full (1 GB); they free up after 7 days", 413);
       const id = rand(12);
       const batch = [env.DB.prepare("INSERT INTO clips (id, owner, name, size, created) VALUES (?, ?, ?, ?, ?)").bind(id, u.id, name.trim(), size, now())];
       for (const f of to) {
         batch.push(env.DB.prepare("INSERT OR IGNORE INTO shares (clip, recipient) VALUES (?, ?)").bind(id, String(f)));
+        if (group) continue;
         const [a, b] = pair(u.id, String(f));
         batch.push(env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'clip', ?, ?)").bind(a, b, u.id, id, now()));
       }
+      if (group) batch.push(env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created) VALUES (?, ?, 'clip', ?, ?)").bind(String(group), u.id, id, now()));
       await env.DB.batch(batch);
       return json({ id });
     }
@@ -268,10 +312,9 @@ export default {
       if (!(await areFriends(env, u.id, friend))) return fail("You can only message friends", 403);
       const [a, b] = pair(u.id, friend);
       if (method === "POST") {
-        const { text } = await body(req);
-        if (typeof text !== "string" || !text.trim()) return fail("Empty message");
-        if (text.length > MAX_TEXT) return fail("Messages can be up to 2000 characters");
-        const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'text', ?, ?)").bind(a, b, u.id, text.trim(), now()).run();
+        const mb = messageBody(await body(req));
+        if (typeof mb === "string") return fail(mb);
+        const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, ?, ?, ?)").bind(a, b, u.id, mb[0], mb[1], now()).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === "GET") {
@@ -291,11 +334,141 @@ export default {
             mine: r.sender === u.id,
             kind: r.kind,
             text: r.kind === "text" ? r.body : null,
+            invite: r.kind === "invite" ? JSON.parse(r.body) : null,
+            chess: r.kind === "chess" ? r.body : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,
             read: !!r.read,
           })),
         );
+      }
+    }
+
+    // ---- groups ----
+    if (path === "/groups" && method === "POST") {
+      const { name, members } = await body(req);
+      if (typeof name !== "string" || !name.trim() || name.length > 40) return fail("Group name: 1–40 characters");
+      if (!Array.isArray(members) || !members.length || members.length > 9) return fail("Pick 1–9 friends");
+      for (const f of members) if (!(await areFriends(env, u.id, String(f)))) return fail("You can only add friends", 403);
+      const id = rand(8);
+      const batch = [env.DB.prepare("INSERT INTO groups (id, name, owner, created) VALUES (?, ?, ?, ?)").bind(id, name.trim(), u.id, now())];
+      for (const m of [u.id, ...new Set(members.map(String))]) batch.push(env.DB.prepare("INSERT OR IGNORE INTO group_members (grp, user, joined) VALUES (?, ?, ?)").bind(id, m, now()));
+      await env.DB.batch(batch);
+      return json({ id });
+    }
+    if (path === "/groups" && method === "GET") {
+      const gs = await env.DB.prepare(
+        `SELECT g.id, g.name, g.owner, mm.last_read,
+           (SELECT COUNT(*) FROM group_messages x WHERE x.grp = g.id AND x.sender != ?1 AND x.id > mm.last_read) AS unread,
+           (SELECT MAX(created) FROM group_messages x WHERE x.grp = g.id) AS active
+         FROM groups g JOIN group_members mm ON mm.grp = g.id AND mm.user = ?1 ORDER BY COALESCE(active, g.created) DESC`,
+      ).bind(u.id).all();
+      const out = [];
+      for (const g of gs.results) {
+        const ms = await env.DB.prepare("SELECT u.id, u.name, u.avatar FROM group_members mm JOIN users u ON u.id = mm.user WHERE mm.grp = ?").bind(g.id).all();
+        const last = await env.DB.prepare("SELECT x.kind, x.body, x.sender, u.name AS sender_name FROM group_messages x JOIN users u ON u.id = x.sender WHERE x.grp = ? ORDER BY x.id DESC LIMIT 1").bind(g.id).first();
+        out.push({ id: g.id, name: g.name, owner: g.owner === u.id, unread: g.unread, members: ms.results, last: last ? { ...last, mine: last.sender === u.id } : null });
+      }
+      return json(out);
+    }
+    const gpath = /^\/groups\/([0-9a-f]{16})\/(messages|add|leave)$/.exec(path);
+    if (gpath) {
+      const grp = gpath[1];
+      if (!(await member(env, grp, u.id))) return fail("You're not in that group", 403);
+      if (gpath[2] === "messages" && method === "POST") {
+        const mb = messageBody(await body(req));
+        if (typeof mb === "string") return fail(mb);
+        const r = await env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created) VALUES (?, ?, ?, ?, ?)").bind(grp, u.id, mb[0], mb[1], now()).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (gpath[2] === "messages" && method === "GET") {
+        const after = Number(url.searchParams.get("after") ?? 0) || 0;
+        const rows = await env.DB.prepare(
+          `SELECT x.id, x.sender, u.name AS sender_name, u.avatar AS sender_avatar, x.kind, x.body, x.created, c.name AS clip_name, c.size AS clip_size, c.uploaded AS clip_ready, c.created AS clip_created
+           FROM group_messages x JOIN users u ON u.id = x.sender LEFT JOIN clips c ON x.kind = 'clip' AND c.id = x.body
+           WHERE x.grp = ? AND x.id > ? ORDER BY x.id DESC LIMIT 100`,
+        ).bind(grp, after).all();
+        const top = rows.results[0]?.id;
+        if (top) await env.DB.prepare("UPDATE group_members SET last_read = MAX(last_read, ?) WHERE grp = ? AND user = ?").bind(top, grp, u.id).run();
+        return json(
+          rows.results.reverse().map((r) => ({
+            id: r.id,
+            mine: r.sender === u.id,
+            sender: { id: r.sender, name: r.sender_name, avatar: r.sender_avatar },
+            kind: r.kind,
+            text: r.kind === "text" ? r.body : null,
+            invite: r.kind === "invite" ? JSON.parse(r.body) : null,
+            clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
+            created: r.created,
+          })),
+        );
+      }
+      if (gpath[2] === "add" && method === "POST") {
+        const { id } = await body(req);
+        if (!(await areFriends(env, u.id, String(id)))) return fail("You can only add friends", 403);
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM group_members WHERE grp = ?").bind(grp).first();
+        if (n.n >= 10) return fail("A group has up to 10 people");
+        await env.DB.prepare("INSERT OR IGNORE INTO group_members (grp, user, joined) VALUES (?, ?, ?)").bind(grp, String(id), now()).run();
+        return json({ ok: true });
+      }
+      if (gpath[2] === "leave" && method === "POST") {
+        await env.DB.prepare("DELETE FROM group_members WHERE grp = ? AND user = ?").bind(grp, u.id).run();
+        const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM group_members WHERE grp = ?").bind(grp).first();
+        if (!left.n) await env.DB.batch([env.DB.prepare("DELETE FROM group_messages WHERE grp = ?").bind(grp), env.DB.prepare("DELETE FROM groups WHERE id = ?").bind(grp)]);
+        return json({ ok: true });
+      }
+    }
+
+    // ---- chess between friends: the server keeps the moves and whose turn it is ----
+    if (path === "/chess" && method === "POST") {
+      const { friend } = await body(req);
+      if (!(await areFriends(env, u.id, String(friend)))) return fail("You can only play friends", 403);
+      const id = rand(8);
+      const meWhite = crypto.getRandomValues(new Uint8Array(1))[0] < 128;
+      const [white, black] = meWhite ? [u.id, String(friend)] : [String(friend), u.id];
+      const [a, b] = pair(u.id, String(friend));
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO chess (id, white, black, inviter, status, created, updated) VALUES (?, ?, ?, ?, 'invited', ?, ?)").bind(id, white, black, u.id, now(), now()),
+        env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'chess', ?, ?)").bind(a, b, u.id, id, now()),
+      ]);
+      return json({ id });
+    }
+    const cg = /^\/chess\/([0-9a-f]{16})(\/(accept|move|end))?$/.exec(path);
+    if (cg) {
+      const g = await env.DB.prepare("SELECT * FROM chess WHERE id = ?").bind(cg[1]).first();
+      if (!g || (g.white !== u.id && g.black !== u.id)) return fail("No such game", 404);
+      const moves = g.moves ? g.moves.split(" ") : [];
+      const view = async () => {
+        const names = await env.DB.prepare("SELECT id, name FROM users WHERE id IN (?, ?)").bind(g.white, g.black).all();
+        const nm = (id) => names.results.find((r) => r.id === id)?.name ?? "?";
+        return { id: g.id, white: { id: g.white, name: nm(g.white) }, black: { id: g.black, name: nm(g.black) }, you: g.white === u.id ? "w" : "b", moves, status: g.status, result: g.result ? JSON.parse(g.result) : null, invited_by_you: g.inviter === u.id };
+      };
+      if (!cg[3] && method === "GET") return json(await view());
+      if (cg[3] === "accept" && method === "POST") {
+        if (g.inviter === u.id || g.status !== "invited") return fail("Nothing to accept");
+        await env.DB.prepare("UPDATE chess SET status = 'playing', updated = ? WHERE id = ?").bind(now(), g.id).run();
+        g.status = "playing";
+        return json(await view());
+      }
+      if (cg[3] === "move" && method === "POST") {
+        const { ply, uci } = await body(req);
+        if (g.status !== "playing") return fail("The game isn't on");
+        if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return fail("Invalid move");
+        if (ply !== moves.length) return fail("Out of turn", 409);
+        if ((ply % 2 === 0 ? g.white : g.black) !== u.id) return fail("Not your turn", 409);
+        moves.push(uci);
+        await env.DB.prepare("UPDATE chess SET moves = ?, updated = ? WHERE id = ? AND moves = ?").bind(moves.join(" "), now(), g.id, g.moves).run();
+        g.moves = moves.join(" ");
+        return json(await view());
+      }
+      if (cg[3] === "end" && method === "POST") {
+        const { winner, reason } = await body(req);
+        if (g.status === "over") return json(await view());
+        if (!["w", "b", null].includes(winner ?? null) || typeof reason !== "string" || reason.length > 30) return fail("Invalid result");
+        g.result = JSON.stringify({ winner: winner ?? null, reason });
+        g.status = "over";
+        await env.DB.prepare("UPDATE chess SET status = 'over', result = ?, updated = ? WHERE id = ?").bind(g.result, now(), g.id).run();
+        return json(await view());
       }
     }
 
