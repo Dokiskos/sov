@@ -173,7 +173,8 @@ test("reactions, typing, play time and the weekly board", async () => {
   assert.deepEqual(st.reactions.map((r) => [r.msg, r.emoji, r.count, r.mine]), [[m.id, "🔥", 2, true]]);
   await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: "🔥" } });
   assert.equal((await call(`/chat-state?scope=d&chat=${b.id}`, { auth: a })).data.reactions[0].count, 1, "pressing again takes it back");
-  assert.equal((await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: "🤡" } })).status, 400);
+  for (const e of ["🤡", "👍🏽", "👨‍👩‍👧", "🇹🇷", "1️⃣"]) assert.equal((await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: e } })).status, 200, e);
+  for (const e of ["lol", "🔥<script>", "", "🔥 x"]) assert.equal((await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: e } })).status, 400, e);
   assert.equal((await call("/react", { auth: c, method: "POST", body: { scope: "d", chat: a.id, msg: m.id, emoji: "🔥" } })).status, 400, "a stranger can't");
   assert.equal((await call(`/chat-state?scope=d&chat=${a.id}`, { auth: c })).status, 400);
 

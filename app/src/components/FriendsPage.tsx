@@ -52,6 +52,7 @@ import { LANG, t } from "../i18n";
 import { playTime } from "../filter";
 import { ClipViewer } from "./ClipViewer";
 import { ChessPage, type OnlineChess } from "./ChessPage";
+import { EmojiPicker, rememberEmoji } from "./EmojiPicker";
 import { avatarUrl, prepareAvatar } from "../avatar";
 import type { Notify } from "./Toast";
 
@@ -622,6 +623,13 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile
   const [extra, setExtra] = useState<{ reactions: Reaction[]; typing: string[] }>({ reactions: [], typing: [] });
   const scope = isGroup ? "g" : "d";
   const lastTyped = useRef(0);
+  // the emoji picker: for the message box ("box") or to react to a message (its id)
+  const [emojiFor, setEmojiFor] = useState<"box" | number | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const react = (msg: number, e: string) => {
+    rememberEmoji(e);
+    chatReact(scope, tid, msg, e).then(pull).catch((er) => notify(t(String(er))));
+  };
   const last = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const fetchMsgs = (after: number) => (isGroup ? groupMessages(tid, after) : chatMessages(tid, after));
@@ -776,11 +784,24 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile
                 )}
                 <span className="dc-react-bar" role="group" aria-label={t("React")}>
                   {EMOJIS.map((e) => (
-                    <button key={e} aria-label={t("React {emoji}", { emoji: e })} onClick={() => chatReact(scope, tid, m.id, e).then(pull).catch((er) => notify(t(String(er))))}>
+                    <button key={e} aria-label={t("React {emoji}", { emoji: e })} onClick={() => react(m.id, e)}>
                       {e}
                     </button>
                   ))}
+                  <button className="dc-react-more" aria-label={t("More reactions")} title={t("More reactions")} onClick={() => setEmojiFor(m.id)}>
+                    +
+                  </button>
                 </span>
+                {emojiFor === m.id && (
+                  <EmojiPicker
+                    className="for-react"
+                    onClose={() => setEmojiFor(null)}
+                    onPick={(e) => {
+                      setEmojiFor(null);
+                      react(m.id, e);
+                    }}
+                  />
+                )}
                 {m.kind === "text" && <p>{m.text}</p>}
                 {m.kind === "invite" && m.invite && <InviteCard inv={m.invite} mine={m.mine} notify={notify} />}
                 {m.kind === "chess" && m.chess && (
@@ -887,6 +908,7 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile
           </span>
         )}
         <input
+          ref={input}
           maxLength={2000}
           placeholder={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
           aria-label={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
@@ -900,6 +922,26 @@ function Chat({ me, target, friends, notify, onRead, onLeave, onChess, onProfile
             }
           }}
         />
+        <button type="button" className="dc-plus" aria-label={t("Emoji")} title={t("Emoji")} onClick={() => setEmojiFor(emojiFor === "box" ? null : "box")}>
+          <span className="dc-emoji-ico">😊</span>
+        </button>
+        {emojiFor === "box" && (
+          <EmojiPicker
+            className="for-box"
+            onClose={() => setEmojiFor(null)}
+            onPick={(e) => {
+              // in at the cursor, which stays after it
+              const el = input.current;
+              const at = el?.selectionStart ?? text.length;
+              const next = text.slice(0, at) + e + text.slice(el?.selectionEnd ?? at);
+              setText(next);
+              requestAnimationFrame(() => {
+                el?.focus();
+                el?.setSelectionRange(at + e.length, at + e.length);
+              });
+            }}
+          />
+        )}
         <button className="dc-sendbtn" aria-label={t("Send")} disabled={!text.trim()}>
           <Ico d={ICON.send} />
         </button>

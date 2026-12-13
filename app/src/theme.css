@@ -1416,3 +1416,21 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .wr-stats b { font-size: 20px; color: #fff; }
 .wr-actions { display: flex; gap: 10px; margin-top: 16px; pointer-events: auto; }
 .wr-actions .btn-primary, .wr-actions .btn { padding: 12px 22px; font-size: 15px; border-radius: 12px; }
+
+/* emoji picker */
+.emoji-picker { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 352px; height: 380px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.85); animation: pop 0.15s ease-out; }
+.emoji-picker.for-box { right: 44px; bottom: calc(100% + 8px); }
+.emoji-picker.for-react { right: 18px; top: 20px; }
+.emoji-search { margin: 10px 10px 6px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); color: var(--ink); font-size: 14px; outline: none; }
+.emoji-search:focus { border-color: color-mix(in srgb, var(--brand) 60%, transparent); }
+.emoji-tabs { display: flex; gap: 2px; padding: 0 8px 6px; border-bottom: 1px solid var(--line); }
+.emoji-tabs button { flex: 1; height: 30px; border-radius: 7px; font-size: 17px; filter: grayscale(0.8); opacity: 0.7; transition: filter 0.15s, opacity 0.15s, background 0.15s; }
+.emoji-tabs button:hover, .emoji-tabs button.on { filter: none; opacity: 1; }
+.emoji-tabs button.on { background: rgba(255, 255, 255, 0.1); }
+.emoji-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(8, 1fr); align-content: start; gap: 2px; padding: 8px; }
+.emoji-grid button { height: 38px; border-radius: 8px; font-size: 24px; line-height: 1; transition: background 0.1s, transform 0.1s; }
+.emoji-grid button:hover { background: rgba(255, 255, 255, 0.1); transform: scale(1.15); }
+.emoji-empty { grid-column: 1 / -1; padding: 30px 10px; text-align: center; font-size: 13px; color: var(--ink-mute); }
+.dc-react-more { font-weight: 700; color: var(--ink-soft) !important; font-size: 18px !important; }
+.dc-emoji-ico { font-size: 19px; filter: grayscale(1) brightness(1.4); transition: filter 0.15s; }
+.dc-plus:hover .dc-emoji-ico { filter: none; }

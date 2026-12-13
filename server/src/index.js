@@ -10,7 +10,9 @@ const ONLINE = 150; // seconds since the last heartbeat
 const MAX_TEXT = 2000;
 const KEEP_MESSAGES = 180 * DAY;
 const MAX_AVATAR = 300 * 1024;
-export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
+/** One emoji (with its skin tone, ZWJ sequence or flag), nothing else. */
+export const isEmoji = (e) =>
+  typeof e === "string" && e.length > 0 && e.length <= 32 && !/[A-Za-z<>"'`\\\s]/.test(e) && /^(\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3)/u.test(e);
 const TYPING = 6; // seconds "is typing" lasts after the last key
 /** Weeks counted from a Monday (1970-01-05), so a week runs Monday to Sunday (UTC). */
 export const weekOf = (t) => Math.floor((t - 4 * DAY) / (7 * DAY));
@@ -357,7 +359,7 @@ export default {
     const chatOk = async (scope, chat) => (scope === "d" ? areFriends(env, u.id, chat) : scope === "g" ? member(env, chat, u.id) : false);
     if (path === "/react" && method === "POST") {
       const { scope, chat, msg, emoji } = await body(req);
-      if (!EMOJIS.includes(emoji) || !Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Invalid reaction");
+      if (!isEmoji(emoji) || !Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Invalid reaction");
       // the message must be in that chat
       const inChat =
         scope === "d"
