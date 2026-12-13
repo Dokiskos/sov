@@ -348,6 +348,7 @@ name = "aurum-minecraft"
 version = "0.1.0"
 dependencies = [
  "aurum-library",
+ "flate2",
  "log",
  "mockito",
  "reqwest 0.12.28",

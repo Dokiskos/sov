@@ -225,6 +225,12 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-server-more { display: flex; flex-direction: column; gap: 4px; }
 .mc-num { width: 84px; }
 .mc-server-local { border-color: var(--line); }
+.mc-server-files li.mc-player { flex-direction: column; align-items: stretch; }
+.mc-player > .link { align-self: flex-start; }
+.mc-player-body { display: flex; flex-direction: column; gap: 6px; color: var(--ink-soft); }
+.mc-player-body p { margin: 0; }
+.mc-items { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.mc-items li { padding: 2px 8px; border-radius: 6px; background: var(--raised); font-size: 12px; border: 0; }
 .mc-server-local > span { color: var(--ink-mute); font-size: 12px; }
 
 /* Servers page */

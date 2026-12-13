@@ -143,6 +143,8 @@ pub fn run() {
             playit::playit_link,
             mcserver::mc_server_start,
             mcserver::mc_server_command,
+            mcserver::mc_server_players,
+            mcserver::mc_server_player_action,
             mcserver::mc_server_stop,
             mcserver::mc_server_new_address,
             mcserver::mc_servers,

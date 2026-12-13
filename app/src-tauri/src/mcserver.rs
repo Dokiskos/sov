@@ -392,6 +392,28 @@ pub fn mc_server_command(id: String, line: String, app: AppHandle) -> Result<(),
     writeln!(w, "{line}").and_then(|_| w.flush()).map_err(|e| e.to_string())
 }
 
+/// Everyone who joined the server's world. A running server is asked to save first, so the
+/// files are fresh.
+#[tauri::command]
+pub async fn mc_server_players(id: String, app: AppHandle) -> Result<Vec<aurum_minecraft::players::PlayerInfo>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if mc_server_command(id.clone(), "save-all".into(), app.clone()).is_ok() {
+            std::thread::sleep(Duration::from_millis(1500));
+        }
+        let dir = dir_of(&app, &id);
+        Ok(aurum_minecraft::players::players(&dir.join(read_settings(&dir).level), &dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Kick, ban, IP-ban, pardon or give an effect: only commands `player_command` builds.
+#[tauri::command]
+pub fn mc_server_player_action(id: String, action: String, name: String, effect: Option<String>, seconds: Option<u32>, level: Option<u8>, app: AppHandle) -> Result<(), String> {
+    let line = aurum_minecraft::players::player_command(&action, &name, effect.as_deref(), seconds.unwrap_or(0), level.unwrap_or(0))?;
+    mc_server_command(id, line, app)
+}
+
 #[tauri::command]
 pub fn mc_server_stop(id: String, app: AppHandle) -> Result<(), String> {
     let sh = app.state::<McServer>().0.clone();

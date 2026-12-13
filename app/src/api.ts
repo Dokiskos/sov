@@ -147,6 +147,25 @@ export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_stat
 export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null, voice: boolean) =>
   invoke<void>("mc_server_start", { id, accept, settings, world, ramMb, voice });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
+export interface McItem { slot: number; id: string; count: number }
+export interface McPlayer {
+  uuid: string;
+  name: string | null;
+  health: number;
+  pos: [number, number, number];
+  dimension: string;
+  /** 0 survival, 1 creative, 2 adventure, 3 spectator */
+  game_mode: number;
+  play_secs: number;
+  last_death: { dimension: string; pos: [number, number, number] } | null;
+  secs_since_death: number | null;
+  inventory: McItem[];
+  ender_chest: McItem[];
+}
+export type PlayerAction = "kick" | "ban" | "ban-ip" | "pardon" | "effect";
+export const mcServerPlayers = (id: string) => invoke<McPlayer[]>("mc_server_players", { id });
+export const mcServerPlayerAction = (id: string, action: PlayerAction, name: string, effect?: string, seconds?: number, level?: number) =>
+  invoke<void>("mc_server_player_action", { id, action, name, effect, seconds, level });
 export type ServerKind = "vanilla" | "fabric" | "forge" | "neo_forge" | "paper";
 export type ServerContent = "mod" | "plugin" | "datapack";
 export interface ServerMeta { id: string; name: string; mc: string; kind: ServerKind; created: number }
