@@ -230,6 +230,7 @@ const TR: Record<string, string> = {
   "New address": "Yeni adres",
   "Get a new address? The current one stops working, so friends will need the new one.": "Yeni adres alınsın mı? Şu anki adres çalışmayı bırakır, arkadaşlarının yenisini kullanması gerekir.",
   "New address: {a}": "Yeni adres: {a}",
+  "playit gave the same address back; try again in a few minutes": "playit aynı adresi geri verdi; birkaç dakika sonra tekrar dene",
   "From this PC": "Bu bilgisayardan",
   "More settings": "Diğer ayarlar",
   "Server description": "Sunucu açıklaması",

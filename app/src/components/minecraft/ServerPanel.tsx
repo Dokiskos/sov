@@ -87,7 +87,7 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
     try {
       await f();
     } catch (e) {
-      notify(String(e));
+      notify(t(String(e)));
     } finally {
       setBusy(false);
     }

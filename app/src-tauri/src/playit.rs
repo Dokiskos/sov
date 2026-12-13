@@ -205,6 +205,7 @@ fn already_gone(error: &str) -> bool {
 pub fn new_address(key: &str) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
     let old = mc_tunnel_ids(&run);
+    let was = tunnel_address(&run, &GAME, &[]);
     for id in &old {
         // playit's list can still show a tunnel it already deleted: that one is gone, as wanted.
         if let Err(e) = call::<Value>("/tunnels/delete", json!({ "tunnel_id": id }), Some(key)) {
@@ -222,7 +223,12 @@ pub fn new_address(key: &str) -> Result<String, String> {
         }
         std::thread::sleep(Duration::from_secs(2));
     }
-    address(key, &GAME, &old)
+    let now = address(key, &GAME, &old)?;
+    // playit may hand a new tunnel the same address: say so instead of claiming a change
+    if was.as_deref() == Some(now.as_str()) {
+        return Err("playit gave the same address back; try again in a few minutes".into());
+    }
+    Ok(now)
 }
 
 /// The public address, making the tunnel the first time. A new tunnel can take a little while to
