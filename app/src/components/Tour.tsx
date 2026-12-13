@@ -33,6 +33,10 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "1.9.8",
+    steps: [{ target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "Host a Terraria server too, and see what's playing in the top bar." }],
+  },
+  {
     version: "1.9.7",
     steps: [{ target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "See your players' inventory, ender chest and last death; kick, ban or give effects." }],
   },

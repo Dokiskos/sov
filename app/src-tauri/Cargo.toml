@@ -1,6 +1,6 @@
 [package]
 name = "aurum-app"
-version = "1.9.7"
+version = "1.9.8"
 description = "Doki Launcher game library"
 authors = ["you"]
 edition = "2024"

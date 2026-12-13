@@ -534,4 +534,5 @@ const TR: Record<string, string> = {
   "Several clip keys, each with its own length up to 20 minutes, a softer sound, and clips by voice.": "Birden fazla klip tuşu, her biri kendi süresiyle (20 dakikaya kadar), daha yumuşak bir ses ve sesle klip alma.",
   "Clips can record your microphone too. Turn it on in Settings.": "Klipler artık mikrofonunu da kaydedebiliyor. Ayarlar'dan aç.",
   "See your players' inventory, ender chest and last death; kick, ban or give effects.": "Oyuncularının envanterini, ender sandığını ve son ölümünü gör; at, banla ya da efekt ver.",
+  "Host a Terraria server too, and see what's playing in the top bar.": "Artık Terraria sunucusu da açabilirsin; çalan şarkıyı üst çubukta gör.",
 };

@@ -1,6 +1,6 @@
 # Sovereign Client — Privacy Policy
 
-Effective: December 8, 2026 · Version 1.8
+Effective: December 13, 2026 · Version 1.9
 
 Sovereign Client ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
@@ -25,6 +25,7 @@ In the `%APPDATA%\Doki Launcher` folder:
 - your Minecraft profiles, their mods and mod history (for undo), and the worlds of servers you start
 - the Stockfish chess engine and its license, once you open Chess
 - the playit.gg program and your playit agent key, once you link playit for a server
+- the Terraria dedicated server and its worlds, once you set up a Terraria server
 - the ffmpeg program and its license, once you turn on Clips, and the temporary clip buffer while recording
 - the Vosk speech recognizer and its English model, once you turn on Clips by voice
 - a log file (`logs\sovereign.log`) of what the app did and any errors, for troubleshooting; it is never sent anywhere
@@ -46,6 +47,8 @@ Only when you use the related feature. Requests to these services are covered by
 | GitHub (official-stockfish/Stockfish releases) | Downloading the Stockfish chess engine the first time you open Chess | No personal information |
 | GitHub (GyanD/codexffmpeg releases) | Downloading the ffmpeg program the first time you turn on Clips | No personal information |
 | GitHub (alphacep/vosk-api releases) and alphacephei.com | Downloading the Vosk speech recognizer and its model the first time you turn on Clips by voice | No personal information; no microphone sound is ever sent |
+| terraria.org | Downloading the official Terraria dedicated server the first time you set up a Terraria server | No personal information |
+| download.microsoft.com | Downloading Microsoft XNA Framework 4.0 (only unpacked next to the Terraria server, never installed) the first time you set up a Terraria server | No personal information |
 | e4mc | A public address for your world, so friends can join (when you open to LAN in the game) | The game traffic of players who join; anyone with the address can try to connect |
 | playit.gg (and its GitHub releases) | Linking your free playit account, its program, and a stable public address for the servers you start | The link request and your playit agent key; the game traffic of players who join; anyone with the address can try to connect |
 | Discord app on your computer (Rich Presence) | Showing on your Discord profile that you use Sovereign and which game you are playing (can be turned off in Settings) | The game's name and when it started, and where in it you are: the Minecraft server's address (never a bare IP address) or the Roblox experience; Discord shares this with people who can see your profile |
@@ -66,7 +69,7 @@ Questions: https://github.com/Dokiskos/sovereign-client/issues
 
 # Sovereign Client — Gizlilik Politikası (Türkçe)
 
-Yürürlük tarihi: 8 Aralık 2026 · Sürüm 1.8
+Yürürlük tarihi: 13 Aralık 2026 · Sürüm 1.9
 
 Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
@@ -91,6 +94,7 @@ Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısı
 - Minecraft profillerin, modları ve mod geçmişi (geri alma için) ve açtığın sunucuların dünyaları
 - Satranç'ı açtığında Stockfish satranç motoru ve lisansı
 - sunucu için playit'i bağladığında playit.gg programı ve playit anahtarın
+- Terraria sunucusu kurduğunda Terraria sunucu programı ve dünyaları
 - Klipler'i açtığında ffmpeg programı ve lisansı; kayıt sürerken geçici klip arabelleği
 - Sesle klip'i açtığında Vosk konuşma tanıyıcı ve İngilizce modeli
 - sorun çözmek için uygulamanın ne yaptığını ve hataları yazan bir günlük dosyası (`logs\sovereign.log`); hiçbir yere gönderilmez
@@ -112,6 +116,8 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | GitHub (official-stockfish/Stockfish sürümleri) | Satranç'ı ilk açtığında Stockfish satranç motorunu indirme | Hiçbir kişisel bilgi |
 | GitHub (GyanD/codexffmpeg sürümleri) | Klipler'i ilk açtığında ffmpeg programını indirme | Hiçbir kişisel bilgi |
 | GitHub (alphacep/vosk-api sürümleri) ve alphacephei.com | Sesle klip'i ilk açtığında Vosk konuşma tanıyıcıyı ve modelini indirme | Hiçbir kişisel bilgi; mikrofon sesi asla gönderilmez |
+| terraria.org | Terraria sunucusunu ilk kurduğunda resmi Terraria sunucu programını indirme | Hiçbir kişisel bilgi |
+| download.microsoft.com | Terraria sunucusunu ilk kurduğunda Microsoft XNA Framework 4.0'ı indirme (yalnızca sunucunun yanına açılır, sisteme kurulmaz) | Hiçbir kişisel bilgi |
 | e4mc | Arkadaşlarının girebilmesi için dünyana herkese açık bir adres (oyunda LAN'a açtığında) | Bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | playit.gg (ve GitHub'daki sürümleri) | Ücretsiz playit hesabını bağlama, programı ve başlattığın sunucular için sabit, herkese açık bir adres | Bağlama isteği ve playit anahtarın; bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | Bilgisayarındaki Discord uygulaması (Rich Presence) | Discord profilinde Sovereign'i kullandığını ve hangi oyunu oynadığını göstermek (Ayarlar'dan kapatılabilir) | Oyunun adı, başlama zamanı ve oyunda nerede olduğun: Minecraft sunucusunun adresi (çıplak IP adresi asla) ya da Roblox deneyimi. Discord bunu profilini görebilen kişilere gösterir |
