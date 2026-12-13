@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSettings, onClipSaved, type ClipFile, type ClipSettings } from "../api";
+import { clipCut, clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSettings, onClipSaved, type ClipFile, type ClipSettings } from "../api";
 import { LANG, t } from "../i18n";
 import type { Notify } from "./Toast";
 import { ClipViewer } from "./ClipViewer";
@@ -120,6 +120,16 @@ export function ClipsPage({ notify, onFriends }: { notify: Notify; onFriends?: (
           onFolder={() => open(playing.path)}
           onDelete={() => remove(playing)}
           onShare={() => setSharing(playing)}
+          onCut={async (start, end, gif) => {
+            try {
+              const out = await clipCut(playing.path, start, end, gif);
+              notify(gif ? t("GIF saved next to the clip") : t("Cut saved as a new clip"), "info");
+              if (gif) open(out);
+              else load();
+            } catch (e) {
+              notify(t(String(e)));
+            }
+          }}
         />
       )}
       {sharing && <ShareDialog clip={sharing} notify={notify} onClose={() => setSharing(null)} onFriends={() => onFriends?.()} />}

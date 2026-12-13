@@ -760,6 +760,64 @@ pub fn clip_rename(path: String, name: String, app: AppHandle) -> Result<String,
     Ok(to.to_string_lossy().into_owned())
 }
 
+/// The longest GIF: they grow fast.
+const GIF_MAX: f64 = 15.0;
+
+/// A free name next to `p`: "<stem><tag>.<ext>", then "(2)", "(3)"…
+fn beside(p: &Path, tag: &str, ext: &str) -> PathBuf {
+    let stem = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Clip".into());
+    let mut out = p.with_file_name(format!("{stem}{tag}.{ext}"));
+    let mut n = 2;
+    while out.exists() {
+        out = p.with_file_name(format!("{stem}{tag} ({n}).{ext}"));
+        n += 1;
+    }
+    out
+}
+
+/// The ffmpeg arguments for a cut (`start`..`end` seconds) of `input` into `out`: an MP4 without
+/// re-encoding (it starts on the key frame at or before `start`, at most a second earlier), or a GIF.
+fn cut_args(input: &Path, out: &Path, start: f64, end: f64, gif: bool) -> Result<Vec<String>, String> {
+    if !(start.is_finite() && end.is_finite() && start >= 0.0 && end > start + 0.2 && end <= 4.0 * 3600.0) {
+        return Err("Pick a start and an end".into());
+    }
+    if gif && end - start > GIF_MAX + 0.01 {
+        return Err("A GIF can be up to 15 seconds".into());
+    }
+    let mut a: Vec<String> = ["-hide_banner", "-loglevel", "error", "-y", "-ss", &format!("{start:.3}"), "-i"].map(String::from).to_vec();
+    a.push(input.to_string_lossy().into_owned());
+    a.extend(["-t".into(), format!("{:.3}", end - start)]);
+    if gif {
+        a.extend(["-vf", "fps=15,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer", "-loop", "0"].map(String::from));
+    } else {
+        a.extend(["-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart"].map(String::from));
+    }
+    a.push(out.to_string_lossy().into_owned());
+    Ok(a)
+}
+
+/// Saves a part of a clip as a new clip (or a GIF) beside it; returns the new file.
+#[tauri::command]
+pub async fn clip_cut(path: String, start: f64, end: f64, gif: bool, app: AppHandle) -> Result<String, String> {
+    let input = clip_path(&app, &path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let exe = ffmpeg_exe(&app)?;
+        let out = if gif { beside(&input, "", "gif") } else { beside(&input, " (cut)", "mp4") };
+        let ok = command(&exe).args(cut_args(&input, &out, start, end, gif)?).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().map_err(|e| e.to_string())?.success();
+        if !ok || !out.is_file() {
+            let _ = std::fs::remove_file(&out);
+            return Err("The clip could not be cut".into());
+        }
+        let p = out.to_string_lossy().into_owned();
+        if !gif {
+            let _ = app.emit("clip-saved", &p);
+        }
+        Ok(p)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[repr(C)]
 struct FileOp {
     hwnd: isize,
@@ -828,6 +886,17 @@ pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cuts_are_checked_and_gifs_short() {
+        let (i, o) = (Path::new("C:/c/a.mp4"), Path::new("C:/c/b.mp4"));
+        let a = cut_args(i, o, 5.0, 12.5, false).unwrap();
+        assert!(a.windows(2).any(|w| w == ["-ss", "5.000"]) && a.windows(2).any(|w| w == ["-t", "7.500"]) && a.contains(&"copy".to_string()));
+        assert!(cut_args(i, o, 0.0, 20.0, true).is_err(), "a GIF over 15 s");
+        assert!(cut_args(i, o, 0.0, 10.0, true).unwrap().iter().any(|x| x.contains("palettegen")));
+        assert!(cut_args(i, o, 8.0, 3.0, false).is_err());
+        assert!(cut_args(i, o, f64::NAN, 3.0, false).is_err());
+    }
 
     #[test]
     fn pick_goes_back_by_time_and_stops_at_a_gap_or_the_wrap() {

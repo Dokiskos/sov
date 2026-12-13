@@ -25,10 +25,14 @@ interface Props {
   onFolder?: () => void;
   onDelete?: () => void;
   onShare?: () => void;
+  /** saves start..end (seconds) as a new clip, or as a GIF */
+  onCut?: (start: number, end: number, gif: boolean) => Promise<void>;
 }
 
 /** A clip, full size: our own controls (scrub, speed, volume, fullscreen) and the keyboard. */
-export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder, onDelete, onShare }: Props) {
+export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder, onDelete, onShare, onCut }: Props) {
+  const [cut, setCut] = useState<{ a: number; b: number } | null>(null);
+  const [cutting, setCutting] = useState<"" | "clip" | "gif">("");
   const v = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
@@ -101,6 +105,11 @@ export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder,
           <b title={clip.name}>{clip.name}</b>
           <small>{meta}</small>
         </div>
+        {onCut && !cut && (
+          <button className="clipv-btn" aria-label={t("Cut")} title={t("Cut")} onClick={() => setCut({ a: 0, b: Math.min(dur, 30) || dur })}>
+            {icon("M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12")}
+          </button>
+        )}
         {onShare && (
           <button className="clipv-share" onClick={onShare}>
             {icon("M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5")}
@@ -132,7 +141,12 @@ export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder,
           onDoubleClick={full}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => {
+            const now = e.currentTarget.currentTime;
+            // while cutting, the chosen part plays in a loop
+            if (cut && (now >= cut.b || now < cut.a - 0.25)) e.currentTarget.currentTime = cut.a;
+            setTime(now);
+          }}
           onLoadedMetadata={(e) => {
             setDur(e.currentTarget.duration);
             e.currentTarget.volume = vol;
@@ -206,6 +220,56 @@ export function ClipViewer({ clip, index, count, meta, onNav, onClose, onFolder,
           </div>
         </div>
       </div>
+      {cut && onCut && (
+        <div className="clipv-cut" role="group" aria-label={t("Cut")}>
+          <div className="clipv-cut-track" style={{ "--a": `${(cut.a / (dur || 1)) * 100}%`, "--b": `${(cut.b / (dur || 1)) * 100}%` } as React.CSSProperties}>
+            <input
+              type="range"
+              min={0}
+              max={dur || 0}
+              step={0.1}
+              value={cut.a}
+              aria-label={t("Start")}
+              onChange={(e) => {
+                const a = Math.min(Number(e.target.value), cut.b - 0.5);
+                setCut({ ...cut, a });
+                seek(a);
+              }}
+            />
+            <input
+              type="range"
+              min={0}
+              max={dur || 0}
+              step={0.1}
+              value={cut.b}
+              aria-label={t("End")}
+              onChange={(e) => {
+                const b = Math.max(Number(e.target.value), cut.a + 0.5);
+                setCut({ ...cut, b });
+                seek(Math.max(cut.a, b - 1.5));
+              }}
+            />
+          </div>
+          <div className="clipv-row">
+            <span className="clipv-time">
+              {fmt(cut.a)} – {fmt(cut.b)} · {(cut.b - cut.a).toFixed(1)} s
+            </span>
+            <span className="clipv-spacer" />
+            <button className="btn" disabled={!!cutting} onClick={() => setCut(null)}>{t("Cancel")}</button>
+            <button
+              className="btn"
+              disabled={!!cutting || cut.b - cut.a > 15}
+              title={cut.b - cut.a > 15 ? t("A GIF can be up to 15 seconds") : undefined}
+              onClick={() => (setCutting("gif"), onCut(cut.a, cut.b, true).finally(() => setCutting("")))}
+            >
+              {cutting === "gif" ? t("Making the GIF…") : t("Save as GIF")}
+            </button>
+            <button className="btn-primary" disabled={!!cutting} onClick={() => (setCutting("clip"), onCut(cut.a, cut.b, false).then(() => setCut(null)).finally(() => setCutting("")))}>
+              {cutting === "clip" ? t("Saving…") : t("Save clip")}
+            </button>
+          </div>
+        </div>
+      )}
       {count > 1 && <p className="clipv-count">{index + 1} / {count}</p>}
     </div>,
     document.body,
