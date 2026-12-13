@@ -33,6 +33,15 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.0.0",
+    steps: [
+      { target: ".wordmark", title: "Welcome to SOV", body: "Sovereign Client is now SOV, by Sovereign. Same app, new name, a lot more inside." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Your Spotify in SOV: playlists, liked songs and search, and a playlist that starts with each game. In a game, Ctrl+Alt+M shows what's playing." },
+      { target: '[data-tour="minigames"]', page: "minigames", title: "Minigames", body: "Chess moved here with a new look: a green board, sliding pieces and a game-over card. More games will join it." },
+      { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "A new player for your clips: big screen, scrubbing, speed, and arrows between clips." },
+    ],
+  },
+  {
     version: "1.9.8",
     steps: [{ target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "Host a Terraria server too, and see what's playing in the top bar." }],
   },

@@ -6,7 +6,9 @@ test("first run gets the tour, an update what's new, then nothing", () => {
   expect(stepsToShow(null)).toEqual({ steps: TOUR, fresh: false });
   const since = stepsToShow("1.8.0");
   expect(since?.fresh).toBe(true);
-  expect(since?.steps).toEqual(WHATS_NEW.flatMap((w) => w.steps)); // every version since
+  // every version since, up to this build's (a note written ahead for the next release waits)
+  const upTo = (v: string) => v.split(".").map(Number).reduce((acc, n, i) => acc || n - Number(VERSION.split(".")[i]), 0) <= 0;
+  expect(since?.steps).toEqual(WHATS_NEW.filter((w) => upTo(w.version)).flatMap((w) => w.steps));
   expect(stepsToShow("1.9.7")?.steps).toEqual(WHATS_NEW.filter((w) => w.version === "1.9.8").flatMap((w) => w.steps));
   expect(stepsToShow(VERSION)).toBeNull();
 });
