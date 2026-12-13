@@ -32,3 +32,14 @@ No ads, no accounts, no telemetry. See the [Privacy Policy](PRIVACY.md) and [Ter
 ## Not affiliated
 
 Sovereign Client is not affiliated with Mojang, Microsoft, CurseForge, Overwolf, Modrinth, Valve, Epic Games, Discord or any other platform it supports.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers: [Dokiskos](https://github.com/Dokiskos)
+- Approvers: [Dokiskos](https://github.com/Dokiskos)
+
+Every release is built from this repository on GitHub Actions, and each signing request is approved by hand.
+
+Privacy: see the [Privacy Policy](PRIVACY.md). SOV does not send information to other networked systems unless the user asks for it.
