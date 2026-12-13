@@ -509,4 +509,5 @@ const TR: Record<string, string> = {
   "Save the last seconds of a game with one key, then watch, rename or delete them here.": "Bir oyunun son saniyelerini tek tuşla kaydet; burada izle, yeniden adlandır ya da sil.",
   "Several clip keys, each with its own length up to 20 minutes, a softer sound, and clips by voice.": "Birden fazla klip tuşu, her biri kendi süresiyle (20 dakikaya kadar), daha yumuşak bir ses ve sesle klip alma.",
   "Clips can record your microphone too. Turn it on in Settings.": "Klipler artık mikrofonunu da kaydedebiliyor. Ayarlar'dan aç.",
+  "See your players' inventory, ender chest and last death; kick, ban or give effects.": "Oyuncularının envanterini, ender sandığını ve son ölümünü gör; at, banla ya da efekt ver.",
 };
