@@ -473,7 +473,8 @@ select.input option { background: var(--raised); color: var(--ink); }
   --accent: #9b6bff;
   position: relative;
   flex-shrink: 0;
-  height: 330px;
+  /* a big banner on a big window, never most of a small one: the games below need the room */
+  height: clamp(220px, 36vh, 380px);
   margin: 14px var(--pad) 0;
   border-radius: 14px;
   overflow: hidden;
@@ -585,6 +586,9 @@ select.input option { background: var(--raised); color: var(--ink); }
 }
 .card:hover { transform: translateY(-4px) scale(1.015); filter: brightness(1.1); box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--accent) 70%, transparent); }
 .card.sel { outline: 2px solid #fff; outline-offset: 2px; }
+/* the name slides up on hover (the art's logo can be hard to read or missing) */
+.card-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+.card:hover .card-name, .card.sel .card-name, .card:focus-visible .card-name { opacity: 1; transform: none; }
 .card:focus-visible { outline-color: var(--brand); }
 .card-logo {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
