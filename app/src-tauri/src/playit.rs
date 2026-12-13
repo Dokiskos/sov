@@ -28,7 +28,7 @@ pub struct Tunnel {
     by_name: bool,
 }
 
-pub const GAME: Tunnel = Tunnel { tunnel_type: "minecraft-java", port_type: "tcp", port: 25565, name: "Sovereign Client", by_name: false };
+pub const GAME: Tunnel = Tunnel { tunnel_type: "minecraft-java", port_type: "tcp", port: 25565, name: "SOV", by_name: false };
 /// Simple Voice Chat's UDP port: playit's own type for it (its site's id, 2026-12-08). The
 /// Bedrock type the app used before passes only Bedrock's RakNet packets, so voice never got through.
 /// A Terraria server's TCP port, as playit's own "terraria" type.
@@ -131,7 +131,7 @@ pub async fn playit_link(app: AppHandle) -> Result<(), String> {
 fn link(app: &AppHandle) -> Result<(), String> {
     install_daemon(app)?;
     let code = claim_code();
-    let setup = || call::<String>("/claim/setup", json!({ "code": code, "agent_type": "self-managed", "version": "Sovereign Client" }), None);
+    let setup = || call::<String>("/claim/setup", json!({ "code": code, "agent_type": "self-managed", "version": "SOV" }), None);
     setup()?;
     let url = format!("https://playit.gg/claim/{code}");
     Command::new("explorer.exe").arg(&url).spawn().map_err(|e| e.to_string())?;

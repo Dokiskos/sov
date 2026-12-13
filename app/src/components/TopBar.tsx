@@ -26,7 +26,8 @@ export function TopBar({ query, onQuery, profile, half, onHalf }: Props) {
   return (
     <header className="top" data-tauri-drag-region>
       <span className="wordmark">
-        <b>SOVEREIGN</b> CLIENT
+        <b>SOV</b>
+        <small>by Sovereign</small>
       </span>
       <div className="halves" role="radiogroup" aria-label={t("Mode")}>
         {HALVES.map((h) => (

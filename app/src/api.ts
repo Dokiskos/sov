@@ -48,7 +48,7 @@ export interface ClipSettings {
   /** "games": launched from Sovereign; "screen": always; "app": while `app` runs */
   source: "games" | "screen" | "app";
   app: string | null;
-  /** null: Videos\Sovereign Client */
+  /** null: Videos\SOV */
   dir: string | null;
   /** chime when a clip is saved, at volume 0–100 */
   sound: boolean;
@@ -297,7 +297,7 @@ export const trStop = () => invoke<void>("tr_stop");
 export const trCommand = (line: string) => invoke<void>("tr_command", { line });
 export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
-export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });
+export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------
 

@@ -148,8 +148,8 @@ const TR: Record<string, string> = {
   Appearance: "Görünüm",
   Language: "Dil",
   "While playing": "Oyun sırasında",
-  "Hide Sovereign Client when a game starts": "Oyun başlayınca Sovereign Client'ı gizle",
-  "Reopen Sovereign Client when the game closes": "Oyun kapanınca Sovereign Client'ı yeniden aç",
+  "Hide SOV when a game starts": "Oyun başlayınca SOV'u gizle",
+  "Reopen SOV when the game closes": "Oyun kapanınca SOV'u yeniden aç",
   "Show the game on Discord": "Oyunu Discord'da göster",
   Startup: "Başlangıç",
   "Start with Windows": "Windows ile başlat",
@@ -173,7 +173,7 @@ const TR: Record<string, string> = {
   "Downloading {v}…": "{v} indiriliyor…",
   "Update ready": "Güncelleme hazır",
   "Update failed": "Güncelleme başarısız",
-  "Sovereign Client {v} is ready": "Sovereign Client {v} hazır",
+  "SOV {v} is ready": "SOV {v} hazır",
   "Restart to update": "Güncellemek için yeniden başlat",
   Later: "Sonra",
   // FPS profiles
@@ -203,8 +203,8 @@ const TR: Record<string, string> = {
   Remove: "Kaldır",
   // minecraft
   "The official Minecraft Launcher will open; press Play there": "Resmî Minecraft Launcher açılacak; oradan Oyna'ya bas",
-  "Minecraft Launcher was installed but could not be found; try restarting Sovereign Client":
-    "Minecraft Launcher kuruldu ama bulunamadı; Sovereign Client'ı yeniden başlatmayı dene",
+  "Minecraft Launcher was installed but could not be found; try restarting SOV":
+    "Minecraft Launcher kuruldu ama bulunamadı; SOV'u yeniden başlatmayı dene",
   'Delete the "{name}" profile and all its files (including worlds)? This cannot be undone.':
     '"{name}" profili ve bütün dosyaları (dünyalar dahil) silinsin mi? Bu geri alınamaz.',
   "Profile deleted": "Profil silindi",
@@ -216,8 +216,8 @@ const TR: Record<string, string> = {
   "Launcher installed. Sign in with your Microsoft account the first time it opens.":
     "Launcher kuruldu. İlk açılışta Microsoft hesabınla giriş yap.",
   "Minecraft Launcher is not installed": "Minecraft Launcher kurulu değil",
-  "Sovereign Client can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the Microsoft license terms for the Minecraft Launcher.":
-    "Sovereign Client, Microsoft'un resmî ve ücretsiz Minecraft Launcher'ını senin için kurabilir. Kurarak Minecraft Launcher için Microsoft lisans koşullarını kabul etmiş olursun.",
+  "SOV can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the Microsoft license terms for the Minecraft Launcher.":
+    "SOV, Microsoft'un resmî ve ücretsiz Minecraft Launcher'ını senin için kurabilir. Kurarak Minecraft Launcher için Microsoft lisans koşullarını kabul etmiş olursun.",
   "Installing Minecraft Launcher…": "Minecraft Launcher kuruluyor…",
   Cancel: "İptal",
   Install: "Kur",
@@ -471,11 +471,11 @@ const TR: Record<string, string> = {
   "Profile name can be at most 64 characters": "Profil adı en fazla 64 karakter olabilir",
   "Profile name must be 1–64 characters": "Profil adı 1-64 karakter olmalı",
   "Profile not found": "Profil bulunamadı",
-  "This is Sovereign Client itself": "Bu Sovereign Client'ın kendisi",
+  "This is SOV itself": "Bu SOV'un kendisi",
   "Profile setup is not complete": "Profil kurulumu tamamlanmadı",
   "RAM must be between 1024 and 65536 MB": "RAM 1024 ile 65536 MB arasında olmalı",
   "Setup info not found; delete the profile and create it again": "Kurulum bilgisi bulunamadı; profili silip yeniden oluştur",
-  "Sovereign Client version not found": "Sovereign Client sürümü bulunamadı",
+  "SOV version not found": "SOV sürümü bulunamadı",
   "The update download is damaged (checksum mismatch).": "İndirilen güncelleme bozuk (sağlama uyuşmuyor).",
   "The update key is invalid.": "Güncelleme anahtarı geçersiz.",
   "The update signature is invalid.": "Güncelleme imzası geçersiz.",
@@ -491,7 +491,7 @@ const TR: Record<string, string> = {
   "Play bots from easy to master and review your games move by move.": "Kolaydan ustaya botlarla oyna, oyunlarını hamle hamle incele.",
   "Games and Minecraft": "Oyunlar ve Minecraft",
   "Switch between your games and Minecraft here.": "Oyunların ile Minecraft arasında buradan geçiş yap.",
-  "Minecraft with mods and modpacks, each in its own profile. Sovereign Client is tuned for FPS.": "Modlu Minecraft ve mod paketleri, her biri kendi profilinde. Sovereign Client FPS için ayarlı.",
+  "Minecraft with mods and modpacks, each in its own profile. SOV is tuned for FPS.": "Modlu Minecraft ve mod paketleri, her biri kendi profilinde. SOV FPS için ayarlı.",
   "A free Minecraft server on this PC that friends can join.": "Bu bilgisayarda arkadaşlarının girebileceği ücretsiz bir Minecraft sunucusu.",
   "Updates, Discord status, language and more.": "Güncellemeler, Discord durumu, dil ve dahası.",
   "Make your own Minecraft server: Vanilla, Fabric, Forge, NeoForge or Paper, with mods, plugins, datapacks and one-switch voice chat.": "Kendi Minecraft sunucunu kur: Vanilla, Fabric, Forge, NeoForge ya da Paper; modlar, eklentiler, veri paketleri ve tek tuşla sesli sohbet.",

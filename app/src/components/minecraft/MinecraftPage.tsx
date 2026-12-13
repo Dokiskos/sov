@@ -115,7 +115,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     } catch (e) {
       if (e !== LAUNCHER_MISSING) notify(String(e));
       else if (!retried) setMissing(p);
-      else notify(t("Minecraft Launcher was installed but could not be found; try restarting Sovereign Client"));
+      else notify(t("Minecraft Launcher was installed but could not be found; try restarting SOV"));
     }
   }
 
@@ -238,7 +238,7 @@ function InstallLauncherModal({ onClose, onInstalled }: { onClose: () => void; o
       <div className="mc-modal mc-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mc-launcher-title">
         <h1 id="mc-launcher-title">{t("Minecraft Launcher is not installed")}</h1>
         <p className="mc-modal-sub">
-          {t("Sovereign Client can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the Microsoft license terms for the Minecraft Launcher.")}
+          {t("SOV can install Microsoft's official, free Minecraft Launcher for you. By installing it you accept the Microsoft license terms for the Minecraft Launcher.")}
         </p>
         {installing && <p role="status">{t("Installing Minecraft Launcher…")}</p>}
         {error && <p className="mc-modal-error" role="alert">{error}</p>}

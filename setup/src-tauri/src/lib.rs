@@ -15,5 +15,5 @@ pub fn run() {
             commands::close
         ])
         .run(tauri::generate_context!())
-        .expect("Sovereign Client Setup failed to start");
+        .expect("SOV Setup failed to start");
 }

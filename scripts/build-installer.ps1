@@ -15,6 +15,6 @@ try { cargo build --release -p doki-setup --features custom-protocol; if ($LASTE
 
 $out = Join-Path (Split-Path $aurum -Parent) 'kurulum'
 New-Item -ItemType Directory -Force $out | Out-Null
-$dest = "$out/Sovereign Client Setup $version.exe"
+$dest = "$out/SOV Setup $version.exe"
 Copy-Item "$env:CARGO_TARGET_DIR/release/doki-setup.exe" $dest -Force
 "{0}  ({1:N1} MB)" -f $dest, ((Get-Item $dest).Length / 1MB)

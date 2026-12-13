@@ -746,7 +746,7 @@ pub fn open_folder(id: String, state: State<SharedState>) -> Result<(), String> 
 #[tauri::command]
 pub fn add_manual_game(exe_path: String, app: AppHandle, state: State<SharedState>) -> Result<Game, String> {
     if std::env::current_exe().is_ok_and(|me| in_own_folder(Path::new(&exe_path), &me)) {
-        return Err("This is Sovereign Client itself".into());
+        return Err("This is SOV itself".into());
     }
     let (game, games, scanning, r) = {
         let mut s = lock(&state)?;

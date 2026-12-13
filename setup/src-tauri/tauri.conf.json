@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sovereign Client Setup",
+  "productName": "SOV Setup",
   "version": "1.9.8",
   "identifier": "com.dokilauncher.setup",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Sovereign Client Setup",
+        "title": "SOV Setup",
         "width": 404,
         "height": 520,
         "decorations": false,

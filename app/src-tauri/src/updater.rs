@@ -185,7 +185,7 @@ fn set_status(app: &AppHandle, state: &'static str, version: Option<String>, mes
 fn blocked(app: &AppHandle) -> Option<&'static str> {
     // A poisoned lock counts as running: never risk updating under a game.
     if app.state::<SharedState>().lock().map(|s| s.running.is_some()).unwrap_or(true) {
-        return Some("A game is running. The update installs when you quit Sovereign Client after playing.");
+        return Some("A game is running. The update installs when you quit SOV after playing.");
     }
     if app.state::<McState>().is_busy() {
         return Some("Minecraft is still being set up. Try again when it is done.");

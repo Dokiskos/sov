@@ -1045,3 +1045,8 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
   .settings:not(.chess):not(.minigames):not(.clips) > .set-card { max-width: none; break-inside: avoid; }
   .settings:not(.chess):not(.minigames):not(.clips) > .set-card:first-of-type { column-span: all; }
 }
+
+/* SOV, by Sovereign */
+.wordmark { display: inline-flex; align-items: baseline; gap: 8px; }
+.wordmark b { font-size: 20px; letter-spacing: 0.18em; }
+.wordmark small { font: 600 10.5px var(--body, system-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }

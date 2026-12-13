@@ -142,7 +142,7 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                 <li key={m.project_id} className={m.enabled ? "" : "off"}>
                   <span className="mc-mod-name" title={m.file_name}>{name}</span>
                   {m.bundled ? (
-                    <span className="mc-badge">Sovereign Client</span>
+                    <span className="mc-badge">SOV</span>
                   ) : (
                     <button
                       className="mc-x"

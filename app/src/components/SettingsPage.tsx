@@ -293,8 +293,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
       <section className="set-card">
         <h2 className="field-label">{t("While playing")}</h2>
-        {toggle("hide_on_launch", t("Hide Sovereign Client when a game starts"), "hide")}
-        {toggle("restore_on_exit", t("Reopen Sovereign Client when the game closes"), "reopen")}
+        {toggle("hide_on_launch", t("Hide SOV when a game starts"), "hide")}
+        {toggle("restore_on_exit", t("Reopen SOV when the game closes"), "reopen")}
         {toggle("discord_rpc", t("Show the game on Discord"), "discord")}
       </section>
 

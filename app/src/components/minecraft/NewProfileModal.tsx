@@ -67,7 +67,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Sovereign Client versions, or every release for a scratch profile.
+  // SOV versions, or every release for a scratch profile.
   const needVersions = step === 2 && (kind === "doki_client" || origin === "scratch");
   useEffect(() => {
     if (!needVersions) return;
@@ -171,7 +171,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   }
 
   const types: [Kind | "rust", string][] = [
-    ["doki_client", "Sovereign Client"],
+    ["doki_client", "SOV"],
     ["custom", t("Custom")],
     ["rust", "Rust"],
   ];
@@ -189,7 +189,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "Sovereign Client" : t("Custom")}`}</h1>
+        <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
 
         {step === 1 && (
           <div className="mc-types">

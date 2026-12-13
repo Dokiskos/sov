@@ -80,11 +80,16 @@ fn settings(app: &AppHandle) -> Result<ClipSettings, String> {
     Ok(s.store.clips.clone())
 }
 
-/// The clips folder: the chosen one, else Videos\Sovereign Client.
+/// The clips folder: the chosen one, else Videos\SOV (Videos\Sovereign Client where clips were
+/// saved before the rename, so they stay in one place).
 pub fn out_dir(app: &AppHandle, c: &ClipSettings) -> Result<PathBuf, String> {
     match &c.dir {
         Some(d) => Ok(d.clone()),
-        None => Ok(app.path().video_dir().map_err(|e| e.to_string())?.join("Sovereign Client")),
+        None => {
+            let videos = app.path().video_dir().map_err(|e| e.to_string())?;
+            let old = videos.join("Sovereign Client");
+            Ok(if old.is_dir() { old } else { videos.join("SOV") })
+        }
     }
 }
 

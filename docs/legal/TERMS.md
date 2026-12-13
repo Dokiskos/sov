@@ -1,8 +1,8 @@
-# Sovereign Client — Terms of Use
+# SOV — Terms of Use
 
 Effective: December 5, 2026 · Version 1.3
 
-By installing or using Sovereign Client ("Sovereign") you agree to these terms.
+By installing or using SOV ("Sovereign") you agree to these terms.
 
 1. **Free to use** for personal use.
 2. **As is.** Sovereign is provided "as is", without warranty of any kind. To the extent permitted by law, the developer is not liable for data loss or other damages arising from its use. Back up your important worlds and files.
@@ -16,11 +16,11 @@ By installing or using Sovereign Client ("Sovereign") you agree to these terms.
 
 ---
 
-# Sovereign Client — Kullanım Koşulları (Türkçe)
+# SOV — Kullanım Koşulları (Türkçe)
 
 Yürürlük tarihi: 5 Aralık 2026 · Sürüm 1.3
 
-Sovereign Client'ı ("Sovereign") kurarak ya da kullanarak bu koşulları kabul etmiş olursun.
+SOV'u ("Sovereign") kurarak ya da kullanarak bu koşulları kabul etmiş olursun.
 
 1. **Ücretsiz kullanım.** Sovereign ücretsizdir. Kişisel kullanım için kurabilir ve kullanabilirsin.
 2. **Olduğu gibi.** Sovereign "olduğu gibi" sunulur. Çalışacağına, hatasız olacağına ya da belirli bir amaca uygun olduğuna dair bir garanti verilmez. Yasaların izin verdiği ölçüde, Sovereign'in kullanımından doğan veri kaybı ya da başka zararlardan geliştirici sorumlu tutulamaz. Önemli dünyalarını ve dosyalarını yedeklemeni öneririz.

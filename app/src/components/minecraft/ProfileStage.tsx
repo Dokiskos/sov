@@ -6,7 +6,7 @@ import { lastPlayedText, playTime } from "../../filter";
 
 /** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
 export function kindTag(p: McProfileView): [string, string] {
-  if (p.kind === "doki_client") return ["SOVEREIGN CLIENT", "doki"];
+  if (p.kind === "doki_client") return ["SOV", "doki"];
   if (p.kind === "rust") return ["RUST", "rust"];
   return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }
@@ -23,7 +23,7 @@ export function packOrigin(p: McProfileView): PackOrigin | null {
   return p.pack_origin ?? (p.from_modpack ? "modrinth" : null);
 }
 
-/** A picture to show: the user's, or Sovereign Client's own art. Other profiles have none of their own. */
+/** A picture to show: the user's, or SOV's own art. Other profiles have none of their own. */
 export function profileArt(p: McProfileView): string | null {
   if (p.art) return artSrc(p.art_src);
   return p.kind === "doki_client" ? sovereignArt : null;

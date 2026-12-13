@@ -1,8 +1,8 @@
-# Sovereign Client — Privacy Policy
+# SOV — Privacy Policy
 
 Effective: December 13, 2026 · Version 1.9
 
-Sovereign Client ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
+SOV ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
 ## In short
 - **No accounts, no ads, no usage tracking (telemetry).**
@@ -13,7 +13,7 @@ Sovereign Client ("Sovereign") is a free game launcher for Windows. This page ex
 - **Installed games:** install records and files of Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net, Xbox, Riot, Roblox and Minecraft.
 - **Profile card:** your Steam display name and avatar from Steam's local files, or your Windows user name if Steam is not installed. Only shown on screen.
 - **Running programs:** to notice when a game you launched has closed. The list is not stored.
-- **Screen and sound (Clips, off unless you turn it on):** while what you chose to record is on screen (a game launched from Sovereign, the whole screen always, or one app while it runs), the last seconds of your main screen and of your PC's sound are kept in a temporary folder that is overwritten as you play and deleted when recording stops. A clip is saved only when you press the clip key, into your clips folder (`Videos\Sovereign Client` unless you choose another). Clips are never uploaded.
+- **Screen and sound (Clips, off unless you turn it on):** while what you chose to record is on screen (a game launched from Sovereign, the whole screen always, or one app while it runs), the last seconds of your main screen and of your PC's sound are kept in a temporary folder that is overwritten as you play and deleted when recording stops. A clip is saved only when you press the clip key, into your clips folder (`Videos\SOV` unless you choose another). Clips are never uploaded.
 - **Microphone (Clips by voice, off unless you turn it on):** while clips are recording, your default microphone is heard by a speech recognizer running on this computer, which only listens for the phrases you set. The microphone sound is not stored, not recorded into clips (unless you also turn on the setting below) and never leaves your computer. A mic sign shows in Sovereign's top bar while it listens.
 - **Microphone in clips ("Record my microphone", off unless you turn it on):** while clips are recording, your default microphone is mixed into the clip sound, so it is in the temporary clip buffer and in the clips you save. Like all clips, it stays on your computer.
 - **Minecraft:** Sovereign adds its profiles to the official Minecraft Launcher's `launcher_profiles.json`, taking a backup before its first change. Sovereign never reads or stores Microsoft or Minecraft account details, passwords or sign-in tokens.
@@ -67,11 +67,11 @@ Questions: https://github.com/Dokiskos/sovereign-client/issues
 
 ---
 
-# Sovereign Client — Gizlilik Politikası (Türkçe)
+# SOV — Gizlilik Politikası (Türkçe)
 
 Yürürlük tarihi: 13 Aralık 2026 · Sürüm 1.9
 
-Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
+SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
 ## Kısaca
 - **Hesap yok, reklam yok, kullanım takibi (telemetri) yok.**
@@ -82,7 +82,7 @@ Sovereign Client ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısı
 - **Kurulu oyunlar:** Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net, Xbox, Riot, Roblox ve Minecraft'ın kurulum kayıtları ve dosyaları okunur.
 - **Profil kartı:** Steam'in bilgisayarındaki dosyalarından kullanıcı adın ve avatarın. Steam yoksa Windows kullanıcı adın. Sadece ekranda gösterilir.
 - **Çalışan programlar:** başlattığın oyunun ne zaman kapandığını anlamak için. Liste kaydedilmez.
-- **Ekran ve ses (Klipler, sen açmadıkça kapalı):** kaydetmeyi seçtiğin şey ekrandayken (Sovereign'den başlattığın bir oyun, her zaman tüm ekran ya da çalıştığı sürece bir uygulama) ana ekranının ve bilgisayarının sesinin son saniyeleri, oynadıkça üzerine yazılan ve kayıt bitince silinen geçici bir klasörde tutulur. Klip yalnızca klip tuşuna bastığında klip klasörüne (başka birini seçmediysen `Videos\Sovereign Client`) kaydedilir. Klipler hiçbir yere yüklenmez.
+- **Ekran ve ses (Klipler, sen açmadıkça kapalı):** kaydetmeyi seçtiğin şey ekrandayken (Sovereign'den başlattığın bir oyun, her zaman tüm ekran ya da çalıştığı sürece bir uygulama) ana ekranının ve bilgisayarının sesinin son saniyeleri, oynadıkça üzerine yazılan ve kayıt bitince silinen geçici bir klasörde tutulur. Klip yalnızca klip tuşuna bastığında klip klasörüne (başka birini seçmediysen `Videos\SOV`) kaydedilir. Klipler hiçbir yere yüklenmez.
 - **Mikrofon (Sesle klip, sen açmadıkça kapalı):** klipler kaydedilirken varsayılan mikrofonun, bu bilgisayarda çalışan ve yalnızca belirlediğin ifadeleri dinleyen bir konuşma tanıyıcıya verilir. Mikrofon sesi saklanmaz, kliplere kaydedilmez (aşağıdaki ayarı da açmadıysan) ve bilgisayarından hiç çıkmaz. Dinlerken Sovereign'in üst çubuğunda bir mikrofon işareti görünür.
 - **Kliplerde mikrofon ("Mikrofonumu da kaydet", sen açmadıkça kapalı):** klipler kaydedilirken varsayılan mikrofonunun sesi klip sesine karıştırılır; bu yüzden geçici klip arabelleğinde ve kaydettiğin kliplerde bulunur. Tüm klipler gibi bilgisayarında kalır.
 - **Minecraft:** resmî Minecraft Launcher'ın `launcher_profiles.json` dosyasına Sovereign profilleri eklenir. İlk değişiklikten önce dosyanın bir yedeği alınır. Sovereign, Microsoft ya da Minecraft hesap bilgilerini, şifreleri veya giriş anahtarlarını okumaz ve saklamaz.

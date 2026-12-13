@@ -41,11 +41,11 @@ pub enum Step {
 
 #[derive(thiserror::Error, Debug)]
 pub enum InstallError {
-    #[error("Sovereign Client is running. Close it and try again.")]
+    #[error("SOV is running. Close it and try again.")]
     InUse,
-    #[error("Sovereign Client is running or the file cannot be accessed. Close it and try again.")]
+    #[error("SOV is running or the file cannot be accessed. Close it and try again.")]
     AccessDenied,
-    #[error("Uninstall stopped: {} is not a Sovereign Client folder.", .0.display())]
+    #[error("Uninstall stopped: {} is not a SOV folder.", .0.display())]
     NotOurDir(PathBuf),
     #[error("Could not write to the install folder: {0}")]
     Io(#[from] io::Error),
@@ -56,9 +56,9 @@ pub enum InstallError {
 const DIR_NAME: &str = "Doki Launcher";
 const EXE: &str = "Doki Launcher.exe";
 const UNINSTALLER: &str = "Uninstall Doki Launcher.exe";
-const LNK: &str = "Sovereign Client.lnk";
-/// Shortcut name before the rename to Sovereign Client; replaced on install, removed on uninstall.
-const OLD_LNK: &str = "Doki Launcher.lnk";
+const LNK: &str = "SOV.lnk";
+/// Shortcut names from before the renames; replaced on install, removed on uninstall.
+const OLD_LNKS: [&str; 2] = ["Doki Launcher.lnk", "Sovereign Client.lnk"];
 
 /// The folder we install into for a folder the user picked: always our own subfolder,
 /// so uninstall never has to touch a folder the user owns.
@@ -117,12 +117,14 @@ pub fn install(
         lnk.create_lnk(d.join(LNK)).map_err(|e| io::Error::other(e.to_string()))?;
     }
     for d in [&paths.start_menu_dir, &paths.desktop_dir] {
-        let _ = std::fs::remove_file(d.join(OLD_LNK)); // a leftover old name is harmless; never fail the install on it
+        for old in OLD_LNKS {
+            let _ = std::fs::remove_file(d.join(old)); // a leftover old name is harmless; never fail the install on it
+        }
     }
 
     progress(Step::Registering, 90);
     reg.write_uninstall(&UninstallEntry {
-        display_name: "Sovereign Client".into(),
+        display_name: "SOV".into(),
         display_version: version.into(),
         publisher: "Sovereign".into(),
         install_location: dir.clone(),
@@ -138,7 +140,7 @@ pub fn install(
 /// whether to refresh the desktop shortcut (only if the user still has it).
 pub fn update_plan(registered: Option<PathBuf>, paths: &Paths) -> (PathBuf, bool) {
     let dir = registered.filter(|d| d.is_absolute()).unwrap_or_else(|| paths.install_dir.clone());
-    (dir, [LNK, OLD_LNK].iter().any(|l| paths.desktop_dir.join(l).is_file()))
+    (dir, std::iter::once(&LNK).chain(&OLD_LNKS).any(|l| paths.desktop_dir.join(l).is_file()))
 }
 
 /// "1.3.1" as numbers; anything else (prereleases included) is None.
@@ -206,7 +208,7 @@ pub struct Uninstalled {
 pub fn uninstall(paths: &Paths, delete_user_data: bool, reg: &dyn Registry) -> Result<Uninstalled, InstallError> {
     let dir = reg.read_install_dir().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| paths.install_dir.clone());
     check_ours(&dir)?;
-    for l in [LNK, OLD_LNK] {
+    for l in std::iter::once(LNK).chain(OLD_LNKS) {
         remove_file_if_exists(paths.start_menu_dir.join(l))?;
         remove_file_if_exists(paths.desktop_dir.join(l))?;
     }
@@ -337,8 +339,8 @@ mod tests {
         assert_eq!(fs::read(p.install_dir.join("Doki Launcher.exe")).unwrap(), b"APP");
         assert_eq!(fs::read(p.install_dir.join("Uninstall Doki Launcher.exe")).unwrap(), b"SETUP");
         assert!(!p.install_dir.join("Doki Launcher.exe.tmp").exists());
-        assert!(p.start_menu_dir.join("Sovereign Client.lnk").is_file());
-        assert!(p.desktop_dir.join("Sovereign Client.lnk").is_file());
+        assert!(p.start_menu_dir.join("SOV.lnk").is_file());
+        assert!(p.desktop_dir.join("SOV.lnk").is_file());
         let e = reg.0.borrow().clone().unwrap();
         assert_eq!(e.display_version, "1.2.3");
         assert_eq!(e.install_location, p.install_dir);
@@ -350,8 +352,8 @@ mod tests {
     fn install_without_desktop_shortcut() {
         let (_t, p, me) = setup();
         run(&p, &me, false, &FakeReg::default(), b"APP").unwrap();
-        assert!(p.start_menu_dir.join("Sovereign Client.lnk").is_file());
-        assert!(!p.desktop_dir.join("Sovereign Client.lnk").exists());
+        assert!(p.start_menu_dir.join("SOV.lnk").is_file());
+        assert!(!p.desktop_dir.join("SOV.lnk").exists());
     }
 
     #[test]
@@ -400,7 +402,7 @@ mod tests {
         fs::set_permissions(&exe, perms.clone()).unwrap();
         let err = run(&p, &me, true, &reg, b"NEW").unwrap_err();
         assert!(matches!(err, InstallError::AccessDenied), "{err:?}");
-        assert_eq!(err.to_string(), "Sovereign Client is running or the file cannot be accessed. Close it and try again.");
+        assert_eq!(err.to_string(), "SOV is running or the file cannot be accessed. Close it and try again.");
         assert!(!p.install_dir.join("Doki Launcher.exe.tmp").exists());
         assert_eq!(fs::read(&exe).unwrap(), b"OLD");
         #[allow(clippy::permissions_set_readonly_false)]
@@ -422,8 +424,8 @@ mod tests {
         let done = uninstall(&p, true, &reg).unwrap();
         assert_eq!(done.dir, p.install_dir);
         assert!(done.user_data_error.is_none());
-        assert!(!p.start_menu_dir.join("Sovereign Client.lnk").exists());
-        assert!(!p.desktop_dir.join("Sovereign Client.lnk").exists());
+        assert!(!p.start_menu_dir.join("SOV.lnk").exists());
+        assert!(!p.desktop_dir.join("SOV.lnk").exists());
         assert!(reg.0.borrow().is_none());
         assert!(!p.user_data_dir.exists());
         assert!(!p.install_dir.exists());
@@ -453,7 +455,7 @@ mod tests {
         reg.0.borrow_mut().as_mut().unwrap().install_location = dir.to_path_buf();
         let err = uninstall(&p, true, &reg).unwrap_err();
         assert!(matches!(err, InstallError::NotOurDir(_)), "{err:?}");
-        assert!(p.start_menu_dir.join("Sovereign Client.lnk").is_file());
+        assert!(p.start_menu_dir.join("SOV.lnk").is_file());
         assert!(p.user_data_dir.join("library.json").is_file());
         assert!(reg.0.borrow().is_some());
     }
@@ -493,7 +495,7 @@ mod tests {
         assert_eq!(update_plan(Some(PathBuf::from("Doki Launcher")), &p).0, p.install_dir);
         // A desktop shortcut the user kept is refreshed; a deleted one is not brought back.
         fs::create_dir_all(&p.desktop_dir).unwrap();
-        fs::write(p.desktop_dir.join("Sovereign Client.lnk"), b"").unwrap();
+        fs::write(p.desktop_dir.join("SOV.lnk"), b"").unwrap();
         assert!(update_plan(None, &p).1);
     }
 
@@ -509,7 +511,7 @@ mod tests {
         assert!(desktop);
         run(&p, &me, desktop, &reg, b"APP").unwrap();
         for d in [&p.desktop_dir, &p.start_menu_dir] {
-            assert!(d.join("Sovereign Client.lnk").is_file());
+            assert!(d.join("SOV.lnk").is_file());
             assert!(!d.join("Doki Launcher.lnk").exists());
         }
     }

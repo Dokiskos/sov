@@ -34,7 +34,7 @@ pub fn run() {
         logger.target(env_logger::Target::Pipe(Box::new(f)));
     }
     logger.format_timestamp_secs().init();
-    log::info!("Sovereign Client {} started", env!("CARGO_PKG_VERSION"));
+    log::info!("SOV {} started", env!("CARGO_PKG_VERSION"));
     // Release builds abort on panic: write what happened first.
     std::panic::set_hook(Box::new(|info| log::error!("crash: {info}")));
     tauri::Builder::default()
@@ -91,10 +91,10 @@ pub fn run() {
                 window_geom: None,
             }));
 
-            let show = MenuItem::with_id(app, "show", "Show Sovereign Client", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show SOV", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("Sovereign Client")
+                .tooltip("SOV")
                 .menu(&Menu::with_items(app, &[&show, &quit])?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {

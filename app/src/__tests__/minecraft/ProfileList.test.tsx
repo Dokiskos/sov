@@ -6,7 +6,7 @@ import { profile } from "./fixtures";
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
 
 const list = [
-  profile({ id: "pa", name: "Sovereign Client 26.3", kind: "doki_client" }),
+  profile({ id: "pa", name: "SOV 26.3", kind: "doki_client" }),
   profile({ id: "pb", name: "Pure FPS", kind: "rust", mc_version: "26.3", loader: "vanilla", mod_count: 0 }),
   profile({ id: "pc", name: "Survival" }),
 ];
@@ -20,9 +20,9 @@ function renderList(over: Partial<Parameters<typeof ProfileList>[0]> = {}) {
 test("groups_doki_and_mine", () => {
   renderList();
   expect(screen.getByRole("button", { name: "+ New profile" })).toBeInTheDocument();
-  const doki = screen.getByRole("group", { name: "Sovereign Client" });
+  const doki = screen.getByRole("group", { name: "SOV" });
   const mine = screen.getByRole("group", { name: "My profiles" });
-  expect(within(doki).getByText("Sovereign Client 26.3")).toBeInTheDocument();
+  expect(within(doki).getByText("SOV 26.3")).toBeInTheDocument();
   expect(within(doki).queryByText("Survival")).toBeNull();
   expect(within(mine).getByText("Survival")).toBeInTheDocument();
   expect(within(mine).getByText("Pure FPS")).toBeInTheDocument();

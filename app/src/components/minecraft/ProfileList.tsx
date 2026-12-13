@@ -13,10 +13,10 @@ interface Props {
   onRetry: (id: string) => void;
 }
 
-/** All profiles as cards: Sovereign Client ones, then the user's own. A card opens its profile. */
+/** All profiles as cards: SOV ones, then the user's own. A card opens its profile. */
 export function ProfileList({ profiles, progress, onSelect, onNew, onRetry }: Props) {
   const groups: [string, McProfileView[]][] = [
-    ["Sovereign Client", profiles.filter((p) => p.kind === "doki_client")],
+    ["SOV", profiles.filter((p) => p.kind === "doki_client")],
     ["My profiles", profiles.filter((p) => p.kind !== "doki_client")],
   ];
   return (

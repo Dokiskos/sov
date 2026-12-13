@@ -1,6 +1,6 @@
-# Sovereign Client
+# SOV
 
-Sovereign Client, bilgisayardaki oyunları tek yerde toplayan bir oyun kütüphanesidir (Tauri 2 + React). **Aşama 1a: kütüphane** — Steam, Epic, GOG, Riot ve Minecraft oyunlarını otomatik tarar, elle `.exe` eklemeye izin verir ve OYNA ile başlatır.
+SOV, bilgisayardaki oyunları tek yerde toplayan bir oyun kütüphanesidir (Tauri 2 + React). **Aşama 1a: kütüphane** — Steam, Epic, GOG, Riot ve Minecraft oyunlarını otomatik tarar, elle `.exe` eklemeye izin verir ve OYNA ile başlatır.
 
 ## Gereksinimler
 
@@ -9,7 +9,7 @@ Sovereign Client, bilgisayardaki oyunları tek yerde toplayan bir oyun kütüpha
 
 ## Kurulum
 
-`Sovereign Client_0.1.0_x64-setup.exe` dosyasını çalıştırın ve yönergeleri izleyin.
+`SOV_0.1.0_x64-setup.exe` dosyasını çalıştırın ve yönergeleri izleyin.
 
 ## SteamGridDB anahtarı
 
@@ -17,7 +17,7 @@ Steam dışı oyunların (Epic, Riot, Minecraft vb.) görselleri SteamGridDB'den
 
 1. steamgriddb.com adresinde giriş yapın.
 2. Profil → Preferences → API bölümünden anahtarı kopyalayın.
-3. Sovereign Client'ta **Ayarlar** sayfasına yapıştırın ve kütüphaneyi yeniden tarayın.
+3. SOV'da **Ayarlar** sayfasına yapıştırın ve kütüphaneyi yeniden tarayın.
 
 Anahtar yoksa kartlar yedek görünümle gösterilir.
 

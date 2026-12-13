@@ -50,7 +50,7 @@ test("curseforge lists local instances and creates from the chosen one", async (
 
 const openDoki = () => {
   renderModal();
-  fireEvent.click(screen.getByRole("button", { name: /Sovereign Client/ }));
+  fireEvent.click(screen.getByRole("button", { name: /SOV/ }));
   fireEvent.click(screen.getByRole("button", { name: "Next →" }));
 };
 
