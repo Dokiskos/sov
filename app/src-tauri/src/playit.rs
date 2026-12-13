@@ -3,7 +3,7 @@
 //! makes a "Minecraft Java" tunnel to this PC's port 25565 (and a UDP one for Simple Voice Chat)
 //! and runs playitd beside the server.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -161,13 +161,25 @@ fn link(app: &AppHandle) -> Result<(), String> {
 /// That tunnel's public address in the agent's run data, if there is one yet.
 /// `gone`: tunnels just deleted, which playit can still list for a while.
 pub fn tunnel_address(rundata: &Value, kind: &Tunnel, gone: &[String]) -> Option<String> {
-    rundata["tunnels"]
-        .as_array()?
-        .iter()
-        .find(|t| kind.is(t) && !gone.iter().any(|id| t["id"] == id.as_str()))
-        .and_then(|t| t["display_address"].as_str())
-        .filter(|a| !a.is_empty())
-        .map(str::to_string)
+    listed(rundata, kind, gone).map(|(_, a)| a)
+}
+
+/// (id, address) of a tunnel of that kind with an address.
+fn listed(rundata: &Value, kind: &Tunnel, gone: &[String]) -> Option<(String, String)> {
+    let t = rundata["tunnels"].as_array()?.iter().find(|t| kind.is(t) && !gone.iter().any(|id| t["id"] == id.as_str()))?;
+    let a = t["display_address"].as_str().filter(|a| !a.is_empty())?;
+    Some((t["id"].as_str()?.to_string(), a.to_string()))
+}
+
+/// That tunnel's address, if this snapshot lists it.
+fn by_id(rundata: &Value, id: &str) -> Option<String> {
+    let t = rundata["tunnels"].as_array()?.iter().find(|t| t["id"] == id)?;
+    t["display_address"].as_str().filter(|a| !a.is_empty()).map(str::to_string)
+}
+
+/// Where the id of the tunnel this app uses for `kind` is kept (in playit's folder).
+fn id_file(dir: &Path, kind: &Tunnel) -> PathBuf {
+    dir.join(format!("{}.id", kind.tunnel_type))
 }
 
 fn email_unverified(rundata: &Value) -> bool {
@@ -202,7 +214,7 @@ fn already_gone(error: &str) -> bool {
 
 /// A different public address: the Minecraft tunnel is deleted and a new one made. The old
 /// address stops working at once.
-pub fn new_address(key: &str) -> Result<String, String> {
+pub fn new_address(key: &str, dir: &Path) -> Result<String, String> {
     let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
     let old = mc_tunnel_ids(&run);
     let was = tunnel_address(&run, &GAME, &[]);
@@ -223,7 +235,8 @@ pub fn new_address(key: &str) -> Result<String, String> {
         }
         std::thread::sleep(Duration::from_secs(2));
     }
-    let now = address(key, &GAME, &old)?;
+    let _ = std::fs::remove_file(id_file(dir, &GAME));
+    let now = address(key, &GAME, &old, dir)?;
     // playit may hand a new tunnel the same address: say so instead of claiming a change
     if was.as_deref() == Some(now.as_str()) {
         return Err("playit kept the same address".into());
@@ -233,10 +246,35 @@ pub fn new_address(key: &str) -> Result<String, String> {
 
 /// The public address, making the tunnel the first time. A new tunnel can take a little while to
 /// get its address.
-pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, String> {
-    let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
-    if let Some(a) = tunnel_address(&run, kind, gone) {
-        return Ok(a);
+pub fn address(key: &str, kind: &Tunnel, gone: &[String], dir: &Path) -> Result<String, String> {
+    let file = id_file(dir, kind);
+    let mine = std::fs::read_to_string(&file).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let rundata = || call::<Value>("/v1/agents/rundata", json!({}), Some(key));
+    // playit's run data flips between old snapshots (seen 2026-12-13: a just-deleted tunnel listed
+    // again, the new one missing, for several seconds), so the first read can't be trusted:
+    // the tunnel in use is looked for by its id over several reads.
+    if let Some(id) = &mine {
+        for _ in 0..10 {
+            if let Some(a) = by_id(&rundata()?, id) {
+                return Ok(a);
+            }
+            std::thread::sleep(Duration::from_secs(3));
+        }
+        // not seen for 30 s: deleted outside the app, so one listed or made below replaces it
+    }
+    let gone: Vec<String> = gone.iter().cloned().chain(mine).collect();
+    let gone = gone.as_slice();
+    // A missing tunnel must be missing in three reads before a new one is made.
+    let mut run = rundata()?;
+    for i in 0..3 {
+        if let Some((id, a)) = listed(&run, kind, gone) {
+            let _ = std::fs::write(&file, id);
+            return Ok(a);
+        }
+        if i < 2 {
+            std::thread::sleep(Duration::from_secs(2));
+            run = rundata()?;
+        }
     }
     // playit opens no tunnel until the account's email is verified.
     if email_unverified(&run) {
@@ -268,13 +306,16 @@ pub fn address(key: &str, kind: &Tunnel, gone: &[String]) -> Result<String, Stri
             Some(key),
         )?;
         made = created["id"].as_str().map(str::to_string);
+        if let Some(id) = &made {
+            let _ = std::fs::write(&file, id);
+        }
     }
     let end = Instant::now() + Duration::from_secs(90);
     while Instant::now() < end {
         std::thread::sleep(Duration::from_secs(3));
         let run: Value = call("/v1/agents/rundata", json!({}), Some(key))?;
         let found = match &made {
-            Some(id) => run["tunnels"].as_array().into_iter().flatten().find(|t| t["id"] == id.as_str()).and_then(|t| t["display_address"].as_str()).filter(|a| !a.is_empty()).map(str::to_string),
+            Some(id) => by_id(&run, id),
             None => tunnel_address(&run, kind, gone),
         };
         if let Some(a) = found {
@@ -309,6 +350,35 @@ pub fn start_daemon(app: &AppHandle) -> Result<Child, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tunnels(key: &str) -> Vec<String> {
+        let run: Value = call("/v1/agents/rundata", json!({}), Some(key)).unwrap();
+        ["tunnels", "pending"].iter().flat_map(|k| run[*k].as_array().cloned().unwrap_or_default().into_iter().map(move |t| format!("{k}: {} {} {} {}", t["id"], t["name"], t["tunnel_type"], t["display_address"]))).collect()
+    }
+
+    /// Read-only: `cargo test -p aurum-app live_tunnels -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_tunnels() {
+        let path = std::path::PathBuf::from(std::env::var("APPDATA").unwrap()).join("Doki Launcher").join("playit").join("secret.txt");
+        let key = std::fs::read_to_string(path).unwrap().trim().to_string();
+        let dir = std::path::PathBuf::from(std::env::var("APPDATA").unwrap()).join("Doki Launcher").join("playit");
+        for _ in 0..3 {
+            println!("{:?} / {:?}", address(&key, &GAME, &[], &dir), address(&key, &VOICE, &[], &dir));
+        }
+    }
+
+    /// Changes the real address: `cargo test -p aurum-app live_new_address -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_new_address() {
+        let path = std::path::PathBuf::from(std::env::var("APPDATA").unwrap()).join("Doki Launcher").join("playit").join("secret.txt");
+        let key_dir = path.parent().unwrap().to_path_buf();
+        let key = std::fs::read_to_string(path).unwrap().trim().to_string();
+        println!("before: {:#?}", tunnels(&key));
+        println!("result: {:?}", new_address(&key, key_dir.as_path()));
+        println!("after: {:#?}", tunnels(&key));
+    }
 
     #[test]
     fn api_envelope() {
@@ -347,10 +417,12 @@ mod tests {
     #[test]
     fn minecraft_address_from_run_data() {
         let run = json!({ "tunnels": [
-            { "tunnel_type": "terraria", "display_address": "x.ply.gg:1" },
-            { "tunnel_type": "minecraft-java", "display_address": "brave-fox.gl.joinmc.link" },
+            { "id": "t", "tunnel_type": "terraria", "display_address": "x.ply.gg:1" },
+            { "id": "m", "tunnel_type": "minecraft-java", "display_address": "brave-fox.gl.joinmc.link" },
         ]});
         assert_eq!(tunnel_address(&run, &GAME, &[]).as_deref(), Some("brave-fox.gl.joinmc.link"));
+        assert_eq!(listed(&run, &GAME, &[]), Some(("m".into(), "brave-fox.gl.joinmc.link".into())));
+        assert_eq!((by_id(&run, "m").as_deref(), by_id(&run, "gone")), (Some("brave-fox.gl.joinmc.link"), None));
         assert_eq!(tunnel_address(&json!({ "tunnels": [] }), &GAME, &[]), None);
         // A Bedrock tunnel of the user's own is not the voice chat's.
         let run = json!({ "tunnels": [

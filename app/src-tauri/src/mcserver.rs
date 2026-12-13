@@ -227,7 +227,7 @@ fn start(
     servers::voice_chat(&dir, paper, loader, &version, voice, &Modrinth::new()).map_err(|e| e.to_string())?;
     if voice {
         let key = crate::playit::secret(app).unwrap_or_default();
-        match crate::playit::address(&key, &crate::playit::VOICE, &[]) {
+        match crate::playit::address(&key, &crate::playit::VOICE, &[], &crate::playit::dir(app)?) {
             Ok(host) => {
                 servers::set_voice_host(&dir, paper, &host).map_err(|e| e.to_string())?;
                 push(sh, format!("Voice chat: {host}"));
@@ -306,8 +306,8 @@ fn launch(
     match crate::playit::start_daemon(app) {
         Ok(d) => {
             sh.lock().map_err(|e| e.to_string())?.playit = Some(d);
-            let (sh, key) = (sh.clone(), crate::playit::secret(app).unwrap_or_default());
-            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[]) {
+            let (sh, key, pdir) = (sh.clone(), crate::playit::secret(app).unwrap_or_default(), crate::playit::dir(app)?);
+            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[], &pdir) {
                 Ok(a) => {
                     if let Ok(mut s) = sh.lock() {
                         s.address = s.running.then_some(a);
@@ -364,7 +364,8 @@ pub fn server_ram(chosen: Option<u64>, total: u64) -> u64 {
 pub async fn mc_server_new_address(id: String, app: AppHandle) -> Result<String, String> {
     let key = crate::playit::secret(&app).ok_or("Link playit.gg first")?;
     let sh = app.state::<McServer>().0.clone();
-    let address = tauri::async_runtime::spawn_blocking(move || crate::playit::new_address(&key))
+    let pdir = crate::playit::dir(&app)?;
+    let address = tauri::async_runtime::spawn_blocking(move || crate::playit::new_address(&key, &pdir))
         .await
         .map_err(|e| e.to_string())??;
     if let Ok(mut s) = sh.lock() {
