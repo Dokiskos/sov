@@ -241,14 +241,7 @@ pub fn tr_start(settings: TrSettings, app: AppHandle) -> Result<(), String> {
     std::fs::write(d.join("settings.json"), serde_json::to_vec_pretty(&settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let cfg = d.join("serverconfig.txt");
     std::fs::write(&cfg, config(&settings, &worlds)).map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(exe(&d));
-    cmd.arg("-config").arg(&cfg).current_dir(d.join("server")).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
-    let mut child = cmd.spawn().map_err(|e| format!("Server could not start: {e}"))?;
+    let mut child = spawn(&d.join("server"), &cfg).map_err(|e| format!("Server could not start: {e}"))?;
     for r in [child.stdout.take().map(|o| Box::new(o) as Box<dyn Read + Send>), child.stderr.take().map(|e| Box::new(e) as Box<dyn Read + Send>)].into_iter().flatten() {
         let sh = sh.clone();
         std::thread::spawn(move || BufReader::new(r).lines().map_while(Result::ok).for_each(|l| push(&sh, l)));
@@ -292,6 +285,23 @@ pub fn tr_start(settings: TrSettings, app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// What the server reads as one console line. Its console input is UTF-16 (a UTF-8 line is never
+/// finished for it: found 2026-12-13, "exit" through the pipe did nothing).
+fn line_bytes(line: &str) -> Vec<u8> {
+    format!("{line}\r\n").encode_utf16().flat_map(u16::to_le_bytes).collect()
+}
+
+fn spawn(server: &Path, cfg: &Path) -> std::io::Result<Child> {
+    let mut cmd = Command::new(server.join("TerrariaServer.exe"));
+    cmd.arg("-config").arg(cfg).current_dir(server).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.spawn()
+}
+
 /// A console line; "exit" saves the world and stops.
 #[tauri::command]
 pub fn tr_command(line: String, app: AppHandle) -> Result<(), String> {
@@ -303,7 +313,7 @@ pub fn tr_command(line: String, app: AppHandle) -> Result<(), String> {
     let mut s = s.0.lock().map_err(|e| e.to_string())?;
     s.log.push_back(format!("> {line}"));
     let w = s.stdin.as_mut().ok_or("The server is not running")?;
-    writeln!(w, "{line}").and_then(|_| w.flush()).map_err(|e| e.to_string())
+    w.write_all(&line_bytes(line)).and_then(|_| w.flush()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -315,7 +325,7 @@ pub fn tr_stop(app: AppHandle) -> Result<(), String> {
 pub fn stop_on_exit(app: &AppHandle) {
     if let Ok(mut s) = app.state::<TrServer>().0.lock() {
         if let (true, Some(w)) = (s.running, s.stdin.as_mut()) {
-            let _ = writeln!(w, "exit").and_then(|_| w.flush());
+            let _ = w.write_all(&line_bytes("exit")).and_then(|_| w.flush());
         }
         if let Some(mut d) = s.playit.take() {
             let _ = d.kill();
@@ -353,6 +363,33 @@ mod tests {
         let d = std::env::temp_dir().join("doki-tr-test").join("server");
         assert!(unpack(b"not a zip", &d).is_err());
         assert!(!d.exists());
+        assert_eq!(line_bytes("ex"), [b'e', 0, b'x', 0, b'\r', 0, b'\n', 0]);
+    }
+
+    /// Starts a real server the way the app does and stops it with "exit":
+    /// `DOKI_TR_SERVER=<server dir> DOKI_TR_CFG=<serverconfig.txt> cargo test -p aurum-app live_terraria_exit -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn live_terraria_exit() {
+        let mut c = spawn(Path::new(&std::env::var("DOKI_TR_SERVER").unwrap()), Path::new(&std::env::var("DOKI_TR_CFG").unwrap())).unwrap();
+        let out = c.stdout.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || BufReader::new(out).lines().map_while(Result::ok).for_each(|l| { let _ = tx.send(l); }));
+        let started = std::time::Instant::now();
+        while let Ok(l) = rx.recv_timeout(std::time::Duration::from_secs(120)) {
+            if l.contains("Server started") { break; }
+        }
+        println!("started after {:?}", started.elapsed());
+        let mut i = c.stdin.take().unwrap();
+        i.write_all(&line_bytes("exit")).unwrap();
+        i.flush().unwrap();
+        let t = std::time::Instant::now();
+        while t.elapsed() < std::time::Duration::from_secs(60) {
+            if let Some(s) = c.try_wait().unwrap() { println!("exited {s:?} after {:?}", t.elapsed()); for l in rx.try_iter() { println!("{l}"); } return; }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        let _ = c.kill();
+        panic!("did not stop on exit");
     }
 
     /// `DOKI_TR_ZIP=<zip> DOKI_XNA=<msi> DOKI_TR_OUT=<dir>/server cargo test -p aurum-app live_terraria_unpack -- --ignored`
