@@ -58,7 +58,8 @@ export function TunePage({ games, notify }: Props) {
     tuneGet().then(setView).catch((e) => notify(String(e)));
   }, [notify]);
 
-  const gameId = id || games[0]?.id || "";
+  // "*": the setting for every game that has none of its own
+  const gameId = id || "*";
   const p = { ...OFF, ...view?.profiles[gameId] };
 
   async function save(next: TuneProfile) {
@@ -97,8 +98,9 @@ export function TunePage({ games, notify }: Props) {
 
       <section className="set-card">
         <label className="toggle">
-          <Lead icon="gauge" title={t("Game")} sub={t("Each game keeps its own profile")} />
+          <Lead icon="gauge" title={t("Game")} sub={gameId === "*" ? t("For every game; a game's own setting wins") : t("Only this game; it wins over All games")} />
           <select className="input" aria-label={t("Game")} value={gameId} onChange={(e) => setId(e.target.value)}>
+            <option value="*">{t("All games")}</option>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}

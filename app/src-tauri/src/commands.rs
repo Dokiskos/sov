@@ -391,7 +391,7 @@ pub fn tune_get(state: State<SharedState>) -> Result<TuneView, String> {
 #[tauri::command]
 pub fn tune_set_profile(id: String, profile: TuneProfile, state: State<SharedState>) -> Result<TuneView, String> {
     let mut s = lock(&state)?;
-    let gid = find_game(&s.games, &id).ok_or("game not found")?.id.clone();
+    let gid = if id == ALL_GAMES { GameId(ALL_GAMES.into()) } else { find_game(&s.games, &id).ok_or("game not found")?.id.clone() };
     let mut next = s.store.clone();
     let slot = next.profiles.entry(gid).or_default();
     *slot = TuneProfile { last_exe: slot.last_exe.take(), ..profile };
@@ -637,7 +637,8 @@ pub fn launch_and_watch(
         let state = app.state::<SharedState>();
         let s = lock(&state)?;
         let stored = s.store.profiles.get(&game.id).cloned();
-        let profile = stored.clone().filter(TuneProfile::is_active).or_else(|| auto_tune.then(|| max_profile(stored)));
+        let all = s.store.profiles.get(&GameId(ALL_GAMES.into())).cloned();
+        let profile = pick_profile(stored, all, auto_tune);
         (profile.map(|p| (p, s.store.freeze_list.clone())), tune_journal(&s.data_dir))
     };
     if let Some((p, freeze)) = &tune {
@@ -849,6 +850,18 @@ pub fn get_profile() -> Profile {
 
 /// Everything that adds speed without touching the picture or the user's apps (no freezing,
 /// mouse left alone); used when the user has set no profile of their own.
+/// The FPS profile key that holds the setting for every game.
+pub const ALL_GAMES: &str = "*";
+
+/// A game's own profile when it has one switched on; else the all-games one (with the game's own
+/// exe, which the GPU and fullscreen settings need); else, for Sovereign profiles, everything on.
+fn pick_profile(own: Option<TuneProfile>, all: Option<TuneProfile>, auto_tune: bool) -> Option<TuneProfile> {
+    own.clone()
+        .filter(TuneProfile::is_active)
+        .or_else(|| all.filter(TuneProfile::is_active).map(|a| TuneProfile { last_exe: own.as_ref().and_then(|o| o.last_exe.clone()), ..a }))
+        .or_else(|| auto_tune.then(|| max_profile(own)))
+}
+
 fn max_profile(stored: Option<TuneProfile>) -> TuneProfile {
     TuneProfile {
         power_plan: true,
@@ -877,6 +890,18 @@ mod tests {
     fn ping_hosts_are_checked() {
         assert!(valid_host("1.1.1.1") && valid_host("eu.riot.net") && valid_host("::1"));
         assert!(!valid_host("") && !valid_host("a b") && !valid_host("x;calc") && !valid_host(&"a".repeat(254)));
+    }
+
+    #[test]
+    fn a_games_own_profile_wins_then_the_all_games_one() {
+        let on = TuneProfile { power_plan: true, ..TuneProfile::default() };
+        let exe = TuneProfile { last_exe: Some("C:/g/game.exe".into()), ..TuneProfile::default() };
+        let all = TuneProfile { gpu_high: true, ..TuneProfile::default() };
+        assert_eq!(pick_profile(Some(on.clone()), Some(all.clone()), false), Some(on));
+        let got = pick_profile(Some(exe), Some(all.clone()), false).unwrap();
+        assert!(got.gpu_high && got.last_exe.as_deref() == Some(std::path::Path::new("C:/g/game.exe")), "the game's exe goes with the all-games setting");
+        assert_eq!(pick_profile(None, Some(TuneProfile::default()), false), None, "an all-games setting that's off does nothing");
+        assert!(pick_profile(None, None, true).is_some_and(|p| p.power_plan));
     }
 
     #[test]

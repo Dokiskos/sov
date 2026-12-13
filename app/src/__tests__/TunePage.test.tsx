@@ -16,6 +16,15 @@ beforeEach(() => {
   vi.mocked(tuneSetProfile).mockImplementation(async (id, p) => ({ profiles: { [id]: p }, freeze_list: [] }));
 });
 
+test("All games is chosen first and saves under *", async () => {
+  render(<TunePage games={games} notify={() => {}} />);
+  const fps = await screen.findByRole("switch", { name: "More FPS" });
+  await waitFor(() => expect(fps).toBeEnabled());
+  expect(screen.getByRole("combobox", { name: "Game" })).toHaveValue("*");
+  fireEvent.click(fps);
+  await waitFor(() => expect(tuneSetProfile).toHaveBeenCalledWith("*", { ...off, power_plan: true, gpu_high: true, fso_off: true, priority: "high" }));
+});
+
 test("one switch turns a whole group of settings on for the chosen game", async () => {
   render(<TunePage games={games} notify={() => {}} />);
   const fps = await screen.findByRole("switch", { name: "More FPS" });
