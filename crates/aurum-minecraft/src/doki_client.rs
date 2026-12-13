@@ -206,6 +206,32 @@ pub fn install_doki_client_with(
     res
 }
 
+/// Brings a profile made from an older set up to `v`: bundled mods the set dropped go (to the
+/// undo history), mods it added are downloaded. The player's own mods and choices stay.
+/// Returns whether anything changed.
+pub fn sync_doki_client(v: &DokiClientVersion, instance: &Path, modrinth: &Modrinth) -> Result<bool, McError> {
+    let idx = ModIndex::load(instance);
+    let dropped: Vec<String> =
+        idx.mods.iter().filter(|m| m.bundled && !v.mods.iter().any(|f| f.project_id == m.project_id)).map(|m| m.project_id.clone()).collect();
+    let added: Vec<ModFile> = v.mods.iter().filter(|f| !idx.mods.iter().any(|m| m.project_id == f.project_id)).cloned().collect();
+    if dropped.is_empty() && added.is_empty() {
+        return Ok(false);
+    }
+    let staging = mods::staging_dir(instance);
+    for f in &added {
+        modrinth.download(f, &staging)?;
+    }
+    mods::snapshot(instance, "doki-client-update")?;
+    let mut idx = ModIndex::load(instance);
+    for id in &dropped {
+        idx.retire(instance, id)?;
+    }
+    if !added.is_empty() {
+        idx.add(added, true)?;
+    }
+    Ok(true)
+}
+
 /// Lifts the game's 120 FPS cap (VSync stays as it is), once per instance and only where
 /// options.txt still holds the game's default, so a choice the user made is never undone.
 pub fn uncap_fps(instance: &Path) -> std::io::Result<()> {
@@ -568,5 +594,37 @@ mod tests {
         assert_eq!(idx.mods.len(), 1);
         assert_eq!(idx.mods[0].version_id, "v-a");
         assert!(idx.mods[0].bundled && idx.mods[0].enabled);
+    }
+
+    /// On a copy of a real profile: `DOKI_INST=<copy> cargo test -p aurum-minecraft live_sync -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_sync() {
+        let inst = std::path::PathBuf::from(std::env::var("DOKI_INST").unwrap());
+        let v = doki_client_versions().into_iter().find(|v| v.mc == std::env::var("DOKI_MC").unwrap()).unwrap();
+        println!("changed: {:?}", sync_doki_client(&v, &inst, &Modrinth::new()));
+        let ids: Vec<_> = ModIndex::load(&inst).mods.into_iter().map(|m| m.project_id).collect();
+        println!("better f3: {}, voice chat: {}", ids.iter().any(|i| i == "8shC1gFX"), ids.iter().any(|i| i == "9eGKb6K1"));
+    }
+
+    #[test]
+    fn sync_drops_what_the_set_dropped_and_adds_what_it_added() {
+        let mut s = mockito::Server::new();
+        let _a = s.mock("GET", "/f/a.jar").with_body("abc").create();
+        let b = s.mock("GET", "/f/b.jar").with_body("bcd").expect(1).create();
+        let d = tempfile::tempdir().unwrap();
+        let inst = d.path().join("inst");
+        std::fs::create_dir_all(&inst).unwrap();
+        let m = Modrinth::with_base(s.url());
+        let fa = file("a", format!("{}/f/a.jar", s.url()), hex512(b"abc"));
+        let fb = file("b", format!("{}/f/b.jar", s.url()), hex512(b"bcd"));
+        install_doki_client(&ver("1.21.1", true, vec![fa]), &inst, &m).unwrap();
+        let new = ver("1.21.1", true, vec![fb]);
+        assert!(sync_doki_client(&new, &inst, &m).unwrap());
+        b.assert();
+        let ids: Vec<_> = ModIndex::load(&inst).mods.into_iter().map(|e| e.project_id).collect();
+        assert_eq!(ids, ["b"]);
+        assert!(!inst.join("mods/a.jar").exists() && inst.join("mods/b.jar").exists());
+        assert!(!sync_doki_client(&new, &inst, &m).unwrap(), "nothing left to do");
     }
 }

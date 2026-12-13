@@ -353,6 +353,13 @@ impl ModIndex {
                 "A mod that came with the modpack cannot be removed, only disabled".into(),
             ));
         }
+        self.retire(instance, project_id)
+    }
+
+    /// Takes a mod out, bundled or not (a mod the modpack no longer has); its jar goes to the
+    /// last snapshot like any removal. Needs `snapshot` first.
+    pub fn retire(&mut self, instance: &Path, project_id: &str) -> Result<(), McError> {
+        let Some(i) = self.mods.iter().position(|m| m.project_id == project_id) else { return Ok(()) };
         let e = self.mods.remove(i);
         stash(instance, &mods_dir(instance).join(disk_name(&e)))?;
         self.save(instance)

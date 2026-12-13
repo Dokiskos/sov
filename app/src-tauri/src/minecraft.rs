@@ -973,6 +973,16 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         && let Err(e) = aurum_minecraft::doki_client::uncap_fps(&instance) {
             log::warn!("FPS limit not lifted: {e}");
         }
+    // A profile made before the set changed (Better F3 out, Simple Voice Chat in) catches up.
+    if p.kind == ProfileKind::DokiClient
+        && let Some(v) = doki_client_versions().into_iter().find(|v| v.mc == p.mc_version)
+    {
+        match aurum_minecraft::doki_client::sync_doki_client(&v, &instance, &Modrinth::new()) {
+            Ok(true) => log::info!("Sovereign Client mods updated for {id}"),
+            Ok(false) => {}
+            Err(e) => log::warn!("Sovereign Client mods not updated: {e}"),
+        }
+    }
     let now = now_unix();
     official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
 
