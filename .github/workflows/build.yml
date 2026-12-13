@@ -1,0 +1,32 @@
+name: Build installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CARGO_TARGET_DIR: C:/t/aurum
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> C:/t/aurum"
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+        working-directory: setup
+      - run: ./scripts/build-installer.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: ../kurulum/*.exe
+          if-no-files-found: error
