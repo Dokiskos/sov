@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::SharedState;
 use crate::minecraft::McState;
 
-const LATEST_URL: &str = "https://api.github.com/repos/Dokiskos/sovereign-client/releases/latest";
+const LATEST_URL: &str = "https://api.github.com/repos/Dokiskos/sov/releases/latest";
 /// Base64 ed25519 public key; the private half lives only on the release machine.
 pub const PUBKEY: &str = include_str!("../update_pubkey.txt");
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");

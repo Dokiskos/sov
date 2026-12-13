@@ -43,7 +43,7 @@ Only when you use the related feature. Requests to these services are covered by
 | Fabric, Forge, NeoForge | Mod loader and server installation | Requested Minecraft and loader version |
 | Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
-| GitHub (Dokiskos/sovereign-client releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
+| GitHub (Dokiskos/sov releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
 | GitHub (official-stockfish/Stockfish releases) | Downloading the Stockfish chess engine the first time you open Chess | No personal information |
 | GitHub (GyanD/codexffmpeg releases) | Downloading the ffmpeg program the first time you turn on Clips | No personal information |
 | GitHub (alphacep/vosk-api releases) and alphacephei.com | Downloading the Vosk speech recognizer and its model the first time you turn on Clips by voice | No personal information; no microphone sound is ever sent |
@@ -63,7 +63,7 @@ Sovereign does not knowingly collect any personal data, so there is no age-speci
 If features such as accounts, chat or a friends list are added, this policy will be updated (including for Turkey's personal data protection law, KVKK No. 6698) and the change will be announced in Sovereign.
 
 ## Contact
-Questions: https://github.com/Dokiskos/sovereign-client/issues
+Questions: https://github.com/Dokiskos/sov/issues
 
 ---
 
@@ -112,7 +112,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | Fabric, Forge, NeoForge | Mod yükleyicisi ve sunucu kurulumu | İstenen Minecraft ve yükleyici sürümü |
 | Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
-| GitHub (Dokiskos/sovereign-client sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
+| GitHub (Dokiskos/sov sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
 | GitHub (official-stockfish/Stockfish sürümleri) | Satranç'ı ilk açtığında Stockfish satranç motorunu indirme | Hiçbir kişisel bilgi |
 | GitHub (GyanD/codexffmpeg sürümleri) | Klipler'i ilk açtığında ffmpeg programını indirme | Hiçbir kişisel bilgi |
 | GitHub (alphacep/vosk-api sürümleri) ve alphacephei.com | Sesle klip'i ilk açtığında Vosk konuşma tanıyıcıyı ve modelini indirme | Hiçbir kişisel bilgi; mikrofon sesi asla gönderilmez |
@@ -132,4 +132,4 @@ Sovereign bilerek hiçbir kişisel veri toplamaz. Bu yüzden yaşa özel bir ver
 İleride hesap, sohbet ya da arkadaş listesi gibi özellikler eklenirse bu politika, **6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)** dahil olmak üzere güncellenir ve değişiklik Sovereign'de duyurulur.
 
 ## İletişim
-Soruların için: https://github.com/Dokiskos/sovereign-client/issues
+Soruların için: https://github.com/Dokiskos/sov/issues

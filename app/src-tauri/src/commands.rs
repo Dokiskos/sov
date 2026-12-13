@@ -454,8 +454,8 @@ pub fn discord_status(text: Option<String>, app: AppHandle, state: State<SharedS
 #[tauri::command]
 pub fn open_doc(doc: String) -> Result<(), String> {
     let url = match doc.as_str() {
-        "terms" => "https://github.com/Dokiskos/sovereign-client/blob/main/TERMS.md",
-        "privacy" => "https://github.com/Dokiskos/sovereign-client/blob/main/PRIVACY.md",
+        "terms" => "https://github.com/Dokiskos/sov/blob/main/TERMS.md",
+        "privacy" => "https://github.com/Dokiskos/sov/blob/main/PRIVACY.md",
         "minecraft-eula" => "https://aka.ms/MinecraftEULA",
         _ => return Err("unknown document".into()),
     };

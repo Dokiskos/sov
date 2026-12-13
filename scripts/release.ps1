@@ -1,5 +1,5 @@
 # Builds a signed release into C:\DokiLauncher\release\<version>\ for the GitHub Releases updater.
-# Publishes nothing: upload the printed files to a new release of Dokiskos/sovereign-client yourself.
+# Publishes nothing: upload the printed files to a new release of Dokiskos/sov yourself.
 #   scripts/release.ps1 -Notes "What changed"
 param([Parameter(Mandatory = $true)][string]$Notes)
 $ErrorActionPreference = 'Stop'
@@ -35,6 +35,6 @@ $json = Join-Path $out 'latest.json'
 # UTF-8 without a BOM (PowerShell 5's -Encoding utf8 writes one).
 [IO.File]::WriteAllText($json, ($latest | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 
-"Upload these to a new (non-prerelease) release of Dokiskos/sovereign-client, tag v${version}:"
+"Upload these to a new (non-prerelease) release of Dokiskos/sov, tag v${version}:"
 "  $exe  ({0:N1} MB)" -f ((Get-Item $exe).Length / 1MB)
 "  $json"
