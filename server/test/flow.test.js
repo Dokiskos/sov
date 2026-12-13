@@ -158,3 +158,40 @@ test("groups, invites, hosting, notifications and chess between friends", async 
   const end = (await call(`/chess/${game.id}/end`, { auth: black, method: "POST", body: { winner: white === a ? (v.you === "w" ? "w" : "w") : "w", reason: "resign" } })).data;
   assert.deepEqual([end.status, end.moves], ["over", ["e2e4", "e7e5"]]);
 });
+
+test("reactions, typing, play time and the weekly board", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("jo"), await reg("kim"), await reg("lee")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+  const m = (await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { text: "gg" } })).data;
+
+  // reactions toggle; only the chat's people, only known emojis, only that chat's messages
+  await call("/react", { auth: b, method: "POST", body: { scope: "d", chat: a.id, msg: m.id, emoji: "🔥" } });
+  await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: "🔥" } });
+  let st = (await call(`/chat-state?scope=d&chat=${b.id}`, { auth: a })).data;
+  assert.deepEqual(st.reactions.map((r) => [r.msg, r.emoji, r.count, r.mine]), [[m.id, "🔥", 2, true]]);
+  await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: "🔥" } });
+  assert.equal((await call(`/chat-state?scope=d&chat=${b.id}`, { auth: a })).data.reactions[0].count, 1, "pressing again takes it back");
+  assert.equal((await call("/react", { auth: a, method: "POST", body: { scope: "d", chat: b.id, msg: m.id, emoji: "🤡" } })).status, 400);
+  assert.equal((await call("/react", { auth: c, method: "POST", body: { scope: "d", chat: a.id, msg: m.id, emoji: "🔥" } })).status, 400, "a stranger can't");
+  assert.equal((await call(`/chat-state?scope=d&chat=${a.id}`, { auth: c })).status, 400);
+
+  // typing shows to the other side only
+  await call("/typing", { auth: a, method: "POST", body: { scope: "d", chat: b.id } });
+  assert.deepEqual((await call(`/chat-state?scope=d&chat=${a.id}`, { auth: b })).data.typing, [a.name]);
+  assert.deepEqual((await call(`/chat-state?scope=d&chat=${b.id}`, { auth: a })).data.typing, []);
+
+  // play time adds up between heartbeats while the same game runs
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica" } });
+  await new Promise((r) => setTimeout(r, 2100));
+  await call("/heartbeat", { auth: a, method: "POST", body: { playing: "Subnautica" } });
+  const board = (await call("/leaderboard", { auth: b })).data;
+  assert.equal(board[0].name, a.name);
+  assert.ok(board[0].seconds >= 2 && board[0].seconds <= 4, String(board[0].seconds));
+  assert.equal(board[0].top, "Subnautica");
+  const p = (await call(`/profile/${a.id}`, { auth: b })).data;
+  assert.equal(p.week[0].game, "Subnautica");
+  assert.ok(p.friends_since);
+  assert.equal((await call(`/profile/${a.id}`, { auth: c })).status, 404, "strangers can't see it");
+});

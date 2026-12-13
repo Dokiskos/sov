@@ -10,6 +10,10 @@ const ONLINE = 150; // seconds since the last heartbeat
 const MAX_TEXT = 2000;
 const KEEP_MESSAGES = 180 * DAY;
 const MAX_AVATAR = 300 * 1024;
+export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
+const TYPING = 6; // seconds "is typing" lasts after the last key
+/** Weeks counted from a Monday (1970-01-05), so a week runs Monday to Sunday (UTC). */
+export const weekOf = (t) => Math.floor((t - 4 * DAY) / (7 * DAY));
 // A picture comes down only when several established friends report it, and a removal is a strike,
 // not a ban: three strikes block pictures. Two friends ganging up can't take someone's picture away.
 const REPORTS_TO_REMOVE = 3;
@@ -164,6 +168,11 @@ export default {
     if (method === "POST" && path === "/heartbeat") {
       const { playing, hosting, since } = await body(req);
       const p = typeof playing === "string" ? playing.slice(0, 80) : null;
+      // play time: what was being played since the last heartbeat (at most a minute of it)
+      if (p && u.playing === p) {
+        const dt = Math.min(60, Math.max(0, now() - u.seen));
+        if (dt) await env.DB.prepare("INSERT INTO playtime (user, game, week, seconds) VALUES (?, ?, ?, ?) ON CONFLICT (user, game, week) DO UPDATE SET seconds = seconds + excluded.seconds").bind(u.id, p, weekOf(now()), dt).run();
+      }
       await env.DB.prepare("UPDATE users SET seen = ?, playing = ?, hosting = ? WHERE id = ?").bind(now(), p, invite(hosting), u.id).run();
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares s JOIN clips c ON c.id = s.clip WHERE s.recipient = ? AND s.seen = 0 AND c.uploaded = 1").bind(u.id).first();
       const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND accepted = 0 AND requester != ?").bind(u.id, u.id, u.id).first();
@@ -344,6 +353,76 @@ export default {
       }
     }
 
+    // ---- reactions and typing: for a DM, chat is the friend's id; for a group, the group's ----
+    const chatOk = async (scope, chat) => (scope === "d" ? areFriends(env, u.id, chat) : scope === "g" ? member(env, chat, u.id) : false);
+    if (path === "/react" && method === "POST") {
+      const { scope, chat, msg, emoji } = await body(req);
+      if (!EMOJIS.includes(emoji) || !Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Invalid reaction");
+      // the message must be in that chat
+      const inChat =
+        scope === "d"
+          ? await env.DB.prepare("SELECT 1 FROM messages WHERE id = ? AND a = ? AND b = ?").bind(msg, ...pair(u.id, String(chat))).first()
+          : await env.DB.prepare("SELECT 1 FROM group_messages WHERE id = ? AND grp = ?").bind(msg, String(chat)).first();
+      if (!inChat) return fail("Invalid reaction");
+      const had = await env.DB.prepare("DELETE FROM reactions WHERE scope = ? AND msg = ? AND user = ? AND emoji = ?").bind(scope, msg, u.id, emoji).run();
+      if (!had.meta.changes) await env.DB.prepare("INSERT INTO reactions (scope, msg, user, emoji, created) VALUES (?, ?, ?, ?, ?)").bind(scope, msg, u.id, emoji, now()).run();
+      return json({ ok: true });
+    }
+    if (path === "/typing" && method === "POST") {
+      const { scope, chat } = await body(req);
+      if (!(await chatOk(scope, String(chat)))) return fail("Unknown chat");
+      // stored as the chat the others read: in a DM, the friend's own key
+      const key = scope === "d" ? `d:${chat}` : `g:${chat}`;
+      await env.DB.prepare("INSERT INTO typing (user, chat, at) VALUES (?, ?, ?) ON CONFLICT (user, chat) DO UPDATE SET at = excluded.at").bind(u.id, key, now()).run();
+      return json({ ok: true });
+    }
+    if (path === "/chat-state" && method === "GET") {
+      const scope = url.searchParams.get("scope");
+      const chat = String(url.searchParams.get("chat") ?? "");
+      if (!(await chatOk(scope, chat))) return fail("Unknown chat");
+      const recent =
+        scope === "d"
+          ? `SELECT id FROM messages WHERE a = ?2 AND b = ?3 ORDER BY id DESC LIMIT 200`
+          : `SELECT id FROM group_messages WHERE grp = ?2 ORDER BY id DESC LIMIT 200`;
+      const [a, b] = scope === "d" ? pair(u.id, chat) : [chat, chat];
+      const rs = await env.DB.prepare(`SELECT r.msg, r.emoji, r.user, us.name FROM reactions r JOIN users us ON us.id = r.user WHERE r.scope = ?1 AND r.msg IN (${recent})`).bind(scope, a, b).all();
+      const grouped = {};
+      for (const r of rs.results) {
+        const k = `${r.msg}|${r.emoji}`;
+        grouped[k] ??= { msg: r.msg, emoji: r.emoji, count: 0, mine: false, names: [] };
+        grouped[k].count++;
+        grouped[k].names.push(r.name);
+        if (r.user === u.id) grouped[k].mine = true;
+      }
+      const ty =
+        scope === "d"
+          ? await env.DB.prepare("SELECT us.name FROM typing t JOIN users us ON us.id = t.user WHERE t.user = ? AND t.chat = ? AND t.at > ?").bind(chat, `d:${u.id}`, now() - TYPING).all()
+          : await env.DB.prepare("SELECT us.name FROM typing t JOIN users us ON us.id = t.user WHERE t.chat = ? AND t.user != ? AND t.at > ?").bind(`g:${chat}`, u.id, now() - TYPING).all();
+      return json({ reactions: Object.values(grouped), typing: ty.results.map((r) => r.name) });
+    }
+
+    // ---- play time: this week's board among friends, and a friend's profile ----
+    if (path === "/leaderboard" && method === "GET") {
+      const rows = await env.DB.prepare(
+        `SELECT us.id, us.name, us.avatar, SUM(p.seconds) AS seconds,
+           (SELECT game FROM playtime q WHERE q.user = us.id AND q.week = ?2 ORDER BY q.seconds DESC LIMIT 1) AS top
+         FROM users us JOIN playtime p ON p.user = us.id AND p.week = ?2
+         WHERE us.id = ?1 OR us.id IN (SELECT CASE WHEN a = ?1 THEN b ELSE a END FROM friends WHERE (a = ?1 OR b = ?1) AND accepted = 1)
+         GROUP BY us.id ORDER BY seconds DESC LIMIT 50`,
+      ).bind(u.id, weekOf(now())).all();
+      return json(rows.results.map((r) => ({ ...r, me: r.id === u.id })));
+    }
+    const prof = /^\/profile\/([0-9a-f]{16})$/.exec(path);
+    if (prof && method === "GET") {
+      const id = prof[1];
+      if (id !== u.id && !(await areFriends(env, u.id, id))) return fail("Unknown player", 404);
+      const p = await env.DB.prepare("SELECT id, name, avatar, created FROM users WHERE id = ?").bind(id).first();
+      const week = await env.DB.prepare("SELECT game, seconds FROM playtime WHERE user = ? AND week = ? ORDER BY seconds DESC LIMIT 5").bind(id, weekOf(now())).all();
+      const all = await env.DB.prepare("SELECT game, SUM(seconds) AS seconds FROM playtime WHERE user = ? GROUP BY game ORDER BY seconds DESC LIMIT 5").bind(id).all();
+      const f = id === u.id ? null : await env.DB.prepare("SELECT created FROM friends WHERE a = ? AND b = ?").bind(...pair(u.id, id)).first();
+      return json({ ...p, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
+    }
+
     // ---- groups ----
     if (path === "/groups" && method === "POST") {
       const { name, members } = await body(req);
@@ -489,6 +568,7 @@ export default {
   // daily: clips past a week, and uploads that never finished, go
   async scheduled(_event, env) {
     await env.DB.prepare("DELETE FROM messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
+    await env.DB.prepare("DELETE FROM typing WHERE at < ?").bind(now() - DAY).run();
     const old = await env.DB.prepare("SELECT id FROM clips WHERE created < ? OR (uploaded = 0 AND created < ?)").bind(now() - KEEP, now() - DAY).all();
     for (const { id } of old.results) {
       await env.CLIPS.delete(id);
