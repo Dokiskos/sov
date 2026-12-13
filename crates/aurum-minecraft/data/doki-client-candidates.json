@@ -75,14 +75,6 @@
       "note": "Açlık/doygunluk HUD göstergesi. Unlicense (kamu malı). Yalnızca vanilla HUD'a ekleme yapar, çakışma riski düşük."
     },
     {
-      "slug": "betterf3",
-      "role": "hud",
-      "license": "MIT",
-      "modrinth_distribution": true,
-      "coverage": "33/35 (manifestte eksik: 1.18.1 1.18)",
-      "note": "Düzenlenebilir, renkli F3 ekranı (FPS/koordinat HUD'u). MIT. cloth-config bağımlılığı çözümleyici ile gelir."
-    },
-    {
       "slug": "status-effect-bars",
       "role": "hud",
       "license": "LGPL-3.0-only",
@@ -244,6 +236,14 @@
       "modrinth_distribution": true,
       "coverage": "?",
       "note": "Open to LAN gives a public address friends can join from anywhere, no port forwarding. MIT."
+    },
+    {
+      "slug": "simple-voice-chat",
+      "role": "social",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (manifestte eksik: 1.18 1.17)",
+      "note": "Kullanıcının isteğiyle eklendi (2026-12-13). Tüm hakları saklı: jar paketlenmez, her zaman Modrinth CDN'den indirilir. Sunucu da modu taşımalı; Sovereign sunucusu bunu kendisi kurar."
     }
   ],
   "rejected": [
@@ -382,13 +382,6 @@
       "note": "Tüm hakları saklı; ayrıca OneClient'ta kapalı. Alınmadı."
     },
     {
-      "slug": "simple-voice-chat",
-      "license": "LicenseRef-All-Rights-Reserved",
-      "coverage": "-",
-      "source": "OneClient listesi (Task 6b)",
-      "note": "Tüm hakları saklı; sunucu eklentisi gerektirir. Alınmadı."
-    },
-    {
       "slug": "damage-tint",
       "license": "MIT",
       "coverage": "3/35",
@@ -446,6 +439,14 @@
       "license": "MPL-2.0",
       "source": "Kullanıcının CurseForge paketi (Task 6c)",
       "note": "Dünya üretimi (worldgen) optimizasyonu; Modrinth'te istemci tarafı 'unsupported'. Fayda sunucu/entegre sunucuda. Alınmadı."
+    },
+    {
+      "slug": "betterf3",
+      "role": "hud",
+      "license": "MIT",
+      "modrinth_distribution": true,
+      "coverage": "33/35 (manifestte eksik: 1.18.1 1.18)",
+      "note": "Kullanıcının isteğiyle çıkarıldı (2026-12-13). Düzenlenebilir, renkli F3 ekranı (FPS/koordinat HUD'u). MIT. cloth-config bağımlılığı çözümleyici ile gelir."
     }
   ],
   "optional_note": "Controller kararı R13: lisansı üçüncü taraf dağıtıma açıkça izin vermeyen modlar varsayılan pakete girmez; kullanıcı isteğe bağlı seçerse Modrinth'ten indirilir (bundled: false). Her biri sürüm başına 'mods' kümesiyle birlikte bağımlılık denetiminden geçer.",

@@ -78,14 +78,6 @@
           "size": 180194
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "XB7u4eSf",
-          "file_name": "BetterF3-20.0.0-Fabric-26.3.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/XB7u4eSf/BetterF3-20.0.0-Fabric-26.3.jar",
-          "sha512": "1e78531358f690404efe98b26de1024284078596785420a92ff5dba052003064e87537936c006c3c58470ccdc2ed6ae69a65f26ca534366e90d97470f2973118",
-          "size": 719577
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "x10ElkQ0",
           "file_name": "cloth-config-fabric-26.3.161.jar",
@@ -244,6 +236,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/RNDvrMAd/e4mc-fabric-6.2.3-modern.jar",
           "sha512": "4e5dac0458cd533346d7a9572582a19f2f775371027ff0bfe445e025c2fa16ce22d9da924e73f64806373f82257e32b0e264cb0c29feaaa40fb03b6ff2cae8c9",
           "size": 663905
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "6mgv79ZZ",
+          "file_name": "voicechat-fabric-2.6.28+26.3.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/6mgv79ZZ/voicechat-fabric-2.6.28%2B26.3.jar",
+          "sha512": "51393686a3bb7a7f8c1aaec6d6a43add22e46e7c5ebe660e35b2e91bf4fc2c861f60106a9e64791aeacf54cf724cc9727e4b86b9e9f40568bfa5465ab0e72770",
+          "size": 5611486
         }
       ],
       "optional": [
@@ -364,14 +364,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/uo5bAN1Y/appleskin-fabric-mc26.2-3.0.10.jar",
           "sha512": "ddf31d8fe239f66760632606221a9ea55d31907a9f7f8667331929cad348457ec2199cb90d410ee1a06e36bafc01a3bf152a06fd3c9b9e46f50841240875832b",
           "size": 181627
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "TVXtAI9s",
-          "file_name": "BetterF3-19.0.1-Fabric-26.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/TVXtAI9s/BetterF3-19.0.1-Fabric-26.2.jar",
-          "sha512": "10bd5bab69c86a267722c134f5e3fcbd681d523cb49ec77f7f42bc60fb98b68638309fc002cbf54cc2c566127e31c19aaa6db92d657312cac8263496d56874d3",
-          "size": 719166
         },
         {
           "project_id": "9s6osm5g",
@@ -532,6 +524,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/RNDvrMAd/e4mc-fabric-6.2.3-modern.jar",
           "sha512": "4e5dac0458cd533346d7a9572582a19f2f775371027ff0bfe445e025c2fa16ce22d9da924e73f64806373f82257e32b0e264cb0c29feaaa40fb03b6ff2cae8c9",
           "size": 663905
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "DKSq5wO6",
+          "file_name": "voicechat-fabric-2.6.22+26.2.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/DKSq5wO6/voicechat-fabric-2.6.22%2B26.2.jar",
+          "sha512": "eb45e75e8b031f3bb27e178ed44fd7b78ba681f077f5972e170726b4837146efd49c7b67d63a95ec4ce87e5672cf76bed85ac8fa7790a9e7ff7309a6c3f424ee",
+          "size": 5576838
         }
       ],
       "optional": [
@@ -652,14 +652,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/zLlqqiTA/appleskin-fabric-mc26.1.2-3.0.10.jar",
           "sha512": "eacb134cc9e03a4fd870c3e75fedd3fba6ef9bf1611dcff5b89f0d35b22bda5709f085436ac071c018cf7d3e5a54c9783477c4f091d4ded74deb5292f25f5644",
           "size": 181584
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "aRWqyAza",
-          "file_name": "BetterF3-18.0.2-Fabric-26.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/aRWqyAza/BetterF3-18.0.2-Fabric-26.1.jar",
-          "sha512": "d4d3245e2bca625f0f62c6d1e9ed2e04aa8b4f4d7b1f4435f9e8e6c3dab0f03bc70be870b4824532dd667ce48a5c3a7ff89c7f02cf35050037a5e41ee31d5847",
-          "size": 717366
         },
         {
           "project_id": "9s6osm5g",
@@ -820,6 +812,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/RNDvrMAd/e4mc-fabric-6.2.3-modern.jar",
           "sha512": "4e5dac0458cd533346d7a9572582a19f2f775371027ff0bfe445e025c2fa16ce22d9da924e73f64806373f82257e32b0e264cb0c29feaaa40fb03b6ff2cae8c9",
           "size": 663905
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "Z8DASI8B",
+          "file_name": "voicechat-fabric-2.6.22+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Z8DASI8B/voicechat-fabric-2.6.22%2B26.1.2.jar",
+          "sha512": "adac8ed875bb9f1ac50ef47a878eaf64f2aaa303a1e5e540f1abf2c9abbb88ed4df532906cee0f99635659e7440d8330d23a9b5d2191c8c99ba7edcb82b438b2",
+          "size": 5526001
         }
       ],
       "optional": [
@@ -932,14 +932,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/zLlqqiTA/appleskin-fabric-mc26.1.2-3.0.10.jar",
           "sha512": "eacb134cc9e03a4fd870c3e75fedd3fba6ef9bf1611dcff5b89f0d35b22bda5709f085436ac071c018cf7d3e5a54c9783477c4f091d4ded74deb5292f25f5644",
           "size": 181584
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "aRWqyAza",
-          "file_name": "BetterF3-18.0.2-Fabric-26.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/aRWqyAza/BetterF3-18.0.2-Fabric-26.1.jar",
-          "sha512": "d4d3245e2bca625f0f62c6d1e9ed2e04aa8b4f4d7b1f4435f9e8e6c3dab0f03bc70be870b4824532dd667ce48a5c3a7ff89c7f02cf35050037a5e41ee31d5847",
-          "size": 717366
         },
         {
           "project_id": "9s6osm5g",
@@ -1084,6 +1076,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/RNDvrMAd/e4mc-fabric-6.2.3-modern.jar",
           "sha512": "4e5dac0458cd533346d7a9572582a19f2f775371027ff0bfe445e025c2fa16ce22d9da924e73f64806373f82257e32b0e264cb0c29feaaa40fb03b6ff2cae8c9",
           "size": 663905
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "Z8DASI8B",
+          "file_name": "voicechat-fabric-2.6.22+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Z8DASI8B/voicechat-fabric-2.6.22%2B26.1.2.jar",
+          "sha512": "adac8ed875bb9f1ac50ef47a878eaf64f2aaa303a1e5e540f1abf2c9abbb88ed4df532906cee0f99635659e7440d8330d23a9b5d2191c8c99ba7edcb82b438b2",
+          "size": 5526001
         }
       ],
       "optional": [
@@ -1196,14 +1196,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/zLlqqiTA/appleskin-fabric-mc26.1.2-3.0.10.jar",
           "sha512": "eacb134cc9e03a4fd870c3e75fedd3fba6ef9bf1611dcff5b89f0d35b22bda5709f085436ac071c018cf7d3e5a54c9783477c4f091d4ded74deb5292f25f5644",
           "size": 181584
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "aRWqyAza",
-          "file_name": "BetterF3-18.0.2-Fabric-26.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/aRWqyAza/BetterF3-18.0.2-Fabric-26.1.jar",
-          "sha512": "d4d3245e2bca625f0f62c6d1e9ed2e04aa8b4f4d7b1f4435f9e8e6c3dab0f03bc70be870b4824532dd667ce48a5c3a7ff89c7f02cf35050037a5e41ee31d5847",
-          "size": 717366
         },
         {
           "project_id": "9s6osm5g",
@@ -1348,6 +1340,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/RNDvrMAd/e4mc-fabric-6.2.3-modern.jar",
           "sha512": "4e5dac0458cd533346d7a9572582a19f2f775371027ff0bfe445e025c2fa16ce22d9da924e73f64806373f82257e32b0e264cb0c29feaaa40fb03b6ff2cae8c9",
           "size": 663905
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "Z8DASI8B",
+          "file_name": "voicechat-fabric-2.6.22+26.1.2.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Z8DASI8B/voicechat-fabric-2.6.22%2B26.1.2.jar",
+          "sha512": "adac8ed875bb9f1ac50ef47a878eaf64f2aaa303a1e5e540f1abf2c9abbb88ed4df532906cee0f99635659e7440d8330d23a9b5d2191c8c99ba7edcb82b438b2",
+          "size": 5526001
         }
       ],
       "optional": [
@@ -1494,14 +1494,6 @@
           "size": 180107
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "Qw1nhj7u",
-          "file_name": "BetterF3-17.0.0-Fabric-1.21.11.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/Qw1nhj7u/BetterF3-17.0.0-Fabric-1.21.11.jar",
-          "sha512": "5f9f2c7129508a3e27c8f275eb514d53451ba19ffb90aa23c256253c84585a21b4624b24cd51ed3ee28cc1f02fc5fe8bcdbeb48033a6e910f15653c4455b4c50",
-          "size": 1714229
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "xuX40TN5",
           "file_name": "cloth-config-21.11.153-fabric.jar",
@@ -1644,6 +1636,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "CN53keBo",
+          "file_name": "voicechat-fabric-1.21.11-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/CN53keBo/voicechat-fabric-1.21.11-2.6.22.jar",
+          "sha512": "dab29df8577b220e1c2ad97b784c5acb837501c8ba42d83205c085f44b4a6df75bce2477b8c2c7905285d248fd2d195b3dc77f169cb11a226dc2965e23f5859a",
+          "size": 5591115
         }
       ],
       "optional": [
@@ -1790,14 +1790,6 @@
           "size": 1094185
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "nIoTbJd0",
-          "file_name": "BetterF3-16.0.3-Fabric-1.21.10.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/nIoTbJd0/BetterF3-16.0.3-Fabric-1.21.10.jar",
-          "sha512": "3f26208d69ff9adb026d68a765f823918d1ad7680262c2744f384d18dcc10c00b2741ea7dfd8302965b5fbefaefc3b7596b1c7507f3f8c7e3024368e71bfe710",
-          "size": 1814114
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "qMxkrrmq",
           "file_name": "cloth-config-20.0.149-fabric.jar",
@@ -1940,6 +1932,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "9074luJy",
+          "file_name": "voicechat-fabric-1.21.10-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/9074luJy/voicechat-fabric-1.21.10-2.6.22.jar",
+          "sha512": "7e33f97c3c9b55f86e2a3e79e4ee3d0101950fe63d2ada3a7ad84ba53202bab4356472cda08ffdae697e864f038de0641fdbaf248777d37c7126ba50ec94fff2",
+          "size": 5529164
         }
       ],
       "optional": [
@@ -2062,14 +2062,6 @@
           "size": 1094185
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "nIoTbJd0",
-          "file_name": "BetterF3-16.0.3-Fabric-1.21.10.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/nIoTbJd0/BetterF3-16.0.3-Fabric-1.21.10.jar",
-          "sha512": "3f26208d69ff9adb026d68a765f823918d1ad7680262c2744f384d18dcc10c00b2741ea7dfd8302965b5fbefaefc3b7596b1c7507f3f8c7e3024368e71bfe710",
-          "size": 1814114
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "qMxkrrmq",
           "file_name": "cloth-config-20.0.149-fabric.jar",
@@ -2188,6 +2180,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "pTfXZIdn",
+          "file_name": "voicechat-fabric-1.21.9-2.6.4.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/pTfXZIdn/voicechat-fabric-1.21.9-2.6.4.jar",
+          "sha512": "234e5dbbad40a56546c5897995b9ac81bac11fa7478537f02e55a555af261783947b9695a5eb476173c0534248a46bb78040de16d4b831c4fc500c0406ac4e2a",
+          "size": 5499137
         }
       ],
       "optional": [
@@ -2334,14 +2334,6 @@
           "size": 1092685
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "DHCqyQtH",
-          "file_name": "BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/DHCqyQtH/BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "sha512": "5e1a9f547fda1d49fd69ea6a6eeeb8e21e34a6f80c44670afb105d005e9cfdf1f31809bc4b490fb72a5fb988f9160ae8d240b73203f24ed0f741d5aff11235af",
-          "size": 1822362
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "cz0b1j8R",
           "file_name": "cloth-config-19.0.147-fabric.jar",
@@ -2484,6 +2476,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "CR71OhWv",
+          "file_name": "voicechat-fabric-1.21.8-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/CR71OhWv/voicechat-fabric-1.21.8-2.6.22.jar",
+          "sha512": "6f9180bc8721bbe239e0baa5d0107de7dc268ff061e6f917ef88a5ba3ca74945f42b7da9a4159a0d1012794258dbc2806a4479844ab8ab8873d739a5e03f80ef",
+          "size": 5489589
         }
       ],
       "optional": [
@@ -2630,14 +2630,6 @@
           "size": 1092685
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "DHCqyQtH",
-          "file_name": "BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/DHCqyQtH/BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "sha512": "5e1a9f547fda1d49fd69ea6a6eeeb8e21e34a6f80c44670afb105d005e9cfdf1f31809bc4b490fb72a5fb988f9160ae8d240b73203f24ed0f741d5aff11235af",
-          "size": 1822362
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "cz0b1j8R",
           "file_name": "cloth-config-19.0.147-fabric.jar",
@@ -2764,6 +2756,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "YjxCZ3Wx",
+          "file_name": "voicechat-fabric-1.21.7-2.5.34.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/YjxCZ3Wx/voicechat-fabric-1.21.7-2.5.34.jar",
+          "sha512": "501bcd3648f987f450b4996df97c75c95ada0396027987367335fe0315313566f5b67972d3012e8bbec268a28f4d8e541a34f766dfc314b024bc72afc2c0bab4",
+          "size": 7419955
         }
       ],
       "optional": [
@@ -2910,14 +2910,6 @@
           "size": 1092685
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "DHCqyQtH",
-          "file_name": "BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/DHCqyQtH/BetterF3-15.0.0-Fabric-1.21.6.jar",
-          "sha512": "5e1a9f547fda1d49fd69ea6a6eeeb8e21e34a6f80c44670afb105d005e9cfdf1f31809bc4b490fb72a5fb988f9160ae8d240b73203f24ed0f741d5aff11235af",
-          "size": 1822362
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "cz0b1j8R",
           "file_name": "cloth-config-19.0.147-fabric.jar",
@@ -3044,6 +3036,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "CG0sCxee",
+          "file_name": "voicechat-fabric-1.21.6-2.5.32.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/CG0sCxee/voicechat-fabric-1.21.6-2.5.32.jar",
+          "sha512": "54563fe006b73eff334f5566fe27bcfe80bc221105957147542fc39167f95e876df7b5c191b6190243b9b45d3acdd743587354a65d01bbae8ff3d54e1f36e1e4",
+          "size": 7416547
         }
       ],
       "optional": [
@@ -3190,14 +3190,6 @@
           "size": 1096137
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "dfWnohnD",
-          "file_name": "BetterF3-14.0.0-Fabric-1.21.5.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/dfWnohnD/BetterF3-14.0.0-Fabric-1.21.5.jar",
-          "sha512": "8ea2618fb591ec11eed414d6c8eabf15d0a343bff614be8485ae679542a0329d3de151e1562d5fc33f160435db5f5162f483de9a457ddfdc2694f1b13ef9a833",
-          "size": 1825102
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "qA00xo1O",
           "file_name": "cloth-config-18.0.145-fabric.jar",
@@ -3332,6 +3324,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "dI1XjreF",
+          "file_name": "voicechat-fabric-1.21.5-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/dI1XjreF/voicechat-fabric-1.21.5-2.6.22.jar",
+          "sha512": "b85bb68fd894ad95cca38139cea7334fef1faeac525e3d0742d0ed245a859cce34b8c9f64b1fcdb891d81fbde18efe5416347f47722c136ccfbc93da8c58d1fd",
+          "size": 5466242
         }
       ],
       "optional": [
@@ -3478,14 +3478,6 @@
           "size": 1095505
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "729ec3Jf",
-          "file_name": "BetterF3-13.0.0-Fabric-1.21.4.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/729ec3Jf/BetterF3-13.0.0-Fabric-1.21.4.jar",
-          "sha512": "aab1fc1419e534dfb98b1b33cd07df611f63d43e8975a8fc85b3f448c29bac75e35b8b9bf996689e7fce28e617e436078d244a63b6bd01cb3ae415139abb63c3",
-          "size": 1822782
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "TJ6o2sr4",
           "file_name": "cloth-config-17.0.144-fabric.jar",
@@ -3628,6 +3620,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "8kxVjTds",
+          "file_name": "voicechat-fabric-1.21.4-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/8kxVjTds/voicechat-fabric-1.21.4-2.6.22.jar",
+          "sha512": "15d6e620297f662c5719202e620eff22b86492196069fe05ccb1ce6f0ec8a1ab618035082271e4e1aef367b189b8a10b1a247188a1ca5a8bb89c588d7b6213a6",
+          "size": 5376736
         }
       ],
       "optional": [
@@ -3766,14 +3766,6 @@
           "size": 1095505
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "HPporrSc",
-          "file_name": "BetterF3-12.0.0-Fabric-1.21.3.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/HPporrSc/BetterF3-12.0.0-Fabric-1.21.3.jar",
-          "sha512": "36da405013070a9600062f359c91d252a1865ab00708c51752b8686cbe97d2837029305ead6ee1054c73ef98f0feb56b9b2353b4e899e4c6540edb793cefd157",
-          "size": 1820334
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "FgXq8Sfo",
           "file_name": "cloth-config-16.0.143-fabric.jar",
@@ -3908,6 +3900,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "yTKiwird",
+          "file_name": "voicechat-fabric-1.21.3-2.5.30.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/yTKiwird/voicechat-fabric-1.21.3-2.5.30.jar",
+          "sha512": "7d531215e80624a8c5432fbe59ad16483ef52416709a0209fd996520413a0531519b01f61329c65013ba059598419c94e8df3bbbc3b522008a4d3f1788c6c80e",
+          "size": 6612186
         }
       ],
       "optional": [
@@ -4014,14 +4014,6 @@
           "size": 1082585
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "HPporrSc",
-          "file_name": "BetterF3-12.0.0-Fabric-1.21.3.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/HPporrSc/BetterF3-12.0.0-Fabric-1.21.3.jar",
-          "sha512": "36da405013070a9600062f359c91d252a1865ab00708c51752b8686cbe97d2837029305ead6ee1054c73ef98f0feb56b9b2353b4e899e4c6540edb793cefd157",
-          "size": 1820334
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "FgXq8Sfo",
           "file_name": "cloth-config-16.0.143-fabric.jar",
@@ -4116,6 +4108,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "LHAf4qig",
+          "file_name": "voicechat-fabric-1.21.2-2.5.24.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/LHAf4qig/voicechat-fabric-1.21.2-2.5.24.jar",
+          "sha512": "9a92bd43307ad5bcd8dec1908a38522dad44b4a05d7aaeb44662417c46baa5b31a800f2086f329ebd457c4a2b0ff0af5086d8e8200c853b175eafc956fb0a2ff",
+          "size": 6590111
         }
       ],
       "optional": [
@@ -4234,14 +4234,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/b5ZiCjAr/appleskin-fabric-mc1.21-3.0.6.jar",
           "sha512": "accbb36b863bdeaaeb001f7552534f3bdf0f27556795cf8e813f9b32e7732450ec5133da5e0ec9b92dc22588c48ffb61577c375f596dc351f15c15ce6a6f4228",
           "size": 1082585
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "phATjGhF",
-          "file_name": "BetterF3-11.0.3-Fabric-1.21.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/phATjGhF/BetterF3-11.0.3-Fabric-1.21.1.jar",
-          "sha512": "c90c9ed5e2860c99d8e42f374b1c34eb50257afed81c3c98a86e594ee7ed4d093c7d3a1dc1b53edb6357394b2e3c8112fa8746b206b6f94d4c9378628a8e20af",
-          "size": 1810710
         },
         {
           "project_id": "9s6osm5g",
@@ -4394,6 +4386,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "VS5X7jZd",
+          "file_name": "voicechat-fabric-1.21.1-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/VS5X7jZd/voicechat-fabric-1.21.1-2.6.22.jar",
+          "sha512": "c44e69400ac7349ad6d4699263bde4d87359e03233c31a872eb02542658cfc73a185b46e4361c54cb1ac029a2991bd8eb4d4ea59b1c3e3b43f234087520b325a",
+          "size": 5369475
         }
       ],
       "optional": [
@@ -4516,14 +4516,6 @@
           "size": 1082585
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "sXO3idkS",
-          "file_name": "BetterF3-11.0.1-Fabric-1.21.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/sXO3idkS/BetterF3-11.0.1-Fabric-1.21.jar",
-          "sha512": "260fabb96308529aa19f4d2c1f440fc821da2ec3b09613db285ecee8589ed454196312b086c87a8d4b05d6762c84901231e6b3cb6ce9dbdf79dc87cf62081034",
-          "size": 1802691
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "HpMb5wGb",
           "file_name": "cloth-config-15.0.140-fabric.jar",
@@ -4634,6 +4626,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "VS5X7jZd",
+          "file_name": "voicechat-fabric-1.21.1-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/VS5X7jZd/voicechat-fabric-1.21.1-2.6.22.jar",
+          "sha512": "c44e69400ac7349ad6d4699263bde4d87359e03233c31a872eb02542658cfc73a185b46e4361c54cb1ac029a2991bd8eb4d4ea59b1c3e3b43f234087520b325a",
+          "size": 5369475
         }
       ],
       "optional": [
@@ -4780,14 +4780,6 @@
           "size": 1080847
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "ZW0qMBZF",
-          "file_name": "BetterF3-10.0.3-Fabric-1.20.6.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/ZW0qMBZF/BetterF3-10.0.3-Fabric-1.20.6.jar",
-          "sha512": "111f97e788abdb2f636e2719135244a8ba6104eaa43fa5aeb7c3b3efc07b943db74aedec7eb9d021fefc09656fe2a0f81ef376fee45c25adfe8ec83d1a1eb37a",
-          "size": 1799197
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "g0uTATyM",
           "file_name": "cloth-config-14.0.139-fabric.jar",
@@ -4922,6 +4914,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "FGDBZ2bv",
+          "file_name": "voicechat-fabric-1.20.6-2.5.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/FGDBZ2bv/voicechat-fabric-1.20.6-2.5.22.jar",
+          "sha512": "b71cc4e630c4b061df671b0c0ebcfefd1e54c47521b502bc2fa716d4b13c2098ec0f3ceb903884a4a9d4639444ecd3337528b8510cad6a7f5151aeb59dd6281b",
+          "size": 6570773
         }
       ],
       "optional": [
@@ -5010,14 +5010,6 @@
           "size": 1080847
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "ZW0qMBZF",
-          "file_name": "BetterF3-10.0.3-Fabric-1.20.6.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/ZW0qMBZF/BetterF3-10.0.3-Fabric-1.20.6.jar",
-          "sha512": "111f97e788abdb2f636e2719135244a8ba6104eaa43fa5aeb7c3b3efc07b943db74aedec7eb9d021fefc09656fe2a0f81ef376fee45c25adfe8ec83d1a1eb37a",
-          "size": 1799197
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "g0uTATyM",
           "file_name": "cloth-config-14.0.139-fabric.jar",
@@ -5104,6 +5096,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "3hmRkXML",
+          "file_name": "voicechat-fabric-1.20.5-2.5.12.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/3hmRkXML/voicechat-fabric-1.20.5-2.5.12.jar",
+          "sha512": "1d24179ba247be52c7c825e214a2da1b221264a8a6cb7ea7a797f9c7a3c0e15b1db22573a5bd20d078820c7fc360ed9ced2e6ac070fbb426a548ac5268a7869d",
+          "size": 6548251
         }
       ],
       "optional": [
@@ -5222,14 +5222,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/pmFyu3Sz/appleskin-fabric-mc1.20.3-2.5.1.jar",
           "sha512": "d121c5b760da0df1882f74bedfe84f2033d81a679cb0aa15e38eeae5fefefba8b23b1a87e43095c3cb9cbde5d0960b52d99856209111069923078c39c8750aa6",
           "size": 1077002
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "AkivIlyi",
-          "file_name": "BetterF3-9.0.2-Fabric-1.20.4.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/AkivIlyi/BetterF3-9.0.2-Fabric-1.20.4.jar",
-          "sha512": "f45b717acd5a6f1d71c59259dea4a62a3ea85731a0e8736eb050140a3d7fc6a3f3907b299b129d8f8b80da16a84bc9996d291f14e6fcb6034c3734ec855107dd",
-          "size": 1776259
         },
         {
           "project_id": "9s6osm5g",
@@ -5366,6 +5358,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "VRNP2Gm6",
+          "file_name": "voicechat-fabric-1.20.4-2.5.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/VRNP2Gm6/voicechat-fabric-1.20.4-2.5.22.jar",
+          "sha512": "74ee9c6d8925305dae9938c60bfeffa39ea0bee13295faf286801429719ba645216640e86c0bde5cdb9699fcc7aab666ac937a54d6dcdf40acaa519a13fd3c51",
+          "size": 8147474
         }
       ],
       "optional": [
@@ -5457,14 +5457,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/pmFyu3Sz/appleskin-fabric-mc1.20.3-2.5.1.jar",
           "sha512": "d121c5b760da0df1882f74bedfe84f2033d81a679cb0aa15e38eeae5fefefba8b23b1a87e43095c3cb9cbde5d0960b52d99856209111069923078c39c8750aa6",
           "size": 1077002
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "AkivIlyi",
-          "file_name": "BetterF3-9.0.2-Fabric-1.20.4.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/AkivIlyi/BetterF3-9.0.2-Fabric-1.20.4.jar",
-          "sha512": "f45b717acd5a6f1d71c59259dea4a62a3ea85731a0e8736eb050140a3d7fc6a3f3907b299b129d8f8b80da16a84bc9996d291f14e6fcb6034c3734ec855107dd",
-          "size": 1776259
         },
         {
           "project_id": "9s6osm5g",
@@ -5601,6 +5593,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "jmIhCqSK",
+          "file_name": "voicechat-fabric-1.20.3-2.4.29.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/jmIhCqSK/voicechat-fabric-1.20.3-2.4.29.jar",
+          "sha512": "c73a0c54dd964a4f2926b700a86aa8268176019587a352844639e1441f2a82614106e8792bb4069a2565c47874b303979d70419155d6217bbd5cfc158111468a",
+          "size": 8097667
         }
       ],
       "optional": []
@@ -5697,14 +5697,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/JNKPokGG/appleskin-fabric-mc1.20.2-2.5.1.jar",
           "sha512": "5533eb6efac26865d88045a93b7d41f789936a4807ffa7884b04e67294122a84f3fc69c99641b0e8162f900b81395a84e71328ba3cff25aa01e73695701df3ae",
           "size": 1081900
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "cWQJKCXe",
-          "file_name": "BetterF3-8.0.3-Fabric-1.20.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/cWQJKCXe/BetterF3-8.0.3-Fabric-1.20.2.jar",
-          "sha512": "4f7cda7e5bd69ee1e5ded54817bca819c3959f7e1fdd32d5a0229d620db29864d4ab53e06cf476fdee918a43194aab5245edf66aa6798f31621275d03e3bc212",
-          "size": 1784722
         },
         {
           "project_id": "9s6osm5g",
@@ -5825,6 +5817,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "zwnfweMB",
+          "file_name": "voicechat-fabric-1.20.2-2.5.12.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/zwnfweMB/voicechat-fabric-1.20.2-2.5.12.jar",
+          "sha512": "e1e2fc3cdc8f3578ef50e3d5514ad924b0e65426cc93ed5d66525633917098eeb93197fa1c99821f3d99e9a26b1bca3390f490d513b1e1f17e65a724717da21b",
+          "size": 8124394
         }
       ],
       "optional": [
@@ -5948,14 +5948,6 @@
           "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/N5XeV21r/appleskin-fabric-mc1.20.1-2.5.2.jar",
           "sha512": "712ca0f86050ab3c6dbdbe62c5d9fabe77837d70529d1cd686f915a5f09d3a4f71ad4d3866984fbdded63ae2eb1c1ceedfb3386253510ee3a54857f77677e4f4",
           "size": 1097240
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "7WkFnw9F",
-          "file_name": "BetterF3-7.0.2-Fabric-1.20.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/7WkFnw9F/BetterF3-7.0.2-Fabric-1.20.1.jar",
-          "sha512": "1b1f5bae45050bf01a23c57cfe94b7f42c6e0e9d669150effc04d3d09fd43c2dbea6c634117309ab1ee11253fcdb3c6061a9034e963b7f08476a76f1e98c3b8a",
-          "size": 1782676
         },
         {
           "project_id": "9s6osm5g",
@@ -6092,6 +6084,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "u5T0ji6n",
+          "file_name": "voicechat-fabric-1.20.1-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/u5T0ji6n/voicechat-fabric-1.20.1-2.6.22.jar",
+          "sha512": "e6d6a23b9e94a47446d8f2797182031f2f1c7710dc9540e0e3a7fea17a4fa675ca9655dd49566cbacc4b033b8a4b289f545846fba63e280970d8efa34891c7d2",
+          "size": 5279173
         }
       ],
       "optional": [
@@ -6198,14 +6198,6 @@
           "size": 1064362
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "7WkFnw9F",
-          "file_name": "BetterF3-7.0.2-Fabric-1.20.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/7WkFnw9F/BetterF3-7.0.2-Fabric-1.20.1.jar",
-          "sha512": "1b1f5bae45050bf01a23c57cfe94b7f42c6e0e9d669150effc04d3d09fd43c2dbea6c634117309ab1ee11253fcdb3c6061a9034e963b7f08476a76f1e98c3b8a",
-          "size": 1782676
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "2xQdCMyG",
           "file_name": "cloth-config-11.1.136-fabric.jar",
@@ -6300,6 +6292,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "rrp71BLc",
+          "file_name": "voicechat-fabric-1.20-2.4.9.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/rrp71BLc/voicechat-fabric-1.20-2.4.9.jar",
+          "sha512": "ec609ca9144ae4629a8d17e33e0392aa285e9b248a66fe614b88a4e7a7c91c19b3d254d75cd6144c7fd1a5bab06cddd65ef2b6c2880e510cf2b057729cc861e9",
+          "size": 7947328
         }
       ],
       "optional": [
@@ -6425,14 +6425,6 @@
           "size": 1062919
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "cPKBdNOO",
-          "file_name": "BetterF3-6.0.3-Fabric-1.19.4.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/cPKBdNOO/BetterF3-6.0.3-Fabric-1.19.4.jar",
-          "sha512": "a9dcdf690dc91bac00e00ba85b73dd36a72eff6d24e5767f0009a1262968bf953d791dca71784b338e8a1737c633ef7c5d86eb000f3264dcc7725213541f9b81",
-          "size": 1770980
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "ZTMfeJij",
           "file_name": "cloth-config-10.1.135-fabric.jar",
@@ -6551,6 +6543,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "CUKg92Gx",
+          "file_name": "voicechat-fabric-1.19.4-2.5.12.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/CUKg92Gx/voicechat-fabric-1.19.4-2.5.12.jar",
+          "sha512": "23dd27912b8958780e98041df2e212a7afbb018d55f6238ca38961ec74b357525da7933c3d3ec8f088e39c1b5c83d750ac653b0bb832e3d033c57d27e6047517",
+          "size": 8045970
         }
       ],
       "optional": [
@@ -6652,14 +6652,6 @@
           "size": 1057584
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "xeIGtT2C",
-          "file_name": "BetterF3-5.1.1-Fabric-1.19.3.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/xeIGtT2C/BetterF3-5.1.1-Fabric-1.19.3.jar",
-          "sha512": "f97e8538228b87c14a14eb93190694749cb42e1654085f599f7a37bff00f0ea57edda5e314ce24bc098b297b48d32646536316b3e5cb4b7324e492e8c737d187",
-          "size": 1751138
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "w2VZSLTf",
           "file_name": "cloth-config-9.1.104-fabric.jar",
@@ -6746,6 +6738,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "RugUWN67",
+          "file_name": "voicechat-fabric-1.19.3-2.4.11.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/RugUWN67/voicechat-fabric-1.19.3-2.4.11.jar",
+          "sha512": "4682495c345706dcea727d9519e5a81cd1ec6726388c7fbf53cc519b74a144a065027ab07fe61f7e9949a1c8331caac94fb5b9bd85424843f395e2db18b54211",
+          "size": 7931224
         }
       ],
       "optional": [
@@ -6847,14 +6847,6 @@
           "size": 1053072
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "h7DgRLng",
-          "file_name": "BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/h7DgRLng/BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "sha512": "f37927ccea51a160b1bf3f89a5f81bbe2d0cf984586adc4389a29c21ae0ced88a29c21cad1c87fd056accb7b76deb80347b60e1211b53e6ad8198c79968f983e",
-          "size": 1745495
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "ZpV0fKbO",
           "file_name": "cloth-config-8.3.134-fabric.jar",
@@ -6949,6 +6941,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "Ij93aQEk",
+          "file_name": "voicechat-fabric-1.19.2-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Ij93aQEk/voicechat-fabric-1.19.2-2.6.22.jar",
+          "sha512": "d538914c1f7e09a5be996f3819b12b72f4ee80eed197181268f5a386300dc47dcb581abeba3975e83e11c9624855e90fd6bf6f96b90006fdee051d6890ea08dd",
+          "size": 5227844
         }
       ],
       "optional": [
@@ -7042,14 +7042,6 @@
           "size": 445959
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "h7DgRLng",
-          "file_name": "BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/h7DgRLng/BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "sha512": "f37927ccea51a160b1bf3f89a5f81bbe2d0cf984586adc4389a29c21ae0ced88a29c21cad1c87fd056accb7b76deb80347b60e1211b53e6ad8198c79968f983e",
-          "size": 1745495
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "ZpV0fKbO",
           "file_name": "cloth-config-8.3.134-fabric.jar",
@@ -7136,6 +7128,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "pO0sk4z2",
+          "file_name": "voicechat-fabric-1.19.1-2.4.8.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/pO0sk4z2/voicechat-fabric-1.19.1-2.4.8.jar",
+          "sha512": "3e8fb86920c05d4dfc147c8e761567c95b0e123de50b8b5c686bf99ab4985e76d5b2f2b3b0180d870914bf8b5cb20fc5070318b4ad80169a093bc8fba25b846b",
+          "size": 7898084
         }
       ],
       "optional": [
@@ -7216,14 +7216,6 @@
           "size": 444139
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "h7DgRLng",
-          "file_name": "BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/h7DgRLng/BetterF3-4.0.1-Fabric-1.19.2.jar",
-          "sha512": "f37927ccea51a160b1bf3f89a5f81bbe2d0cf984586adc4389a29c21ae0ced88a29c21cad1c87fd056accb7b76deb80347b60e1211b53e6ad8198c79968f983e",
-          "size": 1745495
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "ZpV0fKbO",
           "file_name": "cloth-config-8.3.134-fabric.jar",
@@ -7302,6 +7294,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "iO4m5PLU",
+          "file_name": "voicechat-fabric-1.19-2.4.8.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/iO4m5PLU/voicechat-fabric-1.19-2.4.8.jar",
+          "sha512": "715afa745d223aaba97445f1367c9149c3d49772dc9d08dfc567c78033f81e237b5bdf0a5729e9846332f6061dfe1376644b1c2f6daea787033da89436dc8763",
+          "size": 7884637
         }
       ],
       "optional": [
@@ -7419,14 +7419,6 @@
           "size": 918363
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "qUyRV6XT",
-          "file_name": "BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/qUyRV6XT/BetterF3-3.0.0-Fabric-1.18.2.jar",
-          "sha512": "091f9c34d6393bca94f57121a95fbf82fa5cfdebe8f01c1cd743a7e1005499245f4b8e4f6802326ebc986b9b642761f08f047c2ccb4eec6b774651db4fb4ec57",
-          "size": 1704538
-        },
-        {
           "project_id": "x02cBj9Y",
           "version_id": "l7oiDQjL",
           "file_name": "status-effect-bars-1.0.1.jar",
@@ -7513,6 +7505,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "HowlWR8H",
+          "file_name": "voicechat-fabric-1.18.2-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/HowlWR8H/voicechat-fabric-1.18.2-2.6.22.jar",
+          "sha512": "7a4bce8c812be17361fe1b5b0d8277938664d389fa5e800464a821c0a8e604d732b27f8888f894e9b62b0a67449e403d69129a03bf079da5233da76abc8f2bcc",
+          "size": 5197522
         }
       ],
       "optional": [
@@ -7673,6 +7673,14 @@
           "url": "https://cdn.modrinth.com/data/qANg5Jrr/versions/8wsUJ306/e4mc-fabric-6.2.3.jar",
           "sha512": "de52773df77c5653500b139781173386e4e779bcfae79a91c93e4c3cd31ba412c3b1110360701efa6433733a6f6cf7738c11cbdafc88fccad786ef7412eabf1a",
           "size": 663705
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "IO0J0SyU",
+          "file_name": "voicechat-fabric-1.18.1-2.2.52.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/fabric-1.18.1-2.2.52/voicechat-fabric-1.18.1-2.2.52.jar",
+          "sha512": "b8ee962cd5b16586c22f7194cc07e16c385313505935e18482092132d45d1037564c885ce83f3edaf73bede2ab6944d26b30cafb4f4473419e8519693887c450",
+          "size": 6189260
         }
       ],
       "optional": [
@@ -7913,14 +7921,6 @@
           "size": 928251
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "KNbHopYR",
-          "file_name": "BetterF3-2.0.0-Fabric-1.17.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/KNbHopYR/BetterF3-2.0.0-Fabric-1.17.1.jar",
-          "sha512": "3ba5d5313c1c161e40ba6e6e5bb72b63caac35bad7d79e1bcadfc0888683ce45e076bbb27318747b99e63a88d81358f2eec143f0fc6a839fdad975ee5e997915",
-          "size": 1573679
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "gb0cZ2Qp",
           "file_name": "cloth-config-fabric-5.3.63.jar",
@@ -7975,6 +7975,14 @@
           "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.17.1-2.15-fabric/MouseTweaks-fabric-mc1.17.1-2.15.jar",
           "sha512": "fb9225cbbd5272a22a805c7647e777583434fff53075501ac62758f0983151a4fa05b394fa8cf7ed16ca46e5223684a2b14ec9fee934a925477a2f03ccf73597",
           "size": 82114
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "XxjQdVtd",
+          "file_name": "voicechat-fabric-1.17.1-2.5.12.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/XxjQdVtd/voicechat-fabric-1.17.1-2.5.12.jar",
+          "sha512": "bc3b1b01c1b54922450945833a4df4811b14f4213ce01b520a333b9013feadb87f64c14fe1130f440804809d2cd3861e8cc68a5f95961d392e95ee14a2a0ab79",
+          "size": 7931592
         }
       ],
       "optional": [
@@ -8071,14 +8079,6 @@
           "url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/7kh2ofyR/modmenu-2.0.17.jar",
           "sha512": "5e10cd789968c4f55970a1fcfbe6a6eb756cd07797809244ac35ca7a5f4b683bed096c4669cb6847abcf4cd3aa648d49c18acc0f114a82bf31d3b15bb8cda6c1",
           "size": 548701
-        },
-        {
-          "project_id": "8shC1gFX",
-          "version_id": "KNbHopYR",
-          "file_name": "BetterF3-2.0.0-Fabric-1.17.1.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/KNbHopYR/BetterF3-2.0.0-Fabric-1.17.1.jar",
-          "sha512": "3ba5d5313c1c161e40ba6e6e5bb72b63caac35bad7d79e1bcadfc0888683ce45e076bbb27318747b99e63a88d81358f2eec143f0fc6a839fdad975ee5e997915",
-          "size": 1573679
         },
         {
           "project_id": "9s6osm5g",
@@ -8212,14 +8212,6 @@
           "size": 928888
         },
         {
-          "project_id": "8shC1gFX",
-          "version_id": "DWvTzfFJ",
-          "file_name": "BetterF3-1.5.0-Fabric-1.16.5.jar",
-          "url": "https://cdn.modrinth.com/data/8shC1gFX/versions/DWvTzfFJ/BetterF3-1.5.0-Fabric-1.16.5.jar",
-          "sha512": "74bd4645edebf9b5e397bce3dbecf23a2020b2be501273dc39d202657bf58bce017f63d97b426b7c92bd1f1f7acafe33f9e2a2949ebeded4316e8ec8691db26c",
-          "size": 1670168
-        },
-        {
           "project_id": "9s6osm5g",
           "version_id": "xMTUxQCV",
           "file_name": "cloth-config-4.17.101-fabric.jar",
@@ -8290,6 +8282,14 @@
           "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/1.16.5-2.22-fabric/MouseTweaks-fabric-mc1.16.5-2.22.jar",
           "sha512": "7bc58c3f1d6feea169faf490627b88377a431743924c268c071bf5ee5302b50bea29e88505bf53007e743f3dde3e252baba157109aeb0eefbdfa0073c16dcd2c",
           "size": 71630
+        },
+        {
+          "project_id": "9eGKb6K1",
+          "version_id": "4cPSgvFX",
+          "file_name": "voicechat-fabric-1.16.5-2.6.22.jar",
+          "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/4cPSgvFX/voicechat-fabric-1.16.5-2.6.22.jar",
+          "sha512": "99f95e9f18dd8dcb5b410ec5d9898e4cd32cfddd8257be33e9b67202fedcb72c34c8512b4e6e4e73a988c3b4a95f21ace4f42fb676cc419480e0e5e737e337d4",
+          "size": 5138361
         }
       ],
       "optional": [
