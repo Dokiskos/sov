@@ -259,6 +259,9 @@ impl Recorder {
         cmd.args(["-c:v", enc.codec, "-b:v", bitrate, "-maxrate", bitrate, "-g", &fps.to_string()])
             .args(["-c:a", "aac", "-b:a", "160k", "-f", "segment", "-segment_format", "mpegts"])
             .args(["-segment_time", &PIECE.to_string(), "-segment_wrap", &(seconds / PIECE + 4).to_string()])
+            // each finished piece's real start and end, so a save picks by time, not by count
+            .args(["-segment_list_type", "csv", "-segment_list_size", &(seconds / PIECE + 4).to_string(), "-segment_list"])
+            .arg(pieces.join("pieces.csv"))
             .arg(pieces.join("%03d.ts"));
         let log = std::fs::File::create(pieces.join("ffmpeg.log")).map_err(|e| e.to_string())?;
         let mut ffmpeg = cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| e.to_string())?;
@@ -382,11 +385,29 @@ fn open(device: wasapi::Direction) -> Result<(wasapi::AudioClient, wasapi::Audio
     Ok((client, cap))
 }
 
-/// The newest `count` pieces (oldest first); the newest is the one still being written.
-fn newest(mut pieces: Vec<(SystemTime, PathBuf)>, count: usize) -> Vec<PathBuf> {
-    pieces.sort();
-    let skip = pieces.len().saturating_sub(count);
-    pieces.into_iter().skip(skip).map(|(_, p)| p).collect()
+/// The pieces for the last `secs` seconds, oldest first: `current` (still being written), then the
+/// finished ones in ffmpeg's list (`name,start,end`) back in time. A piece much longer than PIECE
+/// spans a capture gap (locked screen, sleep), so nothing before or in it is recent: it ends the clip.
+fn pick(current: Option<String>, csv: &str, secs: u32) -> Vec<String> {
+    let mut out: Vec<String> = current.clone().into_iter().collect();
+    let mut have = if current.is_some() { PIECE as f64 } else { 0.0 };
+    for (i, line) in csv.lines().rev().enumerate() {
+        let mut f = line.rsplitn(3, ',');
+        let (Some(end), Some(start), Some(name)) = (f.next(), f.next(), f.next()) else { continue };
+        let (Ok(e), Ok(s)) = (end.trim().parse::<f64>(), start.parse::<f64>()) else { continue };
+        let name = name.rsplit(['/', '\\']).next().unwrap_or(name).to_string();
+        if i == 0 && current.as_ref() == Some(&name) {
+            continue; // nothing new is being written yet: the newest file is this finished one
+        }
+        // a name seen again is from the last round of the wrap
+        if have >= secs as f64 || e - s > 2.0 * PIECE as f64 || out.contains(&name) {
+            break;
+        }
+        have += e - s;
+        out.push(name);
+    }
+    out.reverse();
+    out
 }
 
 /// A concat list line; the demuxer reads quotes with `'\''`.
@@ -408,13 +429,15 @@ fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
         let r = rec.as_ref().ok_or("Not recording")?;
         (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), r.out_dir.clone())
     };
-    let all = std::fs::read_dir(&pieces)
+    let current = std::fs::read_dir(&pieces)
         .map_err(|e| e.to_string())?
         .flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x == "ts"))
-        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
-        .collect();
-    let list = newest(all, (seconds / PIECE + 1) as usize);
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.file_name().to_string_lossy().into_owned())))
+        .max()
+        .map(|(_, n)| n);
+    let csv = std::fs::read_to_string(pieces.join("pieces.csv")).unwrap_or_default();
+    let list: Vec<PathBuf> = pick(current, &csv, seconds).into_iter().map(|n| pieces.join(n)).collect();
     if list.is_empty() {
         return Err("Nothing recorded yet".into());
     }
@@ -796,11 +819,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn newest_takes_the_last_pieces_in_time_order() {
-        let t = |s| SystemTime::UNIX_EPOCH + Duration::from_secs(s);
-        let v = vec![(t(5), "c".into()), (t(1), "a".into()), (t(9), "d".into()), (t(3), "b".into())];
-        assert_eq!(newest(v.clone(), 2), vec![PathBuf::from("c"), PathBuf::from("d")]);
-        assert_eq!(newest(v, 10).len(), 4);
+    fn pick_goes_back_by_time_and_stops_at_a_gap_or_the_wrap() {
+        let csv = "002.ts,5.0,7.0\n003.ts,7.0,9.0\n000.ts,9.0,11.0\n001.ts,11.0,13.0\n";
+        let cur = Some("002.ts".to_string());
+        assert_eq!(pick(cur.clone(), csv, 6), ["000.ts", "001.ts", "002.ts"]);
+        // the wrap: 002.ts in the list is the old round
+        assert_eq!(pick(cur.clone(), csv, 600), ["003.ts", "000.ts", "001.ts", "002.ts"]);
+        // a locked screen made 000.ts 50 minutes long: a 30 s key never reaches into it
+        let gap = "003.ts,7.0,9.0\n000.ts,9.0,3009.0\n001.ts,3009.0,3011.0\n";
+        assert_eq!(pick(cur.clone(), gap, 30), ["001.ts", "002.ts"]);
+        // between pieces the newest file is the last finished one
+        assert_eq!(pick(Some("001.ts".into()), csv, 4), ["000.ts", "001.ts"]);
+        assert_eq!(pick(None, "", 30), Vec::<String>::new());
     }
 
     #[test]
