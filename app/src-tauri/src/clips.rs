@@ -448,6 +448,9 @@ fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
     let status = command(&exe)
         .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i"])
         .arg(&list_file)
+        // shortcut: a cap for a piece still being written across a capture gap; there it keeps the
+        // piece's start, not its end. Finished gap pieces never get here (`pick`).
+        .args(["-t", &(seconds + 2 * PIECE).to_string()])
         .args(["-c", "copy", "-movflags", "+faststart"])
         .arg(&out)
         .stdin(Stdio::null())
