@@ -15,6 +15,7 @@ import {
   mcTakeCrash,
   onClipError,
   onClipSaved,
+  onFriendsNews,
   openFolder,
   pickExe,
   pickImage,
@@ -171,6 +172,13 @@ export default function App() {
     };
   }, []);
 
+  // unread messages and friend requests, as a badge on Friends
+  const [friendNews, setFriendNews] = useState(0);
+  useEffect(() => {
+    const off = onFriendsNews((n) => setFriendNews((n.unread ?? 0) + n.requests));
+    return () => void off.then((f) => f()).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const offs = [onClipSaved(() => notify("Clip saved", "info")), onClipError((e) => notify(e.startsWith(TAKEN) ? t("Another program uses {keys}", { keys: e.slice(TAKEN.length) }) : e))];
     return () => offs.forEach((o) => o.then((f) => f()).catch(() => {}));
@@ -303,6 +311,7 @@ export default function App() {
       <Rail
         active={page}
         half={half}
+        badges={{ friends: friendNews }}
         onNavigate={(p) => {
           setCrash(null); // shown once: reopening the page must not bring a closed crash box back
           go(p);

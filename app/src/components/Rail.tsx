@@ -11,6 +11,8 @@ interface Props {
   active: Page;
   half: Half;
   onNavigate: (page: Page) => void;
+  /** a red count on an item (unread messages and requests on Friends) */
+  badges?: Partial<Record<Page, number>>;
 }
 
 interface Item {
@@ -150,7 +152,7 @@ const ITEMS: Item[] = [
   },
 ];
 
-export function Rail({ active, half, onNavigate }: Props) {
+export function Rail({ active, half, onNavigate, badges = {} }: Props) {
   return (
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
@@ -170,6 +172,7 @@ export function Rail({ active, half, onNavigate }: Props) {
             onClick={() => page && onNavigate(page)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>{icon}</svg>
+            {!!(page && badges[page]) && <i className="ri-badge" aria-label={t("{n} new", { n: badges[page]! })}>{badges[page]! > 99 ? "99+" : badges[page]}</i>}
             <span className="ri-label" aria-hidden>{short}</span>
           </button>
         );

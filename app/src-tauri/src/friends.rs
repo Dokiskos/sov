@@ -29,6 +29,13 @@ pub struct Account {
 
 /// The game being played now, for friends to see.
 static PLAYING: Mutex<Option<String>> = Mutex::new(None);
+/// The server this PC hosts (game, address, name), for friends to join.
+static HOSTING: Mutex<Option<Value>> = Mutex::new(None);
+pub fn set_hosting(h: Option<Value>) {
+    if let Ok(mut x) = HOSTING.lock() {
+        *x = h;
+    }
+}
 pub fn set_playing(game: Option<String>) {
     if let Ok(mut p) = PLAYING.lock() {
         *p = game;
@@ -247,18 +254,133 @@ pub async fn chat_send(friend: String, text: String, app: AppHandle) -> Result<(
 
 /// Every minute while the app runs: online for friends, and news (new clips, requests) for the page.
 pub fn heartbeat(app: AppHandle) {
-    std::thread::spawn(move || loop {
-        if account(&app).is_some() {
-            let playing = PLAYING.lock().ok().and_then(|p| p.clone());
-            match call(&app, reqwest::Method::POST, "/heartbeat", Some(json!({ "playing": playing }))) {
-                Ok(v) => {
-                    let _ = app.emit("friends-news", v);
+    std::thread::spawn(move || {
+        // messages newer than this have been shown as a notification
+        let mut since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        loop {
+            if account(&app).is_some() {
+                let playing = PLAYING.lock().ok().and_then(|p| p.clone());
+                let hosting = HOSTING.lock().ok().and_then(|p| p.clone());
+                match call(&app, reqwest::Method::POST, "/heartbeat", Some(json!({ "playing": playing, "hosting": hosting, "since": since }))) {
+                    Ok(v) => {
+                        for m in v["latest"].as_array().into_iter().flatten().rev() {
+                            let at = m["created"].as_u64().unwrap_or(0);
+                            if at > since {
+                                since = at;
+                                notify_message(&app, m);
+                            }
+                        }
+                        let _ = app.emit("friends-news", v);
+                    }
+                    Err(e) => log::debug!("friends: {e}"),
                 }
-                Err(e) => log::debug!("friends: {e}"),
             }
+            std::thread::sleep(Duration::from_secs(15));
         }
-        std::thread::sleep(Duration::from_secs(60));
     });
+}
+
+/// A new message while SOV isn't in front (or is closed for a game): a toast at the bottom right.
+fn notify_message(app: &AppHandle, m: &Value) {
+    let focused = app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false) && w.is_visible().unwrap_or(false));
+    if focused {
+        return;
+    }
+    let who = match m["grp_name"].as_str() {
+        Some(g) => format!("{} · {g}", m["sender"].as_str().unwrap_or("")),
+        None => m["sender"].as_str().unwrap_or("").to_string(),
+    };
+    let text = match m["kind"].as_str() {
+        Some("clip") => "🎬 Sent a clip".to_string(),
+        Some("invite") => "🎮 Invited you to a server".to_string(),
+        Some("chess") => "♟ Wants to play chess".to_string(),
+        _ => m["body"].as_str().unwrap_or("").chars().take(120).collect(),
+    };
+    crate::clips::toast_window(app, "msg-toast", &format!("index.html#msg-toast={}|{}", crate::clips::urlencode(&who), crate::clips::urlencode(&text)), 4500);
+}
+
+// ---- groups, invites, chess ----
+
+#[tauri::command]
+pub async fn groups_list(app: AppHandle) -> Result<Value, String> {
+    off(move || call(&app, reqwest::Method::GET, "/groups", None)).await
+}
+
+#[tauri::command]
+pub async fn group_create(name: String, members: Vec<String>, app: AppHandle) -> Result<Value, String> {
+    if members.iter().any(|m| !valid_id(m, 16)) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/groups", Some(json!({ "name": name.trim(), "members": members })))).await
+}
+
+#[tauri::command]
+pub async fn group_messages(id: String, after: u64, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown group".into());
+    }
+    off(move || call(&app, reqwest::Method::GET, &format!("/groups/{id}/messages?after={after}"), None)).await
+}
+
+/// `to`: a friend id or a group id; `group` says which. A text or an invite.
+#[tauri::command]
+pub async fn message_send(to: String, group: bool, text: Option<String>, invite: Option<Value>, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&to, 16) {
+        return Err("Unknown player".into());
+    }
+    let body = match (text, invite) {
+        (_, Some(i)) => json!({ "invite": i }),
+        (Some(t), None) if !t.trim().is_empty() && t.chars().count() <= 2000 => json!({ "text": t.trim() }),
+        _ => return Err("Messages can be up to 2000 characters".into()),
+    };
+    let path = if group { format!("/groups/{to}/messages") } else { format!("/messages/{to}") };
+    off(move || call(&app, reqwest::Method::POST, &path, Some(body)).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn group_leave(id: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 16) {
+        return Err("Unknown group".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, &format!("/groups/{id}/leave"), None).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn group_add(id: String, friend: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&id, 16) || !valid_id(&friend, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, &format!("/groups/{id}/add"), Some(json!({ "id": friend }))).map(|_| ())).await
+}
+
+/// What this PC hosts right now, to invite friends with.
+#[tauri::command]
+pub fn friends_hosting() -> Option<Value> {
+    HOSTING.lock().ok().and_then(|h| h.clone())
+}
+
+#[tauri::command]
+pub async fn chess_new(friend: String, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&friend, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, "/chess", Some(json!({ "friend": friend })))).await
+}
+
+/// `action`: "" (read), "accept", "move" (ply, uci) or "end" (winner, reason).
+#[tauri::command]
+pub async fn chess_game(id: String, action: String, ply: Option<u32>, uci: Option<String>, winner: Option<String>, reason: Option<String>, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("No such game".into());
+    }
+    off(move || match action.as_str() {
+        "" => call(&app, reqwest::Method::GET, &format!("/chess/{id}"), None),
+        "accept" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/accept"), None),
+        "move" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/move"), Some(json!({ "ply": ply, "uci": uci }))),
+        "end" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/end"), Some(json!({ "winner": winner, "reason": reason }))),
+        _ => Err("Unknown action".into()),
+    })
+    .await
 }
 
 /// The clip's length in seconds, from ffmpeg's "Duration: 00:01:02.50".
@@ -326,8 +448,8 @@ impl<R: Read> Read for Counting<R> {
 
 /// Sends a saved clip to friends (ids from the friends list).
 #[tauri::command]
-pub async fn clip_share(path: String, to: Vec<String>, app: AppHandle) -> Result<(), String> {
-    if to.is_empty() || to.iter().any(|id| !valid_id(id, 16)) {
+pub async fn clip_share(path: String, to: Vec<String>, group: Option<String>, app: AppHandle) -> Result<(), String> {
+    if group.as_deref().is_some_and(|g| !valid_id(g, 16)) || (group.is_none() && to.is_empty()) || to.iter().any(|id| !valid_id(id, 16)) {
         return Err("Pick who gets it".into());
     }
     let clip = crate::clips::clip_path(&app, &path)?;
@@ -336,7 +458,7 @@ pub async fn clip_share(path: String, to: Vec<String>, app: AppHandle) -> Result
         let r = (|| {
             let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
             let name = clip.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Clip".into());
-            let made = call(&app, reqwest::Method::POST, "/clips", Some(json!({ "name": name, "size": size, "to": to })))?;
+            let made = call(&app, reqwest::Method::POST, "/clips", Some(json!({ "name": name, "size": size, "to": to, "group": group })))?;
             let id = made["id"].as_str().ok_or("SOV's server failed")?.to_string();
             let a = account(&app).ok_or("Pick a name on the Friends page first")?;
             let body = Counting { inner: std::fs::File::open(&file).map_err(|e| e.to_string())?, done: 0, total: size, app: app.clone(), last: 0 };

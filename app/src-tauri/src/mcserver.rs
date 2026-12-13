@@ -310,6 +310,9 @@ fn launch(
             std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[], &pdir) {
                 Ok(a) => {
                     if let Ok(mut s) = sh.lock() {
+                        if s.running {
+                            crate::friends::set_hosting(Some(serde_json::json!({ "game": "minecraft", "address": a, "name": "Minecraft" })));
+                        }
                         s.address = s.running.then_some(a);
                     }
                 }
@@ -331,6 +334,7 @@ fn launch(
             s.stdin = None;
             s.pid = None;
             s.address = None;
+            crate::friends::set_hosting(None);
             if let Some(mut d) = s.playit.take() {
                 let _ = d.kill();
             }

@@ -574,16 +574,19 @@ pub fn clips_test_sound(volume: u32) {
 /// "Clip saved" at the bottom right of the main screen for a few seconds: a small window on top
 /// that never takes focus, so a game keeps the keyboard and stays fullscreen.
 fn toast(app: &AppHandle, path: &str) {
-    const LABEL: &str = "clip-toast";
+    let name = Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    toast_window(app, "clip-toast", &format!("index.html#clip-toast={}", urlencode(&name)), 3500);
+}
+
+/// A small window at the bottom right that never takes focus or clicks, gone after `ms`.
+pub(crate) fn toast_window(app: &AppHandle, label: &str, url: &str, ms: u64) {
     const W: f64 = 300.0;
     const H: f64 = 72.0;
-    if let Some(old) = app.get_webview_window(LABEL) {
+    if let Some(old) = app.get_webview_window(label) {
         let _ = old.destroy();
     }
-    let name = Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let url = format!("index.html#clip-toast={}", urlencode(&name));
-    let built = tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App(url.into()))
-        .title("Clip saved")
+    let built = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(url.into()))
+        .title("SOV")
         .inner_size(W, H)
         .decorations(false)
         .transparent(true)
@@ -609,7 +612,7 @@ fn toast(app: &AppHandle, path: &str) {
     let _ = w.set_ignore_cursor_events(true);
     let _ = w.show();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(3500));
+        std::thread::sleep(Duration::from_millis(ms));
         let _ = w.destroy();
     });
 }

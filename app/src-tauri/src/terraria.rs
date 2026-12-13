@@ -265,7 +265,10 @@ pub fn tr_start(settings: TrSettings, app: AppHandle) -> Result<(), String> {
         let r = crate::playit::address(&key, &crate::playit::TERRARIA, &[], &pdir);
         if let Ok(mut s) = a.lock() {
             match r {
-                Ok(addr) => s.address = Some(addr),
+                Ok(addr) => {
+                    crate::friends::set_hosting(Some(serde_json::json!({ "game": "terraria", "address": addr, "name": "Terraria" })));
+                    s.address = Some(addr);
+                }
                 Err(e) => s.address_error = Some(e),
             }
         }
@@ -274,6 +277,7 @@ pub fn tr_start(settings: TrSettings, app: AppHandle) -> Result<(), String> {
         let code = child.wait().ok().and_then(|s| s.code());
         if let Ok(mut s) = sh.lock() {
             s.running = false;
+            crate::friends::set_hosting(None);
             s.stdin = None;
             s.pid = None;
             if let Some(mut d) = s.playit.take() {

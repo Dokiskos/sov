@@ -247,7 +247,7 @@ export function san(st: State, m: Move, moves = legalMoves(st)): string {
 
 export type Result =
   | { over: false }
-  | { over: true; winner: Color | null; reason: "checkmate" | "stalemate" | "fifty" | "repetition" | "material" | "time" | "resign" };
+  | { over: true; winner: Color | null; reason: "checkmate" | "stalemate" | "fifty" | "repetition" | "material" | "time" | "resign" | "remote" };
 
 /** `seen` = positionKey of every position so far, the current one included. */
 export function result(st: State, seen: string[]): Result {

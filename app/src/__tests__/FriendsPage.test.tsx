@@ -14,6 +14,9 @@ test("pick a name, accept a request, save a shared clip", async () => {
     if (cmd === "friends_list") return { friends: [{ id: "f".repeat(16), name: "Bob", online: true, playing: "Subnautica" }], incoming: [{ id: "a".repeat(16), name: "Cat" }], outgoing: [] };
     if (cmd === "chats_list") return [{ friend: "f".repeat(16), mine: false, kind: "text", body: "gg", created: 1, unread: 1 }];
     if (cmd === "chat_messages") return (args as { after: number }).after ? [] : [{ id: 1, mine: false, kind: "text", text: "gg wp", clip: null, created: 1, read: false }, { id: 2, mine: false, kind: "clip", text: null, clip: { id: "c".repeat(24), name: "Ace", size: 1048576, ready: true }, created: 2, read: false }];
+    if (cmd === "groups_list") return [];
+    if (cmd === "friends_hosting") return null;
+    if (cmd === "chess_new") return { id: "1".repeat(16) };
     if (cmd === "shared_inbox") return [{ id: "c".repeat(24), name: "Ace", size: 1048576, created: 1, expires: Date.now() / 1000 + 86400 * 3, seen: false, sender: "Bob" }];
     return undefined;
   });
@@ -34,5 +37,9 @@ test("pick a name, accept a request, save a shared clip", async () => {
   expect(screen.getByRole("button", { name: "Watch" })).toBeInTheDocument();
   fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "nice" } });
   fireEvent.submit(screen.getByRole("textbox", { name: "Message @Bob" }));
-  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_send", { friend: "f".repeat(16), text: "nice" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("message_send", { to: "f".repeat(16), group: false, text: "nice", invite: undefined }));
+  // a challenge to chess from the + menu
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Challenge to chess/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { friend: "f".repeat(16) }));
 });

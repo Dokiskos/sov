@@ -309,7 +309,7 @@ export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_searc
 export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export interface FriendMe { name: string; code: string; id?: string; avatar?: string | null; avatar_blocked?: boolean }
-export interface Friend { id: string; name: string; online?: boolean; playing?: string | null; seen?: number; avatar?: string | null }
+export interface Friend { id: string; name: string; online?: boolean; playing?: string | null; seen?: number; avatar?: string | null; hosting?: { game: "minecraft" | "terraria"; address: string; name: string } | null }
 export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
 export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
 export const friendsMe = () => invoke<FriendMe | null>("friends_me");
@@ -319,22 +319,39 @@ export const friendsRequest = (who: string) => invoke<void>("friends_request", {
 export const friendsAccept = (id: string) => invoke<void>("friends_accept", { id });
 export const friendsRemove = (id: string) => invoke<void>("friends_remove", { id });
 export const sharedInbox = () => invoke<SharedClip[]>("shared_inbox");
-export const clipShare = (path: string, to: string[]) => invoke<void>("clip_share", { path, to });
+export const clipShare = (path: string, to: string[], group?: string) => invoke<void>("clip_share", { path, to, group });
 export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
-export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip"; body: string; created: number; unread: number }
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess"; body: string; created: number; unread: number }
 export interface ChatMessage {
   id: number;
   mine: boolean;
-  kind: "text" | "clip";
+  kind: "text" | "clip" | "invite" | "chess";
   text: string | null;
   clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
+  invite?: { game: "minecraft" | "terraria"; address: string; name: string } | null;
+  chess?: string | null;
+  /** group messages: who sent it */
+  sender?: { id: string; name: string; avatar: string | null };
   created: number;
-  read: boolean;
+  read?: boolean;
 }
 export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
 export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
+export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
+export const chessNew = (friend: string) => invoke<{ id: string }>("chess_new", { friend });
+export const chessGame = (id: string, action: "" | "accept" | "move" | "end", extra: { ply?: number; uci?: string; winner?: string | null; reason?: string } = {}) =>
+  invoke<ChessOnline>("chess_game", { id, action, ...extra });
+export interface Invite { game: "minecraft" | "terraria"; address: string; name: string }
+export interface Group { id: string; name: string; owner: boolean; unread: number; members: { id: string; name: string; avatar: string | null }[]; last: { kind: string; body: string; mine: boolean; sender_name: string } | null }
+export const groupsList = () => invoke<Group[]>("groups_list");
+export const groupCreate = (name: string, members: string[]) => invoke<{ id: string }>("group_create", { name, members });
+export const groupMessages = (id: string, after: number) => invoke<ChatMessage[]>("group_messages", { id, after });
+export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
+export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
+export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite }) => invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite });
+export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
 export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });
 export const chatSend = (friend: string, text: string) => invoke<void>("chat_send", { friend, text });

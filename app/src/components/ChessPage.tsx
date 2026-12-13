@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chessBestMove, chessEngineInstall, chessEngineReady, discordStatus, onChessEngineProgress } from "../api";
+import { chessBestMove, chessEngineInstall, chessEngineReady, chessGame, discordStatus, onChessEngineProgress } from "../api";
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
 import { stockfishEval, uci } from "../chess/stockfish";
 import { PieceSvg } from "../chess/pieces";
@@ -215,6 +215,7 @@ function outcome(r: Result, you: Color): string {
   const won = r.winner === you;
   if (r.reason === "checkmate") return won ? t("Checkmate. You win") : t("Checkmate. You lose");
   if (r.reason === "time") return won ? t("Time's up. You win") : t("Time's up. You lose");
+  if (r.reason === "remote") return won ? t("Your opponent resigned. You win") : t("You lose");
   return t("You resigned");
 }
 
@@ -263,9 +264,19 @@ function Head({ onBack, children }: { onBack?: () => void; children?: React.Reac
   );
 }
 
-export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
+/** A game against a friend: the server keeps the moves; each side checks the other's against the rules. */
+export interface OnlineChess {
+  id: string;
+  you: Color;
+  opponent: string;
+}
+
+/** A move as "e2e4" / "e7e8q". */
+export const uciOf = (m: Move) => `${sqName(m.from)}${sqName(m.to)}${m.promo ?? ""}`;
+
+export function ChessPage({ onBack, online }: { onBack?: () => void; online?: OnlineChess } = {}) {
   const [setup, setSetup] = useState<Setup>(loadSetup);
-  const [g, setG] = useState<Game | null>(null);
+  const [g, setG] = useState<Game | null>(() => (online ? newGame({ level: "medium", clock: "none", color: online.you }) : null));
   const [sel, setSel] = useState<number | null>(null);
   const [promo, setPromo] = useState<Move[] | null>(null);
   const tick = useRef(0);
@@ -334,9 +345,44 @@ export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
     setG(newGame(s));
   }
 
+  // Online: my moves go to the server, the friend's come from it (checked against the rules here).
+  const sent = useRef(0);
+  useEffect(() => {
+    if (!online || !g) return;
+    const n = g.played.length;
+    if (n > sent.current && (n % 2 === 1 ? "w" : "b") === online.you) {
+      sent.current = n;
+      chessGame(online.id, "move", { ply: n - 1, uci: uciOf(g.played[n - 1]) }).catch(() => (sent.current = n - 1));
+    }
+    if (g.over.over && g.over.reason !== "remote") chessGame(online.id, "end", { winner: g.over.winner ?? null, reason: g.over.reason }).catch(() => {});
+  }, [g?.played.length, g?.over.over]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!online) return;
+    const pull = () =>
+      chessGame(online.id, "")
+        .then((v) => {
+          setG((cur) => {
+            if (!cur) return cur;
+            let next = cur;
+            for (const u of v.moves.slice(next.played.length)) {
+              const m = legalMoves(next.st).find((x) => uciOf(x) === u);
+              if (!m) break; // not a legal move: ignored
+              next = play(next, m);
+            }
+            sent.current = Math.max(sent.current, next.played.length);
+            if (v.status === "over" && !next.over.over && v.result) next = { ...next, over: { over: true, winner: v.result.winner, reason: "remote" } };
+            return next;
+          });
+        })
+        .catch(() => {});
+    pull();
+    const id = setInterval(pull, 1500);
+    return () => clearInterval(id);
+  }, [online?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The bot's turn.
   useEffect(() => {
-    if (!g || g.over.over || g.st.turn === g.you) return;
+    if (online || !g || g.over.over || g.st.turn === g.you) return;
     const at = g.st;
     const left = CLOCKS[g.clock] ? g.time[at.turn] : Infinity;
     const began = Date.now();
@@ -552,7 +598,7 @@ export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
   return (
     <section className="settings chess">
       <Head onBack={onBack}>
-        <span className="chess-sub">{t("Bot")} · {t(LEVEL_LABEL[g.level])}{timed ? ` · ${g.clock === "5" ? t("5 min") : "1 + 1"}` : ""}</span>
+        <span className="chess-sub">{online ? t("vs {name}", { name: online.opponent }) : `${t("Bot")} · ${t(LEVEL_LABEL[g.level])}${timed ? ` · ${g.clock === "5" ? t("5 min") : "1 + 1"}` : ""}`}</span>
       </Head>
       <div className="chess-play">
         <div className="chess-col">
@@ -561,7 +607,7 @@ export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
             <PieceSvg c={bot} k="k" />
           </span>
           <span className="chess-name">
-            {t("Bot")} · {t(LEVEL_LABEL[g.level])}
+            {online ? online.opponent : `${t("Bot")} · ${t(LEVEL_LABEL[g.level])}`}
             {lastOf(bot) && <LastMark mark={lastOf(bot)!} />}
             <Taken board={shown.board} side={bot} />
           </span>
@@ -632,10 +678,16 @@ export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
                     );
                   })()}
                 </div>
-                <button className="btn-primary chess-go" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
-                  {t("Rematch")}
-                </button>
-                <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
+                {online ? (
+                  <button className="btn-primary chess-go" onClick={onBack}>{t("Back to chat")}</button>
+                ) : (
+                  <>
+                    <button className="btn-primary chess-go" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
+                      {t("Rematch")}
+                    </button>
+                    <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -744,7 +796,7 @@ export function ChessPage({ onBack }: { onBack?: () => void } = {}) {
           )}
           <div className="field-row chess-actions">
             {g.over.over ? (
-              closed && (
+              closed && !online && (
                 <>
                   <button className="btn-primary" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
                     {t("Rematch")}
