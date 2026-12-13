@@ -12,6 +12,8 @@ test("pick a name, accept a request, save a shared clip", async () => {
     if (cmd === "friends_me") return me;
     if (cmd === "friends_register") return (me = { name: (args as { name: string }).name, code: "ABCD2345" });
     if (cmd === "friends_list") return { friends: [{ id: "f".repeat(16), name: "Bob", online: true, playing: "Subnautica" }], incoming: [{ id: "a".repeat(16), name: "Cat" }], outgoing: [] };
+    if (cmd === "chats_list") return [{ friend: "f".repeat(16), mine: false, kind: "text", body: "gg", created: 1, unread: 1 }];
+    if (cmd === "chat_messages") return (args as { after: number }).after ? [] : [{ id: 1, mine: false, kind: "text", text: "gg wp", clip: null, created: 1, read: false }, { id: 2, mine: false, kind: "clip", text: null, clip: { id: "c".repeat(24), name: "Ace", size: 1048576, ready: true }, created: 2, read: false }];
     if (cmd === "shared_inbox") return [{ id: "c".repeat(24), name: "Ace", size: 1048576, created: 1, expires: Date.now() / 1000 + 86400 * 3, seen: false, sender: "Bob" }];
     return undefined;
   });
@@ -19,11 +21,18 @@ test("pick a name, accept a request, save a shared clip", async () => {
   fireEvent.change(await screen.findByRole("textbox", { name: "Your name" }), { target: { value: "Doki_1" } });
   fireEvent.click(screen.getByRole("button", { name: "Start" }));
   expect(await screen.findByText("#ABCD2345")).toBeInTheDocument();
-  expect(await screen.findByText("Playing Subnautica")).toBeInTheDocument();
+  expect((await screen.findAllByText("Playing Subnautica")).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("tab", { name: /Pending/ }));
   fireEvent.click(screen.getByRole("button", { name: "Accept" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_accept", { id: "a".repeat(16) }));
   fireEvent.click(screen.getByRole("tab", { name: /Clips/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(invoke).toHaveBeenCalledWith("shared_download", { id: "c".repeat(24), name: "Ace", sender: "Bob" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("shared_download", { id: "c".repeat(24), name: "Ace", sender: "Bob", size: 1048576 }));
+  // the chat: messages, the clip as a card, sending a message
+  fireEvent.click(screen.getAllByRole("button", { name: /^Bob/ })[0]);
+  expect(await screen.findByText("gg wp")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Watch" })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "nice" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Message @Bob" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_send", { friend: "f".repeat(16), text: "nice" }));
 });

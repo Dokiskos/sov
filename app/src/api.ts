@@ -320,12 +320,25 @@ export const friendsAccept = (id: string) => invoke<void>("friends_accept", { id
 export const friendsRemove = (id: string) => invoke<void>("friends_remove", { id });
 export const sharedInbox = () => invoke<SharedClip[]>("shared_inbox");
 export const clipShare = (path: string, to: string[]) => invoke<void>("clip_share", { path, to });
-export const sharedDownload = (id: string, name: string, sender: string) => invoke<string>("shared_download", { id, name, sender });
+export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip"; body: string; created: number; unread: number }
+export interface ChatMessage {
+  id: number;
+  mine: boolean;
+  kind: "text" | "clip";
+  text: string | null;
+  clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
+  created: number;
+  read: boolean;
+}
+export const chatsList = () => invoke<ChatSummary[]>("chats_list");
+export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });
+export const chatSend = (friend: string, text: string) => invoke<void>("chat_send", { friend, text });
 export const sharedDelete = (id: string) => invoke<void>("shared_delete", { id });
 export const onShareProgress = (f: (p: { step: "compress" | "upload"; done?: number; total?: number }) => void) =>
   listen<{ step: "compress" | "upload"; done?: number; total?: number }>("share-progress", (e) => f(e.payload));
-export const onFriendsNews = (f: (n: { new_clips: number; requests: number }) => void) =>
-  listen<{ new_clips: number; requests: number }>("friends-news", (e) => f(e.payload));
+export const onFriendsNews = (f: (n: { new_clips: number; requests: number; unread?: number }) => void) =>
+  listen<{ new_clips: number; requests: number; unread?: number }>("friends-news", (e) => f(e.payload));
 export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------

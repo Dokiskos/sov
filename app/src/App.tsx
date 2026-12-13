@@ -365,7 +365,7 @@ export default function App() {
         ) : page === "clips" ? (
           <ClipsPage notify={notify} onFriends={() => go("friends")} />
         ) : page === "friends" ? (
-          <FriendsPage notify={notify} />
+          <FriendsPage notify={notify} games={games} />
         ) : page === "minecraft" ? (
           <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (

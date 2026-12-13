@@ -132,6 +132,32 @@ pub async fn shared_inbox(app: AppHandle) -> Result<Value, String> {
     off(move || call(&app, reqwest::Method::GET, "/inbox", None)).await
 }
 
+#[tauri::command]
+pub async fn chats_list(app: AppHandle) -> Result<Value, String> {
+    off(move || call(&app, reqwest::Method::GET, "/chats", None)).await
+}
+
+/// A conversation's messages after `after` (0: the latest 100); reading marks them read.
+#[tauri::command]
+pub async fn chat_messages(friend: String, after: u64, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&friend, 16) {
+        return Err("Unknown player".into());
+    }
+    off(move || call(&app, reqwest::Method::GET, &format!("/messages/{friend}?after={after}"), None)).await
+}
+
+#[tauri::command]
+pub async fn chat_send(friend: String, text: String, app: AppHandle) -> Result<(), String> {
+    if !valid_id(&friend, 16) {
+        return Err("Unknown player".into());
+    }
+    let text = text.trim().to_string();
+    if text.is_empty() || text.chars().count() > 2000 {
+        return Err("Messages can be up to 2000 characters".into());
+    }
+    off(move || call(&app, reqwest::Method::POST, &format!("/messages/{friend}"), Some(json!({ "text": text }))).map(|_| ())).await
+}
+
 /// Every minute while the app runs: online for friends, and news (new clips, requests) for the page.
 pub fn heartbeat(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -243,13 +269,21 @@ pub async fn clip_share(path: String, to: Vec<String>, app: AppHandle) -> Result
     .await
 }
 
-/// Saves a shared clip into the clips folder ("<sender> - <name>.mp4"); returns its path.
+/// Saves a shared clip into the clips folder ("<sender> - <name>.mp4"); returns its path. One
+/// already saved (same name and size) is reused, so watching it again doesn't download it again.
 #[tauri::command]
-pub async fn shared_download(id: String, name: String, sender: String, app: AppHandle) -> Result<String, String> {
+pub async fn shared_download(id: String, name: String, sender: String, size: Option<u64>, app: AppHandle) -> Result<String, String> {
     if !valid_id(&id, 24) {
         return Err("This clip is gone".into());
     }
     off(move || {
+        let dir = crate::clips::out_dir(&app, &crate::clips::settings(&app)?)?;
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let base = crate::clips::file_name(&format!("{sender} - {name}"));
+        let have = dir.join(format!("{base}.mp4"));
+        if size.is_some_and(|s| std::fs::metadata(&have).is_ok_and(|m| m.len() == s)) {
+            return Ok(have.to_string_lossy().into_owned());
+        }
         let a = account(&app).ok_or("Pick a name on the Friends page first")?;
         let mut r = http(30 * 60)?
             .get(format!("{}/clips/{id}", server()))
@@ -259,9 +293,6 @@ pub async fn shared_download(id: String, name: String, sender: String, app: AppH
         if !r.status().is_success() {
             return answer(r).map(|_| String::new());
         }
-        let dir = crate::clips::out_dir(&app, &crate::clips::settings(&app)?)?;
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let base = crate::clips::file_name(&format!("{sender} - {name}"));
         let mut out = dir.join(format!("{base}.mp4"));
         let mut n = 2;
         while out.exists() {
