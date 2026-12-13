@@ -81,6 +81,11 @@ const TR: Record<string, string> = {
   today: "bugün",
   yesterday: "dün",
   "{n} days ago": "{n} gün önce",
+  "just now": "az önce",
+  "{n} min ago": "{n} dk önce",
+  "{n} h ago": "{n} saat önce",
+  "1 session": "1 oturum",
+  "{n} sessions": "{n} oturum",
   never: "hiç",
   // notifications
   "{name} added to your library": "{name} kütüphanene eklendi",

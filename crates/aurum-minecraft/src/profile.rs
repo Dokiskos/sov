@@ -45,6 +45,11 @@ pub struct McProfile {
     pub created: i64,
     #[serde(default)]
     pub last_played: Option<i64>,
+    /// seconds played, over all launches from this app
+    #[serde(default)]
+    pub play_seconds: u64,
+    #[serde(default)]
+    pub sessions: u32,
     #[serde(default)]
     pub art: Option<PathBuf>,
     #[serde(default)]
@@ -152,6 +157,8 @@ mod tests {
             loader_version: Some("21.1.0".into()),
             created: 1_700_000_000,
             last_played: Some(1_700_000_100),
+            play_seconds: 3600,
+            sessions: 2,
             art: Some("a.png".into()),
             ram_mb: Some(4096),
             jvm_args: Some("-Xss1M".into()),

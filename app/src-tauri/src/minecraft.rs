@@ -409,6 +409,8 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         loader_version,
         created: now,
         last_played: None,
+        play_seconds: 0,
+        sessions: 0,
         art: None,
         ram_mb: None,
         jvm_args: None,
@@ -974,9 +976,11 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     let now = now_unix();
     official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
 
+    let started = std::time::Instant::now();
     let on_end = {
         let (app, id, instance) = (app.clone(), id.to_string(), instance.clone());
-        Box::new(move |_: aurum_library::WatchEnd| {
+        Box::new(move |end: aurum_library::WatchEnd| {
+            record_session(&app, &id, if end == aurum_library::WatchEnd::Exited { started.elapsed().as_secs() } else { 0 });
             let Some(c) = latest_crash(&instance, now) else { return };
             let ev = McCrashed { id, description: c.description, suspects: c.suspects };
             if let Ok(mut g) = app.state::<McState>().inner.lock() {
@@ -996,6 +1000,20 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         log::warn!("son oynama kaydedilemedi: {e}");
     }
     Ok(())
+}
+
+/// A game seen running counts as a session with its time; one never seen only as "last played".
+fn record_session(app: &AppHandle, id: &str, secs: u64) {
+    let st = app.state::<McState>();
+    let Ok(mut g) = st.lock() else { return };
+    let Some(p) = g.store.profiles.iter_mut().find(|p| p.id == id) else { return };
+    if secs > 0 {
+        p.play_seconds += secs;
+        p.sessions += 1;
+    }
+    if let Err(e) = st.save(&g) {
+        log::warn!("play time not saved: {e}");
+    }
 }
 
 // ---------- official launcher install ----------

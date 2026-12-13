@@ -275,6 +275,8 @@ export interface McProfileView {
   created: number;
   /** unix seconds */
   last_played: number | null;
+  play_seconds: number;
+  sessions: number;
   art: string | null;
   ram_mb: number | null;
   jvm_args: string | null;
