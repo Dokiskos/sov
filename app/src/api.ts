@@ -274,6 +274,10 @@ export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"])
 export const pickFolder = () => open({ multiple: false, directory: true });
 
 /** Native yes/no dialog. */
+export interface NowPlayingInfo { title: string; artist: string; app: string; playing: boolean; cover: string | null }
+export type MediaAction = "toggle" | "next" | "previous";
+export const mediaNow = () => invoke<NowPlayingInfo | null>("media_now");
+export const mediaControl = (action: MediaAction) => invoke<void>("media_control", { action });
 export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });
 
 // ---------- Minecraft ----------

@@ -6,6 +6,7 @@ mod voice;
 mod commands;
 mod discord;
 mod logfile;
+mod media;
 mod mcserver;
 mod playit;
 mod minecraft;
@@ -143,6 +144,8 @@ pub fn run() {
             playit::playit_link,
             mcserver::mc_server_start,
             mcserver::mc_server_command,
+            media::media_now,
+            media::media_control,
             mcserver::mc_server_players,
             mcserver::mc_server_player_action,
             mcserver::mc_server_banned_ips,

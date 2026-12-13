@@ -319,6 +319,7 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
  "wasapi",
+ "windows 0.62.2",
  "winreg",
  "zip",
 ]

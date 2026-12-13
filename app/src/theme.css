@@ -848,3 +848,14 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .mic-on svg { width: 15px; height: 15px; fill: none; stroke: #ff8a8d; stroke-width: 1.8; stroke-linecap: round; }
 @keyframes mic-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, #e5484d 18%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .mic-on { animation: none; } }
+
+/* "Now playing" in the top bar */
+.now-playing { display: flex; align-items: center; gap: 8px; max-width: 300px; padding: 4px 6px 4px 4px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); }
+.now-playing img, .np-cover { width: 32px; height: 32px; flex-shrink: 0; border-radius: 6px; object-fit: cover; background: var(--surface); }
+.np-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.np-text b, .np-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-text b { font-size: 12.5px; color: var(--ink); }
+.np-text small { font-size: 11px; color: var(--ink-mute); }
+.np-btn { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; color: var(--ink-soft); }
+.np-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink); }
+.np-btn svg { width: 14px; height: 14px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }

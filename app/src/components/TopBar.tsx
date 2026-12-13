@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Profile as ProfileData } from "../api";
 import { MicIndicator } from "./MicIndicator";
+import { NowPlaying } from "./NowPlaying";
 import { Profile } from "./Profile";
 import type { Half } from "./Rail";
 import { t } from "../i18n";
@@ -52,6 +53,7 @@ export function TopBar({ query, onQuery, profile, half, onHalf }: Props) {
           onChange={(e) => onQuery(e.target.value)}
         />
       )}
+      <NowPlaying />
       <MicIndicator />
       <div className="win">
         <button className="win-btn" aria-label={t("Minimize")} title={t("Minimize")} onClick={() => win().minimize()}>
