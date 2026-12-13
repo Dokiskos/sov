@@ -10,9 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// The deployed server; `SOV_SERVER` points a dev build at `wrangler dev`.
-// shortcut: set to the real workers.dev address once the Worker is deployed
-const SERVER: &str = "https://sov-server.workers.dev";
+/// The deployed server (`server/`, `npx wrangler deploy`); `SOV_SERVER` points a dev build at `wrangler dev`.
+const SERVER: &str = "https://sov-server.sov-server.workers.dev";
 /// What the server takes per clip (its limit is 95 MB; a little room for the request).
 const MAX_UPLOAD: u64 = 90 * 1024 * 1024;
 
