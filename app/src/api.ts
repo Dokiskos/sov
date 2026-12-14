@@ -305,9 +305,10 @@ export interface SpTrack { uri: string; name: string; artists: string; album: st
 export const spotifyStatus = () => invoke<SpotifyStatus>("spotify_status");
 export const spotifyLink = () => invoke<SpotifyStatus>("spotify_link");
 export const spotifyUnlink = () => invoke<void>("spotify_unlink");
-export const spotifyPlaylists = () => invoke<SpPlaylist[]>("spotify_playlists");
-export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks", { id });
-export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
+export interface SpPage<T> { items: T[]; next: number | null }
+export const spotifyPlaylists = (offset: number) => invoke<SpPage<SpPlaylist>>("spotify_playlists", { offset });
+export const spotifyTracks = (id: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_tracks", { id, offset });
+export const spotifySearch = (query: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_search", { query, offset });
 export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export type Status = "online" | "idle" | "dnd" | "invisible";

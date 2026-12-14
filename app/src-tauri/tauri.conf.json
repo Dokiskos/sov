@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: https://cdn.modrinth.com https://media.forgecdn.net; style-src 'self' 'unsafe-inline'; media-src 'self' asset: http://asset.localhost; connect-src 'self' ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: https://cdn.modrinth.com https://media.forgecdn.net https://*.scdn.co https://*.spotifycdn.com; style-src 'self' 'unsafe-inline'; media-src 'self' asset: http://asset.localhost; connect-src 'self' ipc: http://ipc.localhost",
       "assetProtocol": { "enable": true, "scope": [] }
     }
   },

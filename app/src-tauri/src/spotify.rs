@@ -68,9 +68,11 @@ fn token_from(form: &[(&str, &str)]) -> Result<(String, Option<String>, u64), St
 
 /// A valid access token, refreshed when needed.
 fn access(app: &AppHandle) -> Result<String, String> {
-    if let Some((t, until)) = TOKEN.lock().map_err(|e| e.to_string())?.clone() {
-        if Instant::now() < until {
-            return Ok(t);
+    // Playlists and liked songs load together. Refresh a rotating token only once.
+    let mut token = TOKEN.lock().map_err(|e| e.to_string())?;
+    if let Some((t, until)) = token.as_ref() {
+        if Instant::now() < *until {
+            return Ok(t.clone());
         }
     }
     let mut saved = load(app);
@@ -80,7 +82,7 @@ fn access(app: &AppHandle) -> Result<String, String> {
         saved.refresh = Some(r);
         store(app, &saved)?;
     }
-    *TOKEN.lock().map_err(|e| e.to_string())? = Some((t.clone(), Instant::now() + Duration::from_secs(secs.saturating_sub(60))));
+    *token = Some((t.clone(), Instant::now() + Duration::from_secs(secs.saturating_sub(60))));
     Ok(t)
 }
 
@@ -101,7 +103,9 @@ fn api(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>
     Err(match (status.as_u16(), v["error"]["reason"].as_str()) {
         (403, Some("PREMIUM_REQUIRED")) => "Spotify Premium is needed to play from SOV".into(),
         (404, Some("NO_ACTIVE_DEVICE")) | (404, _) if path.starts_with("/me/player") => "Open Spotify on this PC first".into(),
-        (403, _) if path == "/me" || path.starts_with("/me/") => "Spotify: this account isn't on SOV's allowed list yet".into(),
+        (401, _) => "Reconnect Spotify to continue".into(),
+        (403 | 404, _) if path.starts_with("/playlists/") => "Spotify denied access to this playlist's songs".into(),
+        (429, _) => "Spotify is busy. Try again later".into(),
         _ => format!("Spotify: {}", v["error"]["message"].as_str().unwrap_or(status.as_str())),
     })
 }
@@ -119,11 +123,11 @@ pub fn spotify_status(app: AppHandle) -> SpotifyStatus {
     SpotifyStatus { linked: s.refresh.is_some(), name: s.name, games: s.games }
 }
 
-fn open_authorization(url: &str) -> Result<(), String> {
+fn open_spotify_link(url: &str) -> Result<(), String> {
     use windows::core::{w, HSTRING, PCWSTR};
     use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
 
-    // Pass the complete HTTPS URI to the system handler. Explorer can interpret
+    // Pass the complete URI to the system handler. Explorer can interpret
     // long OAuth queries as folder arguments and silently open a window.
     let target = HSTRING::from(url);
     // SAFETY: target stays alive for the call and both optional strings are null.
@@ -132,7 +136,7 @@ fn open_authorization(url: &str) -> Result<(), String> {
     };
     let code = result.0 as isize;
     if code <= 32 {
-        return Err(format!("Could not open the default browser for Spotify (Windows error {code})"));
+        return Err(format!("Could not open Spotify link (Windows error {code})"));
     }
     Ok(())
 }
@@ -149,7 +153,7 @@ pub async fn spotify_link(app: AppHandle) -> Result<SpotifyStatus, String> {
             crate::clips::urlencode(SCOPES),
             crate::clips::urlencode(REDIRECT)
         );
-        open_authorization(&url)?;
+        open_spotify_link(&url)?;
         listener.set_nonblocking(true).map_err(|e| e.to_string())?;
         let end = Instant::now() + Duration::from_secs(300);
         let code = loop {
@@ -267,53 +271,76 @@ async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + '
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
-pub async fn spotify_playlists(app: AppHandle) -> Result<Vec<Playlist>, String> {
-    off(move || {
-        let v = api(&app, reqwest::Method::GET, "/me/playlists?limit=50", None)?;
-        Ok(v["items"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|p| {
-                Some(Playlist {
-                    id: p["id"].as_str()?.to_string(),
-                    uri: p["uri"].as_str()?.to_string(),
-                    name: p["name"].as_str()?.to_string(),
-                    image: p["images"].as_array().and_then(|i| i.first()).and_then(|i| i["url"].as_str()).map(str::to_string),
-                    tracks: p["tracks"]["total"].as_u64().unwrap_or(0),
-                })
-            })
-            .collect())
-    })
-    .await
+#[derive(Serialize)]
+pub struct Page<T> {
+    items: Vec<T>,
+    next: Option<u32>,
 }
 
-/// A playlist's tracks, or the liked songs with `id` "liked".
+fn page<T>(v: &Value, offset: u32, parse: fn(&Value) -> Option<T>) -> Result<Page<T>, String> {
+    let rows = v["items"].as_array().ok_or("Invalid Spotify response")?;
+    // Skip unavailable items in the UI, but count them for Spotify's next offset.
+    let next = if v["next"].is_string() && !rows.is_empty() {
+        offset.checked_add(rows.len() as u32)
+    } else {
+        None
+    };
+    Ok(Page { items: rows.iter().filter_map(parse).collect(), next })
+}
+
+fn playlist(p: &Value) -> Option<Playlist> {
+    Some(Playlist {
+        id: p["id"].as_str()?.to_string(),
+        uri: p["uri"].as_str()?.to_string(),
+        name: p["name"].as_str()?.to_string(),
+        image: p["images"][0]["url"].as_str().map(str::to_string),
+        tracks: p["items"]["total"].as_u64().or_else(|| p["tracks"]["total"].as_u64()).unwrap_or(0),
+    })
+}
+
+fn playlist_track(row: &Value) -> Option<Track> {
+    // Saved songs use "track", playlist entries use "item".
+    let item = row.get("item").unwrap_or(&row["track"]);
+    if item["is_local"] == true || item["is_playable"] == false {
+        return None;
+    }
+    track(item)
+}
+
 #[tauri::command]
-pub async fn spotify_tracks(id: String, app: AppHandle) -> Result<Vec<Track>, String> {
+pub async fn spotify_playlists(offset: u32, app: AppHandle) -> Result<Page<Playlist>, String> {
     off(move || {
-        if !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        let path = format!("/me/playlists?limit=50&offset={offset}");
+        page(&api(&app, reqwest::Method::GET, &path, None)?, offset, playlist)
+    }).await
+}
+
+#[tauri::command]
+pub async fn spotify_tracks(id: String, offset: u32, app: AppHandle) -> Result<Page<Track>, String> {
+    off(move || {
+        if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
             return Err("Invalid playlist".into());
         }
-        let path = if id == "liked" { "/me/tracks?limit=50".to_string() } else { format!("/playlists/{id}/tracks?limit=100") };
-        let v = api(&app, reqwest::Method::GET, &path, None)?;
-        Ok(v["items"].as_array().into_iter().flatten().filter_map(|i| track(&i["track"])).collect())
-    })
-    .await
+        let path = if id == "liked" {
+            format!("/me/tracks?limit=50&offset={offset}")
+        } else {
+            format!("/playlists/{id}/items?limit=50&offset={offset}")
+        };
+        page(&api(&app, reqwest::Method::GET, &path, None)?, offset, playlist_track)
+    }).await
 }
 
 #[tauri::command]
-pub async fn spotify_search(query: String, app: AppHandle) -> Result<Vec<Track>, String> {
+pub async fn spotify_search(query: String, offset: u32, app: AppHandle) -> Result<Page<Track>, String> {
     off(move || {
         let q = query.trim();
         if q.is_empty() || q.len() > 200 {
-            return Ok(vec![]);
+            return Ok(Page { items: vec![], next: None });
         }
-        let v = api(&app, reqwest::Method::GET, &format!("/search?type=track&limit=30&q={}", crate::clips::urlencode(q)), None)?;
-        Ok(v["tracks"]["items"].as_array().into_iter().flatten().filter_map(track).collect())
-    })
-    .await
+        let path = format!("/search?type=track&limit=10&offset={offset}&q={}", crate::clips::urlencode(q));
+        let v = api(&app, reqwest::Method::GET, &path, None)?;
+        page(&v["tracks"], offset, track)
+    }).await
 }
 
 fn valid_uri(u: &str) -> bool {
@@ -371,8 +398,8 @@ pub fn game_started(app: &AppHandle, game: &str) {
     let app = app.clone();
     std::thread::spawn(move || {
         let played = saved.refresh.is_some() && play_on(&app, Some(&uri), None).map_err(|e| log::warn!("spotify: {e}")).is_ok();
-        if !played {
-            let _ = std::process::Command::new("explorer.exe").arg(&uri).spawn();
+        if !played && valid_uri(&uri) {
+            let _ = open_spotify_link(&uri);
         }
     });
 }
@@ -387,7 +414,7 @@ mod tests {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         listener.set_nonblocking(true).unwrap();
         let path = format!("/authorize?scope={}&redirect_uri={}&state={}", crate::clips::urlencode(SCOPES), crate::clips::urlencode(REDIRECT), "a".repeat(128));
-        open_authorization(&format!("http://{}{path}", listener.local_addr().unwrap())).unwrap();
+        open_spotify_link(&format!("http://{}{path}", listener.local_addr().unwrap())).unwrap();
         let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             assert!(Instant::now() < deadline, "browser did not reach loopback");
@@ -402,6 +429,17 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    #[test]
+    fn playlist_pages_use_raw_offsets_and_accept_saved_tracks() {
+        let song = json!({"name":"Test", "uri":"spotify:track:t1"});
+        let rows = json!({"items":[{"item":song},{"item":null},{"track":song}],"next":"next"});
+        let result = page(&rows, 50, playlist_track).unwrap();
+        assert_eq!(result.items.len(), 2);
+        assert_eq!(result.next, Some(53));
+        assert_eq!(playlist(&json!({"id":"p","name":"List","uri":"spotify:playlist:p","items":{"total":84}})).unwrap().tracks,84);
+        assert!(page(&Value::Null, 0, playlist_track).is_err());
     }
 
     #[test]
