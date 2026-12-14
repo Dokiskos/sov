@@ -52,7 +52,7 @@ impl JavaFinder {
 }
 
 /// `release` dosyasındaki `JAVA_VERSION="21.0.x"` / `"1.8.0_x"` -> ana sürüm; yoksa 0.
-fn java_major(home: &Path) -> u32 {
+pub(crate) fn java_major(home: &Path) -> u32 {
     let s = std::fs::read_to_string(home.join("release")).unwrap_or_default();
     let Some(line) = s.lines().find_map(|l| l.trim().strip_prefix("JAVA_VERSION=")) else { return 0 };
     let mut parts = line.trim_matches('"').split('.');

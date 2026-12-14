@@ -19,6 +19,7 @@ pub mod server;
 pub mod servers;
 pub mod worlds;
 pub mod official;
+pub mod offline;
 pub mod version;
 
 pub use crash::{latest_crash, CrashSummary};

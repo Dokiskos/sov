@@ -12,8 +12,23 @@ interface Props {
 
 const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : 0);
 
+export const validPlayerName = (s: string) => /^[A-Za-z0-9_]{3,16}$/.test(s);
+
+export function OfflinePlayer({ name, onChange }: { name: string; onChange: (value: string) => void }) {
+  return (
+    <label className="mc-field">
+      <span className="field-label">{t("Player name")}</span>
+      <input className="input" aria-label={t("Player name")} value={name} spellCheck={false} maxLength={16}
+        aria-invalid={!!name && !validPlayerName(name)} onChange={(e) => onChange(e.target.value)} />
+      <small className="field-help">{t("Use 3–16 letters (A–Z), digits or underscores")}</small>
+    </label>
+  );
+}
+
 export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props) {
   const [name, setName] = useState(p.name);
+  const [offline, setOffline] = useState(!!p.offline_name);
+  const [player, setPlayer] = useState(p.offline_name ?? "");
   const [auto, setAuto] = useState(p.ram_mb === null);
   const [ram, setRam] = useState(p.ram_mb ?? 4096);
   const [jvm, setJvm] = useState(p.jvm_args ?? "");
@@ -26,7 +41,7 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
       onSaved();
       if (done) notify(done, "info");
     } catch (e) {
-      notify(String(e));
+      notify(t(String(e)));
     }
   }
 
@@ -44,6 +59,7 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
     update(
       {
         name: name.trim() || p.name,
+        offline_name: offline ? player : null,
         ram_mb: auto ? null : ram,
         jvm_args: jvm.trim() || null,
         resolution: w > 0 && h > 0 ? [w, h] : null,
@@ -57,6 +73,19 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         <span className="field-label">{t("Name")}</span>
         <input className="input" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
       </label>
+
+      {(p.loader === "vanilla" || p.loader === "fabric") && (
+        <div className="mc-field">
+          <label className="toggle">
+            <span className="field-label">{t("Offline player")}</span>
+            <input type="checkbox" role="switch" className="switch" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
+          </label>
+          {offline && <>
+            <OfflinePlayer name={player} onChange={setPlayer} />
+            <p className="field-help">{t("Single-player only. Uses your installed game files and a separate local player ID.")}</p>
+          </>}
+        </div>
+      )}
 
       <div className="mc-field">
         <label className="toggle">
@@ -84,12 +113,13 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         <summary className="field-label">{t("Advanced")}</summary>
         <label className="mc-field">
           <span className="field-help">{t("Extra JVM arguments")}</span>
-          <textarea className="input mc-jvm" spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
+          <textarea className="input mc-jvm" disabled={offline} spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
         </label>
+        {offline && <p className="field-help">{t("Extra JVM arguments are only used by the official launcher.")}</p>}
       </details>
 
       <div className="field-row">
-        <button className="btn-primary" onClick={save}>{t("Save")}</button>
+        <button className="btn-primary" disabled={offline && !validPlayerName(player)} onClick={save}>{t("Save")}</button>
       </div>
 
       <div className="mc-field">

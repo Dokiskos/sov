@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   mcCreate,
+  mcOfflineVersions,
   mcCfInstances,
   mcLoaderVersions,
   mcOptionalMods,
@@ -18,6 +19,7 @@ import {
 } from "../../api";
 import type { Notify } from "../Toast";
 import { useDebounced } from "./ModsPanel";
+import { OfflinePlayer, validPlayerName } from "./ProfileSettings";
 import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
 import sovereignArt from "../../assets/art/sovereign.svg";
@@ -29,7 +31,7 @@ const count = new Intl.NumberFormat("en", { notation: "compact", maximumFraction
 const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
 
 type Kind = "doki_client" | "custom";
-type Origin = "curseforge" | "modrinth" | "file" | "scratch";
+type Origin = "curseforge" | "modrinth" | "file" | "scratch" | "offline";
 
 interface Props {
   onClose: () => void;
@@ -49,6 +51,9 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [optional, setOptional] = useState<OptionalView[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [name, setName] = useState("");
+  const [player, setPlayer] = useState("");
+  const [localVersions, setLocalVersions] = useState<[string, string | null][] | null>(null);
+  const [localIndex, setLocalIndex] = useState(0);
   const [loader, setLoader] = useState<Loader>("fabric");
   const [loaderVersions, setLoaderVersions] = useState<string[]>([]);
   const [loaderVersion, setLoaderVersion] = useState("");
@@ -66,6 +71,14 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    if (origin !== "offline" || localVersions) return;
+    mcOfflineVersions().then(setLocalVersions).catch((e) => {
+      setLocalVersions([]);
+      notify(t(String(e)));
+    });
+  }, [origin, localVersions, notify]);
 
   // SOV versions, or every release for a scratch profile.
   const needVersions = step === 2 && (kind === "doki_client" || origin === "scratch");
@@ -142,6 +155,13 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   }
 
   function request(): CreateReq | null {
+    if (origin === "offline") {
+      const version = localVersions?.[localIndex];
+      if (!version || !validPlayerName(player)) return null;
+      const [mc, fabric] = version;
+      return { name: player + " · " + mc, kind: "custom", source: "scratch", mc, offline_name: player,
+        loader: fabric ? "fabric" : "vanilla", loader_version: fabric ?? undefined };
+    }
     if (kind === "doki_client") return mc ? { name: "", kind, source: "doki", mc, optional_mods: chosen } : null;
     if (origin === "modrinth") return pack ? { name: "", kind, source: "modrinth_pack", pack_project_id: pack.project_id } : null;
     if (origin === "file") return file ? { name: "", kind, source: "mrpack", mrpack_path: file } : null;
@@ -165,7 +185,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     try {
       onCreated(await mcCreate(req));
     } catch (e) {
-      notify(String(e));
+      notify(t(String(e)));
       setCreating(false);
     }
   }
@@ -180,6 +200,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     ["modrinth", "Modrinth"],
     ["file", t("From file")],
     ["scratch", t("From scratch")],
+    ["offline", t("Offline")],
   ];
 
   return (
@@ -329,6 +350,25 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 <button className="btn" onClick={chooseFile}>{t("Choose file")}</button>
                 <span className="mc-file" title={file ?? undefined}>{file ?? t("No file chosen")}</span>
               </div>
+            )}
+
+            {origin === "offline" && (
+              <>
+                <div className="mc-fields">
+                  <OfflinePlayer name={player} onChange={setPlayer} />
+                  <label>
+                    <span>{t("Installed version")}</span>
+                    <select className="input" disabled={!localVersions?.length} value={localIndex} onChange={(e) => setLocalIndex(Number(e.target.value))}>
+                      {localVersions?.map(([version, fabric], i) => (
+                        <option key={i} value={i}>{version} · {fabric ? "Fabric " + fabric : "Vanilla"}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p className="field-help">{!localVersions ? t("Loading…") : localVersions.length
+                  ? t("Single-player only. Uses your installed game files and a separate local player ID.")
+                  : t("No installed versions found. Start Vanilla or Fabric 1.19+ in the official launcher first.")}</p>
+              </>
             )}
 
             {origin === "scratch" && (

@@ -422,6 +422,7 @@ export interface McProfileView {
   art: string | null;
   ram_mb: number | null;
   jvm_args: string | null;
+  offline_name?: string;
   resolution: [number, number] | null;
   launcher_version_id: string | null;
   /** local path: pass through artSrc */
@@ -447,6 +448,7 @@ export type ContentKind = "mod" | "resourcepack" | "shader";
 export interface PackEntry { project_id: string; kind: "resourcepack" | "shader"; title: string; file_name: string }
 export interface ModEntry { project_id: string; version_id: string; file_name: string; sha512: string; enabled: boolean; bundled: boolean }
 export interface CreateReq {
+  offline_name?: string;
   name: string;
   kind: ProfileKind;
   source: "doki" | "scratch" | "mrpack" | "modrinth_pack" | "curseforge";
@@ -460,7 +462,7 @@ export interface CreateReq {
   optional_mods?: string[];
 }
 /** Absent field = unchanged, null = cleared. */
-export interface McSettingsPatch { name?: string; ram_mb?: number | null; jvm_args?: string | null; resolution?: [number, number] | null; art?: string | null }
+export interface McSettingsPatch { name?: string; offline_name?: string | null; ram_mb?: number | null; jvm_args?: string | null; resolution?: [number, number] | null; art?: string | null }
 export interface McCrashed { id: string; description: string; suspects: string[] }
 export interface McProgress { id: string; step: "loader" | "mods" | "done" | "error"; percent: number; message?: string }
 
@@ -468,6 +470,7 @@ export interface McProgress { id: string; step: "loader" | "mods" | "done" | "er
 export const MC_PAGE = 20;
 
 export const mcProfiles = () => invoke<McProfileView[]>("mc_profiles");
+export const mcOfflineVersions = () => invoke<[string, string | null][]>("mc_offline_versions");
 export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_versions", { kind });
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });

@@ -16,6 +16,7 @@ beforeEach(() => {
         ? [{ mc: "26.3", available: false }, { mc: "1.21.1", available: true }]
         : [{ mc: "1.21.4", available: true }, { mc: "1.21.1", available: true }];
     if (cmd === "mc_loader_versions") return ["0.16.10", "0.16.9"];
+    if (cmd === "mc_offline_versions") return [["26.3", "0.20.1"], ["1.20.1", null]];
     if (cmd === "mc_optional_mods") return [];
     if (cmd === "mc_create") return profile({ installing: true });
     return [];
@@ -24,6 +25,25 @@ beforeEach(() => {
 
 const renderModal = (over = {}) =>
   render(<NewProfileModal onClose={() => {}} onCreated={() => {}} notify={() => {}} {...over} />);
+
+test("offline creation uses cached versions and requires a valid player name", async () => {
+  renderModal();
+  fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: "Offline" }));
+  expect(await screen.findByRole("option", { name: "26.3 · Fabric 0.20.1" })).toBeInTheDocument();
+  const create = screen.getByRole("button", { name: "Create" });
+  const field = screen.getByLabelText("Player name");
+  fireEvent.change(field, { target: { value: "Bad Name" } });
+  expect(create).toBeDisabled();
+  fireEvent.change(field, { target: { value: "Player_1" } });
+  fireEvent.click(create);
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_create", { req: {
+    kind: "custom", source: "scratch", name: "Player_1 · 26.3", offline_name: "Player_1",
+    mc: "26.3", loader: "fabric", loader_version: "0.20.1",
+  } }));
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_versions" || cmd === "mc_loader_versions")).toBe(false);
+});
 
 test("rust_is_disabled_coming_soon", async () => {
   renderModal();

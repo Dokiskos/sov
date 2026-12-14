@@ -99,7 +99,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   async function play(p: McProfileView) {
-    if (!localStorage.getItem(HINT_KEY)) {
+    if (!p.offline_name && !localStorage.getItem(HINT_KEY)) {
       localStorage.setItem(HINT_KEY, "1");
       notify(t("The official Minecraft Launcher will open; press Play there"), "info");
     }
@@ -113,7 +113,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       onLaunched(p.id);
       reload(); // last played
     } catch (e) {
-      if (e !== LAUNCHER_MISSING) notify(String(e));
+      if (e !== LAUNCHER_MISSING) notify(t(String(e)));
       else if (!retried) setMissing(p);
       else notify(t("Minecraft Launcher was installed but could not be found; try restarting SOV"));
     }

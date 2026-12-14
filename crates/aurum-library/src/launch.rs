@@ -13,7 +13,9 @@ pub fn build_command(game: &Game) -> Command {
         LaunchTarget::Exe { path, args } => {
             let mut c = Command::new(path);
             c.args(args);
-            if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            if game.source == crate::Source::Minecraft && path.file_name().is_some_and(|n| n.eq_ignore_ascii_case("javaw.exe")) {
+                c.current_dir(&game.install_dir);
+            } else if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
                 c.current_dir(dir);
             }
             c

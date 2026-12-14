@@ -33,6 +33,8 @@ pub enum PackOrigin {
 pub struct McProfile {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_name: Option<String>,
     pub kind: ProfileKind,
     #[serde(default)]
     pub from_modpack: Option<String>,
@@ -149,6 +151,7 @@ mod tests {
         McProfile {
             id: id.into(),
             name: format!("Profil {id}"),
+            offline_name: None,
             kind: ProfileKind::Custom,
             from_modpack: Some("pack".into()),
             pack_origin: None,

@@ -1,5 +1,5 @@
 //! Minecraft page commands. Profiles live in `%APPDATA%\Doki Launcher\minecraft`; the game is
-//! started through the official launcher (`launcher_profiles.json`), watched like a library game.
+//! started through the official launcher or a local Java installation and watched like a library game.
 //!
 //! Art: `art_src` is the picture the user chose; without one the page draws our own art.
 //!
@@ -289,6 +289,8 @@ pub enum Source {
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct CreateReq {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_name: Option<String>,
     #[serde(default)]
     pub name: String,
     pub kind: ProfileKind,
@@ -316,6 +318,9 @@ impl CreateReq {
 }
 
 pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), String> {
+    if req.offline_name.is_some() && req.source != Source::Scratch {
+        return Err("Profile type and source do not match".into());
+    }
     if req.kind == ProfileKind::Rust {
         return Err("Rust profile coming soon".into());
     }
@@ -414,6 +419,7 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         art: None,
         ram_mb: None,
         jvm_args: None,
+        offline_name: req.offline_name.clone(),
         resolution: None,
         launcher_version_id: None,
     }
@@ -549,6 +555,14 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
 }
 
 #[tauri::command]
+pub async fn mc_offline_versions() -> Result<Vec<(String, Option<String>)>, String> {
+    blocking(|| {
+        let official = Official::default_windows().ok_or("APPDATA is not set")?;
+        Ok(aurum_minecraft::offline::installed(&official))
+    }).await
+}
+
+#[tauri::command]
 pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, String> {
     blocking(move || {
         validate(&req, &doki_client_versions())?;
@@ -559,7 +573,16 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             while g.store.get(&new_profile_id(ms)).is_some() || st.paths.instance(&new_profile_id(ms)).exists() {
                 ms += 1;
             }
-            let p = new_profile(&req, new_profile_id(ms), now_unix());
+            let mut p = new_profile(&req, new_profile_id(ms), now_unix());
+            if let Some(name) = &p.offline_name {
+                p.launcher_version_id = Some(match (&p.loader, &p.loader_version) {
+                    (Loader::Fabric, Some(lv)) => format!("fabric-loader-{lv}-{}", p.mc_version),
+                    (Loader::Vanilla, None) => p.mc_version.clone(),
+                    _ => return Err("Offline play requires Vanilla or Fabric 1.19 or newer".into()),
+                });
+                let official = Official::default_windows().ok_or("APPDATA is not set")?;
+                aurum_minecraft::offline::game(&p, name, &st.paths.instance(&p.id), &official, &JavaFinder::default_windows())?;
+            }
             let file = create_file(&st.paths.instance(&p.id));
             std::fs::create_dir_all(file.parent().expect("has parent")).map_err(|e| e.to_string())?;
             let json = serde_json::to_vec_pretty(&req).map_err(|e| e.to_string())?;
@@ -568,6 +591,10 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             if let Err(e) = st.save(&g) {
                 g.store.remove(&p.id);
                 return Err(e);
+            }
+            if p.offline_name.is_some() {
+                drop(g);
+                return Ok(view(&app, p, None));
             }
             g.status.insert(p.id.clone(), Status::Installing);
             g.busy.insert(p.id.clone());
@@ -673,6 +700,8 @@ fn double<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option
 
 #[derive(Deserialize, Default, Debug)]
 pub struct McSettingsPatch {
+    #[serde(default, deserialize_with = "double")]
+    pub offline_name: Option<Option<String>>,
     #[serde(default)]
     pub name: Option<String>,
     #[serde(default, deserialize_with = "double")]
@@ -686,6 +715,12 @@ pub struct McSettingsPatch {
 }
 
 pub fn apply_patch(p: &mut McProfile, patch: McSettingsPatch) -> Result<(), String> {
+    if let Some(offline) = patch.offline_name {
+        if let Some(name) = &offline {
+            aurum_minecraft::offline::validate(p, name)?;
+        }
+        p.offline_name = offline;
+    }
     if let Some(n) = patch.name {
         let n = n.trim();
         if n.is_empty() || n.chars().count() > 64 {
@@ -957,9 +992,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     if p.launcher_version_id.is_none() {
         return Err("Profile setup is not complete".into());
     }
-    let (Some(official), Some(game)) = (Official::default_windows(), minecraft_game(app)) else {
-        return Err(LAUNCHER_MISSING.into());
-    };
+    let official = Official::default_windows().ok_or("APPDATA is not set")?;
     let st = app.state::<McState>();
     let instance = st.paths.instance(id);
     std::fs::create_dir_all(&instance).map_err(|e| e.to_string())?;
@@ -974,7 +1007,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
             log::warn!("FPS limit not lifted: {e}");
         }
     // A profile made before the set changed (Better F3 out, Simple Voice Chat in) catches up.
-    if p.kind == ProfileKind::DokiClient
+    if p.offline_name.is_none() && p.kind == ProfileKind::DokiClient
         && let Some(v) = doki_client_versions().into_iter().find(|v| v.mc == p.mc_version)
     {
         match aurum_minecraft::doki_client::sync_doki_client(&v, &instance, &Modrinth::new()) {
@@ -984,7 +1017,13 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         }
     }
     let now = now_unix();
-    official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
+    let game = if let Some(name) = &entry.offline_name {
+        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows())?
+    } else {
+        let game = minecraft_game(app).ok_or(LAUNCHER_MISSING)?;
+        official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
+        game
+    };
 
     let started = std::time::Instant::now();
     let on_end = {
@@ -1268,6 +1307,17 @@ mod tests {
         assert_eq!(iso_utc(1_700_000_000), "2023-11-14T22:13:20.000Z");
         assert_eq!(iso_utc(951_782_400), "2000-02-29T00:00:00.000Z");
         assert_eq!(iso_utc(1_798_761_599), "2026-12-31T23:59:59.000Z");
+    }
+
+    #[test]
+    fn offline_names_are_checked_and_can_be_cleared() {
+        let mut p = new_profile(&req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","offline_name":"Ava_01"}"#), "p1".into(), 0);
+        assert_eq!(p.offline_name.as_deref(), Some("Ava_01"));
+        for invalid in ["aa", "a b", "Ava --version", "a2345678901234567"] {
+            assert!(apply_patch(&mut p, McSettingsPatch {offline_name: Some(Some(invalid.into())), ..Default::default()}).is_err());
+        }
+        apply_patch(&mut p, serde_json::from_str(r#"{"offline_name":null}"#).unwrap()).unwrap();
+        assert_eq!(p.offline_name, None);
     }
 
     #[test]

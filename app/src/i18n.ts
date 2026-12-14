@@ -459,6 +459,17 @@ const TR: Record<string, string> = {
   Remove: "Kaldır",
   // minecraft
   "The official Minecraft Launcher will open; press Play there": "Resmî Minecraft Launcher açılacak; oradan Oyna'ya bas",
+  "Play offline": "Çevrimdışı oyna",
+  "Offline player": "Çevrimdışı oyuncu",
+  "Extra JVM arguments are only used by the official launcher.": "Ek JVM argümanları yalnızca resmî başlatıcıda kullanılır.",
+  "Player name": "Oyuncu adı",
+  "Installed version": "Kurulu sürüm",
+  "Use 3–16 letters (A–Z), digits or underscores": "3–16 karakter kullan. İngilizce harfler, rakamlar ve alt çizgi geçerli.",
+  "Single-player only. Uses your installed game files and a separate local player ID.": "Yalnızca tek oyunculu. Kurulu oyun dosyalarını ve ayrı bir yerel oyuncu kimliğini kullanır.",
+  "No installed versions found. Start Vanilla or Fabric 1.19+ in the official launcher first.": "Kurulu sürüm bulunamadı. Önce resmî başlatıcıda Vanilla veya Fabric 1.19 ve üstü bir sürüm aç.",
+  "Offline play requires Vanilla or Fabric 1.19 or newer": "Çevrimdışı oyun için Vanilla veya Fabric 1.19 ve üstü gerekiyor.",
+  "Start this version once in the official launcher to install the files for offline play": "Çevrimdışı oyun dosyaları eksik. Bu sürümü resmî başlatıcıda bir kez aç.",
+  "The Java runtime for this version is missing": "Bu sürüm için gereken Java kurulu değil.",
   "Minecraft Launcher was installed but could not be found; try restarting SOV":
     "Minecraft Launcher kuruldu ama bulunamadı; SOV'u yeniden başlatmayı dene",
   'Delete the "{name}" profile and all its files (including worlds)? This cannot be undone.':

@@ -112,7 +112,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
       ? t("Game running")
       : launching
         ? t("LAUNCHING…")
-        : t("PLAY");
+        : t(p.offline_name ? "Play offline" : "PLAY");
   const item = (text: string, run: () => void, disabled = false) => (
     <button role="menuitem" disabled={disabled} onClick={() => { setMenu(false); run(); }}>{text}</button>
   );
@@ -127,6 +127,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
         <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>
         <h1 className="mc-title">{p.name}</h1>
         <div className="mc-chips">
+          {p.offline_name && <span>{t("Offline")} · {p.offline_name}</span>}
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
           <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
           <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>
