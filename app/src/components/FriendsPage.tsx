@@ -102,7 +102,7 @@ export const THEMES_SOCIAL = [
 type SocialTheme = (typeof THEMES_SOCIAL)[number][0];
 const THEME_KEY = "sov-social-theme";
 const MUTED_KEY = "sov-muted-chats";
-const readMuted = (): string[] => {
+export const readMuted = (): string[] => {
   try {
     return JSON.parse(localStorage.getItem(MUTED_KEY) ?? "[]");
   } catch {

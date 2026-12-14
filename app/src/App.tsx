@@ -15,6 +15,7 @@ import {
   mcTakeCrash,
   onClipError,
   onClipSaved,
+  friendsSetMuted,
   onFriendsNews,
   openFolder,
   pickExe,
@@ -39,7 +40,7 @@ import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
 import { MinigamesPage } from "./components/MinigamesPage";
 import { MusicPage } from "./components/MusicPage";
-import { FriendsPage } from "./components/FriendsPage";
+import { FriendsPage, readMuted } from "./components/FriendsPage";
 import { Wrapped } from "./components/Wrapped";
 import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
@@ -64,6 +65,9 @@ function storedHalf(): Half {
 const TAKEN = "Another program uses ";
 
 export default function App() {
+  useEffect(() => {
+    friendsSetMuted(readMuted()).catch(() => {});
+  }, []);
   const [games, setGames] = useState<Game[]>([]);
   const [scanning, setScanning] = useState(true);
   const [busy, setBusy] = useState(false); // a backend scan (list + art) is still running

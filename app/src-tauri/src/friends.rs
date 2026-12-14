@@ -358,7 +358,7 @@ pub fn heartbeat(app: AppHandle) {
                             let at = m["created"].as_u64().unwrap_or(0);
                             if at > since {
                                 since = at;
-                                notify_message(&app, m);
+                                if v["dnd"] != true { notify_message(&app, m); }
                             }
                         }
                         let _ = app.emit("friends-news", v);

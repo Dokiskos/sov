@@ -267,7 +267,7 @@ export default {
          WHERE x.sender != ?1 AND x.id > mm.last_read AND x.created > ?2 ORDER BY x.id DESC LIMIT 3`,
       ).bind(u.id, t0).all();
       const latest = [...dm.results, ...gm.results].sort((x, y) => y.created - x.created).slice(0, 3);
-      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, latest });
+      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, dnd: u.status === "dnd", latest });
     }
 
     if (method === "GET" && path === "/friends") {
