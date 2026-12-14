@@ -150,6 +150,8 @@ mod tests {
             loader_version: None,
             created: 0,
             last_played: None,
+            play_seconds: 0,
+            sessions: 0,
             art: None,
             ram_mb: Some(4096),
             jvm_args: Some("-Xss1M".into()),

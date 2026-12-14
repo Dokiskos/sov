@@ -70,21 +70,26 @@ pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(s.data_dir.clone())
 }
 
-fn ffmpeg_exe(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn ffmpeg_exe(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("ffmpeg").join("ffmpeg.exe"))
 }
 
-fn settings(app: &AppHandle) -> Result<ClipSettings, String> {
+pub(crate) fn settings(app: &AppHandle) -> Result<ClipSettings, String> {
     let s = app.state::<SharedState>();
     let s = s.lock().map_err(|e| e.to_string())?;
     Ok(s.store.clips.clone())
 }
 
-/// The clips folder: the chosen one, else Videos\Sovereign Client.
+/// The clips folder: the chosen one, else Videos\SOV (Videos\Sovereign Client where clips were
+/// saved before the rename, so they stay in one place).
 pub fn out_dir(app: &AppHandle, c: &ClipSettings) -> Result<PathBuf, String> {
     match &c.dir {
         Some(d) => Ok(d.clone()),
-        None => Ok(app.path().video_dir().map_err(|e| e.to_string())?.join("Sovereign Client")),
+        None => {
+            let videos = app.path().video_dir().map_err(|e| e.to_string())?;
+            let old = videos.join("Sovereign Client");
+            Ok(if old.is_dir() { old } else { videos.join("SOV") })
+        }
     }
 }
 
@@ -179,7 +184,7 @@ const ENCODERS: [Encoder; 4] = [
 /// Index of the first encoder that works on this PC, found once per run.
 static ENCODER: Mutex<Option<usize>> = Mutex::new(None);
 
-fn command(exe: &Path) -> Command {
+pub(crate) fn command(exe: &Path) -> Command {
     let mut cmd = Command::new(exe);
     #[cfg(windows)]
     {
@@ -259,6 +264,9 @@ impl Recorder {
         cmd.args(["-c:v", enc.codec, "-b:v", bitrate, "-maxrate", bitrate, "-g", &fps.to_string()])
             .args(["-c:a", "aac", "-b:a", "160k", "-f", "segment", "-segment_format", "mpegts"])
             .args(["-segment_time", &PIECE.to_string(), "-segment_wrap", &(seconds / PIECE + 4).to_string()])
+            // each finished piece's real start and end, so a save picks by time, not by count
+            .args(["-segment_list_type", "csv", "-segment_list_size", &(seconds / PIECE + 4).to_string(), "-segment_list"])
+            .arg(pieces.join("pieces.csv"))
             .arg(pieces.join("%03d.ts"));
         let log = std::fs::File::create(pieces.join("ffmpeg.log")).map_err(|e| e.to_string())?;
         let mut ffmpeg = cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| e.to_string())?;
@@ -382,11 +390,29 @@ fn open(device: wasapi::Direction) -> Result<(wasapi::AudioClient, wasapi::Audio
     Ok((client, cap))
 }
 
-/// The newest `count` pieces (oldest first); the newest is the one still being written.
-fn newest(mut pieces: Vec<(SystemTime, PathBuf)>, count: usize) -> Vec<PathBuf> {
-    pieces.sort();
-    let skip = pieces.len().saturating_sub(count);
-    pieces.into_iter().skip(skip).map(|(_, p)| p).collect()
+/// The pieces for the last `secs` seconds, oldest first: `current` (still being written), then the
+/// finished ones in ffmpeg's list (`name,start,end`) back in time. A piece much longer than PIECE
+/// spans a capture gap (locked screen, sleep), so nothing before or in it is recent: it ends the clip.
+fn pick(current: Option<String>, csv: &str, secs: u32) -> Vec<String> {
+    let mut out: Vec<String> = current.clone().into_iter().collect();
+    let mut have = if current.is_some() { PIECE as f64 } else { 0.0 };
+    for (i, line) in csv.lines().rev().enumerate() {
+        let mut f = line.rsplitn(3, ',');
+        let (Some(end), Some(start), Some(name)) = (f.next(), f.next(), f.next()) else { continue };
+        let (Ok(e), Ok(s)) = (end.trim().parse::<f64>(), start.parse::<f64>()) else { continue };
+        let name = name.rsplit(['/', '\\']).next().unwrap_or(name).to_string();
+        if i == 0 && current.as_ref() == Some(&name) {
+            continue; // nothing new is being written yet: the newest file is this finished one
+        }
+        // a name seen again is from the last round of the wrap
+        if have >= secs as f64 || e - s > 2.0 * PIECE as f64 || out.contains(&name) {
+            break;
+        }
+        have += e - s;
+        out.push(name);
+    }
+    out.reverse();
+    out
 }
 
 /// A concat list line; the demuxer reads quotes with `'\''`.
@@ -408,13 +434,15 @@ fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
         let r = rec.as_ref().ok_or("Not recording")?;
         (ffmpeg_exe(app)?, r.pieces.clone(), r.want.0.clone(), r.out_dir.clone())
     };
-    let all = std::fs::read_dir(&pieces)
+    let current = std::fs::read_dir(&pieces)
         .map_err(|e| e.to_string())?
         .flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x == "ts"))
-        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
-        .collect();
-    let list = newest(all, (seconds / PIECE + 1) as usize);
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.file_name().to_string_lossy().into_owned())))
+        .max()
+        .map(|(_, n)| n);
+    let csv = std::fs::read_to_string(pieces.join("pieces.csv")).unwrap_or_default();
+    let list: Vec<PathBuf> = pick(current, &csv, seconds).into_iter().map(|n| pieces.join(n)).collect();
     if list.is_empty() {
         return Err("Nothing recorded yet".into());
     }
@@ -425,6 +453,9 @@ fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
     let status = command(&exe)
         .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i"])
         .arg(&list_file)
+        // shortcut: a cap for a piece still being written across a capture gap; there it keeps the
+        // piece's start, not its end. Finished gap pieces never get here (`pick`).
+        .args(["-t", &(seconds + 2 * PIECE).to_string()])
         .args(["-c", "copy", "-movflags", "+faststart"])
         .arg(&out)
         .stdin(Stdio::null())
@@ -543,16 +574,19 @@ pub fn clips_test_sound(volume: u32) {
 /// "Clip saved" at the bottom right of the main screen for a few seconds: a small window on top
 /// that never takes focus, so a game keeps the keyboard and stays fullscreen.
 fn toast(app: &AppHandle, path: &str) {
-    const LABEL: &str = "clip-toast";
+    let name = Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    toast_window(app, "clip-toast", &format!("index.html#clip-toast={}", urlencode(&name)), 3500);
+}
+
+/// A small window at the bottom right that never takes focus or clicks, gone after `ms`.
+pub(crate) fn toast_window(app: &AppHandle, label: &str, url: &str, ms: u64) {
     const W: f64 = 300.0;
     const H: f64 = 72.0;
-    if let Some(old) = app.get_webview_window(LABEL) {
+    if let Some(old) = app.get_webview_window(label) {
         let _ = old.destroy();
     }
-    let name = Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let url = format!("index.html#clip-toast={}", urlencode(&name));
-    let built = tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App(url.into()))
-        .title("Clip saved")
+    let built = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(url.into()))
+        .title("SOV")
         .inner_size(W, H)
         .decorations(false)
         .transparent(true)
@@ -578,12 +612,12 @@ fn toast(app: &AppHandle, path: &str) {
     let _ = w.set_ignore_cursor_events(true);
     let _ = w.show();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(3500));
+        std::thread::sleep(Duration::from_millis(ms));
         let _ = w.destroy();
     });
 }
 
-fn urlencode(s: &str) -> String {
+pub(crate) fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
         .collect()
@@ -702,7 +736,7 @@ pub fn clips_list(app: AppHandle) -> Result<Vec<ClipFile>, String> {
 }
 
 /// `path` only when it is an MP4 right inside the clips folder: the page never reaches other files.
-fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
+pub(crate) fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(path);
     let inside = p.parent().zip(std::fs::canonicalize(folder(app)?).ok()).is_some_and(|(a, b)| std::fs::canonicalize(a).is_ok_and(|a| a == b));
     if !inside || !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4")) || !p.is_file() {
@@ -724,6 +758,64 @@ pub fn clip_rename(path: String, name: String, app: AppHandle) -> Result<String,
     }
     std::fs::rename(&p, &to).map_err(|e| e.to_string())?;
     Ok(to.to_string_lossy().into_owned())
+}
+
+/// The longest GIF: they grow fast.
+const GIF_MAX: f64 = 15.0;
+
+/// A free name next to `p`: "<stem><tag>.<ext>", then "(2)", "(3)"…
+fn beside(p: &Path, tag: &str, ext: &str) -> PathBuf {
+    let stem = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Clip".into());
+    let mut out = p.with_file_name(format!("{stem}{tag}.{ext}"));
+    let mut n = 2;
+    while out.exists() {
+        out = p.with_file_name(format!("{stem}{tag} ({n}).{ext}"));
+        n += 1;
+    }
+    out
+}
+
+/// The ffmpeg arguments for a cut (`start`..`end` seconds) of `input` into `out`: an MP4 without
+/// re-encoding (it starts on the key frame at or before `start`, at most a second earlier), or a GIF.
+fn cut_args(input: &Path, out: &Path, start: f64, end: f64, gif: bool) -> Result<Vec<String>, String> {
+    if !(start.is_finite() && end.is_finite() && start >= 0.0 && end > start + 0.2 && end <= 4.0 * 3600.0) {
+        return Err("Pick a start and an end".into());
+    }
+    if gif && end - start > GIF_MAX + 0.01 {
+        return Err("A GIF can be up to 15 seconds".into());
+    }
+    let mut a: Vec<String> = ["-hide_banner", "-loglevel", "error", "-y", "-ss", &format!("{start:.3}"), "-i"].map(String::from).to_vec();
+    a.push(input.to_string_lossy().into_owned());
+    a.extend(["-t".into(), format!("{:.3}", end - start)]);
+    if gif {
+        a.extend(["-vf", "fps=15,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer", "-loop", "0"].map(String::from));
+    } else {
+        a.extend(["-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart"].map(String::from));
+    }
+    a.push(out.to_string_lossy().into_owned());
+    Ok(a)
+}
+
+/// Saves a part of a clip as a new clip (or a GIF) beside it; returns the new file.
+#[tauri::command]
+pub async fn clip_cut(path: String, start: f64, end: f64, gif: bool, app: AppHandle) -> Result<String, String> {
+    let input = clip_path(&app, &path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let exe = ffmpeg_exe(&app)?;
+        let out = if gif { beside(&input, "", "gif") } else { beside(&input, " (cut)", "mp4") };
+        let ok = command(&exe).args(cut_args(&input, &out, start, end, gif)?).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().map_err(|e| e.to_string())?.success();
+        if !ok || !out.is_file() {
+            let _ = std::fs::remove_file(&out);
+            return Err("The clip could not be cut".into());
+        }
+        let p = out.to_string_lossy().into_owned();
+        if !gif {
+            let _ = app.emit("clip-saved", &p);
+        }
+        Ok(p)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[repr(C)]
@@ -796,11 +888,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn newest_takes_the_last_pieces_in_time_order() {
-        let t = |s| SystemTime::UNIX_EPOCH + Duration::from_secs(s);
-        let v = vec![(t(5), "c".into()), (t(1), "a".into()), (t(9), "d".into()), (t(3), "b".into())];
-        assert_eq!(newest(v.clone(), 2), vec![PathBuf::from("c"), PathBuf::from("d")]);
-        assert_eq!(newest(v, 10).len(), 4);
+    fn cuts_are_checked_and_gifs_short() {
+        let (i, o) = (Path::new("C:/c/a.mp4"), Path::new("C:/c/b.mp4"));
+        let a = cut_args(i, o, 5.0, 12.5, false).unwrap();
+        assert!(a.windows(2).any(|w| w == ["-ss", "5.000"]) && a.windows(2).any(|w| w == ["-t", "7.500"]) && a.contains(&"copy".to_string()));
+        assert!(cut_args(i, o, 0.0, 20.0, true).is_err(), "a GIF over 15 s");
+        assert!(cut_args(i, o, 0.0, 10.0, true).unwrap().iter().any(|x| x.contains("palettegen")));
+        assert!(cut_args(i, o, 8.0, 3.0, false).is_err());
+        assert!(cut_args(i, o, f64::NAN, 3.0, false).is_err());
+    }
+
+    #[test]
+    fn pick_goes_back_by_time_and_stops_at_a_gap_or_the_wrap() {
+        let csv = "002.ts,5.0,7.0\n003.ts,7.0,9.0\n000.ts,9.0,11.0\n001.ts,11.0,13.0\n";
+        let cur = Some("002.ts".to_string());
+        assert_eq!(pick(cur.clone(), csv, 6), ["000.ts", "001.ts", "002.ts"]);
+        // the wrap: 002.ts in the list is the old round
+        assert_eq!(pick(cur.clone(), csv, 600), ["003.ts", "000.ts", "001.ts", "002.ts"]);
+        // a locked screen made 000.ts 50 minutes long: a 30 s key never reaches into it
+        let gap = "003.ts,7.0,9.0\n000.ts,9.0,3009.0\n001.ts,3009.0,3011.0\n";
+        assert_eq!(pick(cur.clone(), gap, 30), ["001.ts", "002.ts"]);
+        // between pieces the newest file is the last finished one
+        assert_eq!(pick(Some("001.ts".into()), csv, 4), ["000.ts", "001.ts"]);
+        assert_eq!(pick(None, "", 30), Vec::<String>::new());
     }
 
     #[test]

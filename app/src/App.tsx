@@ -15,6 +15,8 @@ import {
   mcTakeCrash,
   onClipError,
   onClipSaved,
+  friendsSetMuted,
+  onFriendsNews,
   openFolder,
   pickExe,
   pickImage,
@@ -36,7 +38,10 @@ import { LibraryGrid } from "./components/LibraryGrid";
 import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
-import { ChessPage } from "./components/ChessPage";
+import { MinigamesPage } from "./components/MinigamesPage";
+import { MusicPage } from "./components/MusicPage";
+import { FriendsPage, readMuted } from "./components/FriendsPage";
+import { Wrapped } from "./components/Wrapped";
 import { ClipsPage } from "./components/ClipsPage";
 import { ServersPage } from "./components/minecraft/ServersPage";
 import { Rail, type Half, type Page } from "./components/Rail";
@@ -60,6 +65,9 @@ function storedHalf(): Half {
 const TAKEN = "Another program uses ";
 
 export default function App() {
+  useEffect(() => {
+    friendsSetMuted(readMuted()).catch(() => {});
+  }, []);
   const [games, setGames] = useState<Game[]>([]);
   const [scanning, setScanning] = useState(true);
   const [busy, setBusy] = useState(false); // a backend scan (list + art) is still running
@@ -111,7 +119,7 @@ export default function App() {
   /** Opens `p`, and the half it belongs to (remembered for the library and Minecraft pages). */
   function go(p: Page) {
     setPage(p);
-    const h: Half | null = ["library", "tune", "chess"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
+    const h: Half | null = ["library", "tune", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
     if (!h) return;
     setHalf(h);
     try {
@@ -167,6 +175,14 @@ export default function App() {
     return () => {
       unlisten.then((off) => off()).catch(() => {});
     };
+  }, []);
+
+  const [wrapped, setWrapped] = useState(false);
+  // unread messages and friend requests, as a badge on Friends
+  const [friendNews, setFriendNews] = useState(0);
+  useEffect(() => {
+    const off = onFriendsNews((n) => setFriendNews((n.unread ?? 0) + n.requests));
+    return () => void off.then((f) => f()).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -298,9 +314,11 @@ export default function App() {
   return (
     <div className="app">
       {page !== "minecraft" && <Ambient src={ambient} />}
+      {wrapped && <Wrapped games={games} notify={notify} onClose={() => setWrapped(false)} />}
       <Rail
         active={page}
         half={half}
+        badges={{ friends: friendNews }}
         onNavigate={(p) => {
           setCrash(null); // shown once: reopening the page must not bring a closed crash box back
           go(p);
@@ -350,16 +368,21 @@ export default function App() {
               sort={sort}
               onSort={setSort}
               favorites={meta?.favorites ?? []}
+              onWrapped={() => setWrapped(true)}
             />
           </>
         ) : page === "tune" ? (
           <TunePage games={filterGames(games, "all", "")} notify={notify} />
         ) : page === "servers" ? (
           <ServersPage notify={notify} />
-        ) : page === "chess" ? (
-          <ChessPage />
+        ) : page === "music" ? (
+          <MusicPage games={games} notify={notify} />
+        ) : page === "minigames" ? (
+          <MinigamesPage />
         ) : page === "clips" ? (
-          <ClipsPage notify={notify} />
+          <ClipsPage notify={notify} onFriends={() => go("friends")} />
+        ) : page === "friends" ? (
+          <FriendsPage notify={notify} games={games} />
         ) : page === "minecraft" ? (
           <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (

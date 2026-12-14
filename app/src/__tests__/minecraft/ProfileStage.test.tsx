@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { packOrigin, profileArt, ProfileStage } from "../../components/minecraft/ProfileStage";
+import { lastPlayed, packOrigin, profileArt, ProfileStage } from "../../components/minecraft/ProfileStage";
 import { profile } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
@@ -39,4 +39,12 @@ test("modpacks_show_their_site_and_custom_profiles_have_no_picture", () => {
   expect(profileArt(profile({ kind: "custom", art: null }))).toBeNull();
   expect(profileArt(profile({ kind: "doki_client", art: null }))).toMatch(/sovereign/);
   expect(profileArt(profile({ kind: "custom", art: "C:/me.png", art_src: "C:/me.png" }))).toContain("me.png");
+});
+
+test("last played reads in minutes and hours within a day", () => {
+  const now = 1_800_000_000_000;
+  expect(lastPlayed(null, now)).toBe("never");
+  expect(lastPlayed(now / 1000 - 30, now)).toBe("just now");
+  expect(lastPlayed(now / 1000 - 12 * 60, now)).toBe("12 min ago");
+  expect(lastPlayed(now / 1000 - 3 * 3600 - 5, now)).toBe("3 h ago");
 });

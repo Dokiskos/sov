@@ -24,6 +24,7 @@ export function GameCard({ game, selected, onSelect, favorite = false, index = 0
     >
       <Hero game={game} thumb />
       <Logo game={game} className="card-logo" />
+      {game.art.logo && <span className="card-name" aria-hidden>{game.name}</span>}
       {favorite && <span className="card-fav" aria-label={t("Favorite")}>★</span>}
     </button>
   );

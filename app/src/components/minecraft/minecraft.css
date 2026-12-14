@@ -9,6 +9,10 @@
   padding: 14px var(--pad) var(--pad);
 }
 /* the side panel takes a real share of the window, so its cards get two or three columns */
+/* Servers: the list on the left, the selected server beside it */
+.mc.mc-servers { grid-template-columns: 250px minmax(0, 1fr); }
+.mc-servers .mc-list { display: flex; flex-direction: column; gap: 2px; }
+.mc-servers .server-game { margin: 0 0 10px; }
 .mc.with-panel { grid-template-columns: minmax(0, 1fr) clamp(380px, 42vw, 760px); }
 
 /* kind colors: art placeholders and tags */
@@ -188,6 +192,8 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 
 /* Server panel */
 .mc-server { display: flex; flex-direction: column; gap: 12px; }
+/* the panel scrolls; without this its flex children shrink and the console is drawn over the form */
+.mc-server > *, .mc-server-form > * { flex-shrink: 0; }
 .mc-server-head { display: flex; align-items: center; gap: 8px; }
 .mc-server-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-dim); }
 .mc-server-dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
@@ -223,6 +229,12 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-server-more { display: flex; flex-direction: column; gap: 4px; }
 .mc-num { width: 84px; }
 .mc-server-local { border-color: var(--line); }
+.mc-server-files li.mc-player { flex-direction: column; align-items: stretch; }
+.mc-player > .link { align-self: flex-start; }
+.mc-player-body { display: flex; flex-direction: column; gap: 6px; color: var(--ink-soft); }
+.mc-player-body p { margin: 0; }
+.mc-items { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.mc-items li { padding: 2px 8px; border-radius: 6px; background: var(--raised); font-size: 12px; border: 0; }
 .mc-server-local > span { color: var(--ink-mute); font-size: 12px; }
 
 /* Servers page */
@@ -254,3 +266,22 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-gcard .mc-bar { margin: 0 12px 10px; }
 .mc-gcard .mc-retry { margin: 0 12px 10px; align-self: flex-start; }
 .mc-back { position: absolute; top: 16px; left: 16px; z-index: 2; }
+.server-game { margin-bottom: 10px; align-self: stretch; }
+.server-game .half { flex: 1; }
+
+/* A profile without a picture: a grass block with its first letter, not a flat colour. */
+.mc-block { position: absolute; inset: 0; display: grid; place-items: center; font: 400 44px var(--display); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.5);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.35)),
+    repeating-conic-gradient(rgba(0, 0, 0, 0.08) 0 25%, transparent 0 50%) 0 0 / 22px 22px,
+    linear-gradient(180deg, #6aa84f 0 26%, #4f8a3a 26% 30%, #8b6a45 30% 100%); }
+.mc-block::before { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 10%;
+  background: repeating-linear-gradient(90deg, #6aa84f 0 11px, transparent 11px 22px, #4f8a3a 22px 33px, transparent 33px 44px); }
+.mc-gcard:hover .mc-block { filter: brightness(1.08); }
+.mc-when { opacity: 0.8; }
+/* On the big profile page the block is a backdrop: larger pixels, no letter, fading into the page. */
+.mc-stage-art .mc-block { font-size: 0; background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55) 70%, var(--base, #0b0a0f)),
+    repeating-conic-gradient(rgba(0, 0, 0, 0.1) 0 25%, transparent 0 50%) 0 0 / 64px 64px,
+    linear-gradient(180deg, #6aa84f 0 34%, #4f8a3a 34% 38%, #8b6a45 38% 100%); }
+.mc-stage-art .mc-block::before { display: none; }

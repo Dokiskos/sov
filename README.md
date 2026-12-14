@@ -1,10 +1,10 @@
-# Sovereign Client
+# SOV
 
 A lightweight Windows game launcher that puts all your PC games in one place, with a full Minecraft client on its other half. Built with Rust and Tauri 2.
 
-**[Download the latest version](https://github.com/Dokiskos/sovereign-client/releases/latest)** · Windows 10 and 11 (x64)
+**[Download the latest version](https://github.com/Dokiskos/sov/releases/latest)** · Windows 10 and 11 (x64)
 
-> The source code is currently private. This repository is the project's public page and release channel.
+> SOV by Sovereign is open source under GPL-3.0.
 
 ## Games
 
@@ -16,7 +16,7 @@ A lightweight Windows game launcher that puts all your PC games in one place, wi
 ## Minecraft
 
 - Separate profiles for any version, with vanilla, Fabric, Forge or NeoForge, launched through the official Minecraft Launcher.
-- **Sovereign Client** profiles: a ready-made Fabric performance and HUD bundle.
+- **SOV** profiles: a ready-made Fabric performance and HUD bundle.
 - Browse and install mods, resource packs and shaders from Modrinth, with dependency handling and one-click undo.
 - Import Modrinth modpacks (`.mrpack`) and instances of the CurseForge app.
 - Requires a legitimate copy of Minecraft: Java Edition.
@@ -27,11 +27,11 @@ The app checks this repository's releases and installs signed updates (can be tu
 
 ## Free, private
 
-No ads, no accounts, no telemetry. See the [Privacy Policy](PRIVACY.md) and [Terms](TERMS.md).
+Social uses an optional SOV account for friends, chats and clip sharing. See the [Privacy Policy](PRIVACY.md) and [Terms](TERMS.md).
 
 ## Not affiliated
 
-Sovereign Client is not affiliated with Mojang, Microsoft, CurseForge, Overwolf, Modrinth, Valve, Epic Games, Discord or any other platform it supports.
+SOV is not affiliated with Mojang, Microsoft, CurseForge, Overwolf, Modrinth, Valve, Epic Games, Discord or any other platform it supports.
 
 ## Code signing policy
 
@@ -40,6 +40,6 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 - Committers and reviewers: [Dokiskos](https://github.com/Dokiskos)
 - Approvers: [Dokiskos](https://github.com/Dokiskos)
 
-Every release is built from this repository on GitHub Actions, and each signing request is approved by hand.
+The updater checks a signed release manifest and the SHA-256 hash of the installer.
 
 Privacy: see the [Privacy Policy](PRIVACY.md). SOV does not send information to other networked systems unless the user asks for it.

@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::SharedState;
 use crate::minecraft::McState;
 
-const LATEST_URL: &str = "https://api.github.com/repos/Dokiskos/sovereign-client/releases/latest";
+const LATEST_URL: &str = "https://api.github.com/repos/Dokiskos/sov/releases/latest";
 /// Base64 ed25519 public key; the private half lives only on the release machine.
 pub const PUBKEY: &str = include_str!("../update_pubkey.txt");
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
@@ -185,7 +185,7 @@ fn set_status(app: &AppHandle, state: &'static str, version: Option<String>, mes
 fn blocked(app: &AppHandle) -> Option<&'static str> {
     // A poisoned lock counts as running: never risk updating under a game.
     if app.state::<SharedState>().lock().map(|s| s.running.is_some()).unwrap_or(true) {
-        return Some("A game is running. The update installs when you quit Sovereign Client after playing.");
+        return Some("A game is running. The update installs when you quit SOV after playing.");
     }
     if app.state::<McState>().is_busy() {
         return Some("Minecraft is still being set up. Try again when it is done.");

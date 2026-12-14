@@ -137,7 +137,7 @@ export async function start(root: HTMLElement) {
 
   const uninstall = () => {
     screen(
-      "Uninstall Sovereign Client?",
+      "Uninstall SOV?",
       `<label class="check"><input type="checkbox" id="wipe">Also delete my settings and cache</label>
        <button class="btn" id="go">UNINSTALL</button>`,
     );

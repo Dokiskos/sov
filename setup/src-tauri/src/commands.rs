@@ -184,7 +184,8 @@ pub fn run_uninstall(args: UninstallArgs) -> Result<Option<String>, String> {
 fn remove_autostart() {
     use winreg::{enums::HKEY_CURRENT_USER, RegKey};
     if let Ok(run) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", winreg::enums::KEY_SET_VALUE) {
-        let _ = run.delete_value("Sovereign Client");
+        let _ = run.delete_value("SOV");
+        let _ = run.delete_value("Sovereign Client"); // the name before the rename
     }
 }
 

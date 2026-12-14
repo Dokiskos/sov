@@ -23,15 +23,42 @@ export const TOUR: Step[] = [
   { target: '[data-tour="library"]', page: "library", title: "Library", body: "Every game on this PC, from every store, in one place." },
   { target: '[data-tour="tune"]', page: "tune", title: "FPS Profiles", body: "Tune a game for more FPS while it runs: power plan, priority and background apps." },
   { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Save the last seconds of a game with one key, then watch, rename or delete them here." },
-  { target: '[data-tour="chess"]', page: "chess", title: "Chess", body: "Play bots from easy to master and review your games move by move." },
+  { target: '[data-tour="minigames"]', page: "minigames", title: "Minigames", body: "Quick games inside the app. Chess first: play bots and review your games move by move." },
   { target: ".halves", page: "library", title: "Games and Minecraft", body: "Switch between your games and Minecraft here." },
-  { target: '[data-tour="minecraft"]', page: "minecraft", title: "Profiles", body: "Minecraft with mods and modpacks, each in its own profile. Sovereign Client is tuned for FPS." },
+  { target: '[data-tour="minecraft"]', page: "minecraft", title: "Profiles", body: "Minecraft with mods and modpacks, each in its own profile. SOV is tuned for FPS." },
   { target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "A free Minecraft server on this PC that friends can join." },
   { target: '[data-tour="settings"]', page: "settings", title: "Settings", body: "Updates, Discord status, language and more." },
 ];
 
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
+  {
+    version: "2.0.1",
+    steps: [
+      { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Friends is now Social. Click your name at the bottom left: set Idle, Do Not Disturb or Invisible, write a status, choose what friends see, and pick a theme." },
+      { target: '[data-tour="friends"]', page: "friends", title: "Chats", body: "Reply to, edit, delete and pin messages, and @mention people. Unread messages start under a red line." },
+    ],
+  },
+  {
+    version: "2.0.0",
+    steps: [
+      { target: ".wordmark", title: "Welcome to SOV", body: "Sovereign Client is now SOV, by Sovereign. Same app, new name, a lot more inside." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Your Spotify in SOV: playlists, liked songs and search, and a playlist that starts with each game. In a game, Ctrl+Alt+M shows what's playing." },
+      { target: '[data-tour="minigames"]', page: "minigames", title: "Minigames", body: "Chess moved here with a new look: a green board, sliding pieces and a game-over card. More games will join it." },
+      { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "A new player for your clips, with cutting and GIFs: trim a clip or turn a moment into a GIF." },
+      { target: '[data-tour="friends"]', page: "friends", title: "Friends", body: "Add friends with a code and chat like on Discord: messages, groups, reactions with any emoji, clips, server invites and chess with a friend." },
+      { target: '[data-tour="tune"]', page: "tune", title: "FPS Profiles", body: "One profile can now cover all your games at once." },
+      { target: ".wrapped-btn", page: "library", title: "SOV Wrapped", body: "Your year in games, with music. Find it at the top of your Library in December and January." },
+    ],
+  },
+  {
+    version: "1.9.8",
+    steps: [{ target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "Host a Terraria server too, and see what's playing in the top bar." }],
+  },
+  {
+    version: "1.9.7",
+    steps: [{ target: '[data-tour="servers"]', page: "servers", title: "Servers", body: "See your players' inventory, ender chest and last death; kick, ban or give effects." }],
+  },
   {
     version: "1.9.5",
     steps: [{ target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "Clips can record your microphone too. Turn it on in Settings." }],

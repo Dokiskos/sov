@@ -1,5 +1,5 @@
 # Builds a signed release into C:\DokiLauncher\release\<version>\ for the GitHub Releases updater.
-# Publishes nothing: upload the printed files to a new release of Dokiskos/sovereign-client yourself.
+# Publishes nothing: upload the printed files to a new release of Dokiskos/sov yourself.
 #   scripts/release.ps1 -Notes "What changed"
 param([Parameter(Mandatory = $true)][string]$Notes)
 $ErrorActionPreference = 'Stop'
@@ -15,10 +15,10 @@ if ($cargo -ne $version) { throw "version mismatch: Cargo.toml $cargo, tauri.con
 
 & "$PSScriptRoot/build-installer.ps1"
 
-$built = Join-Path (Split-Path $aurum -Parent) "kurulum/Sovereign Client Setup $version.exe"
+$built = Join-Path (Split-Path $aurum -Parent) "kurulum/SOV Setup $version.exe"
 $out = Join-Path (Split-Path $aurum -Parent) "release/$version"
 New-Item -ItemType Directory -Force $out | Out-Null
-$name = "Sovereign-Client-Setup-$version.exe"
+$name = "SOV-Setup-$version.exe"
 $exe = Join-Path $out $name
 Copy-Item $built $exe -Force
 
@@ -35,6 +35,6 @@ $json = Join-Path $out 'latest.json'
 # UTF-8 without a BOM (PowerShell 5's -Encoding utf8 writes one).
 [IO.File]::WriteAllText($json, ($latest | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 
-"Upload these to a new (non-prerelease) release of Dokiskos/sovereign-client, tag v${version}:"
+"Upload these to a new (non-prerelease) release of Dokiskos/sov, tag v${version}:"
 "  $exe  ({0:N1} MB)" -f ((Get-Item $exe).Length / 1MB)
 "  $json"

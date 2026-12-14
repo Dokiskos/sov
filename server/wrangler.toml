@@ -1,0 +1,17 @@
+# SOV friends and clip sharing. Free plan: Workers, D1 (friends), R2 (shared clips, kept 7 days).
+name = "sov-server"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sov"
+database_id = "c531e147-a7b4-4181-98dd-15f953a0f8a5"
+
+[[r2_buckets]]
+binding = "CLIPS"
+bucket_name = "sov-clips"
+
+# Daily: shared clips older than 7 days go.
+[triggers]
+crons = ["17 3 * * *"]

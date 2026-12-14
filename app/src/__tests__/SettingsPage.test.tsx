@@ -13,7 +13,7 @@ vi.mock("../api", () => ({
   unhideGame: vi.fn(),
   openDoc: vi.fn(async () => {}),
   openLogs: vi.fn(async () => {}),
-  clipsFolder: vi.fn(async () => "C:\Users\me\Videos\Sovereign Client"),
+  clipsFolder: vi.fn(async () => "C:\Users\me\Videos\SOV"),
   clipsReady: vi.fn(),
   clipsInstall: vi.fn(async () => {}),
   onClipsProgress: vi.fn(async () => () => {}),

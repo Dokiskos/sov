@@ -14,6 +14,7 @@ pub mod mods;
 pub mod mojang;
 pub mod mrpack;
 pub mod packs;
+pub mod players;
 pub mod server;
 pub mod servers;
 pub mod worlds;

@@ -6,6 +6,10 @@ mod voice;
 mod commands;
 mod discord;
 mod logfile;
+mod media;
+mod spotify;
+mod friends;
+mod terraria;
 mod mcserver;
 mod playit;
 mod minecraft;
@@ -32,7 +36,7 @@ pub fn run() {
         logger.target(env_logger::Target::Pipe(Box::new(f)));
     }
     logger.format_timestamp_secs().init();
-    log::info!("Sovereign Client {} started", env!("CARGO_PKG_VERSION"));
+    log::info!("SOV {} started", env!("CARGO_PKG_VERSION"));
     // Release builds abort on panic: write what happened first.
     std::panic::set_hook(Box::new(|info| log::error!("crash: {info}")));
     tauri::Builder::default()
@@ -72,6 +76,7 @@ pub fn run() {
             app.manage(chess::Engine::default());
             app.manage(clips::Clips::default());
             app.manage(mcserver::McServer::default());
+            app.manage(terraria::TrServer::default());
             app.manage(discord::start(store.discord_rpc));
             if store.start_with_windows {
                 // Rewritten each start: the exe path could have moved.
@@ -88,10 +93,10 @@ pub fn run() {
                 window_geom: None,
             }));
 
-            let show = MenuItem::with_id(app, "show", "Show Sovereign Client", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show SOV", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("Sovereign Client")
+                .tooltip("SOV")
                 .menu(&Menu::with_items(app, &[&show, &quit])?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
@@ -119,6 +124,8 @@ pub fn run() {
                 }
             }
             clips::supervise(app.handle().clone());
+            media::register_keys(app.handle());
+            friends::heartbeat(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
             Ok(())
@@ -134,6 +141,8 @@ pub fn run() {
             clips::clips_folder,
             clips::clips_open_folder,
             clips::clip_rename,
+            clips::clip_cut,
+            commands::save_png,
             clips::clip_delete,
             clips::clips_test_sound,
             voice::voice_ready,
@@ -143,6 +152,60 @@ pub fn run() {
             playit::playit_link,
             mcserver::mc_server_start,
             mcserver::mc_server_command,
+            media::media_now,
+            media::media_control,
+            spotify::spotify_status,
+            spotify::spotify_link,
+            spotify::spotify_unlink,
+            spotify::spotify_playlists,
+            spotify::spotify_tracks,
+            spotify::spotify_search,
+            spotify::spotify_play,
+            spotify::spotify_set_game_playlist,
+            friends::friends_me,
+            friends::friends_register,
+            friends::friends_list,
+            friends::friends_request,
+            friends::friends_accept,
+            friends::friends_remove,
+            friends::shared_inbox,
+            friends::clip_share,
+            friends::shared_download,
+            friends::shared_delete,
+            friends::chats_list,
+            friends::chat_messages,
+            friends::chat_send,
+            friends::friends_set_avatar,
+            friends::friends_remove_avatar,
+            friends::friends_delete_account,
+            friends::friends_presence,
+            friends::chat_message,
+            friends::friends_set_muted,
+            friends::friends_avatar,
+            friends::friends_report,
+            friends::groups_list,
+            friends::group_create,
+            friends::group_messages,
+            friends::message_send,
+            friends::group_leave,
+            friends::group_add,
+            friends::friends_hosting,
+            friends::chess_new,
+            friends::chess_game,
+            friends::chat_react,
+            friends::chat_typing,
+            friends::chat_state,
+            friends::friends_leaderboard,
+            friends::friends_profile,
+            terraria::tr_status,
+            terraria::tr_install,
+            terraria::tr_start,
+            terraria::tr_stop,
+            terraria::tr_command,
+            mcserver::mc_server_players,
+            mcserver::mc_server_player_action,
+            mcserver::mc_server_banned_ips,
+            mcserver::mc_server_pardon_ip,
             mcserver::mc_server_stop,
             mcserver::mc_server_new_address,
             mcserver::mc_servers,
@@ -223,6 +286,7 @@ pub fn run() {
             // Quitting with an update waiting ("Later") installs it.
             RunEvent::Exit => {
                 mcserver::stop_on_exit(app);
+                terraria::stop_on_exit(app);
                 clips::stop_on_exit(app);
                 updater::apply_on_exit(app);
             }

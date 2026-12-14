@@ -44,7 +44,7 @@ struct Shown {
 
 fn activity(s: &Shown) -> Activity<'_> {
     let a = Activity::new()
-        .assets(Assets::new().large_image("doki").large_text("Sovereign Client"))
+        .assets(Assets::new().large_image("doki").large_text("SOV"))
         .timestamps(Timestamps::new().start(s.since));
     match (&s.game, &s.detail) {
         (Some(g), Some(d)) => a.details(g.as_str()).state(d.as_str()),

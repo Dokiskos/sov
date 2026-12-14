@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { pingTest, tuneGet, tuneSetFreezeList, tuneSetProfile, type Game, type PingResult, type TuneProfile, type TuneView } from "../api";
 import type { Notify } from "./Toast";
 import { t } from "../i18n";
+import { Lead, type IconName } from "./SettingsPage";
 
 const OFF: TuneProfile = {
   power_plan: false,
@@ -20,11 +21,11 @@ const OFF: TuneProfile = {
 type Flag = Exclude<keyof TuneProfile, "priority" | "last_exe">;
 
 /** One switch per goal; each turns several system settings on or off together. */
-export const GROUPS: { id: string; label: string; flags: Flag[]; highPriority?: boolean }[] = [
-  { id: "fps", label: "More FPS", flags: ["power_plan", "gpu_high", "fso_off"], highPriority: true },
-  { id: "smooth", label: "Smoother gameplay", flags: ["max_refresh", "windowed_opt", "game_dvr_off", "mouse_accel_off"] },
-  { id: "ping", label: "Lower ping", flags: ["wifi_power_off"] },
-  { id: "ram", label: "RAM saver: freeze the apps below while playing", flags: ["ram_saver"] },
+export const GROUPS: { id: string; label: string; sub: string; icon: IconName; flags: Flag[]; highPriority?: boolean }[] = [
+  { id: "fps", label: "More FPS", sub: "Best power plan, the fast GPU, high priority", icon: "bolt", flags: ["power_plan", "gpu_high", "fso_off"], highPriority: true },
+  { id: "smooth", label: "Smoother gameplay", sub: "Top refresh rate, no Game DVR, raw mouse", icon: "smooth", flags: ["max_refresh", "windowed_opt", "game_dvr_off", "mouse_accel_off"] },
+  { id: "ping", label: "Lower ping", sub: "Wi-Fi stops saving power while you play", icon: "signal", flags: ["wifi_power_off"] },
+  { id: "ram", label: "RAM saver", sub: "Freezes the apps below while you play", icon: "chip", flags: ["ram_saver"] },
 ];
 
 /** A group is on when all of its settings are. */
@@ -57,7 +58,8 @@ export function TunePage({ games, notify }: Props) {
     tuneGet().then(setView).catch((e) => notify(String(e)));
   }, [notify]);
 
-  const gameId = id || games[0]?.id || "";
+  // "*": the setting for every game that has none of its own
+  const gameId = id || "*";
   const p = { ...OFF, ...view?.profiles[gameId] };
 
   async function save(next: TuneProfile) {
@@ -96,8 +98,9 @@ export function TunePage({ games, notify }: Props) {
 
       <section className="set-card">
         <label className="toggle">
-          <span>{t("Game")}</span>
+          <Lead icon="gauge" title={t("Game")} sub={gameId === "*" ? t("For every game; a game's own setting wins") : t("Only this game; it wins over All games")} />
           <select className="input" aria-label={t("Game")} value={gameId} onChange={(e) => setId(e.target.value)}>
+            <option value="*">{t("All games")}</option>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -107,7 +110,7 @@ export function TunePage({ games, notify }: Props) {
         </label>
         {GROUPS.map((g) => (
           <label key={g.id} className="toggle">
-            <span>{t(g.label)}</span>
+            <Lead icon={g.icon} title={t(g.label)} on={groupOn(p, g)} sub={t(g.sub)} />
             <input
               type="checkbox"
               role="switch"

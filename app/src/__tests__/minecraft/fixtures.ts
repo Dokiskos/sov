@@ -11,6 +11,8 @@ export const profile = (over: Partial<McProfileView> = {}): McProfileView => ({
   loader_version: "0.16.10",
   created: 0,
   last_played: null,
+  play_seconds: 0,
+  sessions: 0,
   art: null,
   ram_mb: null,
   jvm_args: null,

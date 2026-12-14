@@ -1,0 +1,119 @@
+import { expect, test, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
+import { FriendsPage } from "../components/FriendsPage";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+
+test("pick a name, accept a request, save a shared clip", async () => {
+  let me: { name: string; code: string } | null = null;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "friends_me") return me;
+    if (cmd === "friends_register") return (me = { name: (args as { name: string }).name, code: "ABCD2345" });
+    if (cmd === "friends_list") return { friends: [{ id: "f".repeat(16), name: "Bob", online: true, playing: "Subnautica" }], incoming: [{ id: "a".repeat(16), name: "Cat" }], outgoing: [] };
+    if (cmd === "chats_list") return [{ friend: "f".repeat(16), mine: false, kind: "text", body: "gg", created: 1, unread: 1 }];
+    if (cmd === "chat_messages") return (args as { after: number }).after ? [] : [{ id: 1, mine: false, kind: "text", text: "gg wp", clip: null, created: 1, read: false }, { id: 2, mine: false, kind: "clip", text: null, clip: { id: "c".repeat(24), name: "Ace", size: 1048576, ready: true }, created: 2, read: false }];
+    if (cmd === "groups_list") return [];
+    if (cmd === "chat_state") return { reactions: [{ msg: 1, emoji: "🔥", count: 2, mine: false, names: ["Bob", "Cat"] }], typing: ["Bob"] };
+    if (cmd === "friends_hosting") return null;
+    if (cmd === "chess_new") return { id: "1".repeat(16) };
+    if (cmd === "shared_inbox") return [{ id: "c".repeat(24), name: "Ace", size: 1048576, created: 1, expires: Date.now() / 1000 + 86400 * 3, seen: false, sender: "Bob" }];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "Your name" }), { target: { value: "Doki_1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  expect(await screen.findByText("#ABCD2345")).toBeInTheDocument();
+  expect((await screen.findAllByText("Playing Subnautica")).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("tab", { name: /Pending/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_accept", { id: "a".repeat(16) }));
+  fireEvent.click(screen.getByRole("tab", { name: /Clips/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("shared_download", { id: "c".repeat(24), name: "Ace", sender: "Bob", size: 1048576 }));
+  // the chat: messages, the clip as a card, sending a message
+  fireEvent.click(screen.getAllByRole("button", { name: /^Bob/ })[0]);
+  expect(await screen.findByText("gg wp")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Watch" })).toBeInTheDocument();
+  expect(await screen.findByText("Bob is typing…")).toBeInTheDocument();
+  fireEvent.click(screen.getByTitle("Bob, Cat"));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_react", { scope: "d", chat: "f".repeat(16), msg: 1, emoji: "🔥" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "nice" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Message @Bob" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("message_send", { to: "f".repeat(16), group: false, text: "nice", invite: undefined }));
+  // a challenge to chess from the + menu
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Challenge to chess/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { friend: "f".repeat(16) }));
+});
+
+test("status menu, replies, edits, pins, mentions and the unread line", async () => {
+  vi.mocked(invoke).mockReset();
+  const bob = "f".repeat(16);
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: "e".repeat(16), status: "online", share_game: true, share_server: true };
+    if (cmd === "friends_list") return { friends: [{ id: bob, name: "Bob", online: true, status: "dnd", custom_status: "ranked grind" }], incoming: [], outgoing: [] };
+    if (cmd === "chats_list") return [];
+    if (cmd === "groups_list") return [];
+    if (cmd === "chat_state") return { reactions: [], typing: [] };
+    if (cmd === "friends_hosting") return null;
+    if (cmd === "shared_inbox") return [];
+    if (cmd === "friends_leaderboard") return [];
+    if (cmd === "chat_messages")
+      return (args as { after: number }).after
+        ? []
+        : [
+            { id: 1, mine: true, kind: "text", text: "who's up", clip: null, created: 1, read: true, pinned: true },
+            { id: 2, mine: false, kind: "text", text: "me @Doki", clip: null, created: 2, read: false, edited: true, reply: { id: 1, name: "Doki", text: "who's up" } },
+          ];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  // a friend's own status shows instead of "Online"
+  expect((await screen.findAllByText("ranked grind")).length).toBeGreaterThan(0);
+
+  // my status: do not disturb, a custom status, hiding my game, a theme
+  fireEvent.click(screen.getByRole("button", { name: "Set status" }));
+  fireEvent.click(screen.getByRole("button", { name: /Do Not Disturb/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ status: "dnd" })));
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom status" }), { target: { value: "afk 5" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Custom status" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ customStatus: "afk 5" })));
+  fireEvent.click(screen.getByRole("switch", { name: /Show what I'm playing/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ shareGame: false })));
+  fireEvent.click(screen.getByRole("radio", { name: /Sunset/ }));
+  expect(document.querySelector(".dc.theme-sunset")).not.toBeNull();
+
+  // the chat: reply line, mention, edited mark, unread line, pins
+  fireEvent.click(screen.getAllByRole("button", { name: /^Bob/ })[0]);
+  expect(await screen.findByText("me")).toBeInTheDocument();
+  expect(screen.getByText("@Doki", { selector: ".dc-mention.me" })).toBeInTheDocument();
+  expect(screen.getByText("(edited)")).toBeInTheDocument();
+  expect(screen.getAllByRole("separator").some((x) => x.textContent === "New messages")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Pinned messages" }));
+  expect(screen.getAllByText("who's up").length).toBeGreaterThan(1);
+
+  // reply to Bob's message, then send
+  fireEvent.click(screen.getAllByRole("button", { name: "Reply" })[1]);
+  expect(screen.getByText("Replying to")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "gg" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Message @Bob" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("message_send", expect.objectContaining({ text: "gg", replyTo: 2 })));
+
+  // edit my message
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const box = screen.getByRole("textbox", { name: "Edit message" });
+  fireEvent.change(box, { target: { value: "who's up for a game" } });
+  fireEvent.submit(box);
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chat_message", { action: "edit", scope: "d", chat: bob, msg: 1, text: "who's up for a game" }));
+
+  // muting the chat tells the notifier
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_set_muted", { ids: [bob] }));
+
+  // @ suggests people
+  fireEvent.change(screen.getByRole("textbox", { name: "Message @Bob" }), { target: { value: "hey @B" } });
+  fireEvent.click(await screen.findByRole("option", { name: /Bob/ }));
+  expect(screen.getByRole("textbox", { name: "Message @Bob" })).toHaveValue("hey @Bob ");
+});

@@ -26,6 +26,61 @@ import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
 import { LANG, setLang, t, type Lang } from "../i18n";
 
+const ICONS = {
+  globe: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3c-2.5 2.7-3.8 5.7-3.8 9s1.3 6.3 3.8 9",
+  hide: "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.2-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2",
+  reopen: "M4 4h16v16H4zM9 15l6-6M10 9h5v5",
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3z",
+  monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
+  keyboard: "M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10",
+  wave: "M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4",
+  chat: "M4 4h16v12H8l-4 4z",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+  volume: "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12",
+  sparkle: "M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z",
+  folder: "M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z",
+  power: "M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",
+  tray: "M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z",
+  refresh: "M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
+  smooth: "M3 17c3 0 4-10 9-10s6 10 9 10",
+  signal: "M5 20v-3M10 20v-7M15 20v-11M20 20V4",
+  chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+  freeze: "M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9 4l3 2 3-2M9 20l3-2 3 2",
+  gauge: "M4.5 17.5a8.5 8.5 0 1 1 15 0M12 14.5 15.5 9.5",
+};
+/** Discord's mark (Simple Icons, CC0), filled rather than stroked. */
+const DISCORD =
+  "M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.64 12.64 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-1.99a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.42 2.15-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z";
+export type IconName = keyof typeof ICONS | "discord";
+
+/** A setting row's start: its icon, its name in bold and, for a switch, "On"/"Off" under it
+ *  (then `sub`, what it does). */
+export function Lead({ icon, title, on, sub }: { icon: IconName; title: string; on?: boolean; sub?: string }) {
+  return (
+    <>
+      <span className="set-icon" aria-hidden>
+        {icon === "discord" ? (
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d={DISCORD} /></svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[icon]} /></svg>
+        )}
+      </span>
+      <span className="set-text">
+        <b>{title}</b>
+        {(on !== undefined || sub) && (
+          <small aria-hidden>
+            {on !== undefined && <i className={on ? "set-on" : undefined}>{on ? t("On") : t("Off")}</i>}
+            {on !== undefined && sub && " · "}
+            {sub}
+          </small>
+        )}
+      </span>
+    </>
+  );
+}
+
 interface Props {
   onAddGame: () => void;
   onRescan: () => void;
@@ -183,10 +238,10 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     if (typeof dir === "string") setClips({ dir });
   }
 
-  function toggle(field: Toggle, label: string) {
+  function toggle(field: Toggle, label: string, icon: IconName) {
     return (
       <label className="toggle">
-        <span>{label}</span>
+        <Lead icon={icon} title={label} on={saved?.[field] ?? true} />
         <input
           type="checkbox"
           role="switch"
@@ -228,7 +283,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
       <section className="set-card">
         <label className="toggle">
-          <span>{t("Language")}</span>
+          <Lead icon="globe" title={t("Language")} />
           <select className="input" aria-label="Language" value={LANG} onChange={(e) => setLang(e.target.value as Lang)}>
             <option value="en">English</option>
             <option value="tr">Türkçe</option>
@@ -238,15 +293,15 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
       <section className="set-card">
         <h2 className="field-label">{t("While playing")}</h2>
-        {toggle("hide_on_launch", t("Hide Sovereign Client when a game starts"))}
-        {toggle("restore_on_exit", t("Reopen Sovereign Client when the game closes"))}
-        {toggle("discord_rpc", t("Show the game on Discord"))}
+        {toggle("hide_on_launch", t("Hide SOV when a game starts"), "hide")}
+        {toggle("restore_on_exit", t("Reopen SOV when the game closes"), "reopen")}
+        {toggle("discord_rpc", t("Show the game on Discord"), "discord")}
       </section>
 
       <section className="set-card">
         <h2 className="field-label">{t("Clips")}</h2>
         <label className="toggle">
-          <span>{fetching !== null ? t("Downloading ffmpeg… {pct}%", { pct: Math.round(fetching * 100) }) : t("Record clips while playing")}</span>
+          <Lead icon="video" title={fetching !== null ? t("Downloading ffmpeg… {pct}%", { pct: Math.round(fetching * 100) }) : t("Record clips while playing")} on={saved?.clips.enabled ?? false} />
           <input
             type="checkbox"
             role="switch"
@@ -257,7 +312,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           />
         </label>
         <label className="toggle">
-          <span>{t("Record")}</span>
+          <Lead icon="monitor" title={t("Record")} />
           <select
             className="input"
             disabled={!saved}
@@ -271,7 +326,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           {saved?.clips.source === "app" && <button className="btn" onClick={pickClipApp}>{t("Change")}</button>}
         </label>
         <div className="toggle clip-keys">
-          <span>{t("Clip keys")}</span>
+          <Lead icon="keyboard" title={t("Clip keys")} />
           <ul>
             {clipKeys.map((k, i) => (
               <li key={i}>
@@ -312,7 +367,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </ul>
         </div>
         <label className="toggle">
-          <span>{voiceFetch !== null ? t("Downloading voice recognition… {pct}%", { pct: Math.round(voiceFetch * 100) }) : t("Save clips by voice")}</span>
+          <Lead icon="wave" title={voiceFetch !== null ? t("Downloading voice recognition… {pct}%", { pct: Math.round(voiceFetch * 100) }) : t("Save clips by voice")} on={saved?.clips.voice ?? false} />
           <input
             type="checkbox"
             role="switch"
@@ -324,7 +379,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </label>
         {saved?.clips.voice && (
           <div className="toggle clip-keys">
-            <span>{t("Phrases (English)")}</span>
+            <Lead icon="chat" title={t("Phrases (English)")} />
             <ul>
               {phrases.map((p, i) => (
                 <li key={`${i}-${p.phrase}`}>
@@ -367,7 +422,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </div>
         )}
         <label className="toggle">
-          <span>{t("Record my microphone")}</span>
+          <Lead icon="mic" title={t("Record my microphone")} on={saved?.clips.mic ?? false} />
           <input
             type="checkbox"
             role="switch"
@@ -378,7 +433,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           />
         </label>
         <label className="toggle">
-          <span>{t("Sound when a clip is saved")}</span>
+          <Lead icon="bell" title={t("Sound when a clip is saved")} on={saved?.clips.sound ?? true} />
           <input
             type="checkbox"
             role="switch"
@@ -390,7 +445,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </label>
         {saved?.clips.sound && (
           <label className="toggle">
-            <span>{t("Sound volume")}</span>
+            <Lead icon="volume" title={t("Sound volume")} />
             <input
               type="range"
               className="clip-volume"
@@ -404,7 +459,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </label>
         )}
         <label className="toggle">
-          <span>{t("Quality")}</span>
+          <Lead icon="sparkle" title={t("Quality")} />
           <select className="input" disabled={!saved} value={saved?.clips.quality ?? "medium"} onChange={(e) => setClips({ quality: e.target.value as ClipSettings["quality"] })}>
             <option value="low">{t("Low")}</option>
             <option value="medium">{t("Medium")}</option>
@@ -412,7 +467,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </select>
         </label>
         <div className="toggle">
-          <span>{t("Clips folder")}</span>
+          <Lead icon="folder" title={t("Clips folder")} />
           <span className="clips-dir" title={clipsDir}>{clipsDir}</span>
           <button className="btn" disabled={!saved} onClick={pickClipsDir}>{t("Change")}</button>
         </div>
@@ -420,14 +475,14 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
 
       <section className="set-card">
         <h2 className="field-label">{t("Startup")}</h2>
-        {toggle("start_with_windows", t("Start with Windows"))}
-        {toggle("close_to_tray", t("Keep running in the tray when closed"))}
+        {toggle("start_with_windows", t("Start with Windows"), "power")}
+        {toggle("close_to_tray", t("Keep running in the tray when closed"), "tray")}
       </section>
 
       <section className="set-card">
         <h2 className="field-label">{t("Updates")}</h2>
         {update && <p className="field-help">{t("Version {v}", { v: update.current })}</p>}
-        {toggle("auto_update", t("Check automatically"))}
+        {toggle("auto_update", t("Check automatically"), "refresh")}
         <div className="field-row">
           <button className="btn" onClick={() => updateCheck().catch((e) => notify(String(e)))} disabled={checking}>
             {t("Check now")}

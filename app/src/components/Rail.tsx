@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import logo from "../assets/doki-logo.svg";
 import { t } from "../i18n";
 
-export type Page = "library" | "tune" | "minecraft" | "servers" | "chess" | "clips" | "settings";
+export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -11,6 +11,8 @@ interface Props {
   active: Page;
   half: Half;
   onNavigate: (page: Page) => void;
+  /** a red count on an item (unread messages and requests on Friends) */
+  badges?: Partial<Record<Page, number>>;
 }
 
 interface Item {
@@ -75,15 +77,27 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    page: "chess",
+    page: "music",
     half: "games",
-    label: t("Chess"),
-    short: t("Chess"),
+    label: t("Music"),
+    short: t("Music"),
     icon: (
       <>
-        <circle cx="12" cy="6.5" r="2.5" />
-        <path d="M9.5 10.5h5l1 6h-7z" />
-        <path d="M6.5 20h11M7.5 17.5h9" />
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="17.5" cy="16" r="2.5" />
+      </>
+    ),
+  },
+  {
+    page: "minigames",
+    half: "games",
+    label: t("Minigames"),
+    short: t("Minigames"),
+    icon: (
+      <>
+        <path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.2 2.2L13.5 14h-3l-1.3 1.7A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z" />
+        <path d="M7.5 10.5v3M6 12h3M15.5 11.5h.01M17.5 12.5h.01" />
       </>
     ),
   },
@@ -112,8 +126,9 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    label: t("Friends"),
-    short: t("Friends"),
+    page: "friends",
+    label: t("Social"),
+    short: t("Social"),
     icon: (
       <>
         <circle cx="9" cy="8.5" r="3.5" />
@@ -137,7 +152,7 @@ const ITEMS: Item[] = [
   },
 ];
 
-export function Rail({ active, half, onNavigate }: Props) {
+export function Rail({ active, half, onNavigate, badges = {} }: Props) {
   return (
     <nav className="rail" data-tauri-drag-region>
       <div className="mark" aria-hidden><img src={logo} alt="" /></div>
@@ -157,6 +172,7 @@ export function Rail({ active, half, onNavigate }: Props) {
             onClick={() => page && onNavigate(page)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>{icon}</svg>
+            {!!(page && badges[page]) && <i className="ri-badge" aria-label={t("{n} new", { n: badges[page]! })}>{badges[page]! > 99 ? "99+" : badges[page]}</i>}
             <span className="ri-label" aria-hidden>{short}</span>
           </button>
         );

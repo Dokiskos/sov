@@ -1,7 +1,9 @@
-import { expect, test } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { accuracy, ChessPage, fmtClock, newGame, play, tally } from "../../components/ChessPage";
 import { legalMoves, san } from "../../chess/rules";
+
+vi.mock("@tauri-apps/api/core", async (orig) => ({ ...(await orig<typeof import("@tauri-apps/api/core")>()), invoke: vi.fn(async () => undefined) }));
 
 test("player_moves_and_the_bot_answers", { timeout: 10000 }, async () => {
   localStorage.setItem("sovereign-chess", JSON.stringify({ level: "easy", color: "w", clock: "none" }));
@@ -63,4 +65,30 @@ test("rematch_swaps_colours_and_keeps_the_rest", () => {
   expect(screen.getByRole("button", { name: "Resign" })).toBeInTheDocument();
   expect(screen.getAllByRole("button").find((b) => /white pawn|black pawn|^[a-h][1-8]/.test(b.getAttribute("aria-label") ?? ""))?.getAttribute("aria-label")).toMatch(/^h1/);
   expect(JSON.parse(localStorage.getItem("sovereign-chess")!).color).toBe("w"); // the saved choice stays
+});
+
+test("taken pieces and the material lead", async () => {
+  const { taken } = await import("../../components/ChessPage");
+  const { parseFen } = await import("../../chess/rules");
+  // White has taken a knight and a pawn, Black a pawn: White is 3 up.
+  const b = parseFen("rnbqkb1r/ppp1pppp/8/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1").board;
+  expect(taken(b, "w")).toEqual({ kinds: ["n", "p"], lead: 3 });
+  expect(taken(b, "b")).toEqual({ kinds: ["p"], lead: 0 });
+});
+
+test("online: my move goes to the server, the friend's comes back onto the board", async () => {
+  const { invoke } = await import("@tauri-apps/api/core");
+  let moves: string[] = [];
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    const a = args as { action?: string; uci?: string };
+    if (cmd === "chess_game" && a.action === "move") moves = [...moves, a.uci!, "e7e5"];
+    if (cmd === "chess_game") return { id: "g", white: { id: "1", name: "Me" }, black: { id: "2", name: "Bob" }, you: "w", moves, status: "playing", result: null, invited_by_you: true };
+    return undefined;
+  });
+  render(<ChessPage online={{ id: "1".repeat(16), you: "w", opponent: "Bob" }} />);
+  expect(screen.getByText("vs Bob")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "e2 white pawn" }));
+  fireEvent.click(screen.getByRole("button", { name: "e4" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_game", { id: "1".repeat(16), action: "move", ply: 0, uci: "e2e4" }));
+  expect(await screen.findByRole("button", { name: "e5 black pawn" }, { timeout: 4000 })).toBeInTheDocument();
 });

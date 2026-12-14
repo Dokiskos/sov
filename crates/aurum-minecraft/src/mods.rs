@@ -276,6 +276,9 @@ impl ModIndex {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        // A jar the player deleted from the folder is gone from the list too (on or off).
+        let dir = mods_dir(instance);
+        idx.mods.retain(|m| dir.join(&m.file_name).is_file() || dir.join(format!("{}.disabled", m.file_name)).is_file());
         idx.instance = instance.to_path_buf();
         idx
     }
@@ -350,6 +353,13 @@ impl ModIndex {
                 "A mod that came with the modpack cannot be removed, only disabled".into(),
             ));
         }
+        self.retire(instance, project_id)
+    }
+
+    /// Takes a mod out, bundled or not (a mod the modpack no longer has); its jar goes to the
+    /// last snapshot like any removal. Needs `snapshot` first.
+    pub fn retire(&mut self, instance: &Path, project_id: &str) -> Result<(), McError> {
+        let Some(i) = self.mods.iter().position(|m| m.project_id == project_id) else { return Ok(()) };
         let e = self.mods.remove(i);
         stash(instance, &mods_dir(instance).join(disk_name(&e)))?;
         self.save(instance)
@@ -381,6 +391,17 @@ mod tests {
 
     fn read(inst: &Path, n: &str) -> Vec<u8> {
         fs::read(inst.join("mods").join(n)).unwrap()
+    }
+
+    #[test]
+    fn a_jar_deleted_from_the_folder_leaves_the_list() {
+        let (_d, inst) = setup();
+        let mut idx = ModIndex::load(&inst);
+        install(&mut idx, &inst, "a", "a.jar", "A", false);
+        install(&mut idx, &inst, "b", "b.jar", "B", false);
+        idx.set_enabled(&inst, "b", false).unwrap();
+        fs::remove_file(inst.join("mods/a.jar")).unwrap();
+        assert_eq!(ModIndex::load(&inst).mods.iter().map(|m| m.project_id.as_str()).collect::<Vec<_>>(), ["b"]);
     }
 
     #[test]

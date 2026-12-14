@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { LOADER_LABEL, type McProfileView } from "../../api";
-import { ProfileArt } from "./ProfileStage";
+import { lastPlayed, ProfileArt } from "./ProfileStage";
 import { t } from "../../i18n";
 
 interface Props {
@@ -13,10 +13,10 @@ interface Props {
   onRetry: (id: string) => void;
 }
 
-/** All profiles as cards: Sovereign Client ones, then the user's own. A card opens its profile. */
+/** All profiles as cards: SOV ones, then the user's own. A card opens its profile. */
 export function ProfileList({ profiles, progress, onSelect, onNew, onRetry }: Props) {
   const groups: [string, McProfileView[]][] = [
-    ["Sovereign Client", profiles.filter((p) => p.kind === "doki_client")],
+    ["SOV", profiles.filter((p) => p.kind === "doki_client")],
     ["My profiles", profiles.filter((p) => p.kind !== "doki_client")],
   ];
   return (
@@ -40,6 +40,9 @@ export function ProfileList({ profiles, progress, onSelect, onNew, onRetry }: Pr
                           <small className="mc-sub mc-sub-rust">Rust engine · {p.mc_version}</small>
                         ) : (
                           <small className="mc-sub">{`${LOADER_LABEL[p.loader]} · ${p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}`}</small>
+                        )}
+                        {p.kind !== "rust" && (
+                          <small className="mc-sub mc-when">{p.last_played ? lastPlayed(p.last_played) : t("Not played yet")}</small>
                         )}
                       </span>
                     </button>

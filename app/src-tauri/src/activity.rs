@@ -26,15 +26,16 @@ pub enum Source {
 /// The last thing the new lines say, if they say anything.
 fn minecraft_event(text: &str) -> Option<Event> {
     text.lines().rev().find_map(|l| {
-        if let Some(rest) = l.split("Connecting to ").nth(1) {
+        // "]: " so a mod's own "[voicechat] Connecting to voice chat server" is not a join
+        if let Some(rest) = l.split("]: Connecting to ").nth(1) {
             let host = rest.split(',').next()?.trim();
             return (!host.is_empty()).then(|| Event::Joined(host.to_string()));
         }
         if l.contains("Starting integrated minecraft server") {
             return Some(Event::Singleplayer);
         }
-        // shortcut: leaving a multiplayer server logs nothing reliable, so its name stays until the next join or the game ends
-        l.contains("Stopping server").then_some(Event::Left)
+        // shortcut: leaving a server by the menu logs nothing in vanilla, so its name stays until the next join; a kick or lost connection does
+        (l.contains("Stopping server") || l.contains("Client disconnected with reason")).then_some(Event::Left)
     })
 }
 
@@ -106,7 +107,8 @@ fn newest_log(dir: &Path, since: SystemTime) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
-        .filter(|(m, p)| *m >= since && p.extension().is_some_and(|x| x == "log"))
+        // the crash handler's log is written after the game's and says nothing about it
+        .filter(|(m, p)| *m >= since && p.extension().is_some_and(|x| x == "log") && !p.to_string_lossy().contains("CrashHandler"))
         .max_by_key(|(m, _)| *m)
         .map(|(_, p)| p)
 }
@@ -162,7 +164,8 @@ pub fn follow(source: Source, started: SystemTime, alive: impl Fn() -> bool, sho
                 None => None,
             },
         };
-        if let Some(next) = next.filter(|n| *n != shown) {
+        // re-checked: another launch may have replaced this game while it slept
+        if let Some(next) = next.filter(|n| *n != shown && alive()) {
             show(next.clone());
             shown = next;
         }
@@ -180,6 +183,11 @@ mod tests {
         let later = format!("{log}\n[19:10:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
         assert_eq!(minecraft_event(&later), Some(Event::Singleplayer));
         assert_eq!(minecraft_event("[Render thread/INFO]: Loaded 12 advancements"), None);
+        let voice = format!("{log}\n[10:21:21] [Render thread/INFO] [voicechat/]: [voicechat] Connecting to voice chat server: '127.0.0.1:50294'");
+        assert_eq!(minecraft_event(&voice), Some(Event::Joined("play.unstablesmp.net".into())));
+        let other = format!("{log}\n[19:20:00] [Render thread/WARN]: Client disconnected with reason: kicked\n[19:21:00] [Render thread/INFO]: Connecting to trpvp.club, 25565");
+        assert_eq!(minecraft_event(&other), Some(Event::Joined("trpvp.club".into())));
+        assert_eq!(minecraft_event("[19:20:00] [Render thread/WARN]: Client disconnected with reason: kicked"), Some(Event::Left));
     }
 
     #[test]

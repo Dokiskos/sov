@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSettings, onClipSaved, type ClipFile, type ClipSettings } from "../api";
+import { clipCut, clipDelete, clipRename, clipSrc, clipsList, clipsOpenFolder, getSettings, onClipSaved, type ClipFile, type ClipSettings } from "../api";
 import { LANG, t } from "../i18n";
 import type { Notify } from "./Toast";
+import { ClipViewer } from "./ClipViewer";
+import { ShareDialog } from "./ShareDialog";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`;
 const when = (s: number) => new Date(s * 1000).toLocaleString(LANG === "tr" ? "tr-TR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
-export function ClipsPage({ notify }: { notify: Notify }) {
+export function ClipsPage({ notify, onFriends }: { notify: Notify; onFriends?: () => void }) {
+  const [sharing, setSharing] = useState<ClipFile | null>(null);
   const [clips, setClips] = useState<ClipFile[] | null>(null);
   const [cfg, setCfg] = useState<ClipSettings>();
   const [playing, setPlaying] = useState<ClipFile | null>(null);
@@ -20,13 +23,6 @@ export function ClipsPage({ notify }: { notify: Notify }) {
     const off = onClipSaved(() => load());
     return () => void off.then((f) => f());
   }, [load]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPlaying(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [playing]);
 
   async function rename(c: ClipFile, name: string) {
     setRenaming(null);
@@ -72,8 +68,25 @@ export function ClipsPage({ notify }: { notify: Notify }) {
           <li key={c.path} className="clip">
             <button className="clip-thumb" onClick={() => setPlaying(c)} aria-label={t("Play {name}", { name: c.name })}>
               <video src={`${clipSrc(c.path)}#t=1`} preload="metadata" muted />
-              <span className="clip-play" aria-hidden>▶</span>
+              <span className="clip-play" aria-hidden>
+                <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              </span>
+              <span className="clip-size" aria-hidden>{mb(c.size)}</span>
             </button>
+            <div className="clip-actions">
+              <button className="clip-act" aria-label={t("Rename")} title={t("Rename")} onClick={() => setRenaming(c.path)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16z" /></svg>
+              </button>
+              <button className="clip-act" aria-label={t("Show in folder")} title={t("Show in folder")} onClick={() => open(c.path)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg>
+              </button>
+              <button className="clip-act" aria-label={t("Share")} title={t("Share")} onClick={() => setSharing(c)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5" /></svg>
+              </button>
+              <button className="clip-act danger" aria-label={t("Delete")} title={t("Delete")} onClick={() => remove(c)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+              </button>
+            </div>
             {renaming === c.path ? (
               <input
                 className="input clip-name-input"
@@ -89,20 +102,37 @@ export function ClipsPage({ notify }: { notify: Notify }) {
             ) : (
               <p className="clip-name" title={c.name}>{c.name}</p>
             )}
-            <p className="clip-meta">{when(c.modified)} · {mb(c.size)}</p>
-            <div className="clip-actions">
-              <button className="btn" onClick={() => setRenaming(c.path)}>{t("Rename")}</button>
-              <button className="btn" onClick={() => open(c.path)}>{t("Show in folder")}</button>
-              <button className="btn" onClick={() => remove(c)}>{t("Delete")}</button>
-            </div>
+            <p className="clip-meta">{when(c.modified)}</p>
           </li>
         ))}
       </ul>
-      {playing && (
-        <div className="clip-player" role="dialog" aria-modal="true" aria-label={playing.name} onClick={() => setPlaying(null)}>
-          <video src={clipSrc(playing.path)} controls autoPlay onClick={(e) => e.stopPropagation()} />
-        </div>
+      {playing && clips && (
+        <ClipViewer
+          clip={playing}
+          index={clips.findIndex((c) => c.path === playing.path)}
+          count={clips.length}
+          meta={`${when(playing.modified)} · ${mb(playing.size)}`}
+          onNav={(step) => {
+            const i = clips.findIndex((c) => c.path === playing.path) + step;
+            if (clips[i]) setPlaying(clips[i]);
+          }}
+          onClose={() => setPlaying(null)}
+          onFolder={() => open(playing.path)}
+          onDelete={() => remove(playing)}
+          onShare={() => setSharing(playing)}
+          onCut={async (start, end, gif) => {
+            try {
+              const out = await clipCut(playing.path, start, end, gif);
+              notify(gif ? t("GIF saved next to the clip") : t("Cut saved as a new clip"), "info");
+              if (gif) open(out);
+              else load();
+            } catch (e) {
+              notify(t(String(e)));
+            }
+          }}
+        />
       )}
+      {sharing && <ShareDialog clip={sharing} notify={notify} onClose={() => setSharing(null)} onFriends={() => onFriends?.()} />}
     </section>
   );
 }

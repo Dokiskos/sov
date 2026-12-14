@@ -75,7 +75,7 @@ fn dpi_tool_in<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<&'static 
 }
 
 /// Looked up at most every 5 s: the panel asks every second.
-fn dpi_tool() -> Option<&'static str> {
+pub(crate) fn dpi_tool() -> Option<&'static str> {
     use std::sync::OnceLock;
     use std::time::Instant;
     static LAST: OnceLock<Mutex<Option<(Instant, Option<&'static str>)>>> = OnceLock::new();
@@ -227,7 +227,7 @@ fn start(
     servers::voice_chat(&dir, paper, loader, &version, voice, &Modrinth::new()).map_err(|e| e.to_string())?;
     if voice {
         let key = crate::playit::secret(app).unwrap_or_default();
-        match crate::playit::address(&key, &crate::playit::VOICE, &[]) {
+        match crate::playit::address(&key, &crate::playit::VOICE, &[], &crate::playit::dir(app)?) {
             Ok(host) => {
                 servers::set_voice_host(&dir, paper, &host).map_err(|e| e.to_string())?;
                 push(sh, format!("Voice chat: {host}"));
@@ -306,10 +306,13 @@ fn launch(
     match crate::playit::start_daemon(app) {
         Ok(d) => {
             sh.lock().map_err(|e| e.to_string())?.playit = Some(d);
-            let (sh, key) = (sh.clone(), crate::playit::secret(app).unwrap_or_default());
-            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[]) {
+            let (sh, key, pdir) = (sh.clone(), crate::playit::secret(app).unwrap_or_default(), crate::playit::dir(app)?);
+            std::thread::spawn(move || match crate::playit::address(&key, &crate::playit::GAME, &[], &pdir) {
                 Ok(a) => {
                     if let Ok(mut s) = sh.lock() {
+                        if s.running {
+                            crate::friends::set_hosting(Some(serde_json::json!({ "game": "minecraft", "address": a, "name": "Minecraft" })));
+                        }
                         s.address = s.running.then_some(a);
                     }
                 }
@@ -331,6 +334,7 @@ fn launch(
             s.stdin = None;
             s.pid = None;
             s.address = None;
+            crate::friends::set_hosting(None);
             if let Some(mut d) = s.playit.take() {
                 let _ = d.kill();
             }
@@ -364,7 +368,8 @@ pub fn server_ram(chosen: Option<u64>, total: u64) -> u64 {
 pub async fn mc_server_new_address(id: String, app: AppHandle) -> Result<String, String> {
     let key = crate::playit::secret(&app).ok_or("Link playit.gg first")?;
     let sh = app.state::<McServer>().0.clone();
-    let address = tauri::async_runtime::spawn_blocking(move || crate::playit::new_address(&key))
+    let pdir = crate::playit::dir(&app)?;
+    let address = tauri::async_runtime::spawn_blocking(move || crate::playit::new_address(&key, &pdir))
         .await
         .map_err(|e| e.to_string())??;
     if let Ok(mut s) = sh.lock() {
@@ -390,6 +395,38 @@ pub fn mc_server_command(id: String, line: String, app: AppHandle) -> Result<(),
     s.log.push_back(format!("> {line}"));
     let w = s.stdin.as_mut().ok_or("The server is not running")?;
     writeln!(w, "{line}").and_then(|_| w.flush()).map_err(|e| e.to_string())
+}
+
+/// Everyone who joined the server's world. A running server is asked to save first, so the
+/// files are fresh.
+#[tauri::command]
+pub async fn mc_server_players(id: String, app: AppHandle) -> Result<Vec<aurum_minecraft::players::PlayerInfo>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if mc_server_command(id.clone(), "save-all".into(), app.clone()).is_ok() {
+            std::thread::sleep(Duration::from_millis(1500));
+        }
+        let dir = dir_of(&app, &id);
+        Ok(aurum_minecraft::players::players(&dir.join(read_settings(&dir).level), &dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn mc_server_banned_ips(id: String, app: AppHandle) -> Vec<String> {
+    aurum_minecraft::players::banned_ips(&dir_of(&app, &id))
+}
+
+#[tauri::command]
+pub fn mc_server_pardon_ip(id: String, ip: String, app: AppHandle) -> Result<(), String> {
+    mc_server_command(id, aurum_minecraft::players::pardon_ip_command(&ip)?, app)
+}
+
+/// Kick, ban, IP-ban, pardon or give an effect: only commands `player_command` builds.
+#[tauri::command]
+pub fn mc_server_player_action(id: String, action: String, name: String, effect: Option<String>, seconds: Option<u32>, level: Option<u8>, app: AppHandle) -> Result<(), String> {
+    let line = aurum_minecraft::players::player_command(&action, &name, effect.as_deref(), seconds.unwrap_or(0), level.unwrap_or(0))?;
+    mc_server_command(id, line, app)
 }
 
 #[tauri::command]

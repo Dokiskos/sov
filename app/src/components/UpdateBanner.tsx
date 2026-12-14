@@ -11,7 +11,7 @@ export function UpdateBanner({ notify }: { notify: Notify }) {
   const version = status.version;
   return (
     <div className="update-banner" role="status">
-      <span>{t("Sovereign Client {v} is ready", { v: version })}</span>
+      <span>{t("SOV {v} is ready", { v: version })}</span>
       <button className="btn-primary" onClick={() => updateApply().catch((e) => notify(String(e)))}>
         {t("Restart to update")}
       </button>

@@ -94,13 +94,13 @@ impl McState {
     }
 }
 
-/// "Doki Client 26.3" -> "Sovereign Client 26.3" for profiles still on their default name from
-/// before the rename; a name the user typed is never touched. True when something changed.
+/// "Doki Client 26.3" or "Sovereign Client 26.3" -> "SOV 26.3" for profiles still on a default
+/// name from before a rename; a name the user typed is never touched. True when something changed.
 fn rename_old_defaults(store: &mut ProfileStore) -> bool {
     let mut changed = false;
     for p in store.profiles.iter_mut().filter(|p| p.kind == ProfileKind::DokiClient) {
-        if p.name == format!("Doki Client {}", p.mc_version) {
-            p.name = format!("Sovereign Client {}", p.mc_version);
+        if ["Doki Client", "Sovereign Client"].iter().any(|old| p.name == format!("{old} {}", p.mc_version)) {
+            p.name = format!("SOV {}", p.mc_version);
             changed = true;
         }
     }
@@ -334,7 +334,7 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
     match req.source {
         Source::Doki => {
             let mc = mc()?;
-            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("Sovereign Client does not support version {mc}"))?;
+            let v = doki.iter().find(|v| v.mc == mc).ok_or(format!("SOV does not support version {mc}"))?;
             if let Some(o) = req.optional_mods.iter().find(|o| !v.optional.iter().any(|x| &x.project_id == *o)) {
                 return Err(format!("This version has no such optional mod: {o}"));
             }
@@ -363,7 +363,7 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
 fn default_name(req: &CreateReq) -> String {
     let mc = req.mc().unwrap_or_default();
     match req.source {
-        Source::Doki => format!("Sovereign Client {mc}"),
+        Source::Doki => format!("SOV {mc}"),
         Source::Scratch => format!("Minecraft {mc}"),
         Source::Mrpack => req
             .mrpack_path
@@ -409,6 +409,8 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         loader_version,
         created: now,
         last_played: None,
+        play_seconds: 0,
+        sessions: 0,
         art: None,
         ram_mb: None,
         jvm_args: None,
@@ -442,7 +444,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
     match req.source {
         Source::Doki => {
             let mc = req.mc().unwrap_or_default();
-            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("Sovereign Client version not found")?;
+            let v = doki_client_versions().into_iter().find(|v| v.mc == mc).ok_or("SOV version not found")?;
             step("loader", 10, "Fabric kuruluyor");
             let lvid = meta.install(Loader::Fabric, &v.mc, Some(&v.fabric_loader), &official, &java, &cache).map_err(err)?;
             step("mods", 40, "Modlar indiriliyor");
@@ -971,12 +973,24 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         && let Err(e) = aurum_minecraft::doki_client::uncap_fps(&instance) {
             log::warn!("FPS limit not lifted: {e}");
         }
+    // A profile made before the set changed (Better F3 out, Simple Voice Chat in) catches up.
+    if p.kind == ProfileKind::DokiClient
+        && let Some(v) = doki_client_versions().into_iter().find(|v| v.mc == p.mc_version)
+    {
+        match aurum_minecraft::doki_client::sync_doki_client(&v, &instance, &Modrinth::new()) {
+            Ok(true) => log::info!("SOV mods updated for {id}"),
+            Ok(false) => {}
+            Err(e) => log::warn!("SOV mods not updated: {e}"),
+        }
+    }
     let now = now_unix();
     official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
 
+    let started = std::time::Instant::now();
     let on_end = {
         let (app, id, instance) = (app.clone(), id.to_string(), instance.clone());
-        Box::new(move |_: aurum_library::WatchEnd| {
+        Box::new(move |end: aurum_library::WatchEnd| {
+            record_session(&app, &id, if end == aurum_library::WatchEnd::Exited { started.elapsed().as_secs() } else { 0 });
             let Some(c) = latest_crash(&instance, now) else { return };
             let ev = McCrashed { id, description: c.description, suspects: c.suspects };
             if let Ok(mut g) = app.state::<McState>().inner.lock() {
@@ -985,7 +999,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
             let _ = app.emit("mc-crashed", ev);
         })
     };
-    // Sovereign Client profiles get the full FPS profile unless the user set one for Minecraft.
+    // SOV profiles get the full FPS profile unless the user set one for Minecraft.
     launch_and_watch(app.clone(), game, id.to_string(), p.kind == ProfileKind::DokiClient, on_end)?;
 
     let mut g = st.lock()?;
@@ -996,6 +1010,20 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         log::warn!("son oynama kaydedilemedi: {e}");
     }
     Ok(())
+}
+
+/// A game seen running counts as a session with its time; one never seen only as "last played".
+fn record_session(app: &AppHandle, id: &str, secs: u64) {
+    let st = app.state::<McState>();
+    let Ok(mut g) = st.lock() else { return };
+    let Some(p) = g.store.profiles.iter_mut().find(|p| p.id == id) else { return };
+    if secs > 0 {
+        p.play_seconds += secs;
+        p.sessions += 1;
+    }
+    if let Err(e) = st.save(&g) {
+        log::warn!("play time not saved: {e}");
+    }
 }
 
 // ---------- official launcher install ----------
@@ -1219,10 +1247,10 @@ mod tests {
     fn only_untouched_old_default_names_are_renamed() {
         let mut store = ProfileStore::default();
         let mk = |name: &str, kind: &str| new_profile(&req(&format!(r#"{{"name":"{name}","kind":"{kind}","source":"{}","mc":"26.3"}}"#, if kind == "custom" { "scratch" } else { "doki" })), "p".into(), 0);
-        store.profiles = vec![mk("Doki Client 26.3", "doki_client"), mk("Doki Client best", "doki_client"), mk("Doki Client 26.3", "custom")];
+        store.profiles = vec![mk("Doki Client 26.3", "doki_client"), mk("Doki Client best", "doki_client"), mk("Doki Client 26.3", "custom"), mk("Sovereign Client 26.3", "doki_client")];
         assert!(rename_old_defaults(&mut store));
         let names: Vec<_> = store.profiles.iter().map(|p| p.name.as_str()).collect();
-        assert_eq!(names, ["Sovereign Client 26.3", "Doki Client best", "Doki Client 26.3"]);
+        assert_eq!(names, ["SOV 26.3", "Doki Client best", "Doki Client 26.3", "SOV 26.3"]);
         assert!(!rename_old_defaults(&mut store));
     }
 
@@ -1231,7 +1259,7 @@ mod tests {
         let p = new_profile(&req(r#"{"name":" ","kind":"custom","source":"mrpack","mrpack_path":"C:\\d\\Cool Pack.mrpack"}"#), "p1".into(), 7);
         assert_eq!((p.name.as_str(), p.created, p.launcher_version_id), ("Cool Pack", 7, None));
         let p = new_profile(&req(r#"{"name":"","kind":"doki_client","source":"doki","mc":"1.21.1"}"#), "p2".into(), 0);
-        assert_eq!((p.name.as_str(), p.loader, p.mc_version.as_str()), ("Sovereign Client 1.21.1", Loader::Fabric, "1.21.1"));
+        assert_eq!((p.name.as_str(), p.loader, p.mc_version.as_str()), ("SOV 1.21.1", Loader::Fabric, "1.21.1"));
     }
 
     #[test]

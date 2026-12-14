@@ -48,7 +48,7 @@ export interface ClipSettings {
   /** "games": launched from Sovereign; "screen": always; "app": while `app` runs */
   source: "games" | "screen" | "app";
   app: string | null;
-  /** null: Videos\Sovereign Client */
+  /** null: Videos\SOV */
   dir: string | null;
   /** chime when a clip is saved, at volume 0–100 */
   sound: boolean;
@@ -147,6 +147,27 @@ export const mcServerStatus = (id: string) => invoke<ServerView>("mc_server_stat
 export const mcServerStart = (id: string, accept: boolean, settings: ServerSettings, world: string | null, ramMb: number | null, voice: boolean) =>
   invoke<void>("mc_server_start", { id, accept, settings, world, ramMb, voice });
 export const mcServerCommand = (id: string, line: string) => invoke<void>("mc_server_command", { id, line });
+export interface McItem { slot: number; id: string; count: number }
+export interface McPlayer {
+  uuid: string;
+  name: string | null;
+  health: number;
+  pos: [number, number, number];
+  dimension: string;
+  /** 0 survival, 1 creative, 2 adventure, 3 spectator */
+  game_mode: number;
+  play_secs: number;
+  last_death: { dimension: string; pos: [number, number, number] } | null;
+  secs_since_death: number | null;
+  inventory: McItem[];
+  ender_chest: McItem[];
+}
+export type PlayerAction = "kick" | "ban" | "ban-ip" | "pardon" | "effect";
+export const mcServerBannedIps = (id: string) => invoke<string[]>("mc_server_banned_ips", { id });
+export const mcServerPardonIp = (id: string, ip: string) => invoke<void>("mc_server_pardon_ip", { id, ip });
+export const mcServerPlayers = (id: string) => invoke<McPlayer[]>("mc_server_players", { id });
+export const mcServerPlayerAction = (id: string, action: PlayerAction, name: string, effect?: string, seconds?: number, level?: number) =>
+  invoke<void>("mc_server_player_action", { id, action, name, effect, seconds, level });
 export type ServerKind = "vanilla" | "fabric" | "forge" | "neo_forge" | "paper";
 export type ServerContent = "mod" | "plugin" | "datapack";
 export interface ServerMeta { id: string; name: string; mc: string; kind: ServerKind; created: number }
@@ -236,6 +257,8 @@ export const clipsList = () => invoke<ClipFile[]>("clips_list");
 export const clipsFolder = () => invoke<string>("clips_folder");
 export const clipsOpenFolder = (path: string | null) => invoke<void>("clips_open_folder", { path });
 export const clipRename = (path: string, name: string) => invoke<string>("clip_rename", { path, name });
+export const savePng = (name: string, bytes: Uint8Array) => invoke<string>("save_png", { name, bytes: Array.from(bytes) });
+export const clipCut = (path: string, start: number, end: number, gif: boolean) => invoke<string>("clip_cut", { path, start, end, gif });
 export const clipDelete = (path: string) => invoke<void>("clip_delete", { path });
 /** The saved clip's path. */
 export const onClipSaved = (f: (path: string) => void) => listen<string>("clip-saved", (e) => f(e.payload));
@@ -253,7 +276,125 @@ export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"])
 export const pickFolder = () => open({ multiple: false, directory: true });
 
 /** Native yes/no dialog. */
-export const confirmDialog = (text: string) => ask(text, { title: "Sovereign Client", kind: "warning" });
+export interface NowPlayingInfo { title: string; artist: string; app: string; playing: boolean; cover: string | null }
+export type MediaAction = "toggle" | "next" | "previous";
+export const mediaNow = () => invoke<NowPlayingInfo | null>("media_now");
+export const mediaControl = (action: MediaAction) => invoke<void>("media_control", { action });
+export interface TrSettings { world: string; size: number; difficulty: number; password: string; max_players: number }
+export interface TrView {
+  installed: boolean;
+  running: boolean;
+  address: string | null;
+  address_error: string | null;
+  log: string[];
+  settings: TrSettings;
+  worlds: string[];
+  playit: boolean;
+  dpi_tool: string | null;
+}
+export const trStatus = () => invoke<TrView>("tr_status");
+export const trInstall = () => invoke<void>("tr_install");
+export const trStart = (settings: TrSettings) => invoke<void>("tr_start", { settings });
+export const trStop = () => invoke<void>("tr_stop");
+export const trCommand = (line: string) => invoke<void>("tr_command", { line });
+export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
+  listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
+export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string> }
+export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number }
+export interface SpTrack { uri: string; name: string; artists: string; album: string; image: string | null; ms: number }
+export const spotifyStatus = () => invoke<SpotifyStatus>("spotify_status");
+export const spotifyLink = () => invoke<SpotifyStatus>("spotify_link");
+export const spotifyUnlink = () => invoke<void>("spotify_unlink");
+export const spotifyPlaylists = () => invoke<SpPlaylist[]>("spotify_playlists");
+export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks", { id });
+export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
+export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
+export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
+export type Status = "online" | "idle" | "dnd" | "invisible";
+export interface FriendMe {
+  name: string;
+  code: string;
+  id?: string;
+  avatar?: string | null;
+  avatar_blocked?: boolean;
+  status?: Status;
+  custom_status?: string | null;
+  share_game?: boolean;
+  share_server?: boolean;
+}
+export interface Friend { id: string; name: string; online?: boolean; status?: Status | "offline"; custom_status?: string | null; playing?: string | null; seen?: number | null; avatar?: string | null; hosting?: { game: "minecraft" | "terraria"; address: string; name: string } | null }
+export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
+export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
+export const friendsMe = () => invoke<FriendMe | null>("friends_me");
+export const friendsRegister = (name: string) => invoke<FriendMe>("friends_register", { name });
+export const friendsList = () => invoke<FriendsView>("friends_list");
+export const friendsRequest = (who: string) => invoke<void>("friends_request", { who });
+export const friendsAccept = (id: string) => invoke<void>("friends_accept", { id });
+export const friendsRemove = (id: string) => invoke<void>("friends_remove", { id });
+export const sharedInbox = () => invoke<SharedClip[]>("shared_inbox");
+export const clipShare = (path: string, to: string[], group?: string) => invoke<void>("clip_share", { path, to, group });
+export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
+export interface Reaction { msg: number; emoji: string; count: number; mine: boolean; names: string[] }
+export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
+export const chatState = (scope: "d" | "g", chat: string) => invoke<{ reactions: Reaction[]; typing: string[] }>("chat_state", { scope, chat });
+export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
+export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
+export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
+export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
+export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
+export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess"; body: string; created: number; unread: number }
+export interface ChatMessage {
+  id: number;
+  mine: boolean;
+  kind: "text" | "clip" | "invite" | "chess";
+  text: string | null;
+  clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
+  invite?: { game: "minecraft" | "terraria"; address: string; name: string } | null;
+  chess?: string | null;
+  /** group messages: who sent it */
+  sender?: { id: string; name: string; avatar: string | null };
+  created: number;
+  read?: boolean;
+  edited?: boolean;
+  pinned?: boolean;
+  /** the message this one answers (name null: it was deleted) */
+  reply?: { id: number; name: string | null; text: string | null } | null;
+}
+export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
+export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
+export const friendsDeleteAccount = () => invoke<void>("friends_delete_account");
+/** Only the given fields change; custom_status null clears it. */
+export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean }) =>
+  invoke<void>("friends_presence", { status: p.status, customStatus: p.custom_status === null ? "" : p.custom_status, shareGame: p.share_game, shareServer: p.share_server });
+export const friendsSetMuted = (ids: string[]) => invoke<void>("friends_set_muted", { ids });
+export const chatMessage = (action: "edit" | "delete" | "pin", scope: "d" | "g", chat: string, msg: number, text?: string) =>
+  invoke<{ pinned?: boolean }>("chat_message", { action, scope, chat, msg, text });
+export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
+export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
+export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
+export const chessNew = (friend: string) => invoke<{ id: string }>("chess_new", { friend });
+export const chessGame = (id: string, action: "" | "accept" | "move" | "end", extra: { ply?: number; uci?: string; winner?: string | null; reason?: string } = {}) =>
+  invoke<ChessOnline>("chess_game", { id, action, ...extra });
+export interface Invite { game: "minecraft" | "terraria"; address: string; name: string }
+export interface Group { id: string; name: string; owner: boolean; unread: number; last_read?: number; members: { id: string; name: string; avatar: string | null }[]; last: { kind: string; body: string; mine: boolean; sender_name: string } | null }
+export const groupsList = () => invoke<Group[]>("groups_list");
+export const groupCreate = (name: string, members: string[]) => invoke<{ id: string }>("group_create", { name, members });
+export const groupMessages = (id: string, after: number) => invoke<ChatMessage[]>("group_messages", { id, after });
+export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
+export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
+export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
+  invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
+export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
+export const chatsList = () => invoke<ChatSummary[]>("chats_list");
+export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });
+export const chatSend = (friend: string, text: string) => invoke<void>("chat_send", { friend, text });
+export const sharedDelete = (id: string) => invoke<void>("shared_delete", { id });
+export const onShareProgress = (f: (p: { step: "compress" | "upload"; done?: number; total?: number }) => void) =>
+  listen<{ step: "compress" | "upload"; done?: number; total?: number }>("share-progress", (e) => f(e.payload));
+export const onFriendsNews = (f: (n: { new_clips: number; requests: number; unread?: number }) => void) =>
+  listen<{ new_clips: number; requests: number; unread?: number }>("friends-news", (e) => f(e.payload));
+export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------
 
@@ -275,6 +416,8 @@ export interface McProfileView {
   created: number;
   /** unix seconds */
   last_played: number | null;
+  play_seconds: number;
+  sessions: number;
   art: string | null;
   ram_mb: number | null;
   jvm_args: string | null;

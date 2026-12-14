@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   confirmDialog,
   mcServerAdd,
@@ -19,6 +19,7 @@ import {
 } from "../../api";
 import type { Notify } from "../Toast";
 import { ServerPanel } from "./ServerPanel";
+import { TerrariaPanel } from "./TerrariaPanel";
 import { useDebounced } from "./ModsPanel";
 import { t } from "../../i18n";
 import "./minecraft.css";
@@ -35,8 +36,36 @@ export const CONTENTS: Record<ServerKind, ServerContent[]> = {
 };
 const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
-/** Minecraft servers of their own: any version, Vanilla, Fabric or Paper, with their content. */
+type Game = "minecraft" | "terraria";
+
+/** Which game the server is for: Minecraft (its own servers below) or Terraria. */
 export function ServersPage({ notify }: { notify: Notify }) {
+  const [game, setGame] = useState<Game>("minecraft");
+  const pick = (
+    <div className="halves server-game" role="radiogroup" aria-label={t("Game")}>
+      {(["minecraft", "terraria"] as const).map((g) => (
+        <button key={g} role="radio" aria-checked={game === g} className={`half${game === g ? " on" : ""}`} onClick={() => setGame(g)}>
+          {g === "minecraft" ? "Minecraft" : "Terraria"}
+        </button>
+      ))}
+    </div>
+  );
+  if (game === "minecraft") return <MinecraftServers notify={notify} pick={pick} />;
+  return (
+    <div className="mc mc-servers">
+      <aside className="mc-list">{pick}</aside>
+      <section className="mc-panel mc-server-page" aria-label="Terraria">
+        <header>
+          <h2>Terraria</h2>
+        </header>
+        <TerrariaPanel notify={notify} />
+      </section>
+    </div>
+  );
+}
+
+/** Minecraft servers of their own: any version, Vanilla, Fabric or Paper, with their content. */
+function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode }) {
   const [list, setList] = useState<ServerMeta[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -69,8 +98,9 @@ export function ServersPage({ notify }: { notify: Notify }) {
   }
 
   return (
-    <div className="mc">
+    <div className="mc mc-servers">
       <aside className="mc-list">
+        {pick}
         <button className="btn-primary mc-new" onClick={() => setAdding(true)}>{t("+ New server")}</button>
         {list.map((s) => (
           <div key={s.id} className={`mc-li${s.id === sel ? " on" : ""}`}>

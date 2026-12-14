@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chessBestMove, chessEngineInstall, chessEngineReady, discordStatus, onChessEngineProgress } from "../api";
+import { chessBestMove, chessEngineInstall, chessEngineReady, chessGame, discordStatus, onChessEngineProgress } from "../api";
 import { analyse, classify, MARKS, type Mark } from "../chess/analysis";
 import { stockfishEval, uci } from "../chess/stockfish";
 import { PieceSvg } from "../chess/pieces";
@@ -215,12 +215,68 @@ function outcome(r: Result, you: Color): string {
   const won = r.winner === you;
   if (r.reason === "checkmate") return won ? t("Checkmate. You win") : t("Checkmate. You lose");
   if (r.reason === "time") return won ? t("Time's up. You win") : t("Time's up. You lose");
+  if (r.reason === "remote") return won ? t("Your opponent resigned. You win") : t("You lose");
   return t("You resigned");
 }
 
-export function ChessPage() {
+const VALUE: Record<Kind, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const FULL: Record<Kind, number> = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+
+/** The pieces `side` has taken (of the other color), and its lead in material (0 if none). */
+export function taken(board: State["board"], side: Color): { kinds: Kind[]; lead: number } {
+  const count = (c: Color) => {
+    const n: Record<Kind, number> = { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 };
+    for (const p of board) if (p?.c === c) n[p.k]++;
+    return n;
+  };
+  const them = count(side === "w" ? "b" : "w");
+  const mine = count(side);
+  const kinds = (["q", "r", "b", "n", "p"] as Kind[]).flatMap((k) => Array<Kind>(Math.max(0, FULL[k] - them[k])).fill(k));
+  const score = (n: Record<Kind, number>) => (Object.keys(n) as Kind[]).reduce((a, k) => a + n[k] * VALUE[k], 0);
+  return { kinds, lead: Math.max(0, score(mine) - score(them)) };
+}
+
+function Taken({ board, side }: { board: State["board"]; side: Color }) {
+  const { kinds, lead } = taken(board, side);
+  if (!kinds.length && !lead) return null;
+  return (
+    <span className="chess-taken" aria-hidden>
+      {kinds.map((k, i) => (
+        <PieceSvg key={i} c={side === "w" ? "b" : "w"} k={k} className={i > 0 && kinds[i - 1] === k ? "same" : ""} />
+      ))}
+      {lead > 0 && <em>+{lead}</em>}
+    </span>
+  );
+}
+
+/** The page title with a way back to Minigames. */
+function Head({ onBack, children }: { onBack?: () => void; children?: React.ReactNode }) {
+  return (
+    <header className="chess-head">
+      {onBack && (
+        <button className="btn-icon chess-back" aria-label={t("Back to minigames")} onClick={onBack}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+      )}
+      <h1>{t("Chess")}</h1>
+      {children}
+    </header>
+  );
+}
+
+/** A game against a friend: the server keeps the moves; each side checks the other's against the rules. */
+export interface OnlineChess {
+  id: string;
+  you: Color;
+  opponent: string;
+}
+
+/** A move as "e2e4" / "e7e8q". */
+export const uciOf = (m: Move) => `${sqName(m.from)}${sqName(m.to)}${m.promo ?? ""}`;
+
+export function ChessPage({ onBack, online }: { onBack?: () => void; online?: OnlineChess } = {}) {
   const [setup, setSetup] = useState<Setup>(loadSetup);
-  const [g, setG] = useState<Game | null>(null);
+  const [g, setG] = useState<Game | null>(() => (online ? newGame({ level: "medium", clock: "none", color: online.you }) : null));
   const [sel, setSel] = useState<number | null>(null);
   const [promo, setPromo] = useState<Move[] | null>(null);
   const tick = useRef(0);
@@ -254,6 +310,9 @@ export function ChessPage() {
   const yourTurn = !!g && !g.over.over && g.st.turn === g.you;
   // Looking back at an earlier position (null = the live one).
   const [view, setView] = useState<number | null>(null);
+  // The game-over card, until the player closes it to look at the board.
+  const [closed, setClosed] = useState(false);
+  useEffect(() => setClosed(false), [g?.id]);
   const viewing = !!g && view !== null && view < g.positions.length - 1;
   const step = (to: number) => g && setView(to >= g.positions.length - 1 ? null : Math.max(0, to));
 
@@ -286,9 +345,44 @@ export function ChessPage() {
     setG(newGame(s));
   }
 
+  // Online: my moves go to the server, the friend's come from it (checked against the rules here).
+  const sent = useRef(0);
+  useEffect(() => {
+    if (!online || !g) return;
+    const n = g.played.length;
+    if (n > sent.current && (n % 2 === 1 ? "w" : "b") === online.you) {
+      sent.current = n;
+      chessGame(online.id, "move", { ply: n - 1, uci: uciOf(g.played[n - 1]) }).catch(() => (sent.current = n - 1));
+    }
+    if (g.over.over && g.over.reason !== "remote") chessGame(online.id, "end", { winner: g.over.winner ?? null, reason: g.over.reason }).catch(() => {});
+  }, [g?.played.length, g?.over.over]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!online) return;
+    const pull = () =>
+      chessGame(online.id, "")
+        .then((v) => {
+          setG((cur) => {
+            if (!cur) return cur;
+            let next = cur;
+            for (const u of v.moves.slice(next.played.length)) {
+              const m = legalMoves(next.st).find((x) => uciOf(x) === u);
+              if (!m) break; // not a legal move: ignored
+              next = play(next, m);
+            }
+            sent.current = Math.max(sent.current, next.played.length);
+            if (v.status === "over" && !next.over.over && v.result) next = { ...next, over: { over: true, winner: v.result.winner, reason: "remote" } };
+            return next;
+          });
+        })
+        .catch(() => {});
+    pull();
+    const id = setInterval(pull, 1500);
+    return () => clearInterval(id);
+  }, [online?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The bot's turn.
   useEffect(() => {
-    if (!g || g.over.over || g.st.turn === g.you) return;
+    if (online || !g || g.over.over || g.st.turn === g.you) return;
     const at = g.st;
     const left = CLOCKS[g.clock] ? g.time[at.turn] : Infinity;
     const began = Date.now();
@@ -386,6 +480,8 @@ export function ChessPage() {
 
   // Mouse and touch: press on a piece and drag it, or click it and then click the target.
   const boardRef = useRef<HTMLDivElement>(null);
+  /** The position (ply count) a drag-and-drop made: that move doesn't slide. */
+  const dropped = useRef(-1);
   const [drag, setDragState] = useState<{ from: number; x: number; y: number; size: number } | null>(null);
   // Also kept in a ref: a fast release can arrive before React has rendered the press.
   const dragRef = useRef(drag);
@@ -415,7 +511,7 @@ export function ChessPage() {
     setDrag(null);
     if (col < 0 || col > 7 || row < 0 || row > 7) return;
     const to = squareOrder(g!.you)[row * 8 + col];
-    if (to !== drag.from) tryMove(drag.from, to);
+    if (to !== drag.from && tryMove(drag.from, to)) dropped.current = g!.positions.length;
   }
 
   const downloading = engine === "downloading" && (
@@ -426,39 +522,42 @@ export function ChessPage() {
 
   if (!g) {
     const pick = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((s) => ({ ...s, [k]: v }));
+    const start0 = parseFen(START);
+    const chips = <T extends string>(label: string, value: T, items: [T, string][], set: (v: T) => void) => (
+      <div className="chess-opt">
+        <span className="chess-opt-label">{label}</span>
+        <div className="chips" role="radiogroup" aria-label={label}>
+          {items.map(([v, name]) => (
+            <button key={v} role="radio" aria-checked={value === v} className={`chip${value === v ? " on" : ""}`} onClick={() => set(v)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
     return (
       <section className="settings chess">
-        <h1>{t("Chess")}</h1>
-        <section className="set-card chess-setup">
-          {downloading}
-          <label className="toggle">
-            <span>{t("Bot")}</span>
-            <select className="input" value={setup.level} onChange={(e) => pick("level", e.target.value as Level)}>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>{t(LEVEL_LABEL[l])}</option>
-              ))}
-            </select>
-          </label>
-          <label className="toggle">
-            <span>{t("Color")}</span>
-            <select className="input" value={setup.color} onChange={(e) => pick("color", e.target.value as Setup["color"])}>
-              <option value="w">{t("White")}</option>
-              <option value="b">{t("Black")}</option>
-              <option value="random">{t("Random")}</option>
-            </select>
-          </label>
-          <label className="toggle">
-            <span>{t("Time")}</span>
-            <select className="input" value={setup.clock} onChange={(e) => pick("clock", e.target.value as Clock)}>
-              <option value="1+1">1 + 1</option>
-              <option value="5">{t("5 min")}</option>
-              <option value="none">{t("Unlimited")}</option>
-            </select>
-          </label>
-          <div className="field-row">
-            <button className="btn-primary" onClick={() => start()}>{t("Play")}</button>
+        <Head onBack={onBack} />
+        <div className="chess-setup">
+          <div className="chess-board chess-preview" aria-hidden>
+            {squareOrder(setup.color === "b" ? "b" : "w").map((sq) => {
+              const p = start0.board[sq];
+              return (
+                <span key={sq} className={`sq ${((sq & 7) + (sq >> 3)) % 2 === 1 ? "light" : "dark"}`}>
+                  {p && <PieceSvg c={p.c} k={p.k} />}
+                </span>
+              );
+            })}
           </div>
-        </section>
+          <div className="chess-setup-card">
+            <h2>{t("New game")}</h2>
+            {downloading}
+            {chips(t("Bot"), setup.level, LEVELS.map((l) => [l, t(LEVEL_LABEL[l])]), (v) => pick("level", v))}
+            {chips(t("Color"), setup.color, [["w", t("White")], ["random", t("Random")], ["b", t("Black")]], (v) => pick("color", v))}
+            {chips(t("Time"), setup.clock, [["1+1", "1 + 1"], ["5", t("5 min")], ["none", t("Unlimited")]], (v) => pick("clock", v))}
+            <button className="btn-primary chess-go" onClick={() => start()}>{t("Play")}</button>
+          </div>
+        </div>
       </section>
     );
   }
@@ -467,6 +566,15 @@ export function ChessPage() {
   const shown = viewing ? g.positions[view!] : g.st;
   const shownLast = viewing ? (view! > 0 ? g.played[view! - 1] : null) : g.last;
   const cursor = view ?? g.positions.length - 1;
+  // The last move's piece slides in from where it was (a dragged one was already carried there).
+  const slide =
+    shownLast && !(dropped.current === cursor && !viewing)
+      ? (() => {
+          const a = order.indexOf(shownLast.from);
+          const b = order.indexOf(shownLast.to);
+          return { to: shownLast.to, dx: (a % 8) - (b % 8), dy: Math.floor(a / 8) - Math.floor(b / 8) };
+        })()
+      : null;
   const targets = new Set(sel === null ? [] : legal.filter((m) => m.from === sel).map((m) => m.to));
   const checked = viewing
     ? inCheck(shown) ? shown.board.findIndex((p) => p?.c === shown.turn && p.k === "k") : -1
@@ -489,8 +597,22 @@ export function ChessPage() {
 
   return (
     <section className="settings chess">
-      <h1>{t("Chess")}</h1>
+      <Head onBack={onBack}>
+        <span className="chess-sub">{online ? t("vs {name}", { name: online.opponent }) : `${t("Bot")} · ${t(LEVEL_LABEL[g.level])}${timed ? ` · ${g.clock === "5" ? t("5 min") : "1 + 1"}` : ""}`}</span>
+      </Head>
       <div className="chess-play">
+        <div className="chess-col">
+        <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
+          <span className={`chess-avatar ${bot}`} aria-hidden>
+            <PieceSvg c={bot} k="k" />
+          </span>
+          <span className="chess-name">
+            {online ? online.opponent : `${t("Bot")} · ${t(LEVEL_LABEL[g.level])}`}
+            {lastOf(bot) && <LastMark mark={lastOf(bot)!} />}
+            <Taken board={shown.board} side={bot} />
+          </span>
+          {timed && <b className="chess-clock">{fmtClock(g.time[bot])}</b>}
+        </div>
         <div
           className={`chess-board${drag ? " dragging" : ""}`}
           role="grid"
@@ -503,6 +625,7 @@ export function ChessPage() {
           {order.map((sq) => {
             const p = shown.board[sq];
             const light = ((sq & 7) + (sq >> 3)) % 2 === 1;
+            const idx = order.indexOf(sq);
             const cls = [
               "sq",
               light ? "light" : "dark",
@@ -521,12 +644,53 @@ export function ChessPage() {
                 onPointerDown={(e) => down(sq, e)}
                 onClick={(e) => e.detail === 0 && click(sq)}
               >
-                {p && <PieceSvg c={p.c} k={p.k} className={drag?.from === sq ? "lifted" : ""} />}
+                {p &&
+                  (slide && sq === slide.to ? (
+                    <span key={cursor} className="pc-slide" style={{ "--dx": `${slide.dx * 100}%`, "--dy": `${slide.dy * 100}%` } as React.CSSProperties}>
+                      <PieceSvg c={p.c} k={p.k} />
+                    </span>
+                  ) : (
+                    <PieceSvg c={p.c} k={p.k} className={drag?.from === sq ? "lifted" : ""} />
+                  ))}
                 {badges.map((b) => b!.sq === sq && <Badge key={b!.side} mark={b!.mark!} />)}
+                {idx % 8 === 0 && <i className="coord rank" aria-hidden>{sqName(sq)[1]}</i>}
+                {idx >= 56 && <i className="coord file" aria-hidden>{sqName(sq)[0]}</i>}
               </button>
             );
           })}
           {viewing && <div className="chess-past" aria-hidden />}
+          {g.over.over && !viewing && !closed && (
+            <div className="chess-over" role="dialog" aria-label={status}>
+              <div className="chess-over-card">
+                <button className="chess-over-x" aria-label={t("Close")} onClick={() => setClosed(true)}>×</button>
+                <b className={`chess-over-title ${g.over.winner === g.you ? "won" : g.over.winner === null ? "draw" : "lost"}`}>
+                  {g.over.winner === g.you ? t("You won!") : g.over.winner === null ? t("Draw") : t("You lost")}
+                </b>
+                <small>{status}</small>
+                <div className="chess-over-acc">
+                  {(() => {
+                    const [you, them] = accuracy(g).map((a) => (a === null ? "–" : a.toFixed(1)));
+                    return (
+                      <>
+                        <span><em>{you}</em>{t("You")}</span>
+                        <span><em>{them}</em>{t("Bot")}</span>
+                      </>
+                    );
+                  })()}
+                </div>
+                {online ? (
+                  <button className="btn-primary chess-go" onClick={onBack}>{t("Back to chat")}</button>
+                ) : (
+                  <>
+                    <button className="btn-primary chess-go" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
+                      {t("Rematch")}
+                    </button>
+                    <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {drag && g.st.board[drag.from] && (
             <div className="chess-drag" style={{ left: drag.x - drag.size / 2, top: drag.y - drag.size / 2, width: drag.size, height: drag.size }}>
               <PieceSvg c={g.st.board[drag.from]!.c} k={g.st.board[drag.from]!.k} />
@@ -551,23 +715,24 @@ export function ChessPage() {
           )}
         </div>
 
-        <div className="chess-steps" role="group" aria-label={t("Moves")}>
-          <button className="btn btn-icon" aria-label={t("First move")} disabled={cursor === 0} onClick={() => step(0)}>⏮</button>
-          <button className="btn btn-icon" aria-label={t("Previous move")} disabled={cursor === 0} onClick={() => step(cursor - 1)}>◀</button>
-          <button className="btn btn-icon" aria-label={t("Next move")} disabled={!viewing} onClick={() => step(cursor + 1)}>▶</button>
-          <button className="btn btn-icon" aria-label={t("Last move")} disabled={!viewing} onClick={() => step(Infinity)}>⏭</button>
+        <div className={`chess-player${yourTurn ? " on" : ""}`}>
+          <span className={`chess-avatar ${g.you}`} aria-hidden>
+            <PieceSvg c={g.you} k="k" />
+          </span>
+          <span className="chess-name">
+            {t("You")}
+            {lastOf(g.you) && <LastMark mark={lastOf(g.you)!} />}
+            <Taken board={shown.board} side={g.you} />
+          </span>
+          {timed && <b className="chess-clock">{fmtClock(g.time[g.you])}</b>}
+        </div>
         </div>
 
         <aside className="chess-side">
           {downloading}
-          <div className={`chess-player${g.st.turn === bot && !g.over.over ? " on" : ""}`}>
-            <span>
-              {t("Bot")} · {t(LEVEL_LABEL[g.level])}
-              {lastOf(bot) && <LastMark mark={lastOf(bot)!} />}
-            </span>
-            {timed && <b className="chess-clock">{fmtClock(g.time[bot])}</b>}
-          </div>
+          <div className="chess-panel-head">{t("Moves")}</div>
           <ol className="chess-moves" aria-label={t("Moves")}>
+            {!g.moves.length && <li className="chess-empty">{t("No moves yet")}</li>}
             {g.moves
               .filter((_, i) => i % 2 === 0)
               .map((_, i) => (
@@ -585,12 +750,11 @@ export function ChessPage() {
                 </li>
               ))}
           </ol>
-          <div className={`chess-player${yourTurn ? " on" : ""}`}>
-            <span>
-              {t("You")}
-              {lastOf(g.you) && <LastMark mark={lastOf(g.you)!} />}
-            </span>
-            {timed && <b className="chess-clock">{fmtClock(g.time[g.you])}</b>}
+          <div className="chess-steps" role="group" aria-label={t("Moves")}>
+            <button className="btn btn-icon" aria-label={t("First move")} disabled={cursor === 0} onClick={() => step(0)}>⏮</button>
+            <button className="btn btn-icon" aria-label={t("Previous move")} disabled={cursor === 0} onClick={() => step(cursor - 1)}>◀</button>
+            <button className="btn btn-icon" aria-label={t("Next move")} disabled={!viewing} onClick={() => step(cursor + 1)}>▶</button>
+            <button className="btn btn-icon" aria-label={t("Last move")} disabled={!viewing} onClick={() => step(Infinity)}>⏭</button>
           </div>
           {status && <p className="chess-result" role="status">{status}</p>}
           {g.over.over && (
@@ -630,14 +794,16 @@ export function ChessPage() {
               </tbody>
             </table>
           )}
-          <div className="field-row">
+          <div className="field-row chess-actions">
             {g.over.over ? (
-              <>
-                <button className="btn-primary" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
-                  {t("Rematch")}
-                </button>
-                <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
-              </>
+              closed && !online && (
+                <>
+                  <button className="btn-primary" onClick={() => start({ level: g.level, clock: g.clock, color: g.you === "w" ? "b" : "w" })}>
+                    {t("Rematch")}
+                  </button>
+                  <button className="btn" onClick={() => setG(null)}>{t("New game")}</button>
+                </>
+              )
             ) : (
               <button className="btn" onClick={() => setG({ ...g, over: { over: true, winner: bot, reason: "resign" } })}>
                 {t("Resign")}

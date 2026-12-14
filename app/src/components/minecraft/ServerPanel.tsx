@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { confirmDialog, mcServerCommand, mcServerNewAddress, mcServerStart, mcServerStatus, mcServerStop, mcWorlds, openDoc, playitLink, type ServerSettings, type ServerView } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
+import { PlayersPanel } from "./PlayersPanel";
 
 const DIFFICULTY: Record<string, string> = { peaceful: "Peaceful", easy: "Easy", normal: "Normal", hard: "Hard" };
 const GAMEMODE: Record<string, string> = { survival: "Survival", creative: "Creative", adventure: "Adventure" };
@@ -87,7 +88,7 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
     try {
       await f();
     } catch (e) {
-      notify(String(e));
+      notify(t(String(e)));
     } finally {
       setBusy(false);
     }
@@ -280,6 +281,7 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
           <button className="btn" type="submit" disabled={!cmd.trim()}>{t("Send")}</button>
         </form>
       )}
+      <PlayersPanel id={id} running={on} notify={notify} />
     </div>
   );
 }

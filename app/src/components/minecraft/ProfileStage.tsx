@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { artSrc, LOADER_LABEL, type McProfileView, type PackOrigin } from "../../api";
 import sovereignArt from "../../assets/art/sovereign.svg";
 import { t } from "../../i18n";
-import { lastPlayedText } from "../../filter";
+import { lastPlayedText, playTime } from "../../filter";
 
 /** Kind tag text and color class; a custom profile imported from a modpack is tagged MODPACK. */
 export function kindTag(p: McProfileView): [string, string] {
-  if (p.kind === "doki_client") return ["SOVEREIGN CLIENT", "doki"];
+  if (p.kind === "doki_client") return ["SOV", "doki"];
   if (p.kind === "rust") return ["RUST", "rust"];
   return p.from_modpack ? ["MODPACK", "pack"] : ["CUSTOM", "ozel"];
 }
@@ -23,7 +23,7 @@ export function packOrigin(p: McProfileView): PackOrigin | null {
   return p.pack_origin ?? (p.from_modpack ? "modrinth" : null);
 }
 
-/** A picture to show: the user's, or Sovereign Client's own art. Other profiles have none of their own. */
+/** A picture to show: the user's, or SOV's own art. Other profiles have none of their own. */
 export function profileArt(p: McProfileView): string | null {
   if (p.art) return artSrc(p.art_src);
   return p.kind === "doki_client" ? sovereignArt : null;
@@ -39,6 +39,7 @@ export function ProfileArt({ profile, className }: { profile: McProfileView; cla
       {src && src !== broken && (
         <img className={profile.art ? undefined : "own"} src={src} alt="" decoding="async" onError={() => setBroken(src)} />
       )}
+      {!src && !origin && <span className="mc-block">{profile.name.trim()[0]?.toUpperCase()}</span>}
       {origin && (
         <span className={`mc-origin mc-origin-${origin}`}>
           <svg viewBox="0 0 24 24">
@@ -50,8 +51,14 @@ export function ProfileArt({ profile, className }: { profile: McProfileView; cla
   );
 }
 
-function lastPlayed(ts: number | null) {
-  return ts ? lastPlayedText(ts) : t("never");
+/** "never", "12 minutes ago", "3 hours ago", then by day */
+export function lastPlayed(ts: number | null, now = Date.now()) {
+  if (!ts) return t("never");
+  const min = Math.floor((now / 1000 - ts) / 60);
+  if (min < 1) return t("just now");
+  if (min < 60) return t("{n} min ago", { n: min });
+  if (min < 24 * 60) return t("{n} h ago", { n: Math.floor(min / 60) });
+  return lastPlayedText(ts);
 }
 
 interface Props {
@@ -123,6 +130,8 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
           <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
           <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>
+          {p.play_seconds > 0 && <span>{t("{time} played", { time: playTime(p.play_seconds) })}</span>}
+          {p.sessions > 0 && <span>{p.sessions === 1 ? t("1 session") : t("{n} sessions", { n: p.sessions })}</span>}
         </div>
         {p.error && !p.installing && <p className="mc-error">{p.error}</p>}
         <div className="mc-actions">

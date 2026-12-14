@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ClipToast } from "./components/ClipToast";
+import { MusicPanel } from "./components/MusicPanel";
+import { MsgToast } from "./components/MsgToast";
 import "@fontsource/krona-one/latin-400.css";
 import "@fontsource/krona-one/latin-ext-400.css";
 import "./theme.css";
@@ -16,8 +18,12 @@ window.addEventListener("contextmenu", (e) => {
 
 // The clip toast window loads this page too, with the clip's name after "#clip-toast=".
 const toast = location.hash.startsWith("#clip-toast=") ? decodeURIComponent(location.hash.slice(12)) : null;
-if (toast !== null) document.documentElement.classList.add("toast-window");
+// The in-game music panel too, as "#music-panel".
+const music = location.hash === "#music-panel";
+// And a new message's toast, "#msg-toast=<who>|<text>".
+const msg = location.hash.startsWith("#msg-toast=") ? location.hash.slice(11).split("|").map(decodeURIComponent) : null;
+if (toast !== null || music || msg) document.documentElement.classList.add("toast-window");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : music ? <MusicPanel /> : msg ? <MsgToast who={msg[0] ?? ""} text={msg[1] ?? ""} /> : <App />}</React.StrictMode>,
 );
