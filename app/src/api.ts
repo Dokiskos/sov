@@ -177,8 +177,8 @@ export const mcServerVersions = () => invoke<string[]>("mc_server_versions");
 export const mcServerCreate = (name: string, mc: string, kind: ServerKind) => invoke<ServerMeta>("mc_server_create", { name, mc, kind });
 export const mcServerDelete = (id: string) => invoke<void>("mc_server_delete", { id });
 export const mcServerContent = (id: string, content: ServerContent) => invoke<string[]>("mc_server_content", { id, content });
-export const mcServerSearch = (id: string, content: ServerContent, query: string, offset: number) =>
-  invoke<ModHit[]>("mc_server_search", { id, content, query, offset });
+export const mcServerSearch = (id: string, content: ServerContent, query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_server_search", { id, content, query, offset, filters });
 export const mcServerAdd = (id: string, content: ServerContent, projectId: string) => invoke<string[]>("mc_server_add", { id, content, projectId });
 export const mcServerAddFile = (id: string, content: ServerContent, path: string) => invoke<string[]>("mc_server_add_file", { id, content, path });
 export const mcServerRemoveContent = (id: string, content: ServerContent, name: string) =>
@@ -479,6 +479,9 @@ export interface ModHit {
   downloads: number;
   author: string;
   featured_gallery: string | null;
+  gallery?: string[];
+  display_categories?: string[];
+  date_modified?: string;
 }
 /** Modrinth project types the profile browser offers. */
 export type ContentKind = "mod" | "resourcepack" | "shader";
@@ -513,15 +516,17 @@ export const mcOfflineVersions = () => invoke<[string, string | null][]>("mc_off
 export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_versions", { kind });
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
-export const mcSearchPacks = (query: string, offset: number) => invoke<ModHit[]>("mc_search_packs", { query, offset });
+export interface CatalogFilters { sort?: string; category?: string; loader?: string; version?: string }
+export const mcSearchPacks = (query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_search_packs", { query, offset, filters });
 export interface CfInstance { name: string; dir: string; mc: string; loader: Loader; loader_version: string | null; mods: number; thumb: string | null }
 export const mcCfInstances = () => invoke<CfInstance[]>("mc_cf_instances");
 export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", { req });
 export const mcRetry = (id: string) => invoke<void>("mc_retry", { id });
 export const mcDelete = (id: string) => invoke<void>("mc_delete", { id });
 export const mcUpdate = (id: string, patch: McSettingsPatch) => invoke<McProfileView>("mc_update", { id, patch });
-export const mcSearchMods = (id: string, kind: ContentKind, query: string, offset: number) =>
-  invoke<ModHit[]>("mc_search_mods", { id, kind, query, offset });
+export const mcSearchMods = (id: string, kind: ContentKind, query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_search_mods", { id, kind, query, offset, filters });
 export const mcListPacks = (id: string) => invoke<PackEntry[]>("mc_list_packs", { id });
 export const mcAddPack = (id: string, kind: ContentKind, projectId: string, title: string) =>
   invoke<PackEntry[]>("mc_add_pack", { id, kind, projectId, title });

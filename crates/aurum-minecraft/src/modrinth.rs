@@ -25,6 +25,21 @@ pub struct ModHit {
     /// The project's banner image, when it has one.
     #[serde(default)]
     pub featured_gallery: Option<String>,
+    #[serde(default)]
+    pub gallery: Vec<String>,
+    #[serde(default)]
+    pub display_categories: Vec<String>,
+    #[serde(default)]
+    pub date_modified: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct CatalogFilters {
+    pub sort: String,
+    pub category: String,
+    pub loader: String,
+    pub version: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -263,8 +278,23 @@ impl Modrinth {
         project_type: &str,
         offset: u32,
     ) -> Result<Vec<ModHit>, McError> {
+        self.catalog(query, mc, loader, project_type, offset, CatalogFilters::default())
+    }
+
+    pub fn catalog(
+        &self, query: &str, mc: &str, loader: Loader, project_type: &str, offset: u32, filters: CatalogFilters,
+    ) -> Result<Vec<ModHit>, McError> {
         let mut facets = vec![vec![format!("versions:{mc}")], vec![format!("project_type:{project_type}")]];
         match project_type {
+            "modpack" => {
+                facets.remove(0);
+                if !filters.version.is_empty() {
+                    facets.push(vec![format!("versions:{}", filters.version)]);
+                }
+                if !filters.loader.is_empty() {
+                    facets.push(vec![format!("categories:{}", filters.loader)]);
+                }
+            }
             "mod" => facets.insert(0, vec![format!("categories:{}", loader_name(loader)?)]),
             // Iris runs OptiFine-format shaders too.
             "shader" => facets.insert(0, vec!["categories:iris".into(), "categories:optifine".into()]),
@@ -272,12 +302,20 @@ impl Modrinth {
             "plugin" => facets.insert(0, vec!["categories:paper".into(), "categories:spigot".into(), "categories:bukkit".into()]),
             _ => return Err(McError::Invalid(format!("unknown content type: {project_type}"))),
         }
+        if !filters.category.is_empty() {
+            facets.push(vec![format!("categories:{}", filters.category)]);
+        }
+        let sort = match filters.sort.as_str() {
+            "downloads" | "updated" | "newest" | "follows" => filters.sort,
+            _ => "relevance".into(),
+        };
         let facets = serde_json::json!(facets).to_string();
         let r: SearchResp = self.get_json(
             "/search",
             &[
                 ("query", query.to_string()),
                 ("facets", facets),
+                ("index", sort),
                 ("limit", "20".into()),
                 ("offset", offset.to_string()),
             ],
@@ -285,18 +323,8 @@ impl Modrinth {
         Ok(r.hits)
     }
 
-    /// Modpack araması (sürüm/yükleyici süzgeci yok; paket kendi sürümünü getirir).
-    pub fn search_packs(&self, query: &str, offset: u32) -> Result<Vec<ModHit>, McError> {
-        let r: SearchResp = self.get_json(
-            "/search",
-            &[
-                ("query", query.to_string()),
-                ("facets", r#"[["project_type:modpack"]]"#.to_string()),
-                ("limit", "20".into()),
-                ("offset", offset.to_string()),
-            ],
-        )?;
-        Ok(r.hits)
+    pub fn search_packs(&self, query: &str, offset: u32, filters: CatalogFilters) -> Result<Vec<ModHit>, McError> {
+        self.catalog(query, "", Loader::Vanilla, "modpack", offset, filters)
     }
 
     fn versions(&self, project_id: &str, mc: &str, l: &str) -> Result<Vec<Version>, McError> {
@@ -689,6 +717,19 @@ mod tests {
     }
 
     #[test]
+    fn catalog_sends_filters_and_sort_to_modrinth() {
+        let mut s = mockito::Server::new();
+        let m = s.mock("GET", "/search").match_query(Matcher::AllOf(vec![
+            Matcher::UrlEncoded("index".into(), "updated".into()),
+            Matcher::UrlEncoded("facets".into(), r#"[["project_type:modpack"],["versions:1.21.1"],["categories:fabric"],["categories:adventure"]]"#.into()),
+        ])).with_body(r#"{"hits":[]}"#).create();
+        Modrinth::with_base(s.url()).search_packs("", 0, CatalogFilters {
+            sort: "updated".into(), category: "adventure".into(), loader: "fabric".into(), version: "1.21.1".into(),
+        }).unwrap();
+        m.assert();
+    }
+
+    #[test]
     fn search_packs_uses_modpack_facet_only() {
         let mut s = mockito::Server::new();
         let m = s
@@ -701,7 +742,7 @@ mod tests {
             ]))
             .with_body(r#"{"hits":[{"project_id":"1KVo5zza","slug":"fabulously-optimized","title":"Fabulously Optimized","description":"d","icon_url":null,"downloads":9}]}"#)
             .create();
-        let hits = Modrinth::with_base(s.url()).search_packs("fabulously", 40).unwrap();
+        let hits = Modrinth::with_base(s.url()).search_packs("fabulously", 40, CatalogFilters::default()).unwrap();
         m.assert();
         assert_eq!(hits[0].project_id, "1KVo5zza");
     }

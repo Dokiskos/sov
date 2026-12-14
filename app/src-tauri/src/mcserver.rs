@@ -544,11 +544,12 @@ pub async fn mc_server_search(
     content: servers::Content,
     query: String,
     offset: u32,
+    filters: Option<aurum_minecraft::modrinth::CatalogFilters>,
     app: AppHandle,
 ) -> Result<Vec<aurum_minecraft::modrinth::ModHit>, String> {
     let (_, meta) = standalone(&app, &id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        Modrinth::new().search(&query, &meta.mc, meta.kind.loader(), content.project_type(), offset).map_err(|e| e.to_string())
+        Modrinth::new().catalog(&query, &meta.mc, meta.kind.loader(), content.project_type(), offset, filters.unwrap_or_default()).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?

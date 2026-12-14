@@ -702,8 +702,8 @@ pub async fn mc_pack_versions(project_id: String) -> Result<Vec<VersionChoice>, 
 }
 
 #[tauri::command]
-pub async fn mc_search_packs(query: String, offset: u32) -> Result<Vec<ModHit>, String> {
-    blocking(move || Modrinth::new().search_packs(&query, offset).map_err(err)).await
+pub async fn mc_search_packs(query: String, offset: u32, filters: Option<aurum_minecraft::modrinth::CatalogFilters>) -> Result<Vec<ModHit>, String> {
+    blocking(move || Modrinth::new().search_packs(&query, offset, filters.unwrap_or_default()).map_err(err)).await
 }
 
 // ---------- settings, delete ----------
@@ -900,10 +900,10 @@ pub fn mc_list_mods(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String>
 
 #[tauri::command]
 /// `kind`: "mod", "resourcepack" or "shader" (Modrinth project types).
-pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32, app: AppHandle) -> Result<Vec<ModHit>, String> {
+pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32, filters: Option<aurum_minecraft::modrinth::CatalogFilters>, app: AppHandle) -> Result<Vec<ModHit>, String> {
     blocking(move || {
         let (p, _) = instance_of(&app, &id)?;
-        Modrinth::new().search(&query, &p.mc_version, p.loader, &kind, offset).map_err(err)
+        Modrinth::new().catalog(&query, &p.mc_version, p.loader, &kind, offset, filters.unwrap_or_default()).map_err(err)
     })
     .await
 }
