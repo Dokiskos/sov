@@ -1461,7 +1461,7 @@ function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: N
     launchGame(g.id).catch((e) => notify(t(String(e))));
   };
   const show = (x: Lobby) => {
-    // started while this card was watching: open the game (an old started lobby only offers Play)
+    // started while this card was on screen: open the game (otherwise the card offers Play)
     if (x.status === "started" && wasOpen.current && x.you_in) play(x);
     wasOpen.current = x.status === "open";
     setL(x);
@@ -1473,7 +1473,10 @@ function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: N
     const tick = () =>
       lobbyAct(id, "")
         .then((x) => live && showRef.current(x))
-        .catch((e) => live && String(e).includes("No such lobby") && setGone(true));
+        .catch((e) => {
+          wasOpen.current = false; // stop polling; a lobby that is gone stays gone
+          if (live && String(e).includes("No such lobby")) setGone(true);
+        });
     tick();
     const timer = setInterval(() => wasOpen.current && tick(), 4000);
     return () => {
