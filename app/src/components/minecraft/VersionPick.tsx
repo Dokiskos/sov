@@ -19,7 +19,7 @@ export const versionLabel = (v: VersionChoice) =>
     .join(" · ");
 
 /** A version list (newest first) to install one of; `current` is marked. */
-export function VersionList({ load, current, onPick, onClose }: { load: () => Promise<VersionChoice[]>; current?: string; onPick: (v: VersionChoice) => void; onClose: () => void }) {
+export function VersionList({ load, current, onPick, disabled }: { load: () => Promise<VersionChoice[]>; current?: string; onPick: (v: VersionChoice) => void; disabled: boolean }) {
   const [vs, setVs] = useState<VersionChoice[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -27,18 +27,13 @@ export function VersionList({ load, current, onPick, onClose }: { load: () => Pr
       .then(setVs)
       .catch((e) => setErr(String(e)));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
+  const [query, setQuery] = useState("");
+  const matches = vs?.filter((v) => versionLabel(v).toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="mc-vers" role="dialog" aria-label={t("Versions")}>
+    <div className="mc-vers">
       <div className="mc-vers-head">
         <b>{t("Versions")}</b>
-        <button className="mc-x" aria-label={t("Close")} onClick={onClose}>
-          ×
-        </button>
+        {vs && vs.length > 7 && <input type="search" className="input" placeholder={t("Filter versions")} aria-label={t("Filter versions")} value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
       {err ? (
         <p className="mc-warn">{t(err)}</p>
@@ -48,9 +43,10 @@ export function VersionList({ load, current, onPick, onClose }: { load: () => Pr
         <p className="field-help">{t("No version runs on this profile's game and loader.")}</p>
       ) : (
         <ul>
-          {vs.slice(0, 50).map((v) => (
+          {!matches?.length && <li>{t("No matches")}</li>}
+          {matches?.map((v) => (
             <li key={v.id}>
-              <button className={v.id === current ? "on" : ""} disabled={v.id === current} onClick={() => onPick(v)}>
+              <button className={v.id === current ? "on" : ""} disabled={disabled || v.id === current} onClick={() => onPick(v)}>
                 <b>{v.version_number || v.name}</b>
                 <Stability type={v.version_type} />
                 <small>

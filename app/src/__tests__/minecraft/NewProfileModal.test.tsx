@@ -156,3 +156,26 @@ test("scratch_sends_create_req", async () => {
     req: expect.objectContaining({ name: "Survival", kind: "custom", source: "scratch", mc: "1.21.1", loader: "fabric", loader_version: "0.16.10" }),
   });
 });
+
+test("direct modpack browsing narrows the install choices to matching releases", async () => {
+  const base = vi.mocked(invoke).getMockImplementation()!;
+  const version = { name: "Release", version_type: "release", loaders: ["fabric"], game_versions: ["1.21.1"] };
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "mc_search_packs") return [{ project_id: "Pack1", title: "Sky pack", downloads: 12 }];
+    if (cmd === "mc_pack_versions") return [
+      { ...version, id: "wrong-loader", loaders: ["forge"] },
+      { ...version, id: "wrong-mc", game_versions: ["1.21.4"] },
+      { ...version, id: "match" },
+    ];
+    return base(cmd, args);
+  });
+  renderModal({ browsePacks: true });
+  fireEvent.change(screen.getByLabelText("Loader"), { target: { value: "fabric" } });
+  fireEvent.change(await screen.findByLabelText("Game version"), { target: { value: "1.21.1" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Sky pack" }));
+  const versions = await screen.findByLabelText("Sky pack version");
+  await waitFor(() => expect(versions).toHaveValue("match"));
+  expect(versions.children).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  expect(invoke).toHaveBeenCalledWith("mc_create", { req: expect.objectContaining({ pack_version_id: "match" }) });
+});

@@ -5,7 +5,7 @@ import {
   mcCfInstances,
   mcLoaderVersions,
   mcOptionalMods,
-  mcSearchPacks,
+  type CatalogFilters,
   mcPackVersions,
   type VersionChoice,
   mcVersions,
@@ -20,15 +20,14 @@ import {
   type OptionalView,
 } from "../../api";
 import type { Notify } from "../Toast";
-import { useDebounced } from "./ModsPanel";
+import { Catalog, McIcon } from "./Catalog";
+import { ORIGIN_LOGO } from "./ProfileStage";
 import { versionLabel } from "./VersionPick";
 import { OfflinePlayer, validPlayerName } from "./ProfileSettings";
 import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
 import sovereignArt from "../../assets/art/sovereign.svg";
 import { t } from "../../i18n";
-
-const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 /** Our own pictures for the three kinds of profile. */
 const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
@@ -38,6 +37,7 @@ type Origin = "curseforge" | "modrinth" | "file" | "scratch" | "offline";
 
 interface Props {
   onClose: () => void;
+  browsePacks?: boolean;
   onCreated: (profile: McProfileView) => void;
   notify: Notify;
 }
@@ -45,10 +45,10 @@ interface Props {
 const Soon = () => <em className="mc-soon">{t("coming soon")}</em>;
 
 /** Two steps: the kind of profile, then where it comes from. */
-export function NewProfileModal({ onClose, onCreated, notify }: Props) {
+export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [kind, setKind] = useState<Kind>("doki_client");
-  const [origin, setOrigin] = useState<Origin | null>(null);
+  const [origin, setOrigin] = useState<Origin | null>(browsePacks ? "modrinth" : null);
   const [versions, setVersions] = useState<McVersionView[]>([]);
   const [mc, setMc] = useState("");
   const [optional, setOptional] = useState<OptionalView[]>([]);
@@ -60,23 +60,6 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [loader, setLoader] = useState<Loader>("fabric");
   const [loaderVersions, setLoaderVersions] = useState<string[]>([]);
   const [loaderVersion, setLoaderVersion] = useState("");
-  const [query, setQuery] = useState("");
-  const [packs, setPacks] = useState<ModHit[]>([]);
-  const [pack, setPack] = useState<ModHit | null>(null);
-  const [packVersions, setPackVersions] = useState<VersionChoice[] | null>(null);
-  const [packVersion, setPackVersion] = useState("");
-  useEffect(() => {
-    setPackVersions(null);
-    setPackVersion("");
-    if (!pack) return;
-    let stale = false;
-    mcPackVersions(pack.project_id)
-      .then((vs) => !stale && (setPackVersions(vs), setPackVersion(vs[0]?.id ?? "")))
-      .catch((e) => !stale && (setPackVersions([]), notify(String(e))));
-    return () => {
-      stale = true;
-    };
-  }, [pack, notify]);
   const [file, setFile] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [cfList, setCfList] = useState<CfInstance[] | null>(null);
@@ -84,10 +67,10 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
 
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && !creating && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, creating]);
 
   useEffect(() => {
     if (origin !== "offline" || localVersions) return;
@@ -144,18 +127,6 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     };
   }, [origin, mc, loader, notify]);
 
-  const q = useDebounced(query.trim());
-  useEffect(() => {
-    if (origin !== "modrinth") return;
-    let stale = false;
-    mcSearchPacks(q, 0)
-      .then((r) => !stale && setPacks(r))
-      .catch((e) => !stale && notify(String(e)));
-    return () => {
-      stale = true;
-    };
-  }, [origin, q, notify]);
-
   useEffect(() => {
     if (origin !== "curseforge" || cfList) return;
     mcCfInstances()
@@ -180,7 +151,6 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         loader: fabric ? "fabric" : "vanilla", loader_version: fabric ?? undefined };
     }
     if (kind === "doki_client") return mc ? { name: "", kind, source: "doki", mc, optional_mods: chosen } : null;
-    if (origin === "modrinth") return pack && packVersion ? { name: "", kind, source: "modrinth_pack", pack_project_id: pack.project_id, pack_version_id: packVersion } : null;
     if (origin === "file") return file ? { name: "", kind, source: "mrpack", mrpack_path: file } : null;
     if (origin === "curseforge") return cf ? { name: "", kind, source: "curseforge", cf_instance: cf.dir } : null;
     if (origin === "scratch" && mc && (loader === "vanilla" || loaderVersion))
@@ -220,8 +190,30 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
     ["offline", t("Offline")],
   ];
 
+  if (origin === "modrinth") {
+    const back = () => { if (!creating) browsePacks ? onClose() : setOrigin(null); };
+    return <div className="mc-backdrop">
+      <div className="cat-packs" role="dialog" aria-modal="true" aria-label={t("Modpacks")}>
+        <div className="cat-top">
+          <button className="cat-back" aria-label={t("Back")} onClick={back}><McIcon name="back" /></button>
+          <h1>{t("Modpacks")}</h1>
+          <span className="cat-provider"><svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d={ORIGIN_LOGO.modrinth} /></svg>Modrinth</span>
+          <button className="mc-x" aria-label={t("Close")} disabled={creating} onClick={onClose}>×</button>
+        </div>
+        <Catalog kind="modpack" title={t("Modpacks")} busy={creating} details={(hit, _, filters) =>
+          <PackInstall hit={hit} filters={filters} creating={creating} install={async (version) => {
+            setCreating(true);
+            try {
+              onCreated(await mcCreate({ name: "", kind: "custom", source: "modrinth_pack", pack_project_id: hit.project_id, pack_version_id: version }));
+            } finally { setCreating(false); }
+          }} />
+        } />
+      </div>
+    </div>;
+  }
+
   return (
-    <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !creating && onClose()}>
       <div className="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-title">
         <div className="mc-steps" aria-hidden>
           <span className="on" />
@@ -236,6 +228,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                 key={k}
                 className={`mc-type${k === kind ? " on" : ""}`}
                 disabled={k === "rust"}
+                aria-label={title}
                 aria-pressed={k === kind}
                 onClick={() => k !== "rust" && setKind(k)}
               >
@@ -243,6 +236,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   <img src={KIND_ART[k]} alt="" />
                 </span>
                 <b>{title}{k === "rust" && <Soon />}</b>
+                <span>{t(k === "custom" ? "Choose a loader, play offline or import a pack" : k === "rust" ? "New engine in development" : "Performance mods and ready-to-play presets")}</span>
               </button>
             ))}
           </div>
@@ -297,66 +291,15 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   aria-pressed={o === origin}
                   onClick={() => setOrigin(o)}
                 >
-                  <i className={`mc-ic mc-src-${o}`} />
+                  <i className={`mc-ic mc-src-${o}`}>
+                    {o === "modrinth" || o === "curseforge"
+                      ? <svg aria-hidden width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d={ORIGIN_LOGO[o]} /></svg>
+                      : <McIcon name={o === "scratch" ? "add" : o} />}
+                  </i>
                   <b>{title}</b>
                 </button>
               ))}
             </div>
-
-            {origin === "modrinth" && (
-              <>
-                <input
-                  type="search"
-                  className="search mc-search"
-                  aria-label={t("Search modpacks")}
-                  placeholder={t("Search modpacks")}
-                  spellCheck={false}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {pack && (
-                  <label className="mc-pack-version">
-                    <span>{t("{pack} version", { pack: pack.title })}</span>
-                    <select className="input" value={packVersion} disabled={!packVersions?.length} onChange={(e) => setPackVersion(e.target.value)}>
-                      {!packVersions ? (
-                        <option value="">{t("Loading versions…")}</option>
-                      ) : !packVersions.length ? (
-                        <option value="">{t("No versions found")}</option>
-                      ) : (
-                        packVersions.map((v, i) => (
-                          <option key={v.id} value={v.id}>
-                            {versionLabel(v)}
-                            {i === 0 ? ` (${t("newest")})` : ""}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                  </label>
-                )}
-                <ul className="mc-cards mc-pack-cards">
-                  {packs.map((h, i) => {
-                    const on = h.project_id === pack?.project_id;
-                    return (
-                      <li key={h.project_id} className={`mc-card${on ? " on" : ""}`} style={{ "--i": Math.min(i, 20) } as CSSProperties}>
-                        <button className="mc-pick" aria-pressed={on} onClick={() => setPack(h)}>
-                          <div className="mc-card-banner">
-                            {(h.featured_gallery ?? h.icon_url) && (
-                              <img src={h.featured_gallery ?? h.icon_url ?? ""} alt="" loading="lazy" className={h.featured_gallery ? "" : "blur"} />
-                            )}
-                          </div>
-                          <div className="mc-card-body">
-                            {h.icon_url ? <img className="mc-card-icon" src={h.icon_url} alt="" loading="lazy" /> : <span className="mc-card-icon" />}
-                            <b className="mc-card-title" title={h.title}>{h.title}</b>
-                            <small className="mc-card-meta">{t("{n} downloads", { n: count.format(h.downloads) })}</small>
-                            <p className="mc-card-desc">{h.description}</p>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
 
             {origin === "curseforge" && (
               <ul className="mc-cards mc-pack-cards">
@@ -462,4 +405,40 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
       </div>
     </div>
   );
+}
+
+function PackInstall({ hit, filters, creating, install }: {
+  hit: ModHit; filters: CatalogFilters; creating: boolean; install: (version: string) => Promise<void>;
+}) {
+  const [versions, setVersions] = useState<VersionChoice[] | null>(null);
+  const [selected, setSelected] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let stale = false;
+    mcPackVersions(hit.project_id).then((all) => {
+      if (stale) return;
+      const valid = all.filter((v) => (!filters.loader || v.loaders.includes(filters.loader)) &&
+        (!filters.version || v.game_versions.includes(filters.version)));
+      setVersions(valid);
+      setSelected(valid[0]?.id ?? "");
+    }).catch((e) => { if (!stale) { setError(String(e)); setVersions([]); } });
+    return () => { stale = true; };
+  }, [hit.project_id, filters]);
+  return <>
+    <label className="mc-pack-version">
+      <span>{t("{pack} version", { pack: hit.title })}</span>
+      <select className="input" value={selected} disabled={creating || !versions?.length} onChange={(e) => setSelected(e.target.value)}>
+        {!versions ? <option value="">{t("Loading versions…")}</option>
+          : !versions.length ? <option value="">{t("No versions found")}</option>
+          : versions.map((v, i) => <option key={v.id} value={v.id}>{versionLabel(v)}{!i && ` (${t("newest")})`}</option>)}
+      </select>
+    </label>
+    {error && <p className="mc-warn" role="alert">{t(error)}</p>}
+    <div className="cat-create">
+      <small>{t("Installs as a new profile")}</small>
+      <button className="btn-primary" disabled={!selected || creating} onClick={() => { setError(""); install(selected).catch((e) => setError(String(e))); }}>
+        {creating ? t("Creating…") : t("Create")}
+      </button>
+    </div>
+  </>;
 }

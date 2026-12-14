@@ -388,7 +388,7 @@ input { font: inherit; user-select: text; }
   height: 100%;
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
-  overflow: hidden;
+  overflow: clip; /* keep focus and programmatic scrolling inside the active panel */
   isolation: isolate;
 }
 

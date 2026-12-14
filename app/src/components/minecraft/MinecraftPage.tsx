@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { listen } from "@tauri-apps/api/event";
 import {
   confirmDialog,
@@ -48,7 +49,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"new" | "packs" | null>(null);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
   /** profile whose launch found no official launcher (install dialog open) */
@@ -126,9 +127,11 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   return (
-    <div className={`mc${panel ? " with-panel" : ""}`}>
+    <div className={`mc${panel && panel !== "mods" ? " with-panel" : ""}`}>
       <Ambient src={(selected && profileArt(selected)) ?? ""} />
-      {selected ? (
+      {selected && panel === "mods" ? (
+        <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} onBack={() => setPanel(null)} />
+      ) : selected ? (
         <ProfileStage
           key={selected.id}
           profile={selected}
@@ -166,20 +169,22 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
             setSelectedId(id);
             setPanel(null);
           }}
-          onNew={() => setAdding(true)}
+          onNew={() => setAdding("new")}
+          onPacks={() => setAdding("packs")}
+          onManage={(id) => { setSelectedId(id); setPanel("mods"); }}
+          onPlay={play}
+          running={running}
           onRetry={(id) => run(mcRetry(id))}
         />
       )}
 
-      {selected && panel && (
+      {selected && panel && panel !== "mods" && (
         <aside className="mc-panel" aria-label={t(PANEL_TITLE[panel])}>
           <header>
             <h2>{t(PANEL_TITLE[panel])}</h2>
             <button className="mc-x" aria-label={t("Close")} onClick={() => setPanel(null)}>×</button>
           </header>
-          {panel === "mods" ? (
-            <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
-          ) : panel === "worlds" ? (
+          {panel === "worlds" ? (
             <WorldsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} />
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} id={selected.id} worldsOf={selected.id} notify={notify} />
@@ -200,17 +205,18 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         />
       )}
 
-      {adding && (
+      {adding && createPortal(
         <NewProfileModal
+          browsePacks={adding === "packs"}
           notify={notify}
-          onClose={() => setAdding(false)}
+          onClose={() => setAdding(null)}
           onCreated={(p) => {
-            setAdding(false);
+            setAdding(null);
             setProfiles((list) => [...list.filter((x) => x.id !== p.id), p]);
             setSelectedId(p.id);
             setPanel(null);
           }}
-        />
+        />, document.body,
       )}
     </div>
   );

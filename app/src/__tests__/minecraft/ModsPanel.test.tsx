@@ -101,3 +101,35 @@ test("installed mods show their name and version; a mod's version can be changed
   fireEvent.click(await screen.findByRole("button", { name: /^2\.0/ }));
   await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_add_mod", { id: profile().id, projectId: "N", versionId: "v2" }));
 });
+
+test("folder action follows the selected content type and the installed list refreshes on return", async () => {
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  expect(await screen.findByText("sodium-fabric-0.6")).toBeInTheDocument();
+  fireEvent.click(screen.getByTitle("Open folder"));
+  expect(invoke).toHaveBeenCalledWith("mc_open_folder", { id: "p1", kind: "mod" });
+  vi.mocked(invoke).mockImplementation(async () => []);
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(screen.queryByText("sodium-fabric-0.6")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Shaders" }));
+  fireEvent.click(screen.getByTitle("Open folder"));
+  expect(invoke).toHaveBeenCalledWith("mc_open_folder", { id: "p1", kind: "shader" });
+});
+
+test("late pages cannot leak into a new category", async () => {
+  let finish!: (items: unknown[]) => void;
+  const late = new Promise<unknown[]>((resolve) => { finish = resolve; });
+  const hit = (title: string) => ({ title, project_id: title, description: "", downloads: 1 });
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd !== "mc_search_mods") return [];
+    const { offset, filters } = args as { offset: number; filters?: { category: string } };
+    if (offset) return late;
+    return filters?.category ? [hit("Filtered")] : Array.from({ length: 20 }, (_, i) => hit("Page " + i));
+  });
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  fireEvent.click(screen.getByRole("button", { name: "Optimization" }));
+  expect(await screen.findByText("Filtered")).toBeInTheDocument();
+  await act(async () => finish([hit("Stale")]));
+  expect(screen.queryByText("Stale")).toBeNull();
+  expect(invoke).toHaveBeenCalledWith("mc_search_mods", { id: "p1", kind: "mod", offset: 0, query: "", filters: { category: "optimization" } });
+});
