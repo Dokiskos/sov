@@ -459,7 +459,7 @@ pub fn open_doc(doc: String) -> Result<(), String> {
         "minecraft-eula" => "https://aka.ms/MinecraftEULA",
         _ => return Err("unknown document".into()),
     };
-    std::process::Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::link(url)
 }
 
 /// Opens the folder with the app's log files.
@@ -467,7 +467,7 @@ pub fn open_doc(doc: String) -> Result<(), String> {
 pub fn open_logs() -> Result<(), String> {
     let dir = crate::logfile::dir().ok_or("APPDATA is not set")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 /// Save the Wrapped card in Pictures\SOV. The page confirms the location.
@@ -758,7 +758,7 @@ pub fn folder_of(games: &[Game], id: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 pub fn open_folder(id: String, state: State<SharedState>) -> Result<(), String> {
     let dir = folder_of(&lock(&state)?.games, &id)?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 #[tauri::command]

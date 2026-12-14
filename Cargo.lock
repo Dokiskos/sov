@@ -304,6 +304,7 @@ dependencies = [
  "aurum-minecraft",
  "base64 0.22.1",
  "discord-rich-presence",
+ "dunce",
  "ed25519-dalek",
  "env_logger",
  "getrandom 0.3.4",

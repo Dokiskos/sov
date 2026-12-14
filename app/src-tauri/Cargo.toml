@@ -18,6 +18,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+dunce = "1"
 tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 aurum-library = { path = "../../crates/aurum-library" }
@@ -36,7 +37,7 @@ ed25519-dalek = "2"
 winreg = "0.56"
 discord-rich-presence = "1.1.0"
 wasapi = "0.28"
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 tauri-plugin-global-shortcut = "2"
 # Spotify sign-in (PKCE) and the doki-sign example's keygen.
 getrandom = "0.3"

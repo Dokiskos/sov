@@ -582,7 +582,12 @@ pub fn mc_server_remove_content(id: String, content: servers::Content, name: Str
 /// Opens the server's folder in Explorer (for configs and files the app doesn't manage).
 #[tauri::command]
 pub fn mc_server_open_folder(id: String, app: AppHandle) -> Result<(), String> {
+    if servers::valid_id(&id) {
+        standalone(&app, &id)?;
+    } else {
+        app.state::<McState>().profile(&id)?;
+    }
     let dir = dir_of(&app, &id);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }

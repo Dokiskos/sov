@@ -134,7 +134,7 @@ fn link(app: &AppHandle) -> Result<(), String> {
     let setup = || call::<String>("/claim/setup", json!({ "code": code, "agent_type": "self-managed", "version": "SOV" }), None);
     setup()?;
     let url = format!("https://playit.gg/claim/{code}");
-    Command::new("explorer.exe").arg(&url).spawn().map_err(|e| e.to_string())?;
+    crate::shell::link(&url)?;
     let end = Instant::now() + Duration::from_secs(600);
     loop {
         match setup()?.as_str() {

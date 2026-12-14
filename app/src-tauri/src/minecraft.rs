@@ -819,14 +819,22 @@ pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn mc_open_folder(id: String, app: AppHandle) -> Result<(), String> {
+pub fn mc_open_folder(id: String, kind: Option<String>, app: AppHandle) -> Result<(), String> {
     let st = app.state::<McState>();
     if !valid_id(&id) || st.lock()?.store.get(&id).is_none() {
         return Err("Profile not found".into());
     }
-    let dir = st.paths.instance(&id);
+    let mut dir = st.paths.instance(&id);
+    match kind.as_deref() {
+        None => {}
+        Some("mod") => dir.push("mods"),
+        Some("shader") => dir.push("shaderpacks"),
+        Some("resourcepack") => dir.push("resourcepacks"),
+        Some("world") => dir.push("saves"),
+        _ => return Err("Unknown content folder".into()),
+    }
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 // ---------- mods ----------
@@ -1244,7 +1252,7 @@ fn install_launcher(app: &AppHandle) -> Result<(), String> {
     let _ = std::fs::create_dir_all(&cache);
     let log = cache.join("launcher-install.log");
     if let Err(f) = run_winget(&log) {
-        let _ = std::process::Command::new("explorer.exe").arg(DOWNLOAD_URL).spawn();
+        let _ = crate::shell::link(DOWNLOAD_URL);
         let msg = fail_message(&f, &log_tail(&log));
         log::warn!("minecraft launcher kurulamadı: {msg}");
         emit("error", Some(&msg));

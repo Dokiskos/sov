@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { confirmDialog, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World } from "../../api";
+import { confirmDialog, mcOpenFolder, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World } from "../../api";
 import { lastPlayedText } from "../../filter";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
@@ -46,9 +46,10 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
   }
 
   if (!worlds) return <div className="mc-panel-body" />;
+  const folder = <button className="btn" onClick={() => mcOpenFolder(p.id, "world").catch((e) => notify(String(e)))}>{t("Open folder")}</button>;
   if (!worlds.length) {
     return (
-      <div className="mc-panel-body">
+      <div className="mc-panel-body">{folder}
         <p className="mc-modal-sub">{t("No worlds yet")}</p>
       </div>
     );
@@ -56,6 +57,7 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
 
   return (
     <div className="mc-panel-body mc-worlds">
+      {folder}
       {worlds.map((w) => (
         <section key={w.folder} className="mc-world">
           <header>

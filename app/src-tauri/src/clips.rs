@@ -861,16 +861,12 @@ pub fn clip_delete(path: String, app: AppHandle) -> Result<(), String> {
 /// Shows a clip in Explorer, or the clips folder when `path` is None.
 #[tauri::command]
 pub fn clips_open_folder(path: Option<String>, app: AppHandle) -> Result<(), String> {
-    let mut cmd = Command::new("explorer.exe");
-    match path {
-        Some(p) => cmd.arg(format!("/select,{}", clip_path(&app, &p)?.display())),
-        None => {
-            let dir = folder(&app)?;
-            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            cmd.arg(dir)
-        }
-    };
-    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+    if let Some(p) = path {
+        return crate::shell::reveal(&clip_path(&app, &p)?);
+    }
+    let dir = folder(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    crate::shell::folder(&dir)
 }
 
 #[tauri::command]

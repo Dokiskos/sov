@@ -8,6 +8,7 @@ mod discord;
 mod logfile;
 mod media;
 mod overlay;
+mod shell;
 mod spotify;
 mod friends;
 mod terraria;

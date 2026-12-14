@@ -123,24 +123,6 @@ pub fn spotify_status(app: AppHandle) -> SpotifyStatus {
     SpotifyStatus { linked: s.refresh.is_some(), name: s.name, games: s.games }
 }
 
-fn open_spotify_link(url: &str) -> Result<(), String> {
-    use windows::core::{w, HSTRING, PCWSTR};
-    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-
-    // Pass the complete URI to the system handler. Explorer can interpret
-    // long OAuth queries as folder arguments and silently open a window.
-    let target = HSTRING::from(url);
-    // SAFETY: target stays alive for the call and both optional strings are null.
-    let result = unsafe {
-        ShellExecuteW(None, w!("open"), &target, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL)
-    };
-    let code = result.0 as isize;
-    if code <= 32 {
-        return Err(format!("Could not open Spotify link (Windows error {code})"));
-    }
-    Ok(())
-}
-
 /// Opens Spotify's sign-in in the browser and waits (up to 5 minutes) for its answer on 127.0.0.1.
 #[tauri::command]
 pub async fn spotify_link(app: AppHandle) -> Result<SpotifyStatus, String> {
@@ -153,7 +135,7 @@ pub async fn spotify_link(app: AppHandle) -> Result<SpotifyStatus, String> {
             crate::clips::urlencode(SCOPES),
             crate::clips::urlencode(REDIRECT)
         );
-        open_spotify_link(&url)?;
+        crate::shell::link(&url)?;
         listener.set_nonblocking(true).map_err(|e| e.to_string())?;
         let end = Instant::now() + Duration::from_secs(300);
         let code = loop {
@@ -399,7 +381,7 @@ pub fn game_started(app: &AppHandle, game: &str) {
     std::thread::spawn(move || {
         let played = saved.refresh.is_some() && play_on(&app, Some(&uri), None).map_err(|e| log::warn!("spotify: {e}")).is_ok();
         if !played && valid_uri(&uri) {
-            let _ = open_spotify_link(&uri);
+            let _ = crate::shell::link(&uri);
         }
     });
 }
@@ -414,7 +396,7 @@ mod tests {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         listener.set_nonblocking(true).unwrap();
         let path = format!("/authorize?scope={}&redirect_uri={}&state={}", crate::clips::urlencode(SCOPES), crate::clips::urlencode(REDIRECT), "a".repeat(128));
-        open_spotify_link(&format!("http://{}{path}", listener.local_addr().unwrap())).unwrap();
+        crate::shell::link(&format!("http://{}{path}", listener.local_addr().unwrap())).unwrap();
         let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             assert!(Instant::now() < deadline, "browser did not reach loopback");
