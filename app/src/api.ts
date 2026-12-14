@@ -543,7 +543,7 @@ export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>
 export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });
 export const mcListMods = (id: string) => invoke<ModEntry[]>("mc_list_mods", { id });
 export const mcOpenFolder = (id: string, kind?: ContentKind | "world") => invoke<void>("mc_open_folder", { id, kind });
-export const mcLaunch = (id: string) => invoke<void>("mc_launch", { id });
+export const mcLaunch = (id: string, server?: string) => invoke<void>("mc_launch", server ? { id, server } : { id });
 /** mc_launch's error when the official launcher is not installed. */
 export const LAUNCHER_MISSING = "launcher_missing";
 export const mcInstallLauncher = () => invoke<void>("mc_install_launcher");

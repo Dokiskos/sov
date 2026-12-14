@@ -587,7 +587,7 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
                     _ => return Err("Offline play requires Vanilla or Fabric 1.19 or newer".into()),
                 });
                 let official = Official::default_windows().ok_or("APPDATA is not set")?;
-                aurum_minecraft::offline::game(&p, name, &st.paths.instance(&p.id), &official, &JavaFinder::default_windows())?;
+                aurum_minecraft::offline::game(&p, name, &st.paths.instance(&p.id), &official, &JavaFinder::default_windows(), None)?;
             }
             let file = create_file(&st.paths.instance(&p.id));
             std::fs::create_dir_all(file.parent().expect("has parent")).map_err(|e| e.to_string())?;
@@ -1057,15 +1057,18 @@ fn minecraft_game(app: &AppHandle) -> Option<Game> {
 }
 
 #[tauri::command]
-pub async fn mc_launch(id: String, app: AppHandle) -> Result<(), String> {
-    blocking(move || launch(&app, &id)).await
+pub async fn mc_launch(id: String, server: Option<String>, app: AppHandle) -> Result<(), String> {
+    blocking(move || launch(&app, &id, server.as_deref())).await
 }
 
-fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
+fn launch(app: &AppHandle, id: &str, server: Option<&str>) -> Result<(), String> {
     if running_id(app).as_deref() == Some(id) {
         return Err("This profile is already running".into());
     }
     let (_busy, p) = begin(app, id)?;
+    if server.is_some() && p.offline_name.is_none() {
+        return Err("Use Multiplayer in the official game to join with Microsoft".into());
+    }
     if p.launcher_version_id.is_none() {
         return Err("Profile setup is not complete".into());
     }
@@ -1095,7 +1098,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
     }
     let now = now_unix();
     let game = if let Some(name) = &entry.offline_name {
-        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows())?
+        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows(), server)?
     } else {
         let game = minecraft_game(app).ok_or(LAUNCHER_MISSING)?;
         official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;

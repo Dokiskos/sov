@@ -1,4 +1,4 @@
-//! Local single-player launch using only a previously installed Java Edition version.
+//! Local profile launch using only a previously installed Java Edition version.
 use std::path::{Path, PathBuf};
 
 use aurum_library::{Art, Game, GameId, LaunchTarget, Source};
@@ -135,12 +135,47 @@ fn player_id(name: &str) -> String {
     format!("{hash:x}")[..32].to_string()
 }
 
+/// A direct connection accepts only a host name or IP, optionally with a non-zero port.
+fn server_address(address: &str) -> bool {
+    if let Ok(addr) = address.parse::<std::net::SocketAddr>() {
+        return addr.port() != 0 && !address.contains('%');
+    }
+    let (host, port) = address.split_once(':').unwrap_or((address, "25565"));
+    !host.is_empty()
+        && host.len() <= 253
+        && host.split('.').all(|part| {
+            (1..=63).contains(&part.len())
+                && !part.starts_with('-')
+                && !part.ends_with('-')
+                && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
+        && port.bytes().all(|b| b.is_ascii_digit())
+        && port.parse::<u16>().is_ok_and(|p| p > 0)
+}
+
+fn join_args(base: &Value, address: &str) -> Result<Vec<String>, String> {
+    if !server_address(address) {
+        return Err("Invalid Minecraft server address".into());
+    }
+    if base["arguments"]["game"].as_array().is_some_and(|args| {
+        args.iter().any(|arg| {
+            arg["value"]
+                .as_array()
+                .is_some_and(|values| values.iter().any(|v| v == "--quickPlayMultiplayer"))
+        })
+    }) {
+        return Ok(vec!["--quickPlayMultiplayer".into(), address.into()]);
+    }
+    Err("Direct join is unavailable on this version. Use Multiplayer in the game.".into())
+}
+
 pub fn game(
     p: &McProfile,
     name: &str,
     instance: &Path,
     official: &Official,
     java: &JavaFinder,
+    server: Option<&str>,
 ) -> Result<Game, String> {
     validate(p, name)?;
     let root = &official.dot_minecraft;
@@ -245,10 +280,12 @@ pub fn game(
             "",
             "--versionType",
             "release",
-            "--disableMultiplayer",
         ]
         .map(String::from),
     );
+    if let Some(address) = server {
+        args.extend(join_args(&base, address)?);
+    }
     if let Some((w, h)) = p.resolution {
         args.extend([
             "--width".into(),
@@ -289,7 +326,7 @@ mod tests {
                 serde_json::from_value(json!({"id":"p1","name":"Test","kind":"custom","created":0,
                 "mc_version":mc,"loader":loader,"loader_version":lv,"launcher_version_id":id}))
                 .unwrap();
-            let g = game(&p, "LocalTest", dir.path(), &official, &java).unwrap();
+            let g = game(&p, "LocalTest", dir.path(), &official, &java, None).unwrap();
             let LaunchTarget::Exe { path, args } = g.launch else {
                 panic!()
             };
@@ -306,6 +343,98 @@ mod tests {
             );
             println!("{id} OK");
         }
+    }
+
+    #[test]
+    #[ignore = "Starts a cached Minecraft client in a temporary instance against loopback"]
+    fn local_direct_join() {
+        use std::{
+            net::TcpListener,
+            time::{Duration, Instant},
+        };
+        let official = Official::default_windows().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let (mc, lv) = installed(&official)
+            .into_iter()
+            .find(|(mc, lv)| lv.is_none() && cmp_mc(mc, "1.20").is_ge())
+            .or_else(|| {
+                installed(&official)
+                    .into_iter()
+                    .find(|(mc, _)| cmp_mc(mc, "1.20").is_ge())
+            })
+            .expect("Install a recent Java client first");
+        let id = lv
+            .as_ref()
+            .map_or_else(|| mc.clone(), |v| format!("fabric-loader-{v}-{mc}"));
+        let loader = if lv.is_some() { "fabric" } else { "vanilla" };
+        let p = serde_json::from_value(json!({"id":"p1","name":"Local","kind":"custom","created":0,
+            "mc_version":mc,"loader":loader,"loader_version":lv,"launcher_version_id":id,"resolution":[854,480]})).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let g = game(
+            &p,
+            "LocalTest",
+            dir.path(),
+            &official,
+            &JavaFinder::default_windows(),
+            Some(&address),
+        )
+        .unwrap();
+        let LaunchTarget::Exe { path, args } = g.launch else {
+            panic!()
+        };
+        let mut child = std::process::Command::new(path)
+            .current_dir(dir.path())
+            .args(args)
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        let mut connected = false;
+        while start.elapsed() < Duration::from_secs(100) && child.try_wait().unwrap().is_none() {
+            if let Ok((mut stream, _)) = listener.accept() {
+                use std::io::Read;
+                stream.set_nonblocking(false).unwrap();
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                let mut buf = [0u8; 1024];
+                connected = stream.read(&mut buf).unwrap_or_default() > 0;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(connected, "{id} never sent data to the local server");
+        println!("{id} sent a connection to loopback");
+    }
+
+    #[test]
+    fn direct_join_only_uses_supported_versions_and_one_validated_address() {
+        let base = json!({"arguments":{"game":["--username", {"value":["--quickPlayMultiplayer", "address"]}]}});
+        for addr in [
+            "localhost",
+            "127.0.0.1:25565",
+            "[::1]:25565",
+            "friends-1.example.net:25566",
+        ] {
+            assert_eq!(
+                join_args(&base, addr).unwrap(),
+                ["--quickPlayMultiplayer", addr]
+            );
+        }
+        for addr in [
+            "",
+            "-bad",
+            "server:0",
+            "server:65536",
+            "a..b",
+            "https://example.org",
+            "x --demo",
+            "a/b",
+        ] {
+            assert!(join_args(&base, addr).is_err(), "{addr}");
+        }
+        assert!(join_args(&json!({}), "localhost").is_err());
     }
 
     #[test]
