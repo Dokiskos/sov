@@ -737,12 +737,16 @@ pub fn clips_list(app: AppHandle) -> Result<Vec<ClipFile>, String> {
 
 /// `path` only when it is an MP4 right inside the clips folder: the page never reaches other files.
 pub(crate) fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
-    let p = PathBuf::from(path);
-    let inside = p.parent().zip(std::fs::canonicalize(folder(app)?).ok()).is_some_and(|(a, b)| std::fs::canonicalize(a).is_ok_and(|a| a == b));
-    if !inside || !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4")) || !p.is_file() {
+    media_path(&folder(app)?, Path::new(path), false)
+}
+
+fn media_path(dir: &Path, p: &Path, reveal: bool) -> Result<PathBuf, String> {
+    let inside = p.parent().zip(dir.canonicalize().ok()).is_some_and(|(a, b)| a.canonicalize().is_ok_and(|a| a == b));
+    let allowed = p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4") || (reveal && x.eq_ignore_ascii_case("gif")));
+    if !inside || !allowed || !p.is_file() || p.is_symlink() {
         return Err("Not a clip".into());
     }
-    Ok(p)
+    Ok(p.to_owned())
 }
 
 #[tauri::command]
@@ -862,7 +866,7 @@ pub fn clip_delete(path: String, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn clips_open_folder(path: Option<String>, app: AppHandle) -> Result<(), String> {
     if let Some(p) = path {
-        return crate::shell::reveal(&clip_path(&app, &p)?);
+        return crate::shell::reveal(&media_path(&folder(&app)?, Path::new(&p), true)?);
     }
     let dir = folder(&app)?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -882,6 +886,19 @@ pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gif_exports_can_be_revealed_but_not_modified_as_clips() {
+        let dir = std::env::temp_dir().join(format!("sov-clips-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let gif = dir.join("Dünya, 2.GIF");
+        std::fs::File::create_new(&gif).unwrap();
+        assert!(media_path(&dir, &gif, true).is_ok());
+        assert!(media_path(&dir, &gif, false).is_err());
+        assert!(media_path(dir.parent().unwrap(), &gif, true).is_err());
+        std::fs::remove_file(gif).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
 
     #[test]
     fn cuts_are_checked_and_gifs_short() {

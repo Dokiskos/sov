@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { desktopDir, downloadDir, pictureDir } from "@tauri-apps/api/path";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 
 export type Source =
@@ -267,13 +268,20 @@ export const clipSrc = (path: string) => convertFileSrc(path);
 
 export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : null);
 
-/** Opens a single-file picker; resolves to null when the user cancels. */
-export const pickFile = (name: string, extensions: string[]) =>
-  open({ multiple: false, directory: false, filters: [{ name, extensions }] });
+/** Start in the relevant Windows library and remember the last choice during this session. */
+const lastFolder = new Map<string, string>();
+export async function pickFile(name: string, extensions: string[]) {
+  const key = extensions.join(",");
+  const start = extensions.includes("png") ? pictureDir : extensions.includes("exe") ? desktopDir : downloadDir;
+  const defaultPath = lastFolder.get(key) ?? await start().catch(() => undefined);
+  const path = await open({ multiple: false, directory: false, defaultPath, filters: [{ name, extensions }] });
+  if (path) lastFolder.set(key, path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1));
+  return path;
+}
 export const pickExe = () => pickFile("Application", ["exe"]);
 export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"]);
 
-export const pickFolder = () => open({ multiple: false, directory: true });
+export const pickFolder = (defaultPath?: string) => open({ multiple: false, directory: true, defaultPath });
 
 /** Native yes/no dialog. */
 export interface NowPlayingInfo { title: string; artist: string; app: string; playing: boolean; cover: string | null }

@@ -234,7 +234,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   }
 
   async function pickClipsDir() {
-    const dir = await pickFolder();
+    const dir = await pickFolder(clipsDir || undefined);
     if (typeof dir === "string") setClips({ dir });
   }
 
