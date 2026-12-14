@@ -24,7 +24,7 @@ pub struct Warning {
 }
 
 impl Modrinth {
-    fn installed_metadata(&self, mods: &[ModEntry]) -> Result<Vec<Version>, McError> {
+    pub(super) fn installed_metadata(&self, mods: &[ModEntry]) -> Result<Vec<Version>, McError> {
         let ids: Vec<_> = mods
             .iter()
             .filter(|m| {

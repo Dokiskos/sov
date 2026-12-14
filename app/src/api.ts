@@ -540,6 +540,7 @@ export interface ModReport {
   updates: { project: string; version: string; number: string }[];
   warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
 }
+export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
 export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
 export const mcPackVersions = (projectId: string) => invoke<VersionChoice[]>("mc_pack_versions", { projectId });

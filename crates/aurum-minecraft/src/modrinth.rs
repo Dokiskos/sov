@@ -11,6 +11,7 @@ use sha2::{Digest, Sha512};
 use crate::{Loader, McError};
 
 pub mod checks;
+mod export;
 
 const PROD_BASE: &str = "https://api.modrinth.com/v2";
 
@@ -169,6 +170,8 @@ struct VFile {
 
 #[derive(Deserialize, Default)]
 struct Hashes {
+    #[serde(default)]
+    sha1: String,
     #[serde(default)]
     sha512: String,
 }

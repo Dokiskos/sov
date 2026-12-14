@@ -30,6 +30,10 @@ export function t(en: string, vars?: Record<string, string | number>): string {
 }
 
 const TR: Record<string, string> = {
+  "Profile saved to {path}": "Profil kaydedildi · {path}",
+  "Exporting…": "Dışa aktarılıyor…",
+  "Export .mrpack": ".mrpack olarak dışa aktar",
+  "Share this file with a friend. It includes the game version, loader and enabled Modrinth mod links. Worlds, settings and accounts stay private.": "Dosyayı arkadaşına gönderebilirsin. Oyun sürümü, yükleyici ve etkin Modrinth modlarının bağlantıları eklenir. Dünyalar, ayarlar ve hesaplar sende kalır.",
   "Check mods": "Modları kontrol et",
   "Checks enabled Modrinth mods for stable updates and declared dependencies.": "Etkin Modrinth modlarının kararlı güncellemelerini ve belirtilen bağımlılıklarını kontrol eder.",
   "No updates or compatibility warnings found.": "Güncelleme veya uyumluluk uyarısı bulunamadı.",

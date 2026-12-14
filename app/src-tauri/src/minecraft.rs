@@ -869,6 +869,31 @@ pub struct ModDetail {
 }
 
 #[tauri::command]
+pub async fn mc_export_profile(id: String, app: AppHandle) -> Result<String, String> {
+    blocking(move || {
+        use std::io::Write;
+        let (_busy, p) = begin(&app, &id)?;
+        if p.launcher_version_id.is_none() {
+            return Err("Profile setup is not complete".into());
+        }
+        let dir = app.state::<McState>().paths.instance(&id);
+        let archive = Modrinth::new().export_profile(&p, &ModIndex::load(&dir).mods).map_err(err)?;
+        let downloads = app.path().download_dir().map_err(|e| e.to_string())?.join("SOV");
+        std::fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
+        let out = downloads.join(format!("SOV-{}.mrpack", now_unix()));
+        let mut file = std::fs::File::create_new(&out).map_err(|e| e.to_string())?;
+        let result = file.write_all(&archive).and_then(|_| file.sync_all());
+        drop(file);
+        if let Err(e) = result {
+            let _ = std::fs::remove_file(&out);
+            return Err(e.to_string());
+        }
+        let _ = crate::shell::reveal(&out);
+        Ok(out.to_string_lossy().into_owned())
+    }).await
+}
+
+#[tauri::command]
 pub async fn mc_check_mods(id: String, app: AppHandle) -> Result<aurum_minecraft::modrinth::checks::Report, String> {
     blocking(move || {
         let (p, dir) = instance_of(&app, &id)?;

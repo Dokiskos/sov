@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
+import { mcExportProfile, mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
 import type { Notify } from "../Toast";
 import { AccountChoice } from "./AccountChoice";
 import { t } from "../../i18n";
@@ -27,6 +27,7 @@ export function OfflinePlayer({ name, onChange }: { name: string; onChange: (val
 }
 
 export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props) {
+  const [exporting, setExporting] = useState(false);
   const [name, setName] = useState(p.name);
   const [offline, setOffline] = useState(!!p.offline_name);
   const [player, setPlayer] = useState(p.offline_name ?? "");
@@ -130,6 +131,17 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         </div>
       </div>
 
+      <div className="mc-field">
+        <button className="btn" disabled={exporting || !p.launcher_version_id} onClick={async () => {
+          setExporting(true);
+          try {
+            const path = await mcExportProfile(p.id);
+            notify(t("Profile saved to {path}", { path }), "info");
+          } catch (e) { notify(t(String(e))); }
+          finally { setExporting(false); }
+        }}>{exporting ? t("Exporting…") : t("Export .mrpack")}</button>
+        <p className="field-help">{t("Share this file with a friend. It includes the game version, loader and enabled Modrinth mod links. Worlds, settings and accounts stay private.")}</p>
+      </div>
       <div className="mc-field">
         <button className="btn mc-danger" onClick={onDelete}>{t("Delete profile")}</button>
       </div>

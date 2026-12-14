@@ -280,6 +280,7 @@ pub fn run() {
             minecraft::mc_mod_versions,
             minecraft::mc_mod_details,
             minecraft::mc_check_mods,
+            minecraft::mc_export_profile,
             minecraft::mc_pack_versions,
             minecraft::mc_undo,
             minecraft::mc_open_folder,
