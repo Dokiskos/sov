@@ -30,6 +30,19 @@ export function t(en: string, vars?: Record<string, string | number>): string {
 }
 
 const TR: Record<string, string> = {
+  "Choose a 64 × 64 PNG skin under 1 MB": "1 MB’tan küçük, 64 × 64 boyutunda bir PNG görünüm dosyası seç",
+  "Replace the local skin for {name}? SOV installs OfflineSkins and its required mods from Modrinth if needed.": "{name} için yerel görünüm değiştirilsin mi? SOV gerekirse OfflineSkins modunu ve bağımlılıklarını Modrinth’ten kurar.",
+  "Skin saved. Restart the game to see it.": "Görünüm kaydedildi. Görmek için oyunu yeniden başlat.",
+  "Player skin": "Oyuncu görünümü",
+  "Installing…": "Kuruluyor…",
+  "Choose skin PNG": "Görünüm seç (PNG)",
+  "Save your player name first. Local skins need a compatible OfflineSkins version and are visible on this PC.": "Önce oyuncu adını kaydet. Yerel görünüm için uyumlu bir OfflineSkins sürümü gerekir. Yalnızca bu bilgisayarda görünür.",
+  "Local skins require an offline Fabric profile": "Yerel görünüm için çevrimdışı bir Fabric profili gerekir.",
+  "Change your Microsoft skin in Minecraft Launcher under Skins.": "Microsoft hesabının görünümünü Minecraft Launcher’daki Görünümler bölümünden değiştir.",
+  "Minecraft profiles": "Minecraft profilleri",
+  "Choose Microsoft or offline play. Save servers, join friends and use the new Modrinth catalog to manage your mods.": "Microsoft veya çevrimdışı profili seç. Sunucuları kaydet, arkadaşlarına katıl ve modlarını yeni Modrinth kataloğundan yönet.",
+  "Check and share": "Kontrol et ve paylaş",
+  "Check mods for updates and conflicts. Export a profile as a .mrpack file from Settings.": "Mod güncellemelerini ve çakışmaları kontrol et. Profil ayarlarından .mrpack dosyası oluştur.",
   "Profile saved to {path}": "Profil kaydedildi · {path}",
   "Exporting…": "Dışa aktarılıyor…",
   "Export .mrpack": ".mrpack olarak dışa aktar",

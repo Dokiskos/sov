@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { mcExportProfile, mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
+import { useRef, useState } from "react";
+import { confirmDialog, mcSetSkin, mcExportProfile, mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
 import type { Notify } from "../Toast";
 import { AccountChoice } from "./AccountChoice";
 import { t } from "../../i18n";
@@ -27,6 +27,23 @@ export function OfflinePlayer({ name, onChange }: { name: string; onChange: (val
 }
 
 export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props) {
+  const skinInput = useRef<HTMLInputElement>(null);
+  const [skinning, setSkinning] = useState(false);
+  async function setSkin(file?: File) {
+    if (!file || skinning) return;
+    if (file.size > 1024 * 1024 || !file.name.toLowerCase().endsWith(".png")) {
+      notify(t("Choose a 64 × 64 PNG skin under 1 MB"));
+      return;
+    }
+    try {
+      if (!(await confirmDialog(t("Replace the local skin for {name}? SOV installs OfflineSkins and its required mods from Modrinth if needed.", { name: player })))) return;
+      setSkinning(true);
+      await mcSetSkin(p.id, Array.from(new Uint8Array(await file.arrayBuffer())));
+      notify(t("Skin saved. Restart the game to see it."), "info");
+      onSaved();
+    } catch (e) { notify(t(String(e))); }
+    finally { setSkinning(false); }
+  }
   const [exporting, setExporting] = useState(false);
   const [name, setName] = useState(p.name);
   const [offline, setOffline] = useState(!!p.offline_name);
@@ -123,6 +140,21 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         <button className="btn-primary" disabled={offline && !validPlayerName(player)} onClick={save}>{t("Save")}</button>
       </div>
 
+      <div className="mc-field">
+        <span className="field-label">{t("Player skin")}</span>
+        {offline && p.loader === "fabric" ? <>
+          <input type="file" hidden accept="image/png" ref={skinInput} onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void setSkin(file);
+          }} />
+          <div className="field-row">
+            <button className="btn" disabled={skinning || player !== p.offline_name || !p.launcher_version_id}
+              onClick={() => skinInput.current?.click()}>{skinning ? t("Installing…") : t("Choose skin PNG")}</button>
+          </div>
+          <p className="field-help">{t("Save your player name first. Local skins need a compatible OfflineSkins version and are visible on this PC.")}</p>
+        </> : <p className="field-help">{t(offline ? "Local skins require an offline Fabric profile" : "Change your Microsoft skin in Minecraft Launcher under Skins.")}</p>}
+      </div>
       <div className="mc-field">
         <span className="field-label">{t("Image")}</span>
         <div className="field-row">

@@ -868,6 +868,52 @@ pub struct ModDetail {
     version_type: String,
 }
 
+const SKIN_MOD: &str = "dUHrybXD";
+const SKIN_ERROR: &str = "Choose a 64 × 64 PNG skin under 1 MB";
+
+fn valid_skin(bytes: &[u8]) -> bool {
+    if bytes.len() > 1024 * 1024 { return false; }
+    let Ok(mut decoder) = png::Decoder::new(std::io::Cursor::new(bytes)).read_info() else { return false };
+    let info = decoder.info();
+    if (info.width, info.height) != (64, 64) || info.animation_control.is_some() { return false; }
+    decoder.next_frame(&mut [0; 64 * 64 * 8]).is_ok()
+}
+
+#[tauri::command]
+pub async fn mc_set_skin(id: String, bytes: Vec<u8>, app: AppHandle) -> Result<(), String> {
+    blocking(move || {
+        if running_id(&app).as_deref() == Some(&id) {
+            return Err("Close the game first".into());
+        }
+        if !valid_skin(&bytes) { return Err(SKIN_ERROR.into()); }
+        let (_busy, p) = begin(&app, &id)?;
+        let name = p.offline_name.as_deref().filter(|_| p.loader == Loader::Fabric)
+            .ok_or("Local skins require an offline Fabric profile")?;
+        aurum_minecraft::offline::validate(&p, name)?;
+        let instance = app.state::<McState>().paths.instance(&id);
+        let mut dir = instance.clone();
+        for part in ["config", "offlineskins"] {
+            dir.push(part);
+            if dir.is_symlink() { return Err("Invalid skin folder".into()); }
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        }
+        let out = dir.join(format!("{name}.png"));
+        if out.is_symlink() { return Err("Invalid skin file".into()); }
+        let mut idx = ModIndex::load(&instance);
+        if !idx.mods.iter().any(|m| m.project_id == SKIN_MOD && m.enabled) {
+            let client = Modrinth::new();
+            let installed = idx.mods.iter().map(|m| m.project_id.clone()).collect::<Vec<_>>();
+            guarded(&instance, || {
+                let files = client.resolve(SKIN_MOD, &p.mc_version, p.loader, &installed)?;
+                for f in &files { client.download(f, &mods::staging_dir(&instance))?; }
+                mods::snapshot(&instance, "skin")?;
+                idx.add(files, false)
+            })?;
+        }
+        aurum_library::write_atomic(&out, &bytes).map_err(|e| e.to_string())
+    }).await
+}
+
 #[tauri::command]
 pub async fn mc_export_profile(id: String, app: AppHandle) -> Result<String, String> {
     blocking(move || {
@@ -1420,6 +1466,19 @@ mod tests {
         assert_eq!(iso_utc(1_700_000_000), "2023-11-14T22:13:20.000Z");
         assert_eq!(iso_utc(951_782_400), "2000-02-29T00:00:00.000Z");
         assert_eq!(iso_utc(1_798_761_599), "2026-12-31T23:59:59.000Z");
+    }
+
+    #[test]
+    fn skin_dimensions_and_png_data_are_checked() {
+        let mut data = Vec::new();
+        png::Encoder::new(&mut data, 64, 64).write_header().unwrap()
+            .write_image_data(&[0; 64 * 64]).unwrap();
+        assert!(valid_skin(&data));
+        assert!(!valid_skin(&data[..32]));
+        assert!(!valid_skin(b"not an image"));
+        let mut tiny = Vec::new();
+        png::Encoder::new(&mut tiny, 1, 1).write_header().unwrap().write_image_data(&[0]).unwrap();
+        assert!(!valid_skin(&tiny));
     }
 
     #[test]
