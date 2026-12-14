@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { artSrc, LOADER_LABEL, type McProfileView, type PackOrigin } from "../../api";
 import sovereignArt from "../../assets/art/sovereign.svg";
+import { AccountBadge } from "./AccountChoice";
 import { McIcon } from "./Catalog";
 import { Landscape } from "./Landscape";
 import { t } from "../../i18n";
@@ -129,7 +130,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
         <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>
         <h1 className="mc-title">{p.name}</h1>
         <div className="mc-chips">
-          {p.offline_name && <span>{t("Offline")} · {p.offline_name}</span>}
+          <AccountBadge player={p.offline_name} />
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
           <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
           <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>

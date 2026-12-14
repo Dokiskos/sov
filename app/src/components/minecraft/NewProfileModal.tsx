@@ -20,6 +20,7 @@ import {
   type OptionalView,
 } from "../../api";
 import type { Notify } from "../Toast";
+import { AccountChoice } from "./AccountChoice";
 import { Catalog, McIcon } from "./Catalog";
 import { ORIGIN_LOGO } from "./ProfileStage";
 import { versionLabel } from "./VersionPick";
@@ -81,7 +82,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
   }, [origin, localVersions, notify]);
 
   // SOV versions, or every release for a scratch profile.
-  const needVersions = step === 2 && (kind === "doki_client" || origin === "scratch");
+  const needVersions = origin !== "offline" && step === 2 && (kind === "doki_client" || origin === "scratch");
   useEffect(() => {
     if (!needVersions) return;
     let stale = false;
@@ -158,6 +159,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     return null;
   }
   const req = request();
+  const offline = origin === "offline";
 
   const verBtn = (v: McVersionView) => (
     <button key={v.mc} className={`mc-ver${v.mc === mc ? " on" : ""}`} aria-pressed={v.mc === mc} onClick={() => setMc(v.mc)}>
@@ -187,7 +189,6 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     ["modrinth", "Modrinth"],
     ["file", t("From file")],
     ["scratch", t("From scratch")],
-    ["offline", t("Offline")],
   ];
 
   if (origin === "modrinth") {
@@ -215,13 +216,14 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !creating && onClose()}>
       <div className="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-title">
-        <div className="mc-steps" aria-hidden>
+        <div className="mc-steps" aria-hidden hidden={offline}>
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
+        <h1 id="mc-new-title">{t("New profile")}{!offline && step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
 
-        {step === 1 && (
+        {step === 1 && <AccountChoice offline={offline} onChange={(local) => setOrigin(local ? "offline" : null)} />}
+        {step === 1 && !offline && (
           <div className="mc-types">
             {types.map(([k, title]) => (
               <button
@@ -236,12 +238,13 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
                   <img src={KIND_ART[k]} alt="" />
                 </span>
                 <b>{title}{k === "rust" && <Soon />}</b>
-                <span>{t(k === "custom" ? "Choose a loader, play offline or import a pack" : k === "rust" ? "New engine in development" : "Performance mods and ready-to-play presets")}</span>
+                <span>{t(k === "custom" ? "Choose a loader or import a pack" : k === "rust" ? "New engine in development" : "Performance mods and ready-to-play presets")}</span>
               </button>
             ))}
           </div>
         )}
 
+        {step === 1 && !offline && <p className="mc-account-hint">{t("At launch, select this installation in Minecraft Launcher and use your licensed Microsoft account.")}</p>}
         {step === 2 && kind === "doki_client" && (
           <>
             <div className="mc-versions">
@@ -281,6 +284,25 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
           </>
         )}
 
+        {offline && (
+          <>
+            <div className="mc-fields">
+              <OfflinePlayer name={player} onChange={setPlayer} />
+              <label>
+                <span>{t("Installed version")}</span>
+                <select className="input" disabled={!localVersions?.length} value={localIndex} onChange={(e) => setLocalIndex(Number(e.target.value))}>
+                  {localVersions?.map(([version, fabric], i) => (
+                    <option key={i} value={i}>{version} · {fabric ? "Fabric " + fabric : "Vanilla"}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="mc-account-hint">{!localVersions ? t("Loading…") : localVersions.length
+              ? t("Play solo or join servers that allow offline profiles. Verified servers and Realms require Microsoft sign-in.")
+              : t("No installed versions found. Start Vanilla or Fabric 1.19+ in the official launcher first.")}</p>
+          </>
+        )}
+
         {step === 2 && kind === "custom" && (
           <>
             <div className="mc-sources">
@@ -289,6 +311,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
                   key={o}
                   className={`mc-source${o === origin ? " on" : ""}`}
                   aria-pressed={o === origin}
+                  disabled={creating}
                   onClick={() => setOrigin(o)}
                 >
                   <i className={`mc-ic mc-src-${o}`}>
@@ -331,25 +354,6 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
               </div>
             )}
 
-            {origin === "offline" && (
-              <>
-                <div className="mc-fields">
-                  <OfflinePlayer name={player} onChange={setPlayer} />
-                  <label>
-                    <span>{t("Installed version")}</span>
-                    <select className="input" disabled={!localVersions?.length} value={localIndex} onChange={(e) => setLocalIndex(Number(e.target.value))}>
-                      {localVersions?.map(([version, fabric], i) => (
-                        <option key={i} value={i}>{version} · {fabric ? "Fabric " + fabric : "Vanilla"}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <p className="field-help">{!localVersions ? t("Loading…") : localVersions.length
-                  ? t("Single-player only. Uses your installed game files and a separate local player ID.")
-                  : t("No installed versions found. Start Vanilla or Fabric 1.19+ in the official launcher first.")}</p>
-              </>
-            )}
-
             {origin === "scratch" && (
               <div className="mc-fields">
                 <label>
@@ -388,14 +392,19 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
         )}
 
         <div className="mc-foot">
-          {step === 1 ? (
+          {offline ? (
+            <>
+              <button className="btn" disabled={creating} onClick={onClose}>{t("Cancel")}</button>
+              <button className="btn-primary" disabled={!req || creating} onClick={create}>{creating ? t("Creating…") : t("Create")}</button>
+            </>
+          ) : step === 1 ? (
             <>
               <button className="btn" onClick={onClose}>{t("Cancel")}</button>
               <button className="btn-primary" onClick={() => setStep(2)}>{t("Next →")}</button>
             </>
           ) : (
             <>
-              <button className="btn" onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>{t("← Back")}</button>
+              <button className="btn" disabled={creating} onClick={() => { setStep(1); setOrigin(null); setMc(""); setVersions([]); }}>{t("← Back")}</button>
               <button className="btn-primary" disabled={!req || creating} onClick={create}>
                 {creating ? t("Creating…") : t("Create")}
               </button>
@@ -435,7 +444,7 @@ function PackInstall({ hit, filters, creating, install }: {
     </label>
     {error && <p className="mc-warn" role="alert">{t(error)}</p>}
     <div className="cat-create">
-      <small>{t("Installs as a new profile")}</small>
+      <small>{t("Installs as a new Microsoft profile")}</small>
       <button className="btn-primary" disabled={!selected || creating} onClick={() => { setError(""); install(selected).catch((e) => setError(String(e))); }}>
         {creating ? t("Creating…") : t("Create")}
       </button>

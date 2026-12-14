@@ -738,8 +738,11 @@ function FriendsHome({
   );
 }
 
-/** Joining a friend's server: the address goes to the clipboard, with where to paste it. */
+/** The main window offers profile selection. In the overlay, copy for the running game. */
 function join(inv: Invite, notify: Notify) {
+  if (inv.game === "minecraft" && !window.dispatchEvent(new CustomEvent("minecraft-invite", {
+    detail: { address: inv.address, name: inv.name ?? "" }, cancelable: true,
+  }))) return;
   navigator.clipboard
     .writeText(inv.address)
     .then(() =>

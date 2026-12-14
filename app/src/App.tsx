@@ -35,6 +35,7 @@ import { useGamepad } from "./gamepad";
 import { Ambient } from "./components/Art";
 import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
+import type { ServerLink } from "./components/minecraft/JoinServer";
 import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
@@ -128,6 +129,17 @@ export default function App() {
       // storage blocked: the app just opens on Games next time
     }
   }
+
+  const [invite, setInvite] = useState<ServerLink | null>(null);
+  useEffect(() => {
+    const open = (event: Event) => {
+      event.preventDefault();
+      setInvite((event as CustomEvent<ServerLink>).detail);
+      go("minecraft");
+    };
+    window.addEventListener("minecraft-invite", open);
+    return () => window.removeEventListener("minecraft-invite", open);
+  }, []);
 
   // LB / RB on a gamepad: Games / Minecraft. `go` only uses state setters, so this stays stable.
   const padHalf = useCallback((h: Half) => {
@@ -384,7 +396,7 @@ export default function App() {
         ) : page === "friends" ? (
           <FriendsPage notify={notify} games={games} />
         ) : page === "minecraft" ? (
-          <MinecraftPage running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
+          <MinecraftPage invite={invite} onInviteTaken={() => setInvite(null)} running={runningId} onLaunched={setRunningId} notify={notify} initialCrash={crash} />
         ) : (
           <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
         )}

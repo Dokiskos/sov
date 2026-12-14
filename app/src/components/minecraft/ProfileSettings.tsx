@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
 import type { Notify } from "../Toast";
+import { AccountChoice } from "./AccountChoice";
 import { t } from "../../i18n";
 
 interface Props {
@@ -76,13 +77,12 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
 
       {(p.loader === "vanilla" || p.loader === "fabric") && (
         <div className="mc-field">
-          <label className="toggle">
-            <span className="field-label">{t("Offline player")}</span>
-            <input type="checkbox" role="switch" className="switch" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
-          </label>
+          <AccountChoice offline={offline} onChange={setOffline} />
+          {!offline && <p className="field-help">{t("At launch, select this installation in Minecraft Launcher and use your licensed Microsoft account.")}</p>}
+          {(offline !== !!p.offline_name || (offline && player !== p.offline_name)) && <p className="mc-warn">{t("Changing identity can change the inventory and progress you see in existing worlds.")}</p>}
           {offline && <>
             <OfflinePlayer name={player} onChange={setPlayer} />
-            <p className="field-help">{t("Single-player only. Uses your installed game files and a separate local player ID.")}</p>
+            <p className="field-help">{t("Play solo or join servers that allow offline profiles. Verified servers and Realms require Microsoft sign-in.")}</p>
           </>}
         </div>
       )}

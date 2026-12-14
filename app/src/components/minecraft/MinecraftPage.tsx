@@ -21,6 +21,7 @@ import {
 } from "../../api";
 import { Ambient } from "../Art";
 import type { Notify } from "../Toast";
+import { JoinServer, type ServerLink } from "./JoinServer";
 import { ModsPanel } from "./ModsPanel";
 import { ServerPanel } from "./ServerPanel";
 import { WorldsPanel } from "./WorldsPanel";
@@ -40,11 +41,17 @@ interface Props {
   notify: Notify;
   /** a crash App already took from the backend (mc_take_crash hands it out once) */
   initialCrash?: McCrashed | null;
+  invite?: ServerLink | null;
+  onInviteTaken?: () => void;
 }
 
 const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server", worlds: "Worlds" } as const;
 
-export function MinecraftPage({ running, onLaunched, notify, initialCrash = null }: Props) {
+export function MinecraftPage({ running, onLaunched, notify, initialCrash = null, invite, onInviteTaken }: Props) {
+  const [join, setJoin] = useState<ServerLink | null>(null);
+  useEffect(() => {
+    if (invite) { setJoin(invite); onInviteTaken?.(); }
+  }, [invite, onInviteTaken]);
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
@@ -108,12 +115,15 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   /** `retried`: the launcher was just installed, so a missing one is not offered again. */
-  async function launch(p: McProfileView, retried: boolean) {
+  async function launch(p: McProfileView, retried: boolean, address?: string) {
     try {
-      await mcLaunch(p.id);
+      await mcLaunch(p.id, address);
+      setJoin(null);
       onLaunched(p.id);
       reload(); // last played
     } catch (e) {
+      if (address) throw e;
+      if (e === LAUNCHER_MISSING) setJoin(null);
       if (e !== LAUNCHER_MISSING) notify(t(String(e)));
       else if (!retried) setMissing(p);
       else notify(t("Minecraft Launcher was installed but could not be found; try restarting SOV"));
@@ -169,6 +179,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
             setSelectedId(id);
             setPanel(null);
           }}
+          onJoin={() => setJoin({ name: "", address: "" })}
           onNew={() => setAdding("new")}
           onPacks={() => setAdding("packs")}
           onManage={(id) => { setSelectedId(id); setPanel("mods"); }}
@@ -194,6 +205,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         </aside>
       )}
 
+      {join && <JoinServer initial={join} profiles={profiles} running={!!running} onClose={() => setJoin(null)}
+        onJoin={(p, address) => launch(p, false, address)} />}
       {missing && (
         <InstallLauncherModal
           onClose={() => setMissing(null)}

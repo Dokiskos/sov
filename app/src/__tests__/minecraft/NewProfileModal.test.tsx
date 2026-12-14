@@ -28,8 +28,7 @@ const renderModal = (over = {}) =>
 
 test("offline creation uses cached versions and requires a valid player name", async () => {
   renderModal();
-  fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  expect(screen.getByRole("button", { name: "Microsoft" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "Offline" }));
   expect(await screen.findByRole("option", { name: "26.3 · Fabric 0.20.1" })).toBeInTheDocument();
   const create = screen.getByRole("button", { name: "Create" });
@@ -43,6 +42,17 @@ test("offline creation uses cached versions and requires a valid player name", a
     mc: "26.3", loader: "fabric", loader_version: "0.20.1",
   } }));
   expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_versions" || cmd === "mc_loader_versions")).toBe(false);
+});
+
+test("switching back to Microsoft discards the offline identity from the request", async () => {
+  renderModal();
+  fireEvent.click(screen.getByRole("button", { name: "Offline" }));
+  fireEvent.change(await screen.findByLabelText("Player name"), { target: { value: "Player_1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Microsoft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(await screen.findByRole("button", { name: "1.21.1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  expect(invoke).toHaveBeenCalledWith("mc_create", { req: { kind: "doki_client", name: "", mc: "1.21.1", optional_mods: [], source: "doki" } });
 });
 
 test("rust_is_disabled_coming_soon", async () => {
