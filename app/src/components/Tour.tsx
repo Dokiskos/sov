@@ -33,6 +33,10 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.0.2",
+    steps: [{ target: '[data-tour="music"]', page: "music", title: "Music", body: "Spotify sign-in now opens your default browser instead of File Explorer." }],
+  },
+  {
     version: "2.0.1",
     steps: [
       { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Friends is now Social. Click your name at the bottom left: set Idle, Do Not Disturb or Invisible, write a status, choose what friends see, and pick a theme." },
