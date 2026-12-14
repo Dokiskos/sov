@@ -288,3 +288,30 @@ details.mc-field summary { display: list-item; cursor: pointer; }
     repeating-conic-gradient(rgba(0, 0, 0, 0.1) 0 25%, transparent 0 50%) 0 0 / 64px 64px,
     linear-gradient(180deg, #6aa84f 0 34%, #4f8a3a 34% 38%, #8b6a45 38% 100%); }
 .mc-stage-art .mc-block::before { display: none; }
+
+/* installed mods: icon, name and version; picking a version */
+.mc-mods-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.mc-mods-head small { font-weight: 400; color: var(--ink-mute); }
+.mc-mods-filter { max-width: 220px; height: 30px; }
+.mc-mods li { position: relative; flex-wrap: wrap; }
+.mc-mod-icon { width: 30px; height: 30px; flex: none; border-radius: 7px; object-fit: cover; background: rgba(255, 255, 255, 0.06); }
+.mc-mod-name { display: flex; flex-direction: column; gap: 1px; }
+.mc-mod-name b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--ink); }
+.mc-mods li.off .mc-mod-name b { color: var(--ink-dim); }
+.mc-mod-name small { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: var(--ink-mute); }
+.mc-ver-btn { height: 28px; padding: 0 10px; font-size: 12px; }
+.mc-vtype { padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; }
+.mc-vtype.beta { background: rgba(250, 204, 21, 0.16); color: #facc15; }
+.mc-vtype.alpha { background: rgba(248, 113, 113, 0.16); color: #f87171; }
+.mc-card-acts { display: flex; gap: 6px; align-self: flex-start; margin-top: auto; }
+.mc-vers { flex-basis: 100%; margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.8); }
+.mc-card .mc-vers { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; max-height: 70%; display: flex; flex-direction: column; }
+.mc-vers-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px; font-size: 12.5px; }
+.mc-vers ul { list-style: none; max-height: 240px; overflow-y: auto; }
+.mc-vers li button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; width: 100%; padding: 6px 8px; border-radius: 7px; text-align: left; }
+.mc-vers li button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+.mc-vers li button.on { opacity: 0.6; }
+.mc-vers li button small { grid-column: 1 / -1; font-size: 11px; color: var(--ink-mute); }
+.mc-vers li button b { font-size: 12.5px; color: var(--ink); }
+.mc-pack-version { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 12.5px; }
+.mc-vers li button .mc-vtype { justify-self: start; }

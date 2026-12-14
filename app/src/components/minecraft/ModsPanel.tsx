@@ -5,18 +5,22 @@ import {
   mcAddPack,
   mcListMods,
   mcListPacks,
+  mcModDetails,
+  mcModVersions,
   mcRemoveMod,
   mcRemovePack,
   mcSearchMods,
   mcToggleMod,
   type ContentKind,
   type McProfileView,
+  type ModDetail,
   type ModEntry,
   type ModHit,
   type PackEntry,
 } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
+import { Stability, VersionList } from "./VersionPick";
 
 /** `value` once it has stopped changing for `ms` (search boxes). */
 export function useDebounced<T>(value: T, ms = 300) {
@@ -59,6 +63,17 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
   const [hits, setHits] = useState<ModHit[]>([]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState<string | null>(null); // project id being changed
+  // names, icons and versions of installed mods (from Modrinth; the file name until they come)
+  const [details, setDetails] = useState<Map<string, ModDetail>>(new Map());
+  const [versionsOf, setVersionsOf] = useState<string | null>(null); // project id whose version list is open
+  const [filter, setFilter] = useState("");
+
+  useEffect(() => {
+    if (!mods.length) return;
+    mcModDetails(id)
+      .then((d) => setDetails(new Map(d.map((x) => [x.project_id, x]))))
+      .catch(() => {}); // offline: file names stay
+  }, [id, mods]);
 
   useEffect(() => {
     mcListMods(id).then(setMods).catch((e) => notify(String(e)));
@@ -134,16 +149,38 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
       {isMods ? (
         <>
           {running && <p className="field-help">{t("Close the game to change mods.")}</p>}
-          <h3 className="mc-panel-sub">{t("Installed mods · {n}", { n: mods.length })}</h3>
+          <div className="mc-mods-head">
+            <h3 className="mc-panel-sub">
+              {t("Installed mods · {n}", { n: mods.length })}
+              {mods.some((m) => !m.enabled) && <small> · {t("{n} on", { n: mods.filter((m) => m.enabled).length })}</small>}
+            </h3>
+            {mods.length > 8 && (
+              <input type="search" className="search mc-mods-filter" aria-label={t("Filter installed mods")} placeholder={t("Filter installed mods")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            )}
+          </div>
           <ul className="mc-mods">
-            {mods.map((m) => {
-              const name = modName(m);
+            {mods.filter((m) => `${details.get(m.project_id)?.title ?? ""} ${m.file_name}`.toLowerCase().includes(filter.trim().toLowerCase())).map((m) => {
+              const d = details.get(m.project_id);
+              const name = d?.title || modName(m);
               return (
-                <li key={m.project_id} className={m.enabled ? "" : "off"}>
-                  <span className="mc-mod-name" title={m.file_name}>{name}</span>
+                <li key={m.project_id} className={`${m.enabled ? "" : "off"}${versionsOf === m.project_id ? " open" : ""}`}>
+                  {d?.icon_url ? <img className="mc-mod-icon" src={d.icon_url} alt="" loading="lazy" /> : <span className="mc-mod-icon" aria-hidden />}
+                  <span className="mc-mod-name" title={m.file_name}>
+                    <b>{name}</b>
+                    {d && (
+                      <small>
+                        {d.version_number}
+                        <Stability type={d.version_type} />
+                      </small>
+                    )}
+                  </span>
                   {m.bundled ? (
                     <span className="mc-badge">SOV</span>
                   ) : (
+                    <>
+                    <button className="btn mc-ver-btn" disabled={locked} onClick={() => setVersionsOf(versionsOf === m.project_id ? null : m.project_id)}>
+                      {t("Change version")}
+                    </button>
                     <button
                       className="mc-x"
                       aria-label={t("Remove {name}", { name })}
@@ -153,6 +190,7 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                     >
                       ×
                     </button>
+                    </>
                   )}
                   <input
                     type="checkbox"
@@ -163,6 +201,14 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                     disabled={locked}
                     onChange={(e) => changeMods(m.project_id, () => mcToggleMod(id, m.project_id, e.target.checked))}
                   />
+                  {versionsOf === m.project_id && (
+                    <VersionList
+                      load={() => mcModVersions(id, m.project_id)}
+                      current={m.version_id}
+                      onClose={() => setVersionsOf(null)}
+                      onPick={(v) => (setVersionsOf(null), changeMods(m.project_id, () => mcAddMod(id, m.project_id, v.id)))}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -223,9 +269,23 @@ export function ModsPanel({ profile, running, notify, onChange }: Props) {
                   {t("{n} downloads", { n: count.format(h.downloads) })}
                 </small>
                 <p className="mc-card-desc">{h.description}</p>
-                <button className="btn" disabled={have || locked} onClick={add}>
-                  {have ? t("Installed") : busy === h.project_id ? t("Adding…") : t("Add")}
-                </button>
+                <span className="mc-card-acts">
+                  <button className="btn" disabled={have || locked} onClick={add}>
+                    {have ? t("Installed") : busy === h.project_id ? t("Adding…") : t("Add")}
+                  </button>
+                  {isMods && !have && (
+                    <button className="btn mc-ver-btn" disabled={locked} aria-label={t("Pick a version of {name}", { name: h.title })} title={t("Pick a version")} onClick={() => setVersionsOf(versionsOf === h.project_id ? null : h.project_id)}>
+                      ▾
+                    </button>
+                  )}
+                </span>
+                {isMods && versionsOf === h.project_id && (
+                  <VersionList
+                    load={() => mcModVersions(id, h.project_id)}
+                    onClose={() => setVersionsOf(null)}
+                    onPick={(v) => (setVersionsOf(null), changeMods(h.project_id, () => mcAddMod(id, h.project_id, v.id)))}
+                  />
+                )}
               </div>
             </li>
           );

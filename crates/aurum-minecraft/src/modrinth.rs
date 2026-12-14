@@ -50,6 +50,44 @@ pub struct VersionInfo {
     pub date_published: String,
 }
 
+/// One version of a mod or modpack, for picking which one to install.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct VersionChoice {
+    pub id: String,
+    pub name: String,
+    pub version_number: String,
+    /// release / beta / alpha
+    pub version_type: String,
+    pub game_versions: Vec<String>,
+    pub loaders: Vec<String>,
+    pub date_published: String,
+    pub downloads: u64,
+}
+
+impl From<&Version> for VersionChoice {
+    fn from(v: &Version) -> Self {
+        Self {
+            id: v.id.clone(),
+            name: v.name.clone(),
+            version_number: v.version_number.clone(),
+            version_type: v.version_type.clone(),
+            game_versions: v.game_versions.clone(),
+            loaders: v.loaders.clone(),
+            date_published: v.date_published.clone(),
+            downloads: v.downloads,
+        }
+    }
+}
+
+/// A project's name and icon (the mod index keeps only ids and file names).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ProjectInfo {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub icon_url: Option<String>,
+}
+
 fn release() -> String {
     "release".into()
 }
@@ -63,6 +101,12 @@ struct SearchResp {
 struct Version {
     id: String,
     project_id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    version_number: String,
+    #[serde(default)]
+    downloads: u64,
     #[serde(default)]
     game_versions: Vec<String>,
     #[serde(default)]
@@ -265,6 +309,38 @@ impl Modrinth {
         )
     }
 
+    /// The versions of a mod that run on `mc` with `loader`, newest first.
+    pub fn mod_versions(&self, project_id: &str, mc: &str, loader: Loader) -> Result<Vec<VersionChoice>, McError> {
+        Ok(self.versions(project_id, mc, loader_name(loader)?)?.iter().map(VersionChoice::from).collect())
+    }
+
+    /// A modpack's versions that have a `.mrpack`, newest first.
+    pub fn pack_versions(&self, project_id: &str) -> Result<Vec<VersionChoice>, McError> {
+        let vs: Vec<Version> = self.get_json(&format!("/project/{project_id}/version"), &[])?;
+        Ok(vs.iter().filter(|v| v.files.iter().any(|f| f.filename.ends_with(".mrpack"))).map(VersionChoice::from).collect())
+    }
+
+    /// Names and icons of projects, in one request per hundred.
+    pub fn project_infos(&self, ids: &[String]) -> Result<Vec<ProjectInfo>, McError> {
+        let mut out = Vec::new();
+        for chunk in ids.chunks(100) {
+            out.extend(self.get_json::<Vec<ProjectInfo>>("/projects", &[("ids", serde_json::to_string(chunk).unwrap_or_default())])?);
+        }
+        Ok(out)
+    }
+
+    /// Like `resolve`, with the mod itself at `version` (None: the newest, most stable one).
+    pub fn resolve_version(
+        &self,
+        project_id: &str,
+        version: Option<&str>,
+        mc: &str,
+        loader: Loader,
+        installed: &[String],
+    ) -> Result<Vec<ModFile>, McError> {
+        self.resolve_from(project_id, version.map(str::to_string).into_iter().collect(), mc, loader, installed)
+    }
+
     /// Mod ve zorunlu bağımlılıkları (kök başta). Kısmi sonuç dönmez.
     /// `installed`: profilde kurulu project_id'ler (uyumsuzluk kontrolü için).
     /// Sabitlenmemiş her proje için sürüm önceliği: en yeni release, yoksa en
@@ -277,12 +353,16 @@ impl Modrinth {
         loader: Loader,
         installed: &[String],
     ) -> Result<Vec<ModFile>, McError> {
+        self.resolve_from(project_id, Vec::new(), mc, loader, installed)
+    }
+
+    fn resolve_from(&self, project_id: &str, pinned: Vec<String>, mc: &str, loader: Loader, installed: &[String]) -> Result<Vec<ModFile>, McError> {
         let l = loader_name(loader)?;
         let mut seen: HashMap<String, String> = HashMap::new();
         let mut out = Vec::new();
         // (project_id, sabitlenmiş sürüm seçenekleri; boşsa sabitlenmemiş)
         let mut queue = std::collections::VecDeque::new();
-        queue.push_back((Some(project_id.to_string()), Vec::<String>::new()));
+        queue.push_back((Some(project_id.to_string()), pinned));
         let conflict = |p: &str| {
             McError::Invalid(format!("different versions requested for {}, could not resolve", self.title(p)))
         };
@@ -420,12 +500,14 @@ impl Modrinth {
         self.get_json("/versions", &[("ids", ids)])
     }
 
-    /// Modpack projesinin en yeni sürümündeki birincil `.mrpack`.
-    pub fn latest_pack_file(&self, project_id: &str) -> Result<ModFile, McError> {
+    /// The `.mrpack` of a modpack version (`version` None: the newest). The version must be the project's.
+    pub fn pack_version_file(&self, project_id: &str, version: Option<&str>) -> Result<ModFile, McError> {
         let vs: Vec<Version> = self.get_json(&format!("/project/{project_id}/version"), &[])?;
-        let v = vs
-            .first()
-            .ok_or_else(|| McError::NotFound(format!("no version of {}", self.title(project_id))))?;
+        let v = match version {
+            Some(id) => vs.iter().find(|v| v.id == id),
+            None => vs.first(),
+        }
+        .ok_or_else(|| McError::NotFound(format!("no such version of {}", self.title(project_id))))?;
         let mut f = to_file(v)?;
         if let Some(p) = v.files.iter().find(|f| f.primary && f.filename.ends_with(".mrpack")).or_else(|| v.files.iter().find(|f| f.filename.ends_with(".mrpack"))) {
             f.file_name = p.filename.clone();
@@ -512,6 +594,43 @@ mod tests {
             r#"[{{"id":"v-{project}","project_id":"{project}","dependencies":{deps},
             "files":[{{"url":"{url}","filename":"{project}.jar","primary":true,"size":3,"hashes":{{"sha512":"{hash}","sha1":"x"}}}}]}}]"#
         )
+    }
+
+    #[test]
+    fn a_picked_version_is_installed_and_must_fit_the_game() {
+        let mut s = mockito::Server::new();
+        let one = |gv: &str| {
+            format!(
+                r#"{{"id":"v-old","project_id":"sodium","version_number":"0.5.0","game_versions":["{gv}"],"loaders":["fabric"],"dependencies":[],
+                "files":[{{"url":"http://x/old.jar","filename":"sodium-0.5.jar","primary":true,"size":3,"hashes":{{"sha512":"cc","sha1":"x"}}}}]}}"#
+            )
+        };
+        let _v = s.mock("GET", "/version/v-old").with_body(one("1.21.1")).create();
+        let files = Modrinth::with_base(s.url()).resolve_version("sodium", Some("v-old"), "1.21.1", Loader::Fabric, &[]).unwrap();
+        assert_eq!(files[0].version_id, "v-old");
+        assert_eq!(files[0].file_name, "sodium-0.5.jar");
+        let _t = title(&mut s, "sodium", "Sodium");
+        let _w = s.mock("GET", "/version/v-old").with_body(one("1.20.1")).create();
+        assert!(matches!(Modrinth::with_base(s.url()).resolve_version("sodium", Some("v-old"), "1.21.1", Loader::Fabric, &[]), Err(McError::NotFound(_))));
+    }
+
+    #[test]
+    fn a_modpack_version_can_be_picked() {
+        let mut s = mockito::Server::new();
+        let v = |id: &str, num: &str| {
+            format!(
+                r#"{{"id":"{id}","project_id":"pack","version_number":"{num}","version_type":"release","game_versions":["1.21.1"],"loaders":["fabric"],
+                "files":[{{"url":"http://x/{id}.mrpack","filename":"{id}.mrpack","primary":true,"size":3,"hashes":{{"sha512":"dd","sha1":"x"}}}}]}}"#
+            )
+        };
+        let _l = s.mock("GET", "/project/pack/version").match_query(Matcher::Any).with_body(format!("[{},{}]", v("new", "2.0"), v("old", "1.0"))).expect_at_least(1).create();
+        let _t = title(&mut s, "pack", "Pack");
+        let m = Modrinth::with_base(s.url());
+        let vs = m.pack_versions("pack").unwrap();
+        assert_eq!(vs.iter().map(|v| v.version_number.as_str()).collect::<Vec<_>>(), vec!["2.0", "1.0"]);
+        assert_eq!(m.pack_version_file("pack", None).unwrap().file_name, "new.mrpack");
+        assert_eq!(m.pack_version_file("pack", Some("old")).unwrap().file_name, "old.mrpack");
+        assert!(m.pack_version_file("pack", Some("someone-elses")).is_err());
     }
 
     fn title(s: &mut mockito::Server, id: &str, t: &str) -> mockito::Mock {

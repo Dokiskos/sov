@@ -16,7 +16,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aurum_library::scan::Scanner;
 use aurum_library::Game;
-use aurum_minecraft::modrinth::{ModHit, Modrinth};
+use aurum_minecraft::modrinth::{ModHit, Modrinth, VersionChoice};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
 use aurum_minecraft::official::{self, Official};
 use aurum_minecraft::curseforge;
@@ -305,6 +305,9 @@ pub struct CreateReq {
     pub mrpack_path: Option<String>,
     #[serde(default)]
     pub pack_project_id: Option<String>,
+    /// the modpack version to install (None: the newest)
+    #[serde(default)]
+    pub pack_version_id: Option<String>,
     #[serde(default)]
     pub optional_mods: Vec<String>,
     #[serde(default)]
@@ -356,6 +359,9 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
         Source::ModrinthPack => {
             if !req.pack_project_id.as_deref().is_some_and(valid_token) {
                 return Err("No modpack selected".into());
+            }
+            if req.pack_version_id.as_deref().is_some_and(|v| !valid_token(v)) {
+                return Err("Invalid modpack version".into());
             }
         }
         Source::Curseforge => {
@@ -475,7 +481,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             let pack = match &req.pack_project_id {
                 Some(pid) if req.source == Source::ModrinthPack => {
                     step("mods", 5, "Modpack indiriliyor");
-                    let f = modrinth.latest_pack_file(pid).map_err(err)?;
+                    let f = modrinth.pack_version_file(pid, req.pack_version_id.as_deref()).map_err(err)?;
                     modrinth.download(&f, &cache.join("packs")).map_err(err)?
                 }
                 _ => PathBuf::from(req.mrpack_path.as_deref().unwrap_or_default().trim()),
@@ -686,6 +692,15 @@ pub fn mc_optional_mods(mc: String) -> Vec<OptionalView> {
         .collect()
 }
 
+/// A modpack's versions (newest first), to pick one in New profile.
+#[tauri::command]
+pub async fn mc_pack_versions(project_id: String) -> Result<Vec<VersionChoice>, String> {
+    if !valid_token(&project_id) {
+        return Err("No modpack selected".into());
+    }
+    blocking(move || Modrinth::new().pack_versions(&project_id).map_err(err)).await
+}
+
 #[tauri::command]
 pub async fn mc_search_packs(query: String, offset: u32) -> Result<Vec<ModHit>, String> {
     blocking(move || Modrinth::new().search_packs(&query, offset).map_err(err)).await
@@ -822,6 +837,54 @@ fn instance_of(app: &AppHandle, id: &str) -> Result<(McProfile, PathBuf), String
     Ok((p, st.paths.instance(id)))
 }
 
+/// A mod's versions that run on this profile's game and loader, newest first.
+#[tauri::command]
+pub async fn mc_mod_versions(id: String, project_id: String, app: AppHandle) -> Result<Vec<VersionChoice>, String> {
+    blocking(move || {
+        if !valid_token(&project_id) {
+            return Err("Invalid mod ID".into());
+        }
+        let (p, _) = instance_of(&app, &id)?;
+        Modrinth::new().mod_versions(&project_id, &p.mc_version, p.loader).map_err(err)
+    })
+    .await
+}
+
+/// Installed mods' names, icons and version numbers from Modrinth (two requests).
+#[derive(serde::Serialize)]
+pub struct ModDetail {
+    project_id: String,
+    title: String,
+    icon_url: Option<String>,
+    version_number: String,
+    version_type: String,
+}
+
+#[tauri::command]
+pub async fn mc_mod_details(id: String, app: AppHandle) -> Result<Vec<ModDetail>, String> {
+    blocking(move || {
+        let mods = ModIndex::load(&instance_of(&app, &id)?.1).mods;
+        let m = Modrinth::new();
+        let projects = m.project_infos(&mods.iter().map(|x| x.project_id.clone()).collect::<Vec<_>>()).map_err(err)?;
+        let versions = m.version_infos(&mods.iter().map(|x| x.version_id.clone()).collect::<Vec<_>>()).map_err(err)?;
+        Ok(mods
+            .iter()
+            .filter_map(|x| {
+                let p = projects.iter().find(|p| p.id == x.project_id)?;
+                let v = versions.iter().find(|v| v.id == x.version_id);
+                Some(ModDetail {
+                    project_id: x.project_id.clone(),
+                    title: p.title.clone(),
+                    icon_url: p.icon_url.clone(),
+                    version_number: v.map(|v| v.version_number.clone()).unwrap_or_default(),
+                    version_type: v.map(|v| v.version_type.clone()).unwrap_or_default(),
+                })
+            })
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn mc_list_mods(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     Ok(ModIndex::load(&instance_of(&app, &id)?.1).mods)
@@ -892,9 +955,9 @@ pub async fn mc_remove_pack(id: String, project_id: String, app: AppHandle) -> R
 }
 
 #[tauri::command]
-pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Result<Vec<ModEntry>, String> {
+pub async fn mc_add_mod(id: String, project_id: String, version_id: Option<String>, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     blocking(move || {
-        if !valid_token(&project_id) {
+        if !valid_token(&project_id) || version_id.as_deref().is_some_and(|v| !valid_token(v)) {
             return Err("Invalid mod ID".into());
         }
         let (_busy, p) = begin(&app, &id)?;
@@ -903,7 +966,13 @@ pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Resul
         let installed: Vec<String> = idx.mods.iter().map(|m| m.project_id.clone()).collect();
         let modrinth = Modrinth::new();
         guarded(&instance, || {
-            let files = modrinth.resolve(&project_id, &p.mc_version, p.loader, &installed)?;
+            // a picked version must be this mod's and fit the profile (it is checked against the list)
+            if let Some(v) = &version_id {
+                if !modrinth.mod_versions(&project_id, &p.mc_version, p.loader)?.iter().any(|c| &c.id == v) {
+                    return Err(aurum_minecraft::McError::NotFound(format!("that version doesn't run on {} {:?}", p.mc_version, p.loader)));
+                }
+            }
+            let files = modrinth.resolve_version(&project_id, version_id.as_deref(), &p.mc_version, p.loader, &installed)?;
             for f in &files {
                 modrinth.download(f, &mods::staging_dir(&instance))?;
             }

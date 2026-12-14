@@ -68,6 +68,28 @@ test("curseforge lists local instances and creates from the chosen one", async (
   );
 });
 
+test("a modrinth modpack is created at the version picked, the newest by default", async () => {
+  const hit = { project_id: "PackId1", slug: "p", title: "Fabulously Optimized", description: "", icon_url: null, downloads: 9, author: "a", featured_gallery: null };
+  const v = (id: string, num: string, type = "release") => ({ id, name: num, version_number: num, version_type: type, game_versions: ["1.21.1"], loaders: ["fabric"], date_published: "", downloads: 1 });
+  const base = vi.mocked(invoke).getMockImplementation()!;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) =>
+    cmd === "mc_search_packs" ? [hit] : cmd === "mc_pack_versions" ? [v("new1", "6.1", "beta"), v("old1", "6.0")] : base(cmd, args),
+  );
+  renderModal();
+  fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: /Modrinth/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Fabulously Optimized/ }));
+  const pick = await screen.findByRole("combobox", { name: "Fabulously Optimized version" });
+  await waitFor(() => expect(pick).toHaveValue("new1"));
+  expect(screen.getByRole("option", { name: /6\.1 · 1\.21\.1 · Fabric · Beta \(newest\)/ })).toBeInTheDocument();
+  fireEvent.change(pick, { target: { value: "old1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("mc_create", { req: { name: "", kind: "custom", source: "modrinth_pack", pack_project_id: "PackId1", pack_version_id: "old1" } }),
+  );
+});
+
 const openDoki = () => {
   renderModal();
   fireEvent.click(screen.getByRole("button", { name: /SOV/ }));

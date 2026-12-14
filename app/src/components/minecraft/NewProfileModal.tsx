@@ -6,6 +6,8 @@ import {
   mcLoaderVersions,
   mcOptionalMods,
   mcSearchPacks,
+  mcPackVersions,
+  type VersionChoice,
   mcVersions,
   pickFile,
   LOADER_LABEL,
@@ -19,6 +21,7 @@ import {
 } from "../../api";
 import type { Notify } from "../Toast";
 import { useDebounced } from "./ModsPanel";
+import { versionLabel } from "./VersionPick";
 import { OfflinePlayer, validPlayerName } from "./ProfileSettings";
 import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
@@ -60,6 +63,20 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
   const [query, setQuery] = useState("");
   const [packs, setPacks] = useState<ModHit[]>([]);
   const [pack, setPack] = useState<ModHit | null>(null);
+  const [packVersions, setPackVersions] = useState<VersionChoice[] | null>(null);
+  const [packVersion, setPackVersion] = useState("");
+  useEffect(() => {
+    setPackVersions(null);
+    setPackVersion("");
+    if (!pack) return;
+    let stale = false;
+    mcPackVersions(pack.project_id)
+      .then((vs) => !stale && (setPackVersions(vs), setPackVersion(vs[0]?.id ?? "")))
+      .catch((e) => !stale && (setPackVersions([]), notify(String(e))));
+    return () => {
+      stale = true;
+    };
+  }, [pack, notify]);
   const [file, setFile] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [cfList, setCfList] = useState<CfInstance[] | null>(null);
@@ -163,7 +180,7 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
         loader: fabric ? "fabric" : "vanilla", loader_version: fabric ?? undefined };
     }
     if (kind === "doki_client") return mc ? { name: "", kind, source: "doki", mc, optional_mods: chosen } : null;
-    if (origin === "modrinth") return pack ? { name: "", kind, source: "modrinth_pack", pack_project_id: pack.project_id } : null;
+    if (origin === "modrinth") return pack && packVersion ? { name: "", kind, source: "modrinth_pack", pack_project_id: pack.project_id, pack_version_id: packVersion } : null;
     if (origin === "file") return file ? { name: "", kind, source: "mrpack", mrpack_path: file } : null;
     if (origin === "curseforge") return cf ? { name: "", kind, source: "curseforge", cf_instance: cf.dir } : null;
     if (origin === "scratch" && mc && (loader === "vanilla" || loaderVersion))
@@ -297,6 +314,25 @@ export function NewProfileModal({ onClose, onCreated, notify }: Props) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
+                {pack && (
+                  <label className="mc-pack-version">
+                    <span>{t("{pack} version", { pack: pack.title })}</span>
+                    <select className="input" value={packVersion} disabled={!packVersions?.length} onChange={(e) => setPackVersion(e.target.value)}>
+                      {!packVersions ? (
+                        <option value="">{t("Loading versions…")}</option>
+                      ) : !packVersions.length ? (
+                        <option value="">{t("No versions found")}</option>
+                      ) : (
+                        packVersions.map((v, i) => (
+                          <option key={v.id} value={v.id}>
+                            {versionLabel(v)}
+                            {i === 0 ? ` (${t("newest")})` : ""}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </label>
+                )}
                 <ul className="mc-cards mc-pack-cards">
                   {packs.map((h, i) => {
                     const on = h.project_id === pack?.project_id;
