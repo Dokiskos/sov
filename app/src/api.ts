@@ -371,6 +371,8 @@ export const friendsPresence = (p: { status?: Status; custom_status?: string | n
 export const friendsSetMuted = (ids: string[]) => invoke<void>("friends_set_muted", { ids });
 export const chatMessage = (action: "edit" | "delete" | "pin", scope: "d" | "g", chat: string, msg: number, text?: string) =>
   invoke<{ pinned?: boolean }>("chat_message", { action, scope, chat, msg, text });
+export const chatSearch = (chat: string, group: boolean, query: string) =>
+  invoke<{ id: number; sender: string; text: string; created: number }[]>("chat_search", { scope: group ? "g" : "d", chat, query });
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
 export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }

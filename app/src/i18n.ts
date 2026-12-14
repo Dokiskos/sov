@@ -828,4 +828,12 @@ const TR: Record<string, string> = {
   "Clips can record your microphone too. Turn it on in Settings.": "Klipler artık mikrofonunu da kaydedebiliyor. Ayarlar'dan aç.",
   "See your players' inventory, ender chest and last death; kick, ban or give effects.": "Oyuncularının envanterini, ender sandığını ve son ölümünü gör; at, banla ya da efekt ver.",
   "Host a Terraria server too, and see what's playing in the top bar.": "Artık Terraria sunucusu da açabilirsin; çalan şarkıyı üst çubukta gör.",
+  "GIF": "GIF",
+  "Send a GIF": "GIF gönder",
+  "Search messages": "Mesajlarda ara",
+  "Search this chat": "Bu sohbette ara",
+  "Type at least 2 letters.": "En az 2 harf yaz.",
+  "No messages found.": "Mesaj bulunamadı.",
+  "Nickname": "Takma ad",
+  "Nickname (only you see it)": "Takma ad (sadece sen görürsün)",
 };

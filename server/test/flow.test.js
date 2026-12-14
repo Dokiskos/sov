@@ -286,3 +286,22 @@ test("status, what friends see, replies, edits, deletes and pins", async () => {
   assert.equal(gs[0].pinned, true);
   assert.equal(gs[1].reply.text, "hi all");
 });
+
+test("searching a chat finds its text messages only, for people in it", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("find"), await reg("seek"), await reg("lost")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+  for (const text of ["gg ez", "100% done", "nothing here", "GG again"]) await call(`/messages/${b.id}`, { auth: a, method: "POST", body: { text } });
+  const find = (auth, chat, q, scope = "d") => call("/search", { auth, method: "POST", body: { scope, chat, q } });
+  const hits = (await find(b, a.id, "gg")).data;
+  assert.deepEqual(hits.map((h) => h.text), ["GG again", "gg ez"], "newest first, any case");
+  assert.equal(hits[0].sender, a.id);
+  assert.deepEqual((await find(b, a.id, "0%")).data.map((h) => h.text), ["100% done"], "% is a letter, not a wildcard");
+  assert.equal((await find(a, b.id, "g")).status, 400, "at least 2 letters");
+  assert.equal((await find(c, a.id, "gg")).status, 400, "strangers can't search");
+  const g = (await call("/groups", { auth: a, method: "POST", body: { name: "Find", members: [b.id] } })).data;
+  await call(`/groups/${g.id}/messages`, { auth: b, method: "POST", body: { text: "meet at spawn" } });
+  assert.deepEqual((await find(a, g.id, "spawn", "g")).data.map((h) => h.text), ["meet at spawn"]);
+  assert.equal((await find(c, g.id, "spawn", "g")).status, 400);
+});

@@ -184,6 +184,13 @@ pub async fn chat_message(action: String, scope: String, chat: String, msg: u64,
     off(move || call(&app, method, "/message", Some(json!({ "scope": scope, "chat": chat, "msg": msg, "text": text })))).await
 }
 
+/// Text messages in one chat that contain `query` (newest first).
+#[tauri::command]
+pub async fn chat_search(scope: String, chat: String, query: String, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/search", Some(json!({ "scope": scope, "chat": chat, "q": query })))).await
+}
+
 /// Sets my picture (already cropped, sized and checked on this PC).
 #[tauri::command]
 pub async fn friends_set_avatar(bytes: Vec<u8>, app: AppHandle) -> Result<String, String> {
@@ -387,7 +394,10 @@ fn notify_message(app: &AppHandle, m: &Value) {
         Some("clip") => "🎬 Sent a clip".to_string(),
         Some("invite") => "🎮 Invited you to a server".to_string(),
         Some("chess") => "♟ Wants to play chess".to_string(),
-        _ => m["body"].as_str().unwrap_or("").chars().take(120).collect(),
+        _ => match m["body"].as_str().unwrap_or("") {
+            b if b.starts_with("[gif:") && b.ends_with(']') => "🎞 Sent a GIF".to_string(),
+            b => b.chars().take(120).collect(),
+        },
     };
     crate::clips::toast_window(app, "msg-toast", &format!("index.html#msg-toast={}|{}", crate::clips::urlencode(&who), crate::clips::urlencode(&text)), 4500);
 }

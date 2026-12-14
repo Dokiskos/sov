@@ -1,0 +1,8 @@
+.dc-search { width: min(380px, 90vw); }
+.dc-search input { width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); }
+.dc-gif { display: block; max-width: 220px; max-height: 180px; border-radius: 10px; }
+.dc-gif-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dc-picker .dc-gif-grid button { padding: 4px; justify-content: center; }
+.dc-gif-grid img { width: 100%; height: 72px; object-fit: cover; border-radius: 8px; }
+.dc-nick { display: flex; gap: 6px; padding: 8px 0; }
+.dc-nick input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); }

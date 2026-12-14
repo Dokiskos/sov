@@ -473,6 +473,19 @@ export default {
       await env.DB.prepare(`UPDATE ${table} SET body = ?, edited = ? WHERE id = ?`).bind(mb[1], now(), msg).run();
       return json({ ok: true });
     }
+    // search a chat's text messages: newest first, at most 50
+    if (path === "/search" && method === "POST") {
+      const { scope, chat, q } = await body(req);
+      const query = typeof q === "string" ? q.trim() : "";
+      if (query.length < 2 || query.length > 100) return fail("Type 2 to 100 letters");
+      if (!(await chatOk(scope, String(chat)))) return fail("Unknown chat");
+      const [table, w, args] = where(scope, String(chat));
+      const like = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      const rows = await env.DB.prepare(`SELECT id, sender, body, created FROM ${table} WHERE ${w} AND kind = 'text' AND body LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 50`)
+        .bind(...args, like)
+        .all();
+      return json(rows.results.map((r) => ({ id: r.id, sender: r.sender, text: r.body, created: r.created })));
+    }
     if (path === "/react" && method === "POST") {
       const { scope, chat, msg, emoji } = await body(req);
       if (!isEmoji(emoji) || !Number.isInteger(msg) || !(await chatOk(scope, String(chat)))) return fail("Invalid reaction");
