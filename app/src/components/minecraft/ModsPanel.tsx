@@ -3,6 +3,8 @@ import {
   LOADER_LABEL,
   mcOpenFolder,
   mcAddMod,
+  mcCheckMods,
+  type ModReport,
   mcAddPack,
   mcListMods,
   mcListPacks,
@@ -62,6 +64,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
   const [details, setDetails] = useState<Map<string, ModDetail>>(new Map());
   const [versionsOf, setVersionsOf] = useState<string | null>(null); // project id whose version list is open
   const [busy, setBusy] = useState<string | null>(null);
+  const [report, setReport] = useState<ModReport | null>(null);
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
@@ -78,16 +81,17 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
   }, [id, notify]);
   useEffect(refresh, [refresh]);
   useEffect(() => {
-    if (busy) return;
+    if (busy || report) return;
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
-  }, [refresh, busy]);
+  }, [refresh, busy, report]);
 
   async function change<T>(projectId: string, run: () => Promise<T>, done: (r: T) => void) {
     setBusy(projectId);
     try {
       done(await run());
     } catch (e) {
+      setReport(null);
       notify(String(e));
     } finally {
       setBusy(null);
@@ -95,6 +99,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
   }
   const changeMods = (projectId: string, run: () => Promise<ModEntry[]>) =>
     change(projectId, run, (r) => {
+      setReport(null);
       setMods(r);
       onChange();
     });
@@ -118,6 +123,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
   const listed = isMods
     ? mods.filter((m) => matches((details.get(m.project_id)?.title ?? "") + " " + m.file_name))
     : shownPacks.filter((p) => matches(p.title + " " + p.file_name));
+  const projectName = (project: string) => details.get(project)?.title ?? mods.find((m) => m.project_id === project)?.file_name ?? project;
   const current = mods.find((m) => m.project_id === versionsOf);
 
   function add(hit: ModHit) {
@@ -161,6 +167,10 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
           <button title={t("Open folder")} onClick={() => mcOpenFolder(id, kind).catch((e) => notify(String(e)))}><McIcon name="folder" /></button>
         </div>
         {isMods && running && <p className="field-help">{t("Close the game to change mods.")}</p>}
+        {isMods && mods.some((m) => m.enabled) && <button className="btn mc-check" disabled={!!busy}
+          onClick={() => change("check", () => mcCheckMods(id), setReport)}>
+          <McIcon name="version" />{busy === "check" ? t("Checking…") : t("Check mods")}
+        </button>}
         <input type="search" className="input" aria-label={t("Filter installed")} placeholder={t("Filter installed")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <ul className="cat-owned" key={kind}>
           {listed.map((m) => {
@@ -190,6 +200,20 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
         {isMods && !installed.has(h.project_id) && <button className="cat-version" aria-label={t("Pick a version of {name}", { name: h.title })} title={t("Pick a version")} onClick={show}><McIcon name="version" /></button>}
       </>} details={(h, close) => isMods ? versions(h.project_id, close) : install(h)} />
     </div>
+    {report && <ProjectDialog title={t("Check mods")} close={() => setReport(null)}>
+      <p>{t("Checks enabled Modrinth mods for stable updates and declared dependencies.")}</p>
+      {!report.warnings.length && !report.updates.length && <p>{t("No updates or compatibility warnings found.")}</p>}
+      {report.warnings.map((w, i) => <div className="mc-warn" key={i}><b>{projectName(w.project)}</b> · {t({
+        unknown: "Metadata unavailable", unsupported: "Not listed for this version or loader",
+        required: "Requires {mod} (missing, disabled or wrong version)", incompatible: "Conflicts with {mod}",
+      }[w.kind], { mod: projectName(w.related) })}</div>)}
+      {report.updates.map((u) => <div className="cat-create" key={u.project}>
+        <div><b>{projectName(u.project)}</b><br /><small>{details.get(u.project)?.version_number} → {u.number}</small></div>
+        <button className="btn-primary" disabled={locked} onClick={() => changeMods(u.project, () => mcAddMod(id, u.project, u.version))}>
+          {busy === u.project ? t("Updating…") : t("Update")}
+        </button>
+      </div>)}
+    </ProjectDialog>}
     {current && <ProjectDialog title={details.get(current.project_id)?.title ?? modName(current)} close={() => setVersionsOf(null)}>
       {versions(current.project_id, () => setVersionsOf(null))}
     </ProjectDialog>}

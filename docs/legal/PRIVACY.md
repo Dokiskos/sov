@@ -46,7 +46,7 @@ Only when you use the related feature. Requests to these services are covered by
 | SteamGridDB (optional) | Cover art | Game name and your API key |
 | Mojang / Minecraft | Version list | No personal information |
 | Fabric, Forge, NeoForge | Mod loader and server installation | Requested Minecraft and loader version |
-| Modrinth | Mod search and downloads | Your search text, Minecraft version, loader |
+| Modrinth | Mod search, downloads and update checks | Search text, Minecraft version, loader, mod IDs and file hashes |
 | Microsoft (winget) and minecraft.net | Installing the official Minecraft Launcher (only if you click Install) | Windows' own install request |
 | GitHub (Dokiskos/sov releases) | Checking for and downloading Sovereign updates (can be turned off in Settings) | Sovereign's version in the request header |
 | GitHub (official-stockfish/Stockfish releases) | Downloading the Stockfish chess engine the first time you open Chess | No personal information |
@@ -122,7 +122,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | SteamGridDB (isteğe bağlı) | Oyun kapakları | Oyun adı ve senin API anahtarın |
 | Mojang / Minecraft | Sürüm listesi | Hiçbir kişisel bilgi |
 | Fabric, Forge, NeoForge | Mod yükleyicisi ve sunucu kurulumu | İstenen Minecraft ve yükleyici sürümü |
-| Modrinth | Mod arama ve indirme | Arama kelimen, Minecraft sürümü, yükleyici |
+| Modrinth | Mod arama, indirme ve güncelleme kontrolü | Arama kelimen, Minecraft sürümü, yükleyici, mod kimlikleri ve dosya özetleri |
 | Microsoft (winget) ve minecraft.net | Resmî Minecraft Launcher kurulumu (sadece sen "Kur"a basarsan) | Windows'un kendi kurulum isteği |
 | GitHub (Dokiskos/sov sürümleri) | Sovereign güncellemelerini kontrol etme ve indirme (Ayarlar'dan kapatılabilir) | İstek başlığında Sovereign'in sürümü |
 | GitHub (official-stockfish/Stockfish sürümleri) | Satranç'ı ilk açtığında Stockfish satranç motorunu indirme | Hiçbir kişisel bilgi |

@@ -133,3 +133,20 @@ test("late pages cannot leak into a new category", async () => {
   expect(screen.queryByText("Stale")).toBeNull();
   expect(invoke).toHaveBeenCalledWith("mc_search_mods", { id: "p1", kind: "mod", offset: 0, query: "", filters: { category: "optimization" } });
 });
+
+test("a mod check shows dependency warnings and installs the reported version only on click", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "mc_check_mods") return {
+      warnings: [{ project: "XyZ12345", kind: "required", related: "AANobbMI" }],
+      updates: [{ project: "XyZ12345", version: "vNext", number: "3.0" }],
+    };
+    if (cmd === "mc_list_mods" || cmd === "mc_add_mod") return mods.map((m) => ({...m, enabled: true}));
+    return [];
+  });
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Check mods" }));
+  expect(await screen.findByText(/Requires sodium-fabric/)).toBeInTheDocument();
+  expect(invoke).not.toHaveBeenCalledWith("mc_add_mod", expect.anything());
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  expect(invoke).toHaveBeenCalledWith("mc_add_mod", { id: "p1", projectId: "XyZ12345", versionId: "vNext" });
+});

@@ -30,6 +30,15 @@ export function t(en: string, vars?: Record<string, string | number>): string {
 }
 
 const TR: Record<string, string> = {
+  "Check mods": "Modları kontrol et",
+  "Checks enabled Modrinth mods for stable updates and declared dependencies.": "Etkin Modrinth modlarının kararlı güncellemelerini ve belirtilen bağımlılıklarını kontrol eder.",
+  "No updates or compatibility warnings found.": "Güncelleme veya uyumluluk uyarısı bulunamadı.",
+  "Metadata unavailable": "Mod bilgisi alınamadı",
+  "Not listed for this version or loader": "Bu sürüm veya yükleyici için listelenmiyor",
+  "Requires {mod} (missing, disabled or wrong version)": "{mod} gerekli (eksik, devre dışı veya sürüm yanlış)",
+  "Conflicts with {mod}": "{mod} ile çakışıyor",
+  "Updating…": "Güncelleniyor…",
+  "Update": "Güncelle",
   "Account type": "Hesap türü",
   "Sign in through Minecraft Launcher": "Minecraft Launcher üzerinden giriş yap",
   "Local name and installed versions": "Yerel oyuncu adı ve kurulu sürümler",

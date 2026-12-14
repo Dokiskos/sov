@@ -536,6 +536,11 @@ export const mcAddMod = (id: string, projectId: string, versionId?: string) => i
 export interface VersionChoice { id: string; name: string; version_number: string; version_type: string; game_versions: string[]; loaders: string[]; date_published: string; downloads: number }
 export interface ModDetail { project_id: string; title: string; icon_url: string | null; version_number: string; version_type: string }
 export const mcModVersions = (id: string, projectId: string) => invoke<VersionChoice[]>("mc_mod_versions", { id, projectId });
+export interface ModReport {
+  updates: { project: string; version: string; number: string }[];
+  warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
+}
+export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
 export const mcPackVersions = (projectId: string) => invoke<VersionChoice[]>("mc_pack_versions", { projectId });
 export const mcToggleMod = (id: string, projectId: string, on: boolean) => invoke<ModEntry[]>("mc_toggle_mod", { id, projectId, on });

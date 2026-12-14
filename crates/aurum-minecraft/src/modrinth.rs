@@ -10,6 +10,8 @@ use sha2::{Digest, Sha512};
 
 use crate::{Loader, McError};
 
+pub mod checks;
+
 const PROD_BASE: &str = "https://api.modrinth.com/v2";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

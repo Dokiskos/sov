@@ -869,6 +869,14 @@ pub struct ModDetail {
 }
 
 #[tauri::command]
+pub async fn mc_check_mods(id: String, app: AppHandle) -> Result<aurum_minecraft::modrinth::checks::Report, String> {
+    blocking(move || {
+        let (p, dir) = instance_of(&app, &id)?;
+        Modrinth::new().check_mods(&ModIndex::load(&dir).mods, &p.mc_version, p.loader).map_err(err)
+    }).await
+}
+
+#[tauri::command]
 pub async fn mc_mod_details(id: String, app: AppHandle) -> Result<Vec<ModDetail>, String> {
     blocking(move || {
         let mods = ModIndex::load(&instance_of(&app, &id)?.1).mods;
