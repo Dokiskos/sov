@@ -15,6 +15,10 @@ export const isEmoji = (e) =>
   typeof e === "string" && e.length > 0 && e.length <= 32 && !/[A-Za-z<>"'`\\\s]/.test(e) && /^(\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3)/u.test(e);
 const STATUSES = ["online", "idle", "dnd", "invisible"];
 const MAX_CUSTOM = 80;
+const MAX_BIO = 190;
+const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"]; // none: the top game's art
+const EARLY_UNTIL = 1798761600; // 2027-01-01: the "early" badge
+const LOBBY_MAX = 10;
 const TYPING = 6; // seconds "is typing" lasts after the last key
 /** Weeks counted from a Monday (1970-01-05), so a week runs Monday to Sunday (UTC). */
 export const weekOf = (t) => Math.floor((t - 4 * DAY) / (7 * DAY));
@@ -139,6 +143,8 @@ export default {
         custom_status: u.custom_status ?? null,
         share_game: u.share_game !== 0,
         share_server: u.share_server !== 0,
+        bio: u.bio ?? null,
+        banner: u.banner ?? null,
       });
 
     // my status and what friends may see; only the fields sent change
@@ -149,16 +155,20 @@ export default {
         custom: b.custom_status === undefined ? u.custom_status ?? null : b.custom_status,
         game: b.share_game === undefined ? u.share_game !== 0 : b.share_game,
         server: b.share_server === undefined ? u.share_server !== 0 : b.share_server,
+        bio: b.bio === undefined ? u.bio ?? null : b.bio,
+        banner: b.banner === undefined ? u.banner ?? null : b.banner || null,
       };
       if (!STATUSES.includes(next.status)) return fail("Unknown status");
       if (next.custom !== null && (typeof next.custom !== "string" || next.custom.length > MAX_CUSTOM)) return fail(`A status can be up to ${MAX_CUSTOM} characters`);
       if (typeof next.game !== "boolean" || typeof next.server !== "boolean") return fail("Invalid setting");
+      if (next.bio !== null && (typeof next.bio !== "string" || next.bio.length > MAX_BIO)) return fail(`A bio can be up to ${MAX_BIO} characters`);
+      if (next.banner !== null && !BANNERS.includes(next.banner)) return fail("Unknown banner");
       const custom = next.custom?.trim() || null;
       // hidden now means hidden now: drop what friends could still see
       await env.DB.prepare(
-        "UPDATE users SET status = ?, custom_status = ?, share_game = ?, share_server = ?, playing = CASE WHEN ? THEN playing ELSE NULL END, hosting = CASE WHEN ? THEN hosting ELSE NULL END WHERE id = ?",
+        "UPDATE users SET status = ?, custom_status = ?, share_game = ?, share_server = ?, bio = ?, banner = ?, playing = CASE WHEN ? THEN playing ELSE NULL END, hosting = CASE WHEN ? THEN hosting ELSE NULL END WHERE id = ?",
       )
-        .bind(next.status, custom, next.game ? 1 : 0, next.server ? 1 : 0, next.game ? 1 : 0, next.server ? 1 : 0, u.id)
+        .bind(next.status, custom, next.game ? 1 : 0, next.server ? 1 : 0, next.bio?.trim() || null, next.banner, next.game ? 1 : 0, next.server ? 1 : 0, u.id)
         .run();
       return json({ ok: true });
     }
@@ -197,6 +207,8 @@ export default {
         q("DELETE FROM typing WHERE user = ?", u.id),
         q("DELETE FROM playtime WHERE user = ?", u.id),
         q("DELETE FROM chess WHERE white = ? OR black = ?", u.id, u.id),
+        q("DELETE FROM lobby_members WHERE user = ? OR lobby IN (SELECT id FROM lobbies WHERE host = ?)", u.id, u.id),
+        q("DELETE FROM lobbies WHERE host = ?", u.id),
         q("DELETE FROM reports WHERE reporter = ? OR target = ?", u.id, u.id),
         q("DELETE FROM friends WHERE a = ? OR b = ?", u.id, u.id),
         q("DELETE FROM users WHERE id = ?", u.id),
@@ -437,6 +449,7 @@ export default {
             text: r.kind === "text" ? r.body : null,
             invite: r.kind === "invite" ? JSON.parse(r.body) : null,
             chess: r.kind === "chess" ? r.body : null,
+            lobby: r.kind === "lobby" ? r.body : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,
             read: !!r.read,
@@ -547,11 +560,20 @@ export default {
     if (prof && method === "GET") {
       const id = prof[1];
       if (id !== u.id && !(await areFriends(env, u.id, id))) return fail("Unknown player", 404);
-      const p = await env.DB.prepare("SELECT id, name, avatar, created FROM users WHERE id = ?").bind(id).first();
+      const p = await env.DB.prepare("SELECT id, name, avatar, created, bio, banner FROM users WHERE id = ?").bind(id).first();
       const week = await env.DB.prepare("SELECT game, seconds FROM playtime WHERE user = ? AND week = ? ORDER BY seconds DESC LIMIT 5").bind(id, weekOf(now())).all();
       const all = await env.DB.prepare("SELECT game, SUM(seconds) AS seconds FROM playtime WHERE user = ? GROUP BY game ORDER BY seconds DESC LIMIT 5").bind(id).all();
       const f = id === u.id ? null : await env.DB.prepare("SELECT created FROM friends WHERE a = ? AND b = ?").bind(...pair(u.id, id)).first();
-      return json({ ...p, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
+      // badges come only from what the server already keeps
+      const [nf, won] = await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS n FROM friends WHERE (a = ?1 OR b = ?1) AND accepted = 1").bind(id).first(),
+        env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM chess WHERE status = 'over' AND ((white = ?1 AND json_extract(result, '$.winner') = 'w') OR (black = ?1 AND json_extract(result, '$.winner') = 'b'))",
+        ).bind(id).first(),
+      ]);
+      const played = all.results.reduce((s, r) => s + r.seconds, 0);
+      const badges = [p.created < EARLY_UNTIL && "early", nf.n >= 5 && "social", won.n > 0 && "chess", played >= 10 * 3600 && "player"].filter(Boolean);
+      return json({ ...p, badges, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
     }
 
     // ---- groups ----
@@ -611,6 +633,7 @@ export default {
             kind: r.kind,
             text: r.kind === "text" ? r.body : null,
             invite: r.kind === "invite" ? JSON.parse(r.body) : null,
+            lobby: r.kind === "lobby" ? r.body : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,
             ...extras(r),
@@ -686,6 +709,53 @@ export default {
       }
     }
 
+    // ---- game lobbies: friends in a chat join, then the host starts the game on everyone's PC ----
+    if (path === "/lobby" && method === "POST") {
+      const { scope, chat, game } = await body(req);
+      if (typeof game !== "string" || !game.trim() || game.length > 80) return fail("Pick a game");
+      if (!(await chatOk(scope, String(chat)))) return fail("Unknown chat");
+      const id = rand(8);
+      const msg =
+        scope === "d"
+          ? env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'lobby', ?, ?)").bind(...pair(u.id, String(chat)), u.id, id, now())
+          : env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created) VALUES (?, ?, 'lobby', ?, ?)").bind(String(chat), u.id, id, now());
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO lobbies (id, host, game, scope, chat, created) VALUES (?, ?, ?, ?, ?, ?)").bind(id, u.id, game.trim(), scope, String(chat), now()),
+        env.DB.prepare("INSERT INTO lobby_members (lobby, user, joined) VALUES (?, ?, ?)").bind(id, u.id, now()),
+        msg,
+      ]);
+      return json({ id });
+    }
+    const lb = /^\/lobby\/([0-9a-f]{16})(\/(join|leave|start|close))?$/.exec(path);
+    if (lb) {
+      const l = await env.DB.prepare("SELECT * FROM lobbies WHERE id = ?").bind(lb[1]).first();
+      // only the people of the chat it was posted in (for a DM, chat is the friend the host asked)
+      const inChat = l && (l.host === u.id || (l.scope === "d" ? l.chat === u.id && (await areFriends(env, u.id, l.host)) : await member(env, l.chat, u.id)));
+      if (!inChat) return fail("No such lobby", 404);
+      const view = async () => {
+        const ms = await env.DB.prepare("SELECT us.id, us.name FROM lobby_members m JOIN users us ON us.id = m.user WHERE m.lobby = ? ORDER BY m.joined, m.rowid").bind(l.id).all();
+        const host = l.host === u.id ? u.name : (await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(l.host).first())?.name ?? "?";
+        return { id: l.id, game: l.game, status: l.status, host: { id: l.host, name: host }, members: ms.results, you_in: ms.results.some((m) => m.id === u.id), you_host: l.host === u.id, max: LOBBY_MAX };
+      };
+      if (!lb[3] && method === "GET") return json(await view());
+      if (method !== "POST") return fail("Not found", 404);
+      if (lb[3] === "join") {
+        if (l.status !== "open") return fail("This lobby isn't open");
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM lobby_members WHERE lobby = ?").bind(l.id).first();
+        if (n.n >= LOBBY_MAX) return fail("This lobby is full");
+        await env.DB.prepare("INSERT OR IGNORE INTO lobby_members (lobby, user, joined) VALUES (?, ?, ?)").bind(l.id, u.id, now()).run();
+      } else if (lb[3] === "leave" && l.host !== u.id) {
+        await env.DB.prepare("DELETE FROM lobby_members WHERE lobby = ? AND user = ?").bind(l.id, u.id).run();
+      } else if (lb[3] === "start" || lb[3] === "close" || lb[3] === "leave") {
+        // the host leaving closes it
+        if (l.host !== u.id) return fail("Only the host can do that", 403);
+        if (l.status !== "open") return fail("This lobby isn't open");
+        l.status = lb[3] === "start" ? "started" : "closed";
+        await env.DB.prepare("UPDATE lobbies SET status = ? WHERE id = ?").bind(l.status, l.id).run();
+      }
+      return json(await view());
+    }
+
     // clips shared with me (and the ones I sent), newest first
     if (method === "GET" && path === "/inbox") {
       const got = await env.DB.prepare(
@@ -705,6 +775,10 @@ export default {
     await env.DB.prepare("DELETE FROM messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     await env.DB.prepare("DELETE FROM group_messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     await env.DB.prepare("DELETE FROM typing WHERE at < ?").bind(now() - DAY).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM lobby_members WHERE lobby IN (SELECT id FROM lobbies WHERE created < ?)").bind(now() - DAY),
+      env.DB.prepare("DELETE FROM lobbies WHERE created < ?").bind(now() - DAY),
+    ]);
     const old = await env.DB.prepare("SELECT id FROM clips WHERE created < ? OR (uploaded = 0 AND created < ?)").bind(now() - KEEP, now() - DAY).all();
     for (const { id } of old.results) {
       await env.CLIPS.delete(id);

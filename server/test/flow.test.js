@@ -305,3 +305,54 @@ test("searching a chat finds its text messages only, for people in it", async ()
   assert.deepEqual((await find(a, g.id, "spawn", "g")).data.map((h) => h.text), ["meet at spawn"]);
   assert.equal((await find(c, g.id, "spawn", "g")).status, 400);
 });
+
+test("bio, banner and badges on the profile; game lobbies in a chat", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("host"), await reg("mate"), await reg("odd")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+
+  // bio and banner: only the fields sent change, both checked
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { bio: "  builds castles ", banner: "sunset" } })).status, 200);
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { bio: "x".repeat(191) } })).status, 400);
+  assert.equal((await call("/presence", { auth: a, method: "POST", body: { banner: "http://evil" } })).status, 400);
+  await call("/presence", { auth: a, method: "POST", body: { status: "dnd" } });
+  let me = (await call("/me", { auth: a })).data;
+  assert.equal(me.bio, "builds castles");
+  assert.equal(me.banner, "sunset");
+  const prof = (await call(`/profile/${a.id}`, { auth: b })).data;
+  assert.equal(prof.bio, "builds castles");
+  assert.equal(prof.banner, "sunset");
+  assert.ok(prof.badges.includes("early"));
+  assert.ok(!prof.badges.includes("social"));
+  assert.equal((await call(`/profile/${a.id}`, { auth: c })).status, 404, "strangers see no profile");
+  await call("/presence", { auth: a, method: "POST", body: { bio: "", banner: "" } });
+  me = (await call("/me", { auth: a })).data;
+  assert.equal(me.bio, null);
+  assert.equal(me.banner, null);
+
+  // a lobby in a DM: the friend joins, a stranger can't see it, only the host starts it
+  assert.equal((await call("/lobby", { auth: a, method: "POST", body: { scope: "d", chat: c.id, game: "Terraria" } })).status, 400, "not a friend");
+  const { id } = (await call("/lobby", { auth: a, method: "POST", body: { scope: "d", chat: b.id, game: "Terraria" } })).data;
+  const ms = (await call(`/messages/${a.id}`, { auth: b })).data;
+  assert.equal(ms.at(-1).kind, "lobby");
+  assert.equal(ms.at(-1).lobby, id);
+  assert.equal((await call(`/lobby/${id}`, { auth: c })).status, 404);
+  assert.equal((await call(`/lobby/${id}/join`, { auth: c, method: "POST" })).status, 404);
+  let l = (await call(`/lobby/${id}/join`, { auth: b, method: "POST" })).data;
+  assert.deepEqual(l.members.map((m) => m.id), [a.id, b.id]);
+  assert.equal(l.you_in, true);
+  assert.equal(l.you_host, false);
+  assert.equal((await call(`/lobby/${id}/start`, { auth: b, method: "POST" })).status, 403);
+  l = (await call(`/lobby/${id}/start`, { auth: a, method: "POST" })).data;
+  assert.equal(l.status, "started");
+  assert.equal((await call(`/lobby/${id}/join`, { auth: b, method: "POST" })).status, 400, "started lobbies are shut");
+
+  // in a group, and the host deleting their account takes their lobbies
+  const g = (await call("/groups", { auth: b, method: "POST", body: { name: "Squad", members: [a.id] } })).data;
+  const gl = (await call("/lobby", { auth: a, method: "POST", body: { scope: "g", chat: g.id, game: "Minecraft" } })).data;
+  assert.equal((await call(`/groups/${g.id}/messages`, { auth: b })).data.at(-1).lobby, gl.id);
+  assert.equal((await call(`/lobby/${gl.id}/join`, { auth: b, method: "POST" })).data.members.length, 2);
+  assert.equal((await call("/me", { auth: a, method: "DELETE" })).status, 200);
+  assert.equal((await call(`/lobby/${gl.id}`, { auth: b })).status, 404);
+});

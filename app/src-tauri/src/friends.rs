@@ -106,6 +106,8 @@ pub struct Me {
     custom_status: Option<String>,
     share_game: bool,
     share_server: bool,
+    bio: Option<String>,
+    banner: Option<String>,
 }
 
 /// The account, with its picture from the server when it can be reached.
@@ -134,12 +136,14 @@ pub async fn friends_me(app: AppHandle) -> Option<Me> {
         custom_status: live.as_ref().and_then(|v| v["custom_status"].as_str().map(str::to_string)),
         share_game: live.as_ref().is_none_or(|v| v["share_game"] != false),
         share_server: live.as_ref().is_none_or(|v| v["share_server"] != false),
+        bio: live.as_ref().and_then(|v| v["bio"].as_str().map(str::to_string)),
+        banner: live.as_ref().and_then(|v| v["banner"].as_str().map(str::to_string)),
     })
 }
 
 /// My status, custom status and what friends may see; only the given ones change.
 #[tauri::command]
-pub async fn friends_presence(status: Option<String>, custom_status: Option<String>, share_game: Option<bool>, share_server: Option<bool>, app: AppHandle) -> Result<(), String> {
+pub async fn friends_presence(status: Option<String>, custom_status: Option<String>, share_game: Option<bool>, share_server: Option<bool>, bio: Option<String>, banner: Option<String>, app: AppHandle) -> Result<(), String> {
     if status.as_deref().is_some_and(|s| !STATUSES.contains(&s)) {
         return Err("Unknown status".into());
     }
@@ -155,6 +159,13 @@ pub async fn friends_presence(status: Option<String>, custom_status: Option<Stri
     }
     if let Some(s) = share_server {
         b.insert("share_server".into(), json!(s));
+    }
+    // "" clears either
+    if let Some(s) = bio {
+        b.insert("bio".into(), json!(s));
+    }
+    if let Some(s) = banner {
+        b.insert("banner".into(), json!(s));
     }
     off(move || call(&app, reqwest::Method::POST, "/presence", Some(Value::Object(b)))).await?;
     if let (Some(s), Ok(mut m)) = (status, STATUS.lock()) {
@@ -277,7 +288,7 @@ pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String
         let v = answer(r)?;
         let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true })
+        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true, bio: None, banner: None })
     })
     .await
 }
@@ -394,6 +405,7 @@ fn notify_message(app: &AppHandle, m: &Value) {
         Some("clip") => "🎬 Sent a clip".to_string(),
         Some("invite") => "🎮 Invited you to a server".to_string(),
         Some("chess") => "♟ Wants to play chess".to_string(),
+        Some("lobby") => "🎮 Opened a game lobby".to_string(),
         _ => match m["body"].as_str().unwrap_or("") {
             b if b.starts_with("[gif:") && b.ends_with(']') => "🎞 Sent a GIF".to_string(),
             b => b.chars().take(120).collect(),
@@ -519,6 +531,27 @@ pub async fn chess_game(id: String, action: String, ply: Option<u32>, uci: Optio
         "accept" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/accept"), None),
         "move" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/move"), Some(json!({ "ply": ply, "uci": uci }))),
         "end" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/end"), Some(json!({ "winner": winner, "reason": reason }))),
+        _ => Err("Unknown action".into()),
+    })
+    .await
+}
+
+/// Opens a lobby for `game` in a chat (`scope` "d": chat = a friend, "g": a group).
+#[tauri::command]
+pub async fn lobby_new(scope: String, chat: String, game: String, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/lobby", Some(json!({ "scope": scope, "chat": chat, "game": game })))).await
+}
+
+/// `action`: "" (read), "join", "leave", "start" or "close".
+#[tauri::command]
+pub async fn lobby(id: String, action: String, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("No such lobby".into());
+    }
+    off(move || match action.as_str() {
+        "" => call(&app, reqwest::Method::GET, &format!("/lobby/{id}"), None),
+        "join" | "leave" | "start" | "close" => call(&app, reqwest::Method::POST, &format!("/lobby/{id}/{action}"), None),
         _ => Err("Unknown action".into()),
     })
     .await

@@ -1,0 +1,32 @@
+/* profile banner presets (none: the top game's art) */
+.banner-sunset { --bn: linear-gradient(135deg, #f97316, #db2777); }
+.banner-ocean { --bn: linear-gradient(135deg, #0ea5e9, #1e3a8a); }
+.banner-forest { --bn: linear-gradient(135deg, #22c55e, #064e3b); }
+.banner-sakura { --bn: linear-gradient(135deg, #f9a8d4, #be185d); }
+.banner-midnight { --bn: linear-gradient(135deg, #4f46e5, #0f172a); }
+.banner-gold { --bn: linear-gradient(135deg, #facc15, #b45309); }
+.banner-ember { --bn: linear-gradient(135deg, #ef4444, #450a0a); }
+.dc-profile-banner[class*="banner-"] { background: var(--bn); }
+
+.dc-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.dc-badge-chip { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--dc-line); white-space: nowrap; }
+.dc-bio { margin: 0 16px 8px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.dc-profile-edit { display: flex; flex-direction: column; gap: 8px; margin: 8px 16px 12px; }
+.dc-profile-edit textarea { resize: vertical; padding: 8px 10px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 13px; }
+.dc-banners { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dc-banner-pick { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.dc-banner-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.dc-banner-pick i { width: 100%; height: 28px; border-radius: 6px; border: 2px solid transparent; background: var(--bn, linear-gradient(135deg, color-mix(in srgb, var(--brand) 45%, #111), #111)); }
+.dc-banner-pick input:checked + i { border-color: var(--ink); }
+.dc-banner-pick input:focus-visible + i { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dc-banner-pick small { font-size: 10.5px; color: var(--ink-soft); }
+.dc-row-btns { display: flex; align-items: center; gap: 12px; }
+.dc-edit-profile > span:first-child { width: 10px; text-align: center; }
+
+/* game lobby card in a chat */
+.dc-game-badge.lobby { background: #3b3f8f center / cover; }
+.dc-lobby-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.dc-lobby-acts { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-left: auto; }
+.dc-lobby.closed, .dc-lobby.gone { opacity: 0.6; }
+.dc-lobby-pick input { width: 100%; padding: 6px 8px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); }

@@ -177,3 +177,56 @@ test("nicknames, history search and GIF markers", async () => {
   expect(chatSearch).toHaveBeenCalledWith(bob, false, "foo");
   expect(screen.getByText(/^Bobby ·/, { selector: ".dc-search small" })).toBeInTheDocument();
 });
+
+test("edit my bio and banner; a friend's badges; a game lobby starts the game", async () => {
+  vi.mocked(invoke).mockReset();
+  localStorage.clear();
+  const bob = "b".repeat(16);
+  const me = "a".repeat(16);
+  let lobby = { id: "c".repeat(16), game: "Terraria", status: "open", host: { id: me, name: "Doki" }, members: [{ id: me, name: "Doki" }, { id: bob, name: "Bob" }], you_in: true, you_host: true, max: 10 };
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    const a = args as Record<string, unknown>;
+    if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: me, bio: null, banner: null };
+    if (cmd === "friends_list") return { friends: [{ id: bob, name: "Bob", online: true }], incoming: [], outgoing: [] };
+    if (cmd === "friends_profile")
+      return a.id === me
+        ? { id: me, name: "Doki", created: 1, friends_since: null, week: [], all_time: [], bio: null, banner: null, badges: ["early"] }
+        : { id: bob, name: "Bob", created: 1, friends_since: 1, week: [], all_time: [], bio: "builds castles", banner: "ocean", badges: ["early", "chess"] };
+    if (cmd === "chat_messages") return a.after ? [] : [{ id: 1, mine: true, kind: "lobby", text: null, clip: null, lobby: lobby.id, created: 1, read: true }];
+    if (cmd === "chats_list" || cmd === "groups_list" || cmd === "shared_inbox") return [];
+    if (cmd === "chat_state") return { reactions: [], typing: [] };
+    if (cmd === "lobby") {
+      if (a.action === "start") lobby = { ...lobby, status: "started" };
+      return lobby;
+    }
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} games={[{ id: "steam:105600", name: "Terraria", source: "steam", art: {} } as never]} />);
+
+  // my profile: from the status menu
+  fireEvent.click(await screen.findByRole("button", { name: "Set status" }));
+  fireEvent.click(screen.getByRole("button", { name: /Edit profile/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit profile" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "About me" }), { target: { value: "  mining  " } });
+  fireEvent.click(screen.getByRole("radio", { name: "Sunset" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("friends_presence", expect.objectContaining({ bio: "mining", banner: "sunset" })));
+  expect(screen.getByText("mining")).toBeInTheDocument();
+  expect(document.querySelector(".dc-profile-banner.banner-sunset")).toBeTruthy();
+  expect(screen.getByText(/Early member/)).toBeInTheDocument();
+
+  // a friend's card shows their bio, banner and badges
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Bob/ }))[0]);
+  fireEvent.click(await screen.findByTitle("Profile"));
+  expect(await screen.findByText("builds castles")).toBeInTheDocument();
+  expect(screen.getByText(/Chess winner/)).toBeInTheDocument();
+  expect(document.querySelector(".dc-profile-banner.banner-ocean")).toBeTruthy();
+
+  // the lobby card: the host starts it and the game opens here
+  const start = await screen.findByRole("button", { name: "Start" });
+  expect(start).toBeEnabled();
+  expect(screen.getByText("Doki, Bob")).toBeInTheDocument();
+  fireEvent.click(start);
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("launch_game", { id: "steam:105600" }));
+  expect(await screen.findByRole("button", { name: "Play" })).toBeInTheDocument();
+});

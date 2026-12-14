@@ -1,6 +1,6 @@
 # SOV — Privacy Policy
 
-Effective: December 15, 2026 · Version 2.1
+Effective: December 15, 2026 · Version 2.2
 
 SOV ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
@@ -30,7 +30,7 @@ In the `%APPDATA%\Doki Launcher` folder:
 - the ffmpeg program and its license, once you turn on Clips, and the temporary clip buffer while recording
 - the Vosk speech recognizer and its English model, once you turn on Clips by voice
 - your SOV account file (`friends.json`: your id and sign-in token), once you pick a name on the Social page
-- the Social page's theme
+- the Social page's theme and the nicknames you give friends
 - a log file (`logs\sovereign.log`) of what the app did and any errors, for troubleshooting; it is never sent anywhere
 
 SOV Wrapped's card is saved to `Pictures\SOV` only when you click "Save as image".
@@ -54,7 +54,7 @@ Only when you use the related feature. Requests to these services are covered by
 | GitHub (alphacep/vosk-api releases) and alphacephei.com | Downloading the Vosk speech recognizer and its model the first time you turn on Clips by voice | No personal information; no microphone sound is ever sent |
 | terraria.org | Downloading the official Terraria dedicated server the first time you set up a Terraria server | No personal information |
 | Spotify (accounts.spotify.com, api.spotify.com) | Only if you connect Spotify on the Music page: sign-in, your playlists, liked songs, search, and playing them | Your Spotify sign-in (a token kept on this PC, never your password), what you search and play |
-| SOV's server (Cloudflare) | Only if you pick a name on the Social page: your friends list, requests, your status and the game you're playing, direct and group messages, and clips you choose to share | Your chosen name, friend code, a sign-in token, online status, the status you pick (online, idle, do not disturb or invisible) and your custom status, whether you've been away from the PC for 10 minutes (shown as idle), the game you're playing and how long you play each game per week (shown to your friends on the weekly board), and the address of a server you host (so friends can join). You can turn off sharing your game or your servers; then they are not sent to friends or kept; your profile picture if you set one (friends only, checked for nudity on your PC before upload, hidden from a friend who reports it, removed only after several established friends do); your direct and group messages (with replies, edits and pins), reactions and chess games with friends (messages kept 180 days); shared clips (sent only to the friends you pick, deleted after 7 days). Deleting your account removes all of it at once. |
+| SOV's server (Cloudflare) | Only if you pick a name on the Social page: your friends list, requests, your status and the game you're playing, direct and group messages, and clips you choose to share | Your chosen name, friend code, a sign-in token, online status, the status you pick (online, idle, do not disturb or invisible) and your custom status, whether you've been away from the PC for 10 minutes (shown as idle), the game you're playing and how long you play each game per week (shown to your friends on the weekly board), and the address of a server you host (so friends can join). You can turn off sharing your game or your servers; then they are not sent to friends or kept; your profile picture if you set one (friends only, checked for nudity on your PC before upload, hidden from a friend who reports it, removed only after several established friends do); your "about me" text and banner choice if you set them (friends only); your direct and group messages (with replies, edits and pins), reactions, chess games and game lobbies with friends (messages kept 180 days, lobbies 1 day); shared clips (sent only to the friends you pick, deleted after 7 days). Deleting your account removes all of it at once. |
 | download.microsoft.com | Downloading Microsoft XNA Framework 4.0 (only unpacked next to the Terraria server, never installed) the first time you set up a Terraria server | No personal information |
 | e4mc | A public address for your world, so friends can join (when you open to LAN in the game) | The game traffic of players who join; anyone with the address can try to connect |
 | playit.gg (and its GitHub releases) | Linking your free playit account, its program, and a stable public address for the servers you start | The link request and your playit agent key; the game traffic of players who join; anyone with the address can try to connect |
@@ -76,7 +76,7 @@ Questions: https://github.com/Dokiskos/sov/issues
 
 # SOV — Gizlilik Politikası (Türkçe)
 
-Yürürlük tarihi: 15 Aralık 2026 · Sürüm 2.1
+Yürürlük tarihi: 15 Aralık 2026 · Sürüm 2.2
 
 SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
@@ -106,7 +106,7 @@ SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu meti
 - Klipler'i açtığında ffmpeg programı ve lisansı; kayıt sürerken geçici klip arabelleği
 - Sesle klip'i açtığında Vosk konuşma tanıyıcı ve İngilizce modeli
 - Sosyal sayfasında ad seçtiysen SOV hesap dosyan (`friends.json`: kimliğin ve giriş anahtarın)
-- Sosyal sayfasının teması
+- Sosyal sayfasının teması ve arkadaşlarına verdiğin takma adlar
 - sorun çözmek için uygulamanın ne yaptığını ve hataları yazan bir günlük dosyası (`logs\sovereign.log`); hiçbir yere gönderilmez
 
 SOV Wrapped kartı yalnızca "Resim olarak kaydet"e tıklarsan `Resimler\SOV` klasörüne kaydedilir.
@@ -130,7 +130,7 @@ Sovereign yalnızca ilgili özelliği kullandığında şu servislere bağlanır
 | GitHub (alphacep/vosk-api sürümleri) ve alphacephei.com | Sesle klip'i ilk açtığında Vosk konuşma tanıyıcıyı ve modelini indirme | Hiçbir kişisel bilgi; mikrofon sesi asla gönderilmez |
 | terraria.org | Terraria sunucusunu ilk kurduğunda resmi Terraria sunucu programını indirme | Hiçbir kişisel bilgi |
 | Spotify (accounts.spotify.com, api.spotify.com) | Yalnızca Müzik sayfasında Spotify'ı bağlarsan: giriş, çalma listelerin, beğendiklerin, arama ve çalma | Spotify girişin (bu bilgisayarda saklanan bir anahtar, asla şifren değil), aradıkların ve çaldıkların |
-| SOV sunucusu (Cloudflare) | Yalnızca Sosyal sayfasında bir ad seçersen: arkadaş listen, istekler, durumun ve oynadığın oyun, direkt ve grup mesajları ve paylaşmayı seçtiğin klipler | Seçtiğin ad, arkadaş kodu, bir giriş anahtarı, çevrimiçi durumu, seçtiğin durum (çevrimiçi, boşta, rahatsız etmeyin ya da görünmez) ve özel durumun, 10 dakikadır bilgisayardan uzakta olup olmadığın (boşta olarak gösterilir), oynadığın oyun ve her oyunu haftada ne kadar oynadığın (haftalık listede arkadaşlarına gösterilir), açtığın sunucunun adresi (arkadaşların katılabilsin diye). Oyununu ya da sunucularını paylaşmayı kapatabilirsin; o zaman arkadaşlarına gönderilmez ve saklanmaz; koyarsan profil fotoğrafın (yalnızca arkadaşlar görür, yüklemeden önce bilgisayarında çıplaklık için kontrol edilir, şikâyet eden arkadaşa artık gösterilmez, ancak birkaç eski arkadaş şikâyet ederse kaldırılır); direkt ve grup mesajların (yanıtlar, düzenlemeler ve sabitlemelerle), tepkilerin ve arkadaşlarınla satranç oyunların (mesajlar 180 gün saklanır); paylaşılan klipler (yalnızca seçtiğin arkadaşlara gider, 7 gün sonra silinir). Hesabını silmek hepsini birden kaldırır. |
+| SOV sunucusu (Cloudflare) | Yalnızca Sosyal sayfasında bir ad seçersen: arkadaş listen, istekler, durumun ve oynadığın oyun, direkt ve grup mesajları ve paylaşmayı seçtiğin klipler | Seçtiğin ad, arkadaş kodu, bir giriş anahtarı, çevrimiçi durumu, seçtiğin durum (çevrimiçi, boşta, rahatsız etmeyin ya da görünmez) ve özel durumun, 10 dakikadır bilgisayardan uzakta olup olmadığın (boşta olarak gösterilir), oynadığın oyun ve her oyunu haftada ne kadar oynadığın (haftalık listede arkadaşlarına gösterilir), açtığın sunucunun adresi (arkadaşların katılabilsin diye). Oyununu ya da sunucularını paylaşmayı kapatabilirsin; o zaman arkadaşlarına gönderilmez ve saklanmaz; koyarsan profil fotoğrafın (yalnızca arkadaşlar görür, yüklemeden önce bilgisayarında çıplaklık için kontrol edilir, şikâyet eden arkadaşa artık gösterilmez, ancak birkaç eski arkadaş şikâyet ederse kaldırılır); yazarsan "hakkımda" metnin ve seçtiğin banner (yalnızca arkadaşlar görür); direkt ve grup mesajların (yanıtlar, düzenlemeler ve sabitlemelerle), tepkilerin, arkadaşlarınla satranç oyunların ve oyun lobilerin (mesajlar 180 gün, lobiler 1 gün saklanır); paylaşılan klipler (yalnızca seçtiğin arkadaşlara gider, 7 gün sonra silinir). Hesabını silmek hepsini birden kaldırır. |
 | download.microsoft.com | Terraria sunucusunu ilk kurduğunda Microsoft XNA Framework 4.0'ı indirme (yalnızca sunucunun yanına açılır, sisteme kurulmaz) | Hiçbir kişisel bilgi |
 | e4mc | Arkadaşlarının girebilmesi için dünyana herkese açık bir adres (oyunda LAN'a açtığında) | Bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |
 | playit.gg (ve GitHub'daki sürümleri) | Ücretsiz playit hesabını bağlama, programı ve başlattığın sunucular için sabit, herkese açık bir adres | Bağlama isteği ve playit anahtarın; bağlanan oyuncuların oyun trafiği; adresi bilen herkes bağlanmayı deneyebilir |

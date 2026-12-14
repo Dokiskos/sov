@@ -322,7 +322,13 @@ export interface FriendMe {
   custom_status?: string | null;
   share_game?: boolean;
   share_server?: boolean;
+  bio?: string | null;
+  banner?: Banner | null;
 }
+/** Profile banner presets; none: the top game's art. */
+export const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"] as const;
+export type Banner = (typeof BANNERS)[number];
+export type Badge = "early" | "social" | "chess" | "player";
 export interface Friend { id: string; name: string; online?: boolean; status?: Status | "offline"; custom_status?: string | null; playing?: string | null; seen?: number | null; avatar?: string | null; hosting?: { game: "minecraft" | "terraria"; address: string; name: string } | null }
 export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
 export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
@@ -341,18 +347,19 @@ export const chatState = (scope: "d" | "g", chat: string) => invoke<{ reactions:
 export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
 export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
 export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
-export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
+export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; bio?: string | null; banner?: Banner | null; badges?: Badge[]; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
 export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
 export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
-export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess"; body: string; created: number; unread: number }
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess" | "lobby"; body: string; created: number; unread: number }
 export interface ChatMessage {
   id: number;
   mine: boolean;
-  kind: "text" | "clip" | "invite" | "chess";
+  kind: "text" | "clip" | "invite" | "chess" | "lobby";
   text: string | null;
   clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
   invite?: { game: "minecraft" | "terraria"; address: string; name: string } | null;
   chess?: string | null;
+  lobby?: string | null;
   /** group messages: who sent it */
   sender?: { id: string; name: string; avatar: string | null };
   created: number;
@@ -365,9 +372,16 @@ export interface ChatMessage {
 export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
 export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
 export const friendsDeleteAccount = () => invoke<void>("friends_delete_account");
-/** Only the given fields change; custom_status null clears it. */
-export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean }) =>
-  invoke<void>("friends_presence", { status: p.status, customStatus: p.custom_status === null ? "" : p.custom_status, shareGame: p.share_game, shareServer: p.share_server });
+/** Only the given fields change; null clears custom_status, bio or banner. */
+export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean; bio?: string | null; banner?: Banner | null }) =>
+  invoke<void>("friends_presence", {
+    status: p.status,
+    customStatus: p.custom_status === null ? "" : p.custom_status,
+    shareGame: p.share_game,
+    shareServer: p.share_server,
+    bio: p.bio === null ? "" : p.bio,
+    banner: p.banner === null ? "" : p.banner,
+  });
 export const friendsSetMuted = (ids: string[]) => invoke<void>("friends_set_muted", { ids });
 export const chatMessage = (action: "edit" | "delete" | "pin", scope: "d" | "g", chat: string, msg: number, text?: string) =>
   invoke<{ pinned?: boolean }>("chat_message", { action, scope, chat, msg, text });
@@ -376,6 +390,9 @@ export const chatSearch = (chat: string, group: boolean, query: string) =>
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
 export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
+export interface Lobby { id: string; game: string; status: "open" | "started" | "closed"; host: { id: string; name: string }; members: { id: string; name: string }[]; you_in: boolean; you_host: boolean; max: number }
+export const lobbyNew = (chat: string, group: boolean, game: string) => invoke<{ id: string }>("lobby_new", { scope: group ? "g" : "d", chat, game });
+export const lobbyAct = (id: string, action: "" | "join" | "leave" | "start" | "close") => invoke<Lobby>("lobby", { id, action });
 export const chessNew = (friend: string) => invoke<{ id: string }>("chess_new", { friend });
 export const chessGame = (id: string, action: "" | "accept" | "move" | "end", extra: { ply?: number; uci?: string; winner?: string | null; reason?: string } = {}) =>
   invoke<ChessOnline>("chess_game", { id, action, ...extra });
