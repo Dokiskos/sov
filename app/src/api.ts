@@ -343,7 +343,8 @@ export const clipShare = (path: string, to: string[], group?: string) => invoke<
 export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
 export interface Reaction { msg: number; emoji: string; count: number; mine: boolean; names: string[] }
 export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
-export const chatState = (scope: "d" | "g", chat: string) => invoke<{ reactions: Reaction[]; typing: string[] }>("chat_state", { scope, chat });
+export interface ChatExtra { reactions: Reaction[]; typing: string[]; /** a call going on in this chat */ call?: { id: string; members: number } | null }
+export const chatState = (scope: "d" | "g", chat: string) => invoke<ChatExtra>("chat_state", { scope, chat });
 export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
 export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
 export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
@@ -405,6 +406,14 @@ export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
 export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
 export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
   invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
+export interface CallView { id: string; group: string | null; host: { id: string; name: string }; members: { id: string; name: string; avatar: string | null }[]; ended: boolean }
+export const callStart = (chat: string, group: boolean) => invoke<void>("call_start", { scope: group ? "g" : "d", chat });
+export const callView = (id: string) => invoke<CallView>("call_api", { id, action: "" });
+export const callJoin = (id: string) => invoke<CallView>("call_api", { id, action: "join" });
+export const callLeave = (id: string) => invoke<void>("call_api", { id, action: "leave" });
+export const callPoll = (id: string) => invoke<{ members: CallView["members"]; signals: { from: string; data: string }[] }>("call_api", { id, action: "poll" });
+export const callSignal = (id: string, to: string, data: string) => invoke<void>("call_api", { id, action: "signal", to, data });
+export const callClose = (id: string, decline = false) => invoke<void>("call_close", { id, decline });
 export const overlayClose = () => invoke<void>("overlay_close");
 export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
@@ -477,6 +486,8 @@ export interface CreateReq {
   loader_version?: string;
   mrpack_path?: string;
   pack_project_id?: string;
+  /** the modpack version (absent: the newest) */
+  pack_version_id?: string;
   /** folder of a CurseForge app instance, from mcCfInstances */
   cf_instance?: string;
   optional_mods?: string[];
@@ -507,7 +518,13 @@ export const mcListPacks = (id: string) => invoke<PackEntry[]>("mc_list_packs", 
 export const mcAddPack = (id: string, kind: ContentKind, projectId: string, title: string) =>
   invoke<PackEntry[]>("mc_add_pack", { id, kind, projectId, title });
 export const mcRemovePack = (id: string, projectId: string) => invoke<PackEntry[]>("mc_remove_pack", { id, projectId });
-export const mcAddMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId });
+/** `versionId` absent: the newest, most stable version that runs on the profile. */
+export const mcAddMod = (id: string, projectId: string, versionId?: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId, versionId });
+export interface VersionChoice { id: string; name: string; version_number: string; version_type: string; game_versions: string[]; loaders: string[]; date_published: string; downloads: number }
+export interface ModDetail { project_id: string; title: string; icon_url: string | null; version_number: string; version_type: string }
+export const mcModVersions = (id: string, projectId: string) => invoke<VersionChoice[]>("mc_mod_versions", { id, projectId });
+export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
+export const mcPackVersions = (projectId: string) => invoke<VersionChoice[]>("mc_pack_versions", { projectId });
 export const mcToggleMod = (id: string, projectId: string, on: boolean) => invoke<ModEntry[]>("mc_toggle_mod", { id, projectId, on });
 export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_remove_mod", { id, projectId });
 export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });

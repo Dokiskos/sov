@@ -19,6 +19,10 @@ const MAX_BIO = 190;
 const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"]; // none: the top game's art
 const EARLY_UNTIL = 1798761600; // 2027-01-01: the "early" badge
 const LOBBY_MAX = 10;
+const CALL_MAX = 5; // everyone connects to everyone: more costs each PC too much upload
+const CALL_STALE = 20; // seconds without a poll before a caller counts as gone
+const RING = 45; // seconds a new call rings
+const MAX_SIGNAL = 20000;
 const TYPING = 6; // seconds "is typing" lasts after the last key
 /** Weeks counted from a Monday (1970-01-05), so a week runs Monday to Sunday (UTC). */
 export const weekOf = (t) => Math.floor((t - 4 * DAY) / (7 * DAY));
@@ -60,6 +64,21 @@ async function me(req, env) {
   if (!m) return null;
   const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(m[1]).first();
   return u && u.token_hash === (await sha256(m[2])) ? u : null;
+}
+
+// a call's chat: a group's id, or for a DM both ids joined (a < b)
+const callChat = (scope, me, chat) => (scope === "d" ? pair(me, chat).join("") : chat);
+
+/** Calls in my chats that I'm not in yet, started in the last RING seconds. */
+async function ringing(env, me) {
+  const rows = await env.DB.prepare(
+    `SELECT c.id, c.scope, c.chat, c.host, u.name AS host_name, g.name AS grp_name FROM calls c JOIN users u ON u.id = c.host LEFT JOIN groups g ON c.scope = 'g' AND g.id = c.chat
+     WHERE c.ended IS NULL AND c.created > ?2 AND c.host != ?1 AND NOT EXISTS (SELECT 1 FROM call_members m WHERE m.call = c.id AND m.user = ?1)
+       AND EXISTS (SELECT 1 FROM call_members m WHERE m.call = c.id AND m.seen > ?3)
+       AND ((c.scope = 'd' AND (substr(c.chat, 1, 16) = ?1 OR substr(c.chat, 17, 16) = ?1)) OR (c.scope = 'g' AND EXISTS (SELECT 1 FROM group_members gm WHERE gm.grp = c.chat AND gm.user = ?1)))`,
+  ).bind(me, now() - RING, now() - CALL_STALE).all();
+  // for a DM the chat is the caller; for a group, the group
+  return rows.results.map((r) => ({ id: r.id, from: r.host_name, chat: r.scope === "d" ? r.host : r.chat, group: r.grp_name ?? null }));
 }
 
 async function areFriends(env, x, y) {
@@ -209,6 +228,9 @@ export default {
         q("DELETE FROM chess WHERE white = ? OR black = ?", u.id, u.id),
         q("DELETE FROM lobby_members WHERE user = ? OR lobby IN (SELECT id FROM lobbies WHERE host = ?)", u.id, u.id),
         q("DELETE FROM lobbies WHERE host = ?", u.id),
+        q("DELETE FROM call_signals WHERE sender = ? OR recipient = ?", u.id, u.id),
+        q("DELETE FROM call_members WHERE user = ?", u.id),
+        q("UPDATE calls SET ended = ? WHERE host = ? AND ended IS NULL", now(), u.id),
         q("DELETE FROM reports WHERE reporter = ? OR target = ?", u.id, u.id),
         q("DELETE FROM friends WHERE a = ? OR b = ?", u.id, u.id),
         q("DELETE FROM users WHERE id = ?", u.id),
@@ -279,7 +301,7 @@ export default {
          WHERE x.sender != ?1 AND x.id > mm.last_read AND x.created > ?2 ORDER BY x.id DESC LIMIT 3`,
       ).bind(u.id, t0).all();
       const latest = [...dm.results, ...gm.results].sort((x, y) => y.created - x.created).slice(0, 3);
-      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, dnd: u.status === "dnd", latest });
+      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, dnd: u.status === "dnd", latest, ringing: u.status === "dnd" ? [] : await ringing(env, u.id) });
     }
 
     if (method === "GET" && path === "/friends") {
@@ -542,7 +564,10 @@ export default {
         scope === "d"
           ? await env.DB.prepare("SELECT us.name FROM typing t JOIN users us ON us.id = t.user WHERE t.user = ? AND t.chat = ? AND t.at > ?").bind(chat, `d:${u.id}`, now() - TYPING).all()
           : await env.DB.prepare("SELECT us.name FROM typing t JOIN users us ON us.id = t.user WHERE t.chat = ? AND t.user != ? AND t.at > ?").bind(`g:${chat}`, u.id, now() - TYPING).all();
-      return json({ reactions: Object.values(grouped), typing: ty.results.map((r) => r.name) });
+      const call = await env.DB.prepare(
+        `SELECT c.id, (SELECT COUNT(*) FROM call_members m WHERE m.call = c.id AND m.seen > ?3) AS n FROM calls c WHERE c.scope = ?1 AND c.chat = ?2 AND c.ended IS NULL ORDER BY c.created DESC LIMIT 1`,
+      ).bind(scope, callChat(scope, u.id, chat), now() - CALL_STALE).first();
+      return json({ reactions: Object.values(grouped), typing: ty.results.map((r) => r.name), call: call?.n ? { id: call.id, members: call.n } : null });
     }
 
     // ---- play time: this week's board among friends, and a friend's profile ----
@@ -756,6 +781,72 @@ export default {
       return json(await view());
     }
 
+    // ---- voice calls: the server only relays the setup (offers, answers, network candidates) ----
+    if (path === "/call" && method === "POST") {
+      const { scope, chat } = await body(req);
+      if (!(await chatOk(scope, String(chat)))) return fail("Unknown chat");
+      const key = callChat(scope, u.id, String(chat));
+      // one call per chat: a live one is joined instead
+      const live = await env.DB.prepare(
+        "SELECT c.id FROM calls c WHERE c.scope = ? AND c.chat = ? AND c.ended IS NULL AND EXISTS (SELECT 1 FROM call_members m WHERE m.call = c.id AND m.seen > ?)",
+      ).bind(scope, key, now() - CALL_STALE).first();
+      if (live) return json({ id: live.id });
+      const id = rand(8);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE calls SET ended = ? WHERE scope = ? AND chat = ? AND ended IS NULL").bind(now(), scope, key),
+        env.DB.prepare("INSERT INTO calls (id, scope, chat, host, created) VALUES (?, ?, ?, ?, ?)").bind(id, scope, key, u.id, now()),
+      ]);
+      return json({ id });
+    }
+    const cl = /^\/call\/([0-9a-f]{16})(\/(join|leave|poll|signal))?$/.exec(path);
+    if (cl) {
+      const c = await env.DB.prepare("SELECT * FROM calls WHERE id = ?").bind(cl[1]).first();
+      const inChat =
+        c && (c.scope === "d" ? (c.chat.slice(0, 16) === u.id || c.chat.slice(16) === u.id) && (await areFriends(env, c.chat.slice(0, 16), c.chat.slice(16))) : await member(env, c.chat, u.id));
+      if (!inChat) return fail("No such call", 404);
+      const members = async () =>
+        (await env.DB.prepare("SELECT us.id, us.name, us.avatar FROM call_members m JOIN users us ON us.id = m.user WHERE m.call = ? AND m.seen > ? ORDER BY m.rowid").bind(c.id, now() - CALL_STALE).all()).results;
+      const view = async () => {
+        const who = c.scope === "g" ? (await env.DB.prepare("SELECT name FROM groups WHERE id = ?").bind(c.chat).first())?.name : null;
+        const host = (await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(c.host).first())?.name ?? "?";
+        return { id: c.id, group: who ?? null, host: { id: c.host, name: host }, members: await members(), ended: !!c.ended };
+      };
+      if (!cl[3] && method === "GET") return json(await view());
+      if (method !== "POST") return fail("Not found", 404);
+      if (cl[3] === "join") {
+        if (c.ended) return fail("This call has ended");
+        const ms = await members();
+        if (!ms.some((m) => m.id === u.id) && ms.length >= CALL_MAX) return fail(`Calls are for up to ${CALL_MAX} people`);
+        // a fresh join: what was left for me from before is stale
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO call_members (call, user, seen) VALUES (?, ?, ?) ON CONFLICT (call, user) DO UPDATE SET seen = excluded.seen").bind(c.id, u.id, now()),
+          env.DB.prepare("DELETE FROM call_signals WHERE call = ? AND (recipient = ? OR sender = ?)").bind(c.id, u.id, u.id),
+        ]);
+        return json(await view());
+      }
+      if (cl[3] === "leave") {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM call_members WHERE call = ? AND user = ?").bind(c.id, u.id),
+          env.DB.prepare("DELETE FROM call_signals WHERE call = ? AND (recipient = ? OR sender = ?)").bind(c.id, u.id, u.id),
+        ]);
+        if (!(await members()).length) await env.DB.prepare("UPDATE calls SET ended = ? WHERE id = ? AND ended IS NULL").bind(now(), c.id).run();
+        return json({ ok: true });
+      }
+      if (cl[3] === "signal") {
+        const { to, data } = await body(req);
+        if (typeof data !== "string" || !data || data.length > MAX_SIGNAL) return fail("Invalid signal");
+        if (!(await members()).some((m) => m.id === to) || to === u.id) return fail("They're not in the call", 409);
+        await env.DB.prepare("INSERT INTO call_signals (call, sender, recipient, body, created) VALUES (?, ?, ?, ?, ?)").bind(c.id, u.id, to, data, now()).run();
+        return json({ ok: true });
+      }
+      // poll: I'm still here; who is, and what was sent to me (each signal is handed out once)
+      const mine = await env.DB.prepare("UPDATE call_members SET seen = ? WHERE call = ? AND user = ?").bind(now(), c.id, u.id).run();
+      if (!mine.meta.changes) return fail("You're not in this call", 409);
+      const sig = await env.DB.prepare("SELECT id, sender, body FROM call_signals WHERE call = ? AND recipient = ? ORDER BY id").bind(c.id, u.id).all();
+      if (sig.results.length) await env.DB.prepare("DELETE FROM call_signals WHERE call = ? AND recipient = ? AND id <= ?").bind(c.id, u.id, sig.results.at(-1).id).run();
+      return json({ members: await members(), signals: sig.results.map((r) => ({ from: r.sender, data: r.body })) });
+    }
+
     // clips shared with me (and the ones I sent), newest first
     if (method === "GET" && path === "/inbox") {
       const got = await env.DB.prepare(
@@ -776,6 +867,9 @@ export default {
     await env.DB.prepare("DELETE FROM group_messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     await env.DB.prepare("DELETE FROM typing WHERE at < ?").bind(now() - DAY).run();
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM call_signals WHERE created < ?").bind(now() - DAY),
+      env.DB.prepare("DELETE FROM call_members WHERE call IN (SELECT id FROM calls WHERE created < ?)").bind(now() - DAY),
+      env.DB.prepare("DELETE FROM calls WHERE created < ?").bind(now() - DAY),
       env.DB.prepare("DELETE FROM lobby_members WHERE lobby IN (SELECT id FROM lobbies WHERE created < ?)").bind(now() - DAY),
       env.DB.prepare("DELETE FROM lobbies WHERE created < ?").bind(now() - DAY),
     ]);

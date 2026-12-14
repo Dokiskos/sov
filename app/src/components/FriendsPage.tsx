@@ -50,12 +50,13 @@ import {
   type Invite,
   type BoardRow,
   type FriendProfile,
-  type Reaction,
   type SharedClip,
   type Status,
   type Badge,
   type Banner,
   type Lobby,
+  type ChatExtra,
+  callStart,
   BANNERS,
   launchGame,
   lobbyAct,
@@ -842,7 +843,7 @@ export function Chat({ me, target, nick, games, friends, notify, muted, onMute, 
   const [clips, setClips] = useState<ClipFile[]>([]);
   const [hosting, setHosting] = useState<Invite | null>(null);
   const [sending, setSending] = useState(false);
-  const [extra, setExtra] = useState<{ reactions: Reaction[]; typing: string[] }>({ reactions: [], typing: [] });
+  const [extra, setExtra] = useState<ChatExtra>({ reactions: [], typing: [] });
   const scope = isGroup ? "g" : "d";
   const lastTyped = useRef(0);
   // the emoji picker: for the message box ("box") or to react to a message (its id)
@@ -1013,6 +1014,14 @@ export function Chat({ me, target, nick, games, friends, notify, muted, onMute, 
             ? t("{n} members", { n: target.group.members.length })
             : `${title !== target.friend.name ? `@${target.friend.name} · ` : ""}${statusLine(target.friend)}`}
         </small>
+        <button
+          className={`dc-ico dc-call-btn${extra.call ? " live" : ""}`}
+          aria-label={extra.call ? t("Join the call") : t("Start a voice call")}
+          title={extra.call ? t("Join the call ({n} in it)", { n: extra.call.members }) : t("Start a voice call")}
+          onClick={() => callStart(tid, isGroup).catch((e) => notify(t(String(e))))}
+        >
+          📞
+        </button>
         <button className={`dc-ico dc-search-btn${searching ? " on" : ""}`} aria-label={t("Search messages")} title={t("Search messages")} onClick={() => setSearching(!searching)}>
           🔍
         </button>

@@ -356,3 +356,46 @@ test("bio, banner and badges on the profile; game lobbies in a chat", async () =
   assert.equal((await call("/me", { auth: a, method: "DELETE" })).status, 200);
   assert.equal((await call(`/lobby/${gl.id}`, { auth: b })).status, 404);
 });
+
+test("voice calls: ringing, joining, relaying setup between the two, hanging up", async () => {
+  const reg = async (p) => (await call("/register", { method: "POST", body: { name: name(p) } })).data;
+  const [a, b, c] = [await reg("ring"), await reg("pick"), await reg("nosy")];
+  await call("/friends/request", { auth: a, method: "POST", body: { who: b.code } });
+  await call("/friends/accept", { auth: b, method: "POST", body: { id: a.id } });
+  const ring = async (who) => (await call("/heartbeat", { auth: who, method: "POST", body: {} })).data.ringing;
+
+  assert.equal((await call("/call", { auth: a, method: "POST", body: { scope: "d", chat: c.id } })).status, 400, "only friends");
+  const { id } = (await call("/call", { auth: a, method: "POST", body: { scope: "d", chat: b.id } })).data;
+  assert.deepEqual(await ring(b), [], "nobody is in it yet");
+  await call(`/call/${id}/join`, { auth: a, method: "POST" });
+  assert.deepEqual(await ring(b), [{ id, from: a.name, chat: a.id, group: null }]);
+  assert.deepEqual(await ring(a), [], "not my own call");
+  assert.equal((await call(`/call/${id}`, { auth: c })).status, 404, "strangers can't see it");
+  assert.equal((await call(`/call/${id}/join`, { auth: c, method: "POST" })).status, 404);
+  assert.equal((await call("/call", { auth: b, method: "POST", body: { scope: "d", chat: a.id } })).data.id, id, "one call per chat");
+  assert.deepEqual((await call(`/chat-state?scope=d&chat=${a.id}`, { auth: b })).data.call, { id, members: 1 });
+
+  // do not disturb: no ringing
+  await call("/presence", { auth: b, method: "POST", body: { status: "dnd" } });
+  assert.deepEqual(await ring(b), []);
+  await call("/presence", { auth: b, method: "POST", body: { status: "online" } });
+
+  const joined = (await call(`/call/${id}/join`, { auth: b, method: "POST" })).data;
+  assert.deepEqual(joined.members.map((m) => m.id), [a.id, b.id]);
+  assert.deepEqual(await ring(b), [], "answered");
+  assert.equal((await call(`/call/${id}/signal`, { auth: b, method: "POST", body: { to: c.id, data: "x" } })).status, 409, "only to someone in the call");
+  await call(`/call/${id}/signal`, { auth: b, method: "POST", body: { to: a.id, data: '{"sdp":1}' } });
+  await call(`/call/${id}/signal`, { auth: b, method: "POST", body: { to: a.id, data: '{"ice":2}' } });
+  let p = (await call(`/call/${id}/poll`, { auth: a, method: "POST" })).data;
+  assert.deepEqual(p.signals, [{ from: b.id, data: '{"sdp":1}' }, { from: b.id, data: '{"ice":2}' }]);
+  p = (await call(`/call/${id}/poll`, { auth: a, method: "POST" })).data;
+  assert.deepEqual(p.signals, [], "each signal once");
+  assert.equal(p.members.length, 2);
+
+  await call(`/call/${id}/leave`, { auth: b, method: "POST" });
+  assert.equal((await call(`/call/${id}/poll`, { auth: b, method: "POST" })).status, 409);
+  await call(`/call/${id}/leave`, { auth: a, method: "POST" });
+  assert.equal((await call(`/call/${id}`, { auth: a })).data.ended, true, "the last one out ends it");
+  assert.equal((await call(`/call/${id}/join`, { auth: a, method: "POST" })).status, 400);
+  assert.equal((await call(`/chat-state?scope=d&chat=${a.id}`, { auth: b })).data.call, null);
+});

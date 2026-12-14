@@ -35,6 +35,10 @@ static HOSTING: Mutex<Option<Value>> = Mutex::new(None);
 static STATUS: Mutex<String> = Mutex::new(String::new());
 /// Chats (a friend's or a group's id) whose messages make no toast.
 static MUTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// The call this PC is in (left when its window goes), and calls turned down here.
+static IN_CALL: Mutex<Option<String>> = Mutex::new(None);
+static DECLINED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const CALL_WINDOW: &str = "sov-call";
 const STATUSES: [&str; 4] = ["online", "idle", "dnd", "invisible"];
 /// No mouse or keys for this long: shown to friends as idle.
 const AWAY_AFTER: u64 = 10 * 60;
@@ -379,6 +383,11 @@ pub fn heartbeat(app: AppHandle) {
                                 if v["dnd"] != true { notify_message(&app, m); }
                             }
                         }
+                        if v["dnd"] != true {
+                            for r in v["ringing"].as_array().into_iter().flatten() {
+                                ring(&app, r);
+                            }
+                        }
                         let _ = app.emit("friends-news", v);
                     }
                     Err(e) => log::debug!("friends: {e}"),
@@ -386,6 +395,113 @@ pub fn heartbeat(app: AppHandle) {
             }
             std::thread::sleep(Duration::from_secs(15));
         }
+    });
+}
+
+// ---- voice calls: their own window, so a call goes on when the main window closes for a game ----
+
+/// A friend calls: the call window opens ringing (not in a muted chat, a call turned down, or while in one).
+fn ring(app: &AppHandle, r: &Value) {
+    let (Some(id), Some(chat)) = (r["id"].as_str(), r["chat"].as_str()) else { return };
+    let muted = MUTED.lock().is_ok_and(|l| l.iter().any(|x| x == chat));
+    let declined = DECLINED.lock().is_ok_and(|l| l.iter().any(|x| x == id));
+    if muted || declined || !valid_id(id, 16) || app.get_webview_window(CALL_WINDOW).is_some() {
+        return;
+    }
+    open_call_window(app, id, true);
+}
+
+fn open_call_window(app: &AppHandle, id: &str, ringing: bool) {
+    if let Some(w) = app.get_webview_window(CALL_WINDOW) {
+        let _ = w.set_focus();
+        return;
+    }
+    let url = format!("index.html#call={id}{}", if ringing { "&ring" } else { "" });
+    let built = tauri::WebviewWindowBuilder::new(app, CALL_WINDOW, tauri::WebviewUrl::App(url.into()))
+        .title("SOV call")
+        .inner_size(380.0, 520.0)
+        .min_inner_size(320.0, 360.0)
+        .always_on_top(ringing)
+        .focused(!ringing)
+        .build();
+    let w = match built {
+        Ok(w) => w,
+        Err(e) => return log::warn!("call: no window: {e}"),
+    };
+    let handle = app.clone();
+    w.on_window_event(move |e| match e {
+        // the main window may be gone for a game: closing this last one must not quit SOV
+        tauri::WindowEvent::CloseRequested { .. } if handle.get_webview_window("main").is_none() => {
+            crate::commands::HIDDEN.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        // closing the window hangs up
+        tauri::WindowEvent::Destroyed => {
+            if let Some(id) = IN_CALL.lock().ok().and_then(|mut c| c.take()) {
+                let app = handle.clone();
+                std::thread::spawn(move || call(&app, reqwest::Method::POST, &format!("/call/{id}/leave"), None));
+            }
+        }
+        _ => {}
+    });
+}
+
+/// Starts (or joins the live) call in a chat (`scope` "d": chat = a friend, "g": a group), in its window.
+#[tauri::command]
+pub async fn call_start(scope: String, chat: String, app: AppHandle) -> Result<(), String> {
+    chat_ok(&scope, &chat)?;
+    if app.get_webview_window(CALL_WINDOW).is_some() {
+        return Err("You're already in a call".into());
+    }
+    let v = off({
+        let app = app.clone();
+        move || call(&app, reqwest::Method::POST, "/call", Some(json!({ "scope": scope, "chat": chat })))
+    })
+    .await?;
+    let id = v["id"].as_str().filter(|i| valid_id(i, 16)).ok_or("SOV's server failed")?.to_string();
+    std::thread::spawn(move || open_call_window(&app, &id, false));
+    Ok(())
+}
+
+/// For the call window: `action` "" (read), "join", "leave", "poll" or "signal" (to, data).
+#[tauri::command]
+pub async fn call_api(id: String, action: String, to: Option<String>, data: Option<String>, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("No such call".into());
+    }
+    off(move || {
+        let r = match action.as_str() {
+            "" => call(&app, reqwest::Method::GET, &format!("/call/{id}"), None),
+            "join" | "leave" | "poll" => call(&app, reqwest::Method::POST, &format!("/call/{id}/{action}"), None),
+            "signal" => call(&app, reqwest::Method::POST, &format!("/call/{id}/signal"), Some(json!({ "to": to, "data": data }))),
+            _ => return Err("Unknown action".into()),
+        }?;
+        if let Ok(mut c) = IN_CALL.lock() {
+            match action.as_str() {
+                "join" => *c = Some(id),
+                "leave" => *c = None,
+                _ => {}
+            }
+        }
+        Ok(r)
+    })
+    .await
+}
+
+/// Closes the call window; `decline`: a ringing call that should not ring here again.
+#[tauri::command]
+pub fn call_close(id: String, decline: bool, app: AppHandle) {
+    if decline {
+        if let Ok(mut d) = DECLINED.lock() {
+            d.push(id);
+        }
+    }
+    std::thread::spawn(move || {
+        let Some(w) = app.get_webview_window(CALL_WINDOW) else { return };
+        // the main window may be gone for a game: closing the last window must not quit SOV
+        if app.get_webview_window("main").is_none() {
+            crate::commands::HIDDEN.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _ = w.destroy();
     });
 }
 

@@ -1,0 +1,27 @@
+/* the voice call window */
+.dc.call-win { display: flex; flex-direction: column; height: 100%; margin: 0; border-radius: 0; animation: none; color: var(--ink); }
+.call-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.call-center b { font-size: 18px; }
+.call-center p { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.call-pulse { font-size: 44px; animation: call-pulse 1s ease-in-out infinite alternate; }
+@keyframes call-pulse { to { transform: scale(1.15) rotate(-12deg); } }
+.call-head { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: var(--dc-side); border-bottom: 1px solid var(--dc-line); }
+.call-head small { color: var(--ink-mute); }
+.call-head .call-err { color: #f87171; }
+.call-videos { display: grid; gap: 6px; padding: 8px; background: #000; }
+.call-videos video { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 6px; }
+.call-people { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.call-people li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.call-people li span { display: flex; flex-direction: column; }
+.call-people li small { font-size: 12px; color: var(--ink-mute); }
+.call-people li.failed small { color: #f87171; }
+.call-sharing { padding: 0 16px 6px; color: var(--brand); }
+.call-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 12px; }
+footer.call-btns { border-top: 1px solid var(--dc-line); background: var(--dc-side); }
+.call-btn { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--ink); font-weight: 600; font-size: 13px; }
+.call-btn.on { background: var(--brand); color: var(--brand-ink); }
+.call-btn.ok { background: #16a34a; color: #fff; }
+.call-btn.end { background: #dc2626; color: #fff; }
+.call-btn:disabled { opacity: 0.5; }
+.dc-call-btn.live { background: #16a34a; }
+@media (prefers-reduced-motion: reduce) { .call-pulse { animation: none; } }
