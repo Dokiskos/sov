@@ -33,6 +33,13 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.1.1",
+    steps: [
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft profiles", body: "Choose Microsoft or offline play. Save servers, join friends and use the new Modrinth catalog to manage your mods." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Check and share", body: "Check mods for updates and conflicts. Export a profile as a .mrpack file from Settings." },
+    ],
+  },
+  {
     version: "2.1.0",
     steps: [
       { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Give friends nicknames, search a chat, send GIFs, and add an About me and a banner to your profile. Profiles now show badges." },
