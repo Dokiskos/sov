@@ -1,6 +1,6 @@
 # SOV — Privacy Policy
 
-Effective: December 15, 2026 · Version 2.2
+Effective: December 14, 2026 · Version 2.2
 
 SOV ("Sovereign") is a free game launcher for Windows. This page explains what information Sovereign uses and what it connects to.
 
@@ -76,7 +76,7 @@ Questions: https://github.com/Dokiskos/sov/issues
 
 # SOV — Gizlilik Politikası (Türkçe)
 
-Yürürlük tarihi: 15 Aralık 2026 · Sürüm 2.2
+Yürürlük tarihi: 14 Aralık 2026 · Sürüm 2.2
 
 SOV ("Sovereign"), Windows için ücretsiz bir oyun başlatıcısıdır. Bu metin Sovereign'in hangi bilgileri kullandığını ve nereye bağlandığını anlatır.
 
