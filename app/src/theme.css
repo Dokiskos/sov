@@ -1031,8 +1031,8 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .clipv-scrub::-webkit-slider-thumb, .clipv-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 35%, transparent); }
 .clipv-count { margin: 0; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
 
-/* Settings: themes as a compact strip of swatches, so the settings below are a short scroll away;
-   on a wide window the cards sit in two columns. */
+/* Keep preferences in one vertical flow even when the window is wide. */
+.preferences > :is(h1, .set-card) { max-width: 960px; margin-inline: auto; }
 .themes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .theme-opt { padding: 6px 6px 7px; border-radius: 10px; }
 .theme-swatch { height: 34px; margin-bottom: 5px; }
@@ -1040,10 +1040,12 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .theme-swatch b { left: 7px; top: 7px; height: 10px; }
 .theme-name { font-size: 12px; }
 @media (min-width: 1180px) {
-  .settings:not(.chess):not(.minigames):not(.clips) { columns: 2 520px; column-gap: 16px; }
-  .settings:not(.chess):not(.minigames):not(.clips) > h1 { column-span: all; }
-  .settings:not(.chess):not(.minigames):not(.clips) > .set-card { max-width: none; break-inside: avoid; }
-  .settings:not(.chess):not(.minigames):not(.clips) > .set-card:first-of-type { column-span: all; }
+  .settings:not(.chess, .minigames, .clips, .preferences) {
+    columns: 2 520px;
+    column-gap: 16px;
+    > h1, > .set-card:first-of-type { column-span: all; }
+    > .set-card { max-width: none; break-inside: avoid; }
+  }
 }
 
 /* SOV, by Sovereign */

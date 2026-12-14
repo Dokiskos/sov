@@ -255,7 +255,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   }
 
   return (
-    <section className="settings">
+    <section className="settings preferences">
       <h1>{t("Settings")}</h1>
 
       <section className="set-card">
