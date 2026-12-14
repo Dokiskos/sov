@@ -30,6 +30,10 @@ export function t(en: string, vars?: Record<string, string | number>): string {
 }
 
 const TR: Record<string, string> = {
+  "Allow offline profiles": "Çevrimdışı profillere izin ver",
+  "Standalone Vanilla servers cannot install a login plugin. Use Paper or Fabric.": "Bağımsız Vanilla sunucularına giriş eklentisi kurulamaz. Paper veya Fabric kullan.",
+  "SOV installs a compatible login plugin on startup. Use a separate server password.": "SOV, sunucuyu başlatırken uyumlu bir giriş eklentisi kurar. Sunucu için ayrı bir parola kullan.",
+  "Only players signed in with Microsoft can join.": "Yalnızca Microsoft hesabıyla oturum açan oyuncular katılabilir.",
   "Choose a 64 × 64 PNG skin under 1 MB": "1 MB’tan küçük, 64 × 64 boyutunda bir PNG görünüm dosyası seç",
   "Replace the local skin for {name}? SOV installs OfflineSkins and its required mods from Modrinth if needed.": "{name} için yerel görünüm değiştirilsin mi? SOV gerekirse OfflineSkins modunu ve bağımlılıklarını Modrinth’ten kurar.",
   "Skin saved. Restart the game to see it.": "Görünüm kaydedildi. Görmek için oyunu yeniden başlat.",
@@ -718,7 +722,6 @@ const TR: Record<string, string> = {
   "Allow flight": "Uçmaya izin ver",
   "Nether": "Nether",
   "Command blocks": "Komut blokları",
-  "Players without an account (adds a login plugin)": "Hesabı olmayanlar da girebilir (giriş eklentisi eklenir)",
   "Seed (new worlds)": "Tohum (yeni dünyalar)",
   "No login plugin for this Minecraft version, so players without an account can't be let in": "Bu Minecraft sürümü için giriş eklentisi yok, bu yüzden hesabı olmayanlar alınamaz",
   "Server RAM": "Sunucu RAM'i",

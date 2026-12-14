@@ -128,7 +128,7 @@ function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode })
             <button className="btn mc-danger" onClick={() => remove(server)}>{t("Delete")}</button>
           </header>
           {tab === "server" ? (
-            <ServerPanel key={server.id} id={server.id} notify={notify} />
+            <ServerPanel key={server.id} id={server.id} standaloneVanilla={server.kind === "vanilla"} notify={notify} />
           ) : (
             <ServerContentPanel key={server.id} server={server} notify={notify} />
           )}

@@ -239,6 +239,10 @@ details.mc-field summary { display: list-item; cursor: pointer; }
 .mc-thumb .mc-origin svg { height: 62%; filter: none; }
 .mc-origin-curseforge { --origin: #f16436; }
 .mc-origin-modrinth { --origin: #1bd96a; }
+.mc-server-access.toggle { gap: 14px; padding: 12px 14px; margin: 6px 0; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; }
+.mc-server-access:has(:checked) { border-color: var(--brand); }
+.mc-server-access small { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-mute); line-height: 1.4; }
+.mc-server-access input { flex: none; }
 .mc-server-more { display: flex; flex-direction: column; gap: 4px; }
 .mc-num { width: 84px; }
 .mc-server-local { border-color: var(--line); }

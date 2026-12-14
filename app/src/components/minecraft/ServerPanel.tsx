@@ -8,7 +8,7 @@ const DIFFICULTY: Record<string, string> = { peaceful: "Peaceful", easy: "Easy",
 const GAMEMODE: Record<string, string> = { survival: "Survival", creative: "Creative", adventure: "Adventure" };
 
 type NumKey = "max_players" | "view_distance" | "simulation_distance" | "spawn_protection";
-type FlagKey = "hardcore" | "allow_flight" | "whitelist" | "allow_nether" | "command_blocks" | "cracked";
+type FlagKey = "hardcore" | "allow_flight" | "whitelist" | "allow_nether" | "command_blocks";
 const NUMBERS: [NumKey, string, number, number][] = [
   ["max_players", "Max players", 1, 200],
   ["view_distance", "View distance", 2, 32],
@@ -21,20 +21,19 @@ const SWITCHES: [FlagKey, string][] = [
   ["allow_flight", "Allow flight"],
   ["allow_nether", "Nether"],
   ["command_blocks", "Command blocks"],
-  ["cracked", "Players without an account (adds a login plugin)"],
 ];
 
 interface Props {
   /** a profile's id, or a server of its own ("srv…") */
   id: string;
-  /** this server can run (profiles: Fabric and vanilla only) */
+  standaloneVanilla?: boolean;
   /** a profile whose single-player worlds can be played on the server */
   worldsOf?: string;
   notify: Notify;
 }
 
 /** Runs a server on this PC (a profile's, or one of its own); friends join with the address. */
-export function ServerPanel({ id, worldsOf, notify }: Props) {
+export function ServerPanel({ id, worldsOf, standaloneVanilla, notify }: Props) {
   const [v, setV] = useState<ServerView | null>(null);
   const [accept, setAccept] = useState(false);
   const [cmd, setCmd] = useState("");
@@ -176,6 +175,19 @@ export function ServerPanel({ id, worldsOf, notify }: Props) {
           <label className="toggle">
             <span>PvP</span>
             <input type="checkbox" role="switch" className="switch" checked={form.pvp} onChange={(e) => setForm({ ...form, pvp: e.target.checked })} />
+          </label>
+          <label className="toggle mc-server-access">
+            <span>
+              <strong>{t("Allow offline profiles")}</strong>
+              <small>{standaloneVanilla
+                ? t("Standalone Vanilla servers cannot install a login plugin. Use Paper or Fabric.")
+                : form.cracked
+                  ? t("SOV installs a compatible login plugin on startup. Use a separate server password.")
+                  : t("Only players signed in with Microsoft can join.")}</small>
+            </span>
+            <input type="checkbox" role="switch" className="switch" aria-label={t("Allow offline profiles")}
+              checked={form.cracked} disabled={standaloneVanilla && !form.cracked}
+              onChange={(e) => setForm({ ...form, cracked: e.target.checked })} />
           </label>
           <details className="mc-field mc-server-more">
             <summary className="field-label">{t("More settings")}</summary>
