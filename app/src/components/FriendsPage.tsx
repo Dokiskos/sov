@@ -143,7 +143,7 @@ export function statusLine(f: Friend): string {
   return t(STATUS_LABEL[f.status ?? "online"]);
 }
 
-function Avatar({ name, online, status, size = 36, id, pic }: { name: string; online?: boolean; status?: Status | "offline"; size?: number; id?: string; pic?: string | null }) {
+export function Avatar({ name, online, status, size = 36, id, pic }: { name: string; online?: boolean; status?: Status | "offline"; size?: number; id?: string; pic?: string | null }) {
   const st = status ?? (online === undefined ? undefined : online ? "online" : "offline");
   const c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
   const [url, setUrl] = useState<string | null>(null);
@@ -269,8 +269,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
 
   const friends = v?.friends ?? [];
   const byId = new Map(friends.map((f) => [f.id, f]));
-  // conversations first (newest), then friends without one yet
-  const dms = [...chats.filter((c) => byId.has(c.friend)).map((c) => ({ f: byId.get(c.friend)!, c })), ...friends.filter((f) => !chats.some((c) => c.friend === f.id)).map((f) => ({ f, c: null as ChatSummary | null }))];
+  const dms = dmRows(friends, chats);
   const friend = open ? byId.get(open) ?? null : null;
   const group = open ? groups.find((g) => g.id === open) ?? null : null;
   const target = friend ? { kind: "dm" as const, friend } : group ? { kind: "group" as const, group } : null;
@@ -284,7 +283,6 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
       notify(t(String(e)));
     }
   }
-  const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.kind === "lobby" ? `🎮 ${t("Game lobby")}` : plain(c.body));
 
   return (
     <section className={`dc theme-${theme}`}>
@@ -300,33 +298,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
             +
           </button>
         </h3>
-        <ul className="dc-dm-list">
-          {groups.map((g) => (
-            <li key={g.id}>
-              <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}${muted.includes(g.id) ? " muted" : ""}`} onClick={() => setOpen(g.id)}>
-                <span className="dc-group-ico" aria-hidden>#</span>
-                <span className="dc-who">
-                  <b>{g.name}</b>
-                  <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? plain(g.last.body) : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : g.last.kind === "lobby" ? `🎮 ${t("Game lobby")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
-                </span>
-                {!!g.unread && <i className="dc-badge">{g.unread}</i>}
-              </button>
-            </li>
-          ))}
-          {dms.map(({ f, c }) => (
-            <li key={f.id}>
-              <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}${muted.includes(f.id) ? " muted" : ""}`} onClick={() => setOpen(f.id)}>
-                <Avatar name={f.name} online={f.online} status={f.status} size={34} id={f.id} pic={f.avatar} />
-                <span className="dc-who">
-                  <b title={nicks[f.id] ? f.name : undefined}>{nick(f)}</b>
-                  <small>{c ? (c.mine ? `${t("You")}: ` : "") + preview(c) : statusLine(f)}</small>
-                </span>
-                {!!c?.unread && <i className="dc-badge">{c.unread}</i>}
-              </button>
-            </li>
-          ))}
-          {v && !friends.length && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
-        </ul>
+        <DmList groups={groups} dms={dms} open={open} muted={muted} nick={nick} onOpen={setOpen} empty={!!v && !friends.length} />
         <div className="dc-me">
           <button className="dc-me-pic" aria-label={t("Profile picture")} title={t("Profile picture")} onClick={() => (setPicMenu(!picMenu), setSureDelete(false))}>
             <Avatar name={me.name} status={me.status ?? "online"} size={34} id={me.id} pic={me.avatar} />
@@ -798,10 +770,50 @@ function InviteCard({ inv, mine, notify }: { inv: Invite; mine: boolean; notify:
   );
 }
 
-type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
+export type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
+
+/** Conversations first (newest), then friends without one yet. */
+export const dmRows = (friends: Friend[], chats: ChatSummary[]) => {
+  const byId = new Map(friends.map((f) => [f.id, f]));
+  return [...chats.filter((c) => byId.has(c.friend)).map((c) => ({ f: byId.get(c.friend)!, c })), ...friends.filter((f) => !chats.some((c) => c.friend === f.id)).map((f) => ({ f, c: null as ChatSummary | null }))];
+};
+const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.kind === "lobby" ? `🎮 ${t("Game lobby")}` : plain(c.body));
+
+/** Groups, then conversations (newest first), then friends without one; on the Social page and in the overlay. */
+export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { groups: Group[]; dms: { f: Friend; c: ChatSummary | null }[]; open: string | null; muted: string[]; nick: (f: Friend) => string; onOpen: (id: string) => void; empty: boolean }) {
+  return (
+    <ul className="dc-dm-list">
+      {groups.map((g) => (
+        <li key={g.id}>
+          <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}${muted.includes(g.id) ? " muted" : ""}`} onClick={() => onOpen(g.id)}>
+            <span className="dc-group-ico" aria-hidden>#</span>
+            <span className="dc-who">
+              <b>{g.name}</b>
+              <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? plain(g.last.body) : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : g.last.kind === "lobby" ? `🎮 ${t("Game lobby")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
+            </span>
+            {!!g.unread && <i className="dc-badge">{g.unread}</i>}
+          </button>
+        </li>
+      ))}
+      {dms.map(({ f, c }) => (
+        <li key={f.id}>
+          <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}${muted.includes(f.id) ? " muted" : ""}`} onClick={() => onOpen(f.id)}>
+            <Avatar name={f.name} online={f.online} status={f.status} size={34} id={f.id} pic={f.avatar} />
+            <span className="dc-who">
+              <b title={nick(f) !== f.name ? f.name : undefined}>{nick(f)}</b>
+              <small>{c ? (c.mine ? `${t("You")}: ` : "") + preview(c) : statusLine(f)}</small>
+            </span>
+            {!!c?.unread && <i className="dc-badge">{c.unread}</i>}
+          </button>
+        </li>
+      ))}
+      {empty && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
+    </ul>
+  );
+}
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-function Chat({ me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
+export function Chat({ me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
   const title = isGroup ? target.group.name : nick(target.friend);
@@ -1163,7 +1175,7 @@ function Chat({ me, target, nick, games, friends, notify, muted, onMute, onRead,
                         aria-label={t("Edit message")}
                         value={editing.text}
                         onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
-                        onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                        onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), setEditing(null))}
                       />
                       <small>{t("Enter to save · Esc to cancel")}</small>
                     </form>

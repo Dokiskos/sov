@@ -7,6 +7,7 @@ mod commands;
 mod discord;
 mod logfile;
 mod media;
+mod overlay;
 mod spotify;
 mod friends;
 mod terraria;
@@ -125,6 +126,7 @@ pub fn run() {
             }
             clips::supervise(app.handle().clone());
             media::register_keys(app.handle());
+            overlay::register_key(app.handle());
             friends::heartbeat(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
@@ -183,6 +185,7 @@ pub fn run() {
             friends::chat_search,
             friends::lobby_new,
             friends::lobby,
+            overlay::overlay_close,
             friends::friends_set_muted,
             friends::friends_avatar,
             friends::friends_report,

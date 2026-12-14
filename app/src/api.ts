@@ -405,6 +405,7 @@ export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
 export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
 export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
   invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
+export const overlayClose = () => invoke<void>("overlay_close");
 export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
 export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });

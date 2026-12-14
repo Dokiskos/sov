@@ -870,4 +870,6 @@ const TR: Record<string, string> = {
   "A bio can be up to 190 characters": "Hakkımda en fazla 190 karakter olabilir",
   "This lobby is full": "Bu lobi dolu",
   "This lobby isn't open": "Bu lobi açık değil",
+  "Pick a name on the Social page first.": "Önce Sosyal sayfasında bir ad seç.",
+  "Open SOV to play chess.": "Satranç oynamak için SOV'u aç.",
 };
