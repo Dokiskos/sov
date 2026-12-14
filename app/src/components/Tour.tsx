@@ -33,6 +33,16 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.1.0",
+    steps: [
+      { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Give friends nicknames, search a chat, send GIFs, and add an About me and a banner to your profile. Profiles now show badges." },
+      { target: '[data-tour="friends"]', page: "friends", title: "Voice calls", body: "Press 📞 in a chat to call a friend or a group of up to 5, and share your screen. The call keeps going in its own window while you play." },
+      { target: '[data-tour="friends"]', page: "friends", title: "In a game", body: "Ctrl+Alt+S opens your chats on top of a game. Start a game lobby from + in a chat: friends join, and Start opens the game for everyone in it." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft", body: "Pick which version of a modpack or a mod to install, and change a mod's version later. You can also play offline with your own name on installed Vanilla and Fabric versions." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Spotify playlists, covers and search load again." },
+    ],
+  },
+  {
     version: "2.0.2",
     steps: [{ target: '[data-tour="music"]', page: "music", title: "Music", body: "Spotify sign-in now opens your default browser instead of File Explorer." }],
   },

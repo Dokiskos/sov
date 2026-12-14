@@ -909,4 +909,11 @@ const TR: Record<string, string> = {
   "No versions found": "Sürüm bulunamadı",
   newest: "en yeni",
   "Invalid modpack version": "Geçersiz modpack sürümü",
+  "Voice calls": "Sesli aramalar",
+  "In a game": "Oyundayken",
+  "Give friends nicknames, search a chat, send GIFs, and add an About me and a banner to your profile. Profiles now show badges.": "Arkadaşlarına takma ad ver, sohbette ara, GIF gönder; profiline Hakkımda yazısı ve banner ekle. Profillerde artık rozetler var.",
+  "Press 📞 in a chat to call a friend or a group of up to 5, and share your screen. The call keeps going in its own window while you play.": "Bir sohbette 📞'ye bas: bir arkadaşını ya da 5 kişiye kadar bir grubu ara, ekranını paylaş. Sen oynarken arama kendi penceresinde sürer.",
+  "Ctrl+Alt+S opens your chats on top of a game. Start a game lobby from + in a chat: friends join, and Start opens the game for everyone in it.": "Ctrl+Alt+S oyunun üstünde sohbetlerini açar. Bir sohbette +'dan oyun lobisi aç: arkadaşların katılır, Başlat herkes için oyunu açar.",
+  "Pick which version of a modpack or a mod to install, and change a mod's version later. You can also play offline with your own name on installed Vanilla and Fabric versions.": "Modpack'in ya da modun hangi sürümünü kuracağını seç, bir modun sürümünü sonradan değiştir. Kurulu Vanilla ve Fabric sürümlerinde kendi adınla çevrimdışı da oynayabilirsin.",
+  "Spotify playlists, covers and search load again.": "Spotify çalma listeleri, kapaklar ve arama yeniden yükleniyor.",
 };
