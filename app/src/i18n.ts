@@ -427,6 +427,8 @@ const TR: Record<string, string> = {
   "Friends can watch and save it for 7 days.": "Arkadaşların 7 gün boyunca izleyip kaydedebilir.",
   "Pick a name on the Friends page first": "Önce Arkadaşlar sayfasında bir ad seç",
   "SOV's server can't be reached": "SOV'un sunucusuna ulaşılamıyor",
+  "Loading your account…": "Hesabın yükleniyor…",
+  "SOV's server failed": "SOV'un sunucusu başarısız oldu",
   "Unknown player": "Böyle bir oyuncu yok",
   "That name is taken": "Bu ad alınmış",
   "Pick who gets it": "Kime gideceğini seç",

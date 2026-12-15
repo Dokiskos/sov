@@ -208,17 +208,29 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
     if (me?.id) localStorage.setItem(nickKey(me.id), JSON.stringify(next));
   };
 
+  // one load at a time (the timer, news and actions all call it); a failure is toasted once until it works again
+  const loading = useRef(false);
+  const failed = useRef(false);
   const load = useCallback(() => {
-    friendsList().then(setV).catch((e) => notify(t(String(e))));
+    if (loading.current) return;
+    loading.current = true;
+    friendsList()
+      .then((x) => ((failed.current = false), setV(x)))
+      .catch((e) => {
+        if (!failed.current) notify(t(String(e)));
+        failed.current = true;
+      })
+      .finally(() => (loading.current = false));
     chatsList().then((c) => setChats(c ?? [])).catch(() => {});
     groupsList().then((g) => setGroups(g ?? [])).catch(() => {});
     sharedInbox().then(setInbox).catch(() => {});
   }, [notify]);
   useEffect(() => {
-    friendsMe().then(setMe).catch(() => setMe(null));
-  }, []);
+    friendsMe().then(setMe).catch((e) => (setMe(null), notify(t(String(e)))));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const signedIn = !!me;
   useEffect(() => {
-    if (!me) return;
+    if (!signedIn) return;
     load();
     const off = onFriendsNews(() => load());
     const timer = setInterval(load, 10000);
@@ -226,7 +238,25 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
       clearInterval(timer);
       off.then((f) => f()).catch(() => {});
     };
-  }, [me, load]);
+  }, [signedIn, load]);
+
+  // sign-up: one request at a time, and a failure stays on the form so it can be tried again
+  const registering = useRef(false);
+  const [regError, setRegError] = useState("");
+  async function register() {
+    if (registering.current || !/^[A-Za-z0-9_]{3,20}$/.test(name)) return;
+    registering.current = true;
+    setBusy("reg");
+    setRegError("");
+    try {
+      setMe(await friendsRegister(name));
+    } catch (e) {
+      setRegError(t(e instanceof Error ? e.message : String(e)));
+    } finally {
+      registering.current = false;
+      setBusy(null);
+    }
+  }
 
   async function run(key: string, f: () => Promise<unknown>, done?: string) {
     setBusy(key);
@@ -241,7 +271,13 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
     }
   }
 
-  if (me === undefined) return null;
+  if (me === undefined)
+    return (
+      <section className="settings friends">
+        <h1>{t("Social")}</h1>
+        <p role="status">{t("Loading your account…")}</p>
+      </section>
+    );
   if (!me) {
     return (
       <section className="settings friends">
@@ -256,12 +292,13 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
             className="field-row"
             onSubmit={(e) => {
               e.preventDefault();
-              run("reg", async () => setMe(await friendsRegister(name)));
+              register();
             }}
           >
-            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} onChange={(e) => (setName(e.target.value), setRegError(""))} />
             <button className="btn-primary" disabled={!/^[A-Za-z0-9_]{3,20}$/.test(name) || busy === "reg"}>{t("Start")}</button>
           </form>
+          {regError && <p role="alert" className="friends-error">{regError}</p>}
           <small>{t("3–20 letters, digits or _. No e-mail or password: your account lives on this PC.")}</small>
         </div>
       </section>

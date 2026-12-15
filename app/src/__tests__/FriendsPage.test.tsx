@@ -51,6 +51,31 @@ test("pick a name, accept a request, save a shared clip", async () => {
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { friend: "f".repeat(16) }));
 });
 
+test("a failed sign-up shows the error, can be retried, and a double submit sends one request", async () => {
+  vi.mocked(invoke).mockReset();
+  let tries = 0;
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "friends_me") return null;
+    if (cmd === "friends_register") {
+      if (++tries === 1) throw "SOV's server can't be reached";
+      await new Promise((r) => setTimeout(r, 20));
+      return { name: "Doki_1", code: "ABCD2345", id: "e".repeat(16) };
+    }
+    if (cmd === "friends_list") return { friends: [], incoming: [], outgoing: [] };
+    if (cmd === "chats_list" || cmd === "groups_list" || cmd === "shared_inbox") return [];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  const box = await screen.findByRole("textbox", { name: "Your name" });
+  fireEvent.change(box, { target: { value: "Doki_1" } });
+  fireEvent.submit(box);
+  expect(await screen.findByRole("alert")).toHaveTextContent("SOV's server can't be reached");
+  fireEvent.submit(box);
+  fireEvent.submit(box);
+  expect(await screen.findByText("#ABCD2345")).toBeInTheDocument();
+  expect(vi.mocked(invoke).mock.calls.filter((c) => c[0] === "friends_register")).toHaveLength(2);
+});
+
 test("status menu, replies, edits, pins, mentions and the unread line", async () => {
   vi.mocked(invoke).mockReset();
   const bob = "f".repeat(16);

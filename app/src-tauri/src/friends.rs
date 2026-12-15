@@ -118,9 +118,13 @@ pub struct Me {
 #[tauri::command]
 pub async fn friends_me(app: AppHandle) -> Option<Me> {
     let a = account(&app)?;
+    // short timeout: the page waits on this before it can show anything
     let live = off({
-        let app = app.clone();
-        move || call(&app, reqwest::Method::GET, "/me", None)
+        let a = a.clone();
+        move || {
+            let r = http(6)?.get(format!("{}/me", server())).bearer_auth(format!("{}.{}", a.id, a.token)).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+            answer(r)
+        }
     })
     .await
     .ok();
@@ -290,7 +294,7 @@ pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String
     off(move || {
         let r = http(20)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(|_| "SOV's server can't be reached".to_string())?;
         let v = answer(r)?;
-        let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
+        let a: Account = serde_json::from_value(v).map_err(|_| "SOV's server failed".to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true, bio: None, banner: None })
     })
