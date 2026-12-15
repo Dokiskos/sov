@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
 import { t } from "../i18n";
 import { Chat, DmList, dmRows, readMuted, readNicks, type Target } from "./FriendsPage";
+import { NowPlaying } from "./NowPlaying";
 import { Toast, type Notify, type ToastMsg } from "./Toast";
 
 const MUTED_KEY = "sov-muted-chats";
@@ -97,6 +98,7 @@ export function SocialOverlay() {
           <DmList groups={groups} dms={dmRows(friends, chats)} open={open} muted={muted} nick={nick} onOpen={setOpen} empty={!!v && !friends.length} />
         </div>
       )}
+      <NowPlaying />
       <Toast toast={toast} />
     </section>
   );
