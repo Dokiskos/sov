@@ -83,7 +83,10 @@ test("adds a song to a playlist, likes it, and removes it only after confirming"
 test("plays on the chosen device and controls what is playing", async () => {
   mockSpotify({ can_edit: true }, (cmd) => cmd === "spotify_playback" ? { playing: true, track: song, device: "My PC" } : undefined);
   render(<MusicPage games={[]} notify={() => {}} />);
-  fireEvent.change(await screen.findByRole("combobox", { name: "Playback device" }), { target: { value: "d1" } });
+  const device = await screen.findByRole("combobox", { name: "Playback device" });
+  await waitFor(() => expect(device.querySelector('option[value="d1"]')).not.toBeNull());
+  fireEvent.change(device, { target: { value: "d1" } });
+  await waitFor(() => expect(device).toHaveValue("d1"));
   fireEvent.click(await screen.findByText("Song A", { selector: "ol b" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("spotify_play", { context: null, track: "spotify:track:t1", device: "d1" }));
   fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
