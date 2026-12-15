@@ -215,7 +215,8 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
     if (loading.current) return;
     loading.current = true;
     friendsList()
-      .then((x) => ((failed.current = false), setV(x)))
+      // a reply that isn't the usual shape (e.g. a captive portal's page) must not break the lists
+      .then((x) => ((failed.current = false), setV({ friends: x?.friends ?? [], incoming: x?.incoming ?? [], outgoing: x?.outgoing ?? [] })))
       .catch((e) => {
         if (!failed.current) notify(t(String(e)));
         failed.current = true;
@@ -295,9 +296,10 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
               register();
             }}
           >
-            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} onChange={(e) => (setName(e.target.value), setRegError(""))} />
-            <button className="btn-primary" disabled={!/^[A-Za-z0-9_]{3,20}$/.test(name) || busy === "reg"}>{t("Start")}</button>
+            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} readOnly={busy === "reg"} aria-busy={busy === "reg"} onChange={(e) => (setName(e.target.value), setRegError(""))} />
+            <button className="btn-primary" disabled={!/^[A-Za-z0-9_]{3,20}$/.test(name) || busy === "reg"}>{busy === "reg" ? t("Starting…") : t("Start")}</button>
           </form>
+          {busy === "reg" && <p role="status">{t("Contacting SOV's server…")}</p>}
           {regError && <p role="alert" className="friends-error">{regError}</p>}
           <small>{t("3–20 letters, digits or _. No e-mail or password: your account lives on this PC.")}</small>
         </div>

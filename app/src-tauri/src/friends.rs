@@ -75,7 +75,7 @@ fn account(app: &AppHandle) -> Option<Account> {
 }
 
 fn http(timeout: u64) -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder().user_agent("SOV").timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
+    reqwest::blocking::Client::builder().user_agent("SOV").connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
 }
 
 fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
@@ -89,8 +89,18 @@ fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value
 
 fn answer(r: reqwest::blocking::Response) -> Result<Value, String> {
     let ok = r.status().is_success();
-    let v: Value = r.json().unwrap_or(Value::Null);
+    let text = r.text().unwrap_or_default();
+    // an empty reply (204 or no body) is fine; a success that isn't JSON (a captive portal's page) is not
+    let v: Value = if text.trim().is_empty() { Value::Null } else { serde_json::from_str(&text).unwrap_or(Value::Null) };
+    if ok && v.is_null() && !text.trim().is_empty() {
+        return Err("SOV's server sent an unexpected reply; check your connection or Wi-Fi sign-in".into());
+    }
     if ok { Ok(v) } else { Err(v["error"].as_str().unwrap_or("SOV's server failed").to_string()) }
+}
+
+/// Why a request to the server didn't go through, in words that say what to do.
+fn unreachable(e: reqwest::Error) -> String {
+    if e.is_timeout() { "SOV's server took too long to answer. Try again in a moment.".into() } else { "SOV's server can't be reached. Check your internet connection and try again.".into() }
 }
 
 async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -292,7 +302,7 @@ pub async fn friends_report(id: String, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String> {
     off(move || {
-        let r = http(20)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+        let r = http(10)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(unreachable)?;
         let v = answer(r)?;
         let a: Account = serde_json::from_value(v).map_err(|_| "SOV's server failed".to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;

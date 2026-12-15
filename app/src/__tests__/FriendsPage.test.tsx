@@ -76,6 +76,35 @@ test("a failed sign-up shows the error, can be retried, and a double submit send
   expect(vi.mocked(invoke).mock.calls.filter((c) => c[0] === "friends_register")).toHaveLength(2);
 });
 
+test("a pending sign-up shows a busy label and status, locks the name, then a rejection can be retried", async () => {
+  vi.mocked(invoke).mockReset();
+  let fail: (e: string) => void = () => {};
+  let tries = 0;
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "friends_me") return null;
+    if (cmd === "friends_register") {
+      if (++tries === 1) return new Promise((_, no) => (fail = no));
+      return { name: "Doki_1", code: "ABCD2345", id: "e".repeat(16) };
+    }
+    if (cmd === "friends_list") return null; // a non-JSON reply arrives as null: the page must not crash
+    if (cmd === "chats_list" || cmd === "groups_list" || cmd === "shared_inbox") return [];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  const box = await screen.findByRole("textbox", { name: "Your name" });
+  fireEvent.change(box, { target: { value: "Doki_1" } });
+  fireEvent.submit(box);
+  expect(await screen.findByRole("status")).toHaveTextContent("Contacting SOV's server…");
+  expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
+  expect(box).toHaveAttribute("readonly");
+  fail("SOV's server took too long to answer. Try again in a moment.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("took too long");
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(box).not.toHaveAttribute("readonly");
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  expect(await screen.findByText("#ABCD2345")).toBeInTheDocument();
+});
+
 test("status menu, replies, edits, pins, mentions and the unread line", async () => {
   vi.mocked(invoke).mockReset();
   const bob = "f".repeat(16);
