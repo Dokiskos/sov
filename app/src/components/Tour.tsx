@@ -33,6 +33,14 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.1.2",
+    steps: [
+      { target: '[data-tour="settings"]', page: "settings", title: "Shortcuts", body: "In Settings → Shortcuts, remap Social and the media keys, or use the F keys instead." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Reconnect Spotify once to edit playlists and liked songs." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft", body: "Switch accounts without changing profiles. Missing files download on the first offline launch." },
+    ],
+  },
+  {
     version: "2.1.1",
     steps: [
       { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft profiles", body: "Choose Microsoft or offline play. Save servers, join friends and use the new Modrinth catalog to manage your mods." },
