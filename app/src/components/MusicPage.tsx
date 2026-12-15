@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  spotifyControl,
+  spotifyDevices,
+  spotifyLibraryHas,
+  spotifyLibrarySet,
   spotifyLink,
   spotifyPlay,
+  spotifyPlayback,
+  spotifyPlaylistAdd,
+  spotifyPlaylistRemove,
   spotifyPlaylists,
   spotifySearch,
   spotifySetGamePlaylist,
@@ -9,8 +16,10 @@ import {
   spotifyTracks,
   spotifyUnlink,
   type Game,
+  type SpDevice,
   type SpotifyStatus,
   type SpPage,
+  type SpPlayback,
 } from "../api";
 import { t } from "../i18n";
 import type { Notify } from "./Toast";
@@ -63,25 +72,101 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
   const debounced = useDebounced(q.trim(), 350);
   const query = q.trim() ? debounced : "";
   const [busy, setBusy] = useState(false);
-  const { items: lists, footer: listFooter } = useSpotifyPage(st?.linked ? spotifyPlaylists : null);
-  const loadSongs = useCallback((offset: number) => query ? spotifySearch(query, offset) : spotifyTracks(sel, offset), [query, sel]);
+  const [rev, setRev] = useState(0); // bumped to reload the playlists
+  const [songRev, setSongRev] = useState(0); // bumped to reload the songs (a change keeps the playlists, and the one selected, as they are)
+  const [devices, setDevices] = useState<SpDevice[]>([]);
+  const [device, setDevice] = useState(""); // "" = automatic; a chosen device that went away stays chosen, never swapped
+  const [now, setNow] = useState<SpPlayback | null>(null);
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [adding, setAdding] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const starts = useRef(false); // blocks a second click before the first re-renders
+  const epoch = useRef(0); // bumped on connect and disconnect: late answers of the old account are dropped
+  const loadLists = useCallback((offset: number) => spotifyPlaylists(offset), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { items: lists, footer: listFooter } = useSpotifyPage(st?.linked ? loadLists : null);
+  const loadSongs = useCallback((offset: number) => query ? spotifySearch(query, offset) : spotifyTracks(sel, offset), [query, sel, songRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const { items: tracks, footer: trackFooter } = useSpotifyPage(st?.linked ? loadSongs : null);
+  const linked = !!st?.linked;
 
   useEffect(() => {
     spotifyStatus().then(setSt).catch((e) => notify(t(String(e))));
   }, [notify]);
 
+  const poll = useCallback(() => {
+    const e = epoch.current;
+    return spotifyPlayback().then((n) => { if (e === epoch.current) setNow(n); }).catch(() => {});
+  }, []);
+  const refreshDevices = useCallback(() => {
+    const e = epoch.current;
+    spotifyDevices().then((d) => { if (e === epoch.current) setDevices(d); }).catch((err) => notify(t(String(err))));
+    poll();
+  }, [notify, poll]);
+  useEffect(() => {
+    if (!linked) return;
+    refreshDevices();
+    const timer = setInterval(() => { if (!document.hidden) poll(); }, 5000);
+    return () => clearInterval(timer);
+  }, [linked, refreshDevices, poll]);
+
+  // Which songs on screen are liked (the heart), 40 at a time.
+  useEffect(() => {
+    if (!linked) return;
+    const need = [...new Set(tracks.map((x) => x.uri))].filter((u) => !(u in liked)).slice(0, 40);
+    if (!need.length) return;
+    let active = true;
+    spotifyLibraryHas(need).then((r) => {
+      if (active) setLiked((p) => ({ ...p, ...Object.fromEntries(need.map((u, i) => [u, !!r[i]])) }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [tracks, linked, liked]);
+
+  // A new or ended connection starts clean: nothing of the previous account's songs, devices or choice stays.
+  function reset() {
+    epoch.current++;
+    setSel(LIKED);
+    setQ("");
+    setLiked({});
+    setDevices([]);
+    setDevice("");
+    setNow(null);
+    setAdding(null);
+    setRemoving(null);
+    setRev((r) => r + 1);
+    setSongRev((r) => r + 1);
+  }
   async function link() {
     setBusy(true);
     try {
-      setSt(await spotifyLink());
+      const next = await spotifyLink();
+      reset();
+      setSt(next);
     } catch (e) {
       notify(t(String(e)));
     } finally {
       setBusy(false);
     }
   }
-  const play = (context: string | null, track: string | null) => spotifyPlay(context, track).catch((e) => notify(t(String(e))));
+  // Starting can take a while (Spotify may be opening): show it and take one click at a time.
+  async function play(context: string | null, track: string | null) {
+    if (starts.current) return;
+    starts.current = true;
+    setStarting(true);
+    try {
+      await spotifyPlay(context, track, device || null);
+      poll();
+      setTimeout(poll, 1500);
+    } catch (e) {
+      notify(t(String(e)));
+    } finally {
+      starts.current = false;
+      setStarting(false);
+    }
+  }
+  const control = (action: "pause" | "resume" | "next" | "previous") => spotifyControl(action).then(() => {
+    if (action === "pause" || action === "resume") setNow((n) => n && { ...n, playing: action === "resume" });
+    setTimeout(poll, 600);
+  }).catch((e) => notify(t(String(e))));
 
   if (!st) return null;
   if (!st.linked) {
@@ -113,6 +198,34 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
     }
   }
 
+  const canEdit = !!st.can_edit;
+  const editable = lists.filter((l) => l.editable);
+  const canRemove = canEdit && !query && !!current?.editable;
+  async function change(job: Promise<unknown>, done: string, reload = false) {
+    try {
+      await job;
+      notify(t(done));
+      if (reload) setSongRev((r) => r + 1);
+    } catch (e) {
+      notify(t(String(e)));
+    }
+  }
+  function addTo(listId: string, listName: string, uri: string) {
+    setAdding(null);
+    if (current?.id === listId && !query && tracks.some((x) => x.uri === uri)) return notify(t("Already in this playlist"));
+    return change(spotifyPlaylistAdd(listId, uri), `${t("Added to")} ${listName}`, true);
+  }
+  async function toggleLike(uri: string) {
+    const next = !liked[uri];
+    try {
+      await spotifyLibrarySet(uri, next);
+      setLiked((p) => ({ ...p, [uri]: next }));
+      if (!next && sel === LIKED && !query) setSongRev((r) => r + 1);
+    } catch (e) {
+      notify(t(String(e)));
+    }
+  }
+
   return (
     <section className="music-page">
       <aside className="music-side">
@@ -120,8 +233,7 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
           <svg viewBox="0 0 24 24" aria-hidden className="music-logo"><path d={LOGO} /></svg>
           <span>{st.name ?? "Spotify"}</span>
           <button className="link" onClick={() => spotifyUnlink().then(() => {
-            setSel(LIKED);
-            setQ("");
+            reset();
             setSt({ ...st, linked: false });
           }).catch((e) => notify(t(String(e))))}>{t("Disconnect")}</button>
         </div>
@@ -141,7 +253,16 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
         {listFooter && <div className="music-empty">{listFooter}</div>}
       </aside>
       <div className="music-main">
-        <input className="search music-search" type="search" placeholder={t("Search songs")} aria-label={t("Search songs")} value={q} onChange={(e) => setQ(e.target.value)} />
+        {!canEdit && (
+          <div className="music-banner">
+            <span>{t("Reconnect Spotify to add or remove songs.")}</span>
+            <button className="btn" disabled={busy} onClick={link}>{busy ? t("Waiting for Spotify…") : t("Reconnect Spotify")}</button>
+          </div>
+        )}
+        <div className="music-bar">
+          <input className="search music-search" type="search" placeholder={t("Search songs")} aria-label={t("Search songs")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <button className="btn" onClick={() => (setRev((r) => r + 1), setSongRev((r) => r + 1))}>{t("Refresh")}</button>
+        </div>
         {!query && (
           <header className="music-head">
             {current?.image ? <img src={current.image} alt="" /> : <span className="music-head-art liked" aria-hidden>{current ? "♫" : "♥"}</span>}
@@ -150,7 +271,7 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
               <h2>{current?.name ?? t("Liked songs")}</h2>
               <div className="music-actions">
                 {current && (
-                  <button className="music-play" aria-label={t("Play")} onClick={() => play(current.uri, null)}>
+                  <button className="music-play" aria-label={t("Play")} disabled={starting} onClick={() => play(current.uri, null)}>
                     <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5.5v13l10.5-6.5z" /></svg>
                   </button>
                 )}
@@ -172,8 +293,8 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
         <ol className="music-tracks" aria-label={t("Songs")}>
           {!trackFooter && tracks.length === 0 && <li className="music-empty">{t("Nothing here")}</li>}
           {tracks.map((tr, i) => (
-            <li key={`${tr.uri}-${i}`}>
-              <button className="music-track" onClick={() => play(current && !query ? current.uri : null, tr.uri)}>
+            <li key={`${tr.uri}-${i}`} className="music-row">
+              <button className="music-track" disabled={starting} onClick={() => play(current && !query ? current.uri : null, tr.uri)}>
                 <span className="music-no">{i + 1}</span>
                 {tr.image ? <img src={tr.image} alt="" /> : <span className="music-li-art" aria-hidden />}
                 <span className="music-tt">
@@ -183,11 +304,52 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
                 <span className="music-album">{tr.album}</span>
                 <span className="music-dur">{mmss(tr.ms)}</span>
               </button>
+              {canEdit && (
+                <div className="music-acts">
+                  <button className={`music-icon${liked[tr.uri] ? " on" : ""}`} aria-pressed={!!liked[tr.uri]} aria-label={t(liked[tr.uri] ? "Remove from liked songs" : "Add to liked songs")} onClick={() => toggleLike(tr.uri)}>{liked[tr.uri] ? "♥" : "♡"}</button>
+                  <button className="music-icon" aria-label={t("Add to playlist")} aria-expanded={adding === tr.uri} onClick={() => setAdding(adding === tr.uri ? null : tr.uri)}>+</button>
+                  {canRemove && <button className="music-icon" aria-label={t("Remove from playlist")} onClick={() => setRemoving(tr.uri)}>−</button>}
+                </div>
+              )}
+              {adding === tr.uri && (
+                <div className="music-pick" role="menu" aria-label={t("Add to playlist")}>
+                  {editable.length === 0 && <span className="music-empty">{t("No playlists you can edit")}</span>}
+                  {editable.map((l) => <button key={l.id} role="menuitem" onClick={() => addTo(l.id, l.name, tr.uri)}>{l.name}</button>)}
+                </div>
+              )}
+              {removing === tr.uri && current && (
+                <div className="music-confirm" role="alertdialog" aria-label={t("Remove from playlist")}>
+                  <span>{t("Remove this song from the playlist? Every copy of it in this playlist is removed.")}</span>
+                  <button className="btn" onClick={() => { setRemoving(null); change(spotifyPlaylistRemove(current.id, tr.uri), "Removed from the playlist", true); }}>{t("Remove")}</button>
+                  <button className="btn" onClick={() => setRemoving(null)}>{t("Cancel")}</button>
+                </div>
+              )}
             </li>
           ))}
           {trackFooter && <li className="music-empty">{trackFooter}</li>}
         </ol>
       </div>
+      <footer className="music-now" aria-label={t("Now playing")}>
+        {now?.track?.image ? <img src={now.track.image} alt="" /> : <span className="music-li-art" aria-hidden />}
+        <span className="music-tt">
+          <b>{now?.track?.name ?? t("Nothing playing")}</b>
+          <small role="status">{starting ? t("Starting…") : now?.track ? now.track.artists : t("Pick a song to start")}</small>
+        </span>
+        <div className="music-ctl">
+          <button className="music-icon" aria-label={t("Previous")} onClick={() => control("previous")}>⏮</button>
+          <button className="music-icon big" aria-label={t(now?.playing ? "Pause" : "Resume")} onClick={() => control(now?.playing ? "pause" : "resume")}>{now?.playing ? "⏸" : "▶"}</button>
+          <button className="music-icon" aria-label={t("Next")} onClick={() => control("next")}>⏭</button>
+        </div>
+        <label className="music-with">
+          <span>{t("Device")}</span>
+          <select className="input" aria-label={t("Playback device")} value={device} onChange={(e) => setDevice(e.target.value)}>
+            <option value="">{t("Automatic")}</option>
+            {device && !devices.some((d) => d.id === device) && <option value={device} disabled>{t("Unavailable device")}</option>}
+            {devices.map((d) => <option key={d.id} value={d.id} disabled={d.restricted}>{d.name}{d.restricted ? ` (${t("restricted")})` : ""}</option>)}
+          </select>
+        </label>
+        <button className="btn" onClick={refreshDevices}>{t("Refresh devices")}</button>
+      </footer>
     </section>
   );
 }

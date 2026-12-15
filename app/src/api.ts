@@ -307,8 +307,10 @@ export const trStop = () => invoke<void>("tr_stop");
 export const trCommand = (line: string) => invoke<void>("tr_command", { line });
 export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
-export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string> }
-export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number }
+export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string>; can_edit?: boolean }
+export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number; editable?: boolean }
+export interface SpDevice { id: string; name: string; kind: string; active: boolean; restricted: boolean }
+export interface SpPlayback { playing: boolean; track: SpTrack | null; device: string | null }
 export interface SpTrack { uri: string; name: string; artists: string; album: string; image: string | null; ms: number }
 export const spotifyStatus = () => invoke<SpotifyStatus>("spotify_status");
 export const spotifyLink = () => invoke<SpotifyStatus>("spotify_link");
@@ -317,7 +319,14 @@ export interface SpPage<T> { items: T[]; next: number | null }
 export const spotifyPlaylists = (offset: number) => invoke<SpPage<SpPlaylist>>("spotify_playlists", { offset });
 export const spotifyTracks = (id: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_tracks", { id, offset });
 export const spotifySearch = (query: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_search", { query, offset });
-export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
+export const spotifyPlay = (context: string | null, track: string | null, device: string | null = null) => invoke<void>("spotify_play", { context, track, device });
+export const spotifyDevices = () => invoke<SpDevice[]>("spotify_devices");
+export const spotifyPlayback = () => invoke<SpPlayback | null>("spotify_playback");
+export const spotifyControl = (action: "pause" | "resume" | "next" | "previous") => invoke<void>("spotify_control", { action });
+export const spotifyPlaylistAdd = (id: string, uri: string) => invoke<void>("spotify_playlist_add", { id, uri });
+export const spotifyPlaylistRemove = (id: string, uri: string) => invoke<void>("spotify_playlist_remove", { id, uri });
+export const spotifyLibrarySet = (uri: string, saved: boolean) => invoke<void>("spotify_library_set", { uri, saved });
+export const spotifyLibraryHas = (uris: string[]) => invoke<boolean[]>("spotify_library_has", { uris });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export type Status = "online" | "idle" | "dnd" | "invisible";
 export interface FriendMe {
