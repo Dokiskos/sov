@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ClipToast } from "./components/ClipToast";
@@ -10,8 +10,15 @@ import "@fontsource/krona-one/latin-400.css";
 import "@fontsource/krona-one/latin-ext-400.css";
 import "./theme.css";
 import { applyCachedTheme } from "./themes";
+import { endIntro } from "./intro";
 
 applyCachedTheme();
+
+/** Mounted next to <App/>: its effect runs once the app has committed, which ends the cold-launch intro. */
+function IntroDone() {
+  useEffect(() => endIntro(), []);
+  return null;
+}
 
 // Hide the browser's own context menu (Reload / Inspect) outside text fields; the app draws its own.
 window.addEventListener("contextmenu", (e) => {
@@ -32,5 +39,5 @@ if (overlay || call) document.documentElement.classList.add("overlay-window");
 if (toast !== null || music || msg) document.documentElement.classList.add("toast-window");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : music ? <MusicPanel /> : msg ? <MsgToast who={msg[0] ?? ""} text={msg[1] ?? ""} /> : overlay ? <SocialOverlay /> : call ? <CallWindow id={call[1]} ringing={!!call[2]} /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : music ? <MusicPanel /> : msg ? <MsgToast who={msg[0] ?? ""} text={msg[1] ?? ""} /> : overlay ? <SocialOverlay /> : call ? <CallWindow id={call[1]} ringing={!!call[2]} /> : <><App /><IntroDone /></>}</React.StrictMode>,
 );

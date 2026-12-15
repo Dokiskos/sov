@@ -614,7 +614,10 @@ pub fn show_main(app: &AppHandle) {
         None => {
             let Some(cfg) = app.config().app.windows.first() else { return };
             // Built hidden so it appears straight at its old place.
-            match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.visible(false).build()) {
+            // The marker tells public/intro.js this is a resume, not a cold launch: no intro.
+            let built = WebviewWindowBuilder::from_config(app, cfg)
+                .and_then(|b| b.visible(false).initialization_script("window.__SOV_RESUME__ = true;").build());
+            match built {
                 Ok(w) => {
                     let geom = app.state::<SharedState>().lock().ok().and_then(|s| s.window_geom);
                     if let Some(g) = geom {
