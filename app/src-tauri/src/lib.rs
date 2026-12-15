@@ -196,6 +196,7 @@ pub fn run() {
             overlay::overlay_close,
             friends::call_start,
             friends::call_api,
+            friends::call_focus,
             friends::call_close,
             friends::friends_set_muted,
             friends::friends_avatar,

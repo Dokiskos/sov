@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type UIEvent } from "react";
 import {
   clipsFolder,
   clipsInstall,
@@ -120,6 +120,7 @@ type Toggle = "hide_on_launch" | "restore_on_exit" | "auto_update" | "discord_rp
 
 export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [saved, setSaved] = useState<Settings>();
+  const [active, setActive] = useState("general");
   const [hidden, setHidden] = useState<HiddenGame[]>([]);
   const [clipsDir, setClipsDir] = useState("");
   /** ffmpeg download progress 0..1 while it runs */
@@ -206,6 +207,10 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   function bindHotkey(name: keyof HotKeys, e: KeyboardEvent) {
     e.preventDefault();
     if (e.key === "Escape") return setHkBinding(null);
+    if (name === "panel" && e.key === "Delete") {
+      setHkBinding(null);
+      return setHotkeys({ ...hotkeys, panel: "" });
+    }
     const k = accelerator(e);
     if (!k) return;
     if (!isGlobalKey(k)) return notify(t("Use Ctrl, Alt or Shift with a key, or an F key"));
@@ -273,11 +278,73 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     );
   }
 
-  return (
-    <section className="settings preferences">
-      <h1>{t("Settings")}</h1>
+  const sections: [string, string][] = [
+    ["general", t("General")],
+    ["appearance", t("Appearance")],
+    ["playing", t("While playing")],
+    ["clips", t("Clips")],
+    ["shortcuts", t("Shortcuts")],
+    ["startup", t("Startup")],
+    ["updates", t("Updates")],
+    ["library", t("Library")],
+    ["about", t("About")],
+  ];
 
-      <section className="set-card">
+  /** The last group whose top has reached the top of the scroller (the last one at the bottom). */
+  function spy(e: UIEvent<HTMLDivElement>) {
+    const box = e.currentTarget;
+    let cur = sections[0][0];
+    for (const [id] of sections) {
+      const el = document.getElementById(`prefs-${id}`);
+      if (el && el.offsetTop <= box.scrollTop + 48) cur = id;
+    }
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) {
+      const target = document.getElementById(`prefs-${active}`);
+      if (target && target.offsetTop >= box.scrollTop) return;
+      cur = sections[sections.length - 1][0];
+    }
+    setActive(cur);
+  }
+
+  function go(id: string) {
+    setActive(id);
+    document.getElementById(`prefs-${id}`)?.scrollIntoView?.({ block: "start" });
+  }
+
+  /** Arrow keys move between the category buttons. */
+  function navKeys(e: KeyboardEvent<HTMLElement>) {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = Array.from(e.currentTarget.querySelectorAll("button"));
+    all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
+  }
+
+  return (
+    <section className="settings preferences prefs">
+      <h1>{t("Settings")}</h1>
+      <div className="prefs-body">
+      <nav className="prefs-nav" aria-label={t("Settings")} onKeyDown={navKeys}>
+        {sections.map(([id, label]) => (
+          <button key={id} type="button" aria-current={active === id ? "true" : undefined} onClick={() => go(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="prefs-content" onScroll={spy}>
+
+      <section className="set-card" id="prefs-general">
+        <h2 className="field-label">{t("General")}</h2>
+        <label className="toggle">
+          <Lead icon="globe" title={t("Language")} />
+          <select className="input" aria-label={t("Language")} value={LANG} onChange={(e) => setLang(e.target.value as Lang)}>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </label>
+      </section>
+
+      <section className="set-card" id="prefs-appearance">
         <h2 className="field-label" id="appearance">{t("Appearance")}</h2>
         <div className="themes" role="radiogroup" aria-labelledby="appearance">
           {THEMES.map((t) => (
@@ -300,24 +367,14 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </div>
       </section>
 
-      <section className="set-card">
-        <label className="toggle">
-          <Lead icon="globe" title={t("Language")} />
-          <select className="input" aria-label="Language" value={LANG} onChange={(e) => setLang(e.target.value as Lang)}>
-            <option value="en">English</option>
-            <option value="tr">Türkçe</option>
-          </select>
-        </label>
-      </section>
-
-      <section className="set-card">
+      <section className="set-card" id="prefs-playing">
         <h2 className="field-label">{t("While playing")}</h2>
         {toggle("hide_on_launch", t("Hide SOV when a game starts"), "hide")}
         {toggle("restore_on_exit", t("Reopen SOV when the game closes"), "reopen")}
         {toggle("discord_rpc", t("Show the game on Discord"), "discord")}
       </section>
 
-      <section className="set-card">
+      <section className="set-card" id="prefs-clips">
         <h2 className="field-label">{t("Clips")}</h2>
         <label className="toggle">
           <Lead icon="video" title={fetching !== null ? t("Downloading ffmpeg… {pct}%", { pct: Math.round(fetching * 100) }) : t("Record clips while playing")} on={saved?.clips.enabled ?? false} />
@@ -492,10 +549,11 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </div>
       </section>
 
-      <section className="set-card">
+      <section className="set-card" id="prefs-shortcuts">
         <h2 className="field-label">{t("Shortcuts")}</h2>
         {(
           [
+            ["panel", t("In-game panel · last tab")],
             ["social", t("Social overlay")],
             ["show", t("Show music panel")],
             ["toggle", t("Play / pause")],
@@ -507,13 +565,13 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             <Lead icon="keyboard" title={label} />
             <button
               className="btn hotkey"
-              aria-label={`${label}: ${hotkeys[name]}`}
+              aria-label={`${label}: ${hotkeys[name] || t("Assign key")}`}
               disabled={!saved}
               onClick={() => setHkBinding(name)}
               onKeyDown={hkBinding === name ? (e) => bindHotkey(name, e) : undefined}
               onBlur={() => setHkBinding(null)}
             >
-              {hkBinding === name ? t("Press a key…") : hotkeys[name]}
+              {hkBinding === name ? t("Press a key…") : hotkeys[name] || t("Assign key")}
             </button>
           </div>
         ))}
@@ -523,7 +581,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             className="btn"
             disabled={!saved || !fPreset}
             title={saved && !fPreset ? t("Too many F keys are used by clip keys") : undefined}
-            onClick={() => fPreset && setHotkeys(fPreset)}
+            onClick={() => fPreset && setHotkeys({ ...fPreset, panel: hotkeys.panel })}
           >
             {t("F keys")}
           </button>
@@ -531,13 +589,13 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </div>
       </section>
 
-      <section className="set-card">
+      <section className="set-card" id="prefs-startup">
         <h2 className="field-label">{t("Startup")}</h2>
         {toggle("start_with_windows", t("Start with Windows"), "power")}
         {toggle("close_to_tray", t("Keep running in the tray when closed"), "tray")}
       </section>
 
-      <section className="set-card">
+      <section className="set-card" id="prefs-updates">
         <h2 className="field-label">{t("Updates")}</h2>
         {update && <p className="field-help">{t("Version {v}", { v: update.current })}</p>}
         {toggle("auto_update", t("Check automatically"), "refresh")}
@@ -549,7 +607,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
         </div>
       </section>
 
-      <section className="set-card">
+      <section className="set-card" id="prefs-library">
         <h2 className="field-label">{t("Library")}</h2>
         <div className="field-row">
           <button className="btn" onClick={onAddGame}>{t("Add game (.exe)")}</button>
@@ -573,7 +631,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </>
         )}
       </section>
-      <section className="set-card">
+      <section className="set-card" id="prefs-about">
         <h2 className="field-label">{t("About")}</h2>
         <div className="field-row">
           <button className="btn" onClick={() => openDoc("terms").catch((e) => notify(String(e)))}>{t("Terms")}</button>
@@ -581,6 +639,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           <button className="btn" onClick={() => openLogs().catch((e) => notify(String(e)))}>{t("Open log folder")}</button>
         </div>
       </section>
+      </div>
+      </div>
     </section>
   );
 }

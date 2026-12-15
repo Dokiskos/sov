@@ -33,6 +33,14 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.2.0",
+    steps: [
+      { target: '[data-tour="library"]', page: "library", title: "Library", body: "Switch between cards and a compact list in the redesigned library." },
+      { target: '[data-tour="settings"]', page: "settings", title: "In-game panel", body: "Chat, share clips and control music in one panel. Assign a shortcut to reopen your last tab." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft", body: "Preview skins in 3D and apply them to compatible offline Fabric profiles." },
+    ],
+  },
+  {
     version: "2.1.2",
     steps: [
       { target: '[data-tour="settings"]', page: "settings", title: "Shortcuts", body: "In Settings → Shortcuts, remap Social and the media keys, or use the F keys instead." },

@@ -120,12 +120,14 @@ pub struct HotKeys {
     pub toggle: String,
     pub previous: String,
     pub next: String,
+    /// Opens the overlay on its resume tab; empty means unbound.
+    pub panel: String,
 }
 
 impl Default for HotKeys {
     fn default() -> Self {
         let k = |s: &str| s.to_string();
-        HotKeys { social: k("Ctrl+Alt+S"), show: k("Ctrl+Alt+M"), toggle: k("Ctrl+Alt+Space"), previous: k("Ctrl+Alt+Left"), next: k("Ctrl+Alt+Right") }
+        HotKeys { social: k("Ctrl+Alt+S"), show: k("Ctrl+Alt+M"), toggle: k("Ctrl+Alt+Space"), previous: k("Ctrl+Alt+Left"), next: k("Ctrl+Alt+Right"), panel: String::new() }
     }
 }
 

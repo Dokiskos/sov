@@ -94,9 +94,11 @@ interface CatalogProps {
   actions?: (hit: ModHit, show: () => void) => ReactNode;
   details: (hit: ModHit, close: () => void, filters: CatalogFilters) => ReactNode;
   busy?: boolean;
+  /** open in the media-card grid instead of the list */
+  tiles?: boolean;
 }
 
-export function Catalog({ id, kind, title, actions, details, busy, server }: CatalogProps) {
+export function Catalog({ id, kind, title, actions, details, busy, server, tiles }: CatalogProps) {
   const packs = kind === "modpack";
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
@@ -108,7 +110,7 @@ export function Catalog({ id, kind, title, actions, details, busy, server }: Cat
   const [error, setError] = useState("");
   const [page, setPage] = useState({ offset: 0 });
   const [selected, select] = useState<ModHit | null>(null);
-  const [grid, setGrid] = useState(!server && kind !== "mod");
+  const [grid, setGrid] = useState(tiles ?? (!server && kind !== "mod"));
   const scroll = useRef<HTMLDivElement>(null);
   const search = t("Search {label}", { label: title.toLowerCase() });
 

@@ -195,6 +195,23 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
   useEffect(() => mic.current?.getAudioTracks().forEach((tr) => (tr.enabled = !muted)), [muted]);
 
   const who = view ? (view.group ? `${view.host.name} · ${view.group}` : view.host.name) : "";
+  const joined = phase === "in" && members.some(m => m.id === me.current);
+  const peerName = view?.group || members.find(m => m.id !== me.current)?.name || t("Voice call");
+  useEffect(() => {
+    if (!joined || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("sov-call");
+    const report = () => channel.postMessage({ id, name: peerName, muted, sharing });
+    channel.onmessage = ({ data }) => {
+      if (data === "status") report();
+      else if (data?.id === id && data.action === "mute") setMuted(m => !m);
+      else if (data?.id === id && data.action === "stop") stopShare();
+    };
+    report();
+    return () => channel.close();
+  }, [joined, id, peerName, muted, sharing]);
+  useEffect(() => {
+    if (phase === "over") stopShare();
+  }, [phase]);
   const stateText = (m: Member) => {
     if (m.id === me.current) return muted ? t("Muted") : t("You");
     const s = states[m.id];

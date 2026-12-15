@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Game } from "../api";
 import { filterGames, type SortOrder, type SourceFilter } from "../filter";
 import { GameCard } from "./GameCard";
@@ -27,35 +28,72 @@ const TABS: { value: SourceFilter; label: string }[] = [
   { value: "other", label: t("Other") },
 ];
 
+type View = "grid" | "list";
+const VIEW_KEY = "sov-library-view";
+
+function loadView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+}
+
 export function LibraryGrid({ games, shown, filter, onFilter, scanning, selectedId, onSelect, onAddGame, sort, onSort, favorites, onWrapped }: Props) {
+  const [view, setView] = useState<View>(loadView);
+  const pick = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private mode: the choice just lasts this session */
+    }
+  };
+  const VIEWS: { value: View; label: string; d: string }[] = [
+    { value: "grid", label: t("Grid view"), d: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
+    { value: "list", label: t("List view"), d: "M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" },
+  ];
+
   return (
-    <section className="shelf">
+    <section className={`shelf${view === "list" ? " is-list" : ""}`}>
       <div className="shelf-head">
-        <h2>{t("Library")}</h2>
+        <h2>
+          {t("My games")}
+          <span className="shelf-count" aria-label={t("{n} games", { n: shown.length })}>{shown.length}</span>
+        </h2>
         {onWrapped && [11, 0].includes(new Date().getMonth()) && (
           <button className="wrapped-btn" onClick={onWrapped}>
             ✨ {t("Your {year} Wrapped", { year: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear() })}
           </button>
         )}
-        <div className="tabs" role="radiogroup" aria-label={t("Source")}>
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              role="radio"
-              aria-checked={filter === t.value}
-              className={`tab${filter === t.value ? " on" : ""}`}
-              onClick={() => onFilter(t.value)}
-            >
-              {t.label}
-              <i>{filterGames(games, t.value, "").length}</i>
-            </button>
-          ))}
+        <div className="shelf-tools">
+          <div className="tabs" role="radiogroup" aria-label={t("Source")}>
+            {TABS.map((t) => (
+              <button
+                key={t.value}
+                role="radio"
+                aria-checked={filter === t.value}
+                className={`tab${filter === t.value ? " on" : ""}`}
+                onClick={() => onFilter(t.value)}
+              >
+                {t.label}
+                <i>{filterGames(games, t.value, "").length}</i>
+              </button>
+            ))}
+          </div>
+          <select className="input sort" aria-label={t("Sort")} value={sort} onChange={(e) => onSort(e.target.value as SortOrder)}>
+            <option value="name">A–Z</option>
+            <option value="recent">{t("Recently played")}</option>
+            <option value="most">{t("Most played")}</option>
+          </select>
+          <div className="view-toggle" role="radiogroup" aria-label={t("View")}>
+            {VIEWS.map((v) => (
+              <button key={v.value} role="radio" aria-checked={view === v.value} aria-label={v.label} title={v.label} onClick={() => pick(v.value)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d={v.d} /></svg>
+              </button>
+            ))}
+          </div>
         </div>
-        <select className="input sort" aria-label={t("Sort")} value={sort} onChange={(e) => onSort(e.target.value as SortOrder)}>
-          <option value="name">A–Z</option>
-          <option value="recent">{t("Recently played")}</option>
-          <option value="most">{t("Most played")}</option>
-        </select>
       </div>
 
       {filterGames(games, "all", "").length === 0 ? (

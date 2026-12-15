@@ -3,12 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { SocialOverlay } from "../components/SocialOverlay";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 test("the overlay lists chats, opens one, and Esc closes the window", async () => {
   const bob = "b".repeat(16);
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "clips_list") return [{ name: "Finale", path: "game.mp4", modified: 12, size: 1234 }];
     if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: "a".repeat(16) };
     if (cmd === "friends_list") return { friends: [{ id: bob, name: "Bob", online: true }], incoming: [], outgoing: [] };
     if (cmd === "chats_list") return [{ friend: bob, mine: false, kind: "text", body: "gg", created: 1, unread: 1 }];
@@ -25,6 +26,32 @@ test("the overlay lists chats, opens one, and Esc closes the window", async () =
   fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("media_control", { action: "toggle" }));
   expect(screen.getByText("gg wp")).toBeInTheDocument();
+  const draft = screen.getByRole("textbox", { name: "Message @Bob" });
+  fireEvent.change(draft, { target: { value: "hold on" } });
+  fireEvent.click(screen.getByRole("button", { name: "Clips" }));
+  fireEvent.click(await screen.findByText("Finale"));
+  expect(screen.getByRole("combobox")).toHaveValue("d:" + bob);
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  const preview = document.querySelector("video")!;
+  Object.defineProperty(preview, "duration", { value: 75 });
+  fireEvent.loadedMetadata(preview);
+  expect(screen.getByText(/1:15/)).toBeInTheDocument();
+  expect(invoke).not.toHaveBeenCalledWith("clip_share", expect.anything());
+  vi.mocked(invoke).mockRejectedValueOnce(new Error("Offline"));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  expect(screen.getByRole("combobox")).toHaveValue("d:" + bob);
+  fireEvent.click(retry);
+  expect(await screen.findByText("Clip sent")).toBeInTheDocument();
+  expect(invoke).toHaveBeenCalledWith("clip_share", { path: "game.mp4", to: [bob], group: undefined });
+  fireEvent.click(await screen.findByText("Finale"));
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "overlay_close")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Music" }));
+  expect(screen.getByText("Spotify")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Social" }));
+  expect(screen.getByRole("textbox", { name: "Message @Bob" })).toHaveValue("hold on");
   fireEvent.click(screen.getByRole("button", { name: /Chats/ }));
   expect(await screen.findByRole("button", { name: /Bob/ })).toBeInTheDocument();
   fireEvent.keyDown(window, { key: "Escape" });

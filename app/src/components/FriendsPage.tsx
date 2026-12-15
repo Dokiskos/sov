@@ -856,7 +856,7 @@ export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { grou
 }
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-export function Chat({ me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
+export function Chat({ active = true, onClips, me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { active?: boolean; onClips?: () => void; me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
   const title = isGroup ? target.group.name : nick(target.friend);
@@ -897,11 +897,43 @@ export function Chat({ me, target, nick, games, friends, notify, muted, onMute, 
   };
   const last = useRef(0);
   const end = useRef<HTMLDivElement>(null);
+  // Keep the latest message visible when the call or playback strip appears.
+  const inPanel = !!onClips;
+  useEffect(() => {
+    const list = end.current?.parentElement;
+    if (!inPanel || !list || typeof ResizeObserver === "undefined") return;
+    let pinned = true;
+    const remember = () => {
+      if (list.clientHeight) pinned = list.scrollHeight - list.clientHeight - list.scrollTop < 12;
+    };
+    const observer = new ResizeObserver(() => {
+      if (pinned && list.clientHeight) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    list.addEventListener("scroll", remember);
+    return () => { observer.disconnect(); list.removeEventListener("scroll", remember); };
+  }, [inPanel]);
   // Discord-style extras: replying to, editing, pinned list, the first unread, @ suggestions
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
   const [showPins, setShowPins] = useState(false);
   const [firstUnread, setFirstUnread] = useState<number | null>(null);
+  useEffect(() => {
+    if (!active || !onClips) return;
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (watching) { if (!document.fullscreenElement) setWatching(null); }
+      else if (emojiFor !== null) setEmojiFor(null);
+      else if (menu) setMenu("");
+      else if (searching) setSearching(false);
+      else if (showPins) setShowPins(false);
+      else if (editing) setEditing(null);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", dismiss, true);
+    return () => window.removeEventListener("keydown", dismiss, true);
+  }, [active, onClips, watching, emojiFor, menu, searching, showPins, editing]);
   const ticks = useRef(0);
   const people = isGroup ? target.group.members.filter((m) => m.id !== me.id).map((m) => m.name) : [target.friend.name];
   const mentionAt = /(^|\s)@([A-Za-z0-9_]{0,20})$/.exec(text.slice(0, input.current?.selectionStart ?? text.length));
@@ -938,9 +970,12 @@ export function Chat({ me, target, nick, games, friends, notify, muted, onMute, 
         onRead();
       })
       .catch((e) => (setMsgs([]), notify(t(String(e)))));
+  }, [tid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!active) return;
     const timer = setInterval(() => pull(), 3000);
     return () => clearInterval(timer);
-  }, [tid]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, pull]);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [msgs?.length]);
@@ -1297,7 +1332,7 @@ export function Chat({ me, target, nick, games, friends, notify, muted, onMute, 
         </button>
         {menu === "plus" && (
           <div className="dc-picker">
-            <button type="button" onClick={() => clipsList().then((c) => (setClips(c.slice(0, 12)), setMenu("clips"))).catch((e) => notify(t(String(e))))}>
+            <button type="button" onClick={onClips ? () => { setMenu(""); onClips(); } : () => clipsList().then((c) => (setClips(c.slice(0, 12)), setMenu("clips"))).catch((e) => notify(t(String(e))))}>
               <Ico d={ICON.clip} />
               <span>{t("Send a clip")}</span>
             </button>

@@ -35,6 +35,7 @@ test("the switcher labels Microsoft clearly and adds a validated offline name", 
   render(<Host />);
   fireEvent.click(screen.getByRole("button", { name: "Account" }));
   expect(screen.getByText("Official Minecraft Launcher")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Add offline account" }));
   const add = screen.getByRole("button", { name: "Add" });
   const field = screen.getByLabelText("Player name");
   fireEvent.change(field, { target: { value: "no way" } });
@@ -42,4 +43,25 @@ test("the switcher labels Microsoft clearly and adds a validated offline name", 
   fireEvent.change(field, { target: { value: "Ava_01" } });
   fireEvent.click(add);
   expect(screen.getByRole("button", { name: "Account" })).toHaveTextContent("Offline · Ava_01");
+});
+
+test("the account manager confirms removal and Escape preserves the selection", () => {
+  localStorage.setItem("sov-mc-accounts", JSON.stringify({ names: ["Sky_42"], active: "Sky_42" }));
+  function Host() {
+    return <AccountSwitcher accounts={useAccounts([])} />;
+  }
+  render(<Host />);
+  const button = (name: string) => screen.getByRole("button", { name });
+  fireEvent.click(button("Account"));
+  fireEvent.click(button("Manage accounts"));
+  fireEvent.click(button("Remove Sky_42"));
+  fireEvent.keyDown(button("Cancel"), { key: "Escape" });
+  expect(button("Remove Sky_42")).toBeEnabled();
+  expect(button("Account")).toHaveTextContent("Sky_42");
+  fireEvent.click(button("Remove Sky_42"));
+  fireEvent.click(button("Remove"));
+  expect(button("Account")).toHaveTextContent("Microsoft");
+  expect(JSON.parse(localStorage.getItem("sov-mc-accounts")!)).toEqual({ names: [], active: null });
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(button("Account")).toHaveFocus();
 });

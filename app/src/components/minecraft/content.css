@@ -1,0 +1,72 @@
+/* Content browser look. Everything is scoped to .cp (ModsPanel) so the shared catalog
+   used by new profiles and servers keeps its own style. */
+.cp { gap: 12px; }
+.cp-head { display: flex; align-items: center; gap: 14px; flex: none; }
+.cp-head h1 { font: 400 24px var(--display); letter-spacing: -.01em; }
+.cp .cat-back { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); }
+
+.cp .cat-split { grid-template-columns: clamp(250px, 26%, 310px) minmax(0, 1fr); gap: 18px; }
+.cp-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+
+/* installed column */
+.cp .cat-local { padding: 12px; gap: 10px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.cp-profile { display: flex; align-items: center; gap: 11px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--base); }
+.cp-profile > span { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; color: var(--brand); background: color-mix(in srgb, var(--brand) 16%, var(--raised)); }
+.cp-profile .cat-context { flex: 1; }
+.cp .cat-local-title h3 { font: 600 17px var(--display); }
+.cp .cat-local-title h3 span { background: transparent; color: var(--ink-mute); font-size: 14px; }
+.cp-search, .cp .cat-tools label, .cp .cat-tools select {
+  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--base); color: var(--ink-mute); font-size: 13px;
+}
+.cp-search { flex: none; }
+.cp-search:focus-within { border-color: var(--brand); }
+.cp-search input { flex: 1; width: 0; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; }
+.cp-search input::placeholder { color: var(--ink-mute); }
+.cp .cat-owned li { gap: 4px; padding: 8px 2px; }
+.cp .cat-owned .cat-icon { width: 34px; height: 34px; border-radius: 9px; font-size: 15px; }
+.cp .cat-owned .mc-mod-name { flex: 1; min-width: 0; gap: 2px; margin-left: 6px; }
+.cp .cat-owned .mc-mod-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.cp .cat-owned li > button { opacity: 0; transition: opacity .15s, background .15s, color .15s; }
+.cp .cat-owned li:hover > button, .cp .cat-owned li:focus-within > button { opacity: 1; }
+.cp .mc-check { width: 100%; justify-content: center; height: 34px; }
+
+/* tabs */
+.cp-tabs { display: flex; align-items: center; gap: 12px; flex: none; border-bottom: 1px solid var(--line); }
+.cp-tabs > div { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.cp-tabs button {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; margin-bottom: -1px;
+  border-bottom: 2px solid transparent; color: var(--ink-mute); font-size: 14px; font-weight: 600; transition: color .15s, border-color .15s;
+}
+.cp-tabs button:hover:not(:disabled) { color: var(--ink); }
+.cp-tabs button[aria-checked=true] { color: var(--ink); border-bottom-color: var(--brand); }
+.cp-provider { display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, #1bd96a 12%, transparent); }
+.cp-provider svg { color: #1bd96a; }
+
+/* search, sort, filters */
+.cp .cat-browser { gap: 10px; }
+.cp .cat-tools { gap: 8px; }
+.cp .cat-tools select { flex: none; cursor: pointer; color: var(--ink-soft); }
+.cp .cat-tools label { flex: 1; min-width: 0; }
+.cp .cat-tools > div { background: var(--base); border-radius: 10px; }
+.cp .cat-filters { gap: 6px; }
+.cp .cat-filters select, .cp .cat-filters button { border-radius: 999px; height: 28px; background: var(--base); }
+.cp .cat-filters button[aria-pressed=true] { color: var(--brand); border-color: var(--brand); }
+
+/* media cards: cover on top, title and meta below, action pinned bottom right */
+.cp .cat-results.tiles { grid-template-columns: repeat(auto-fill, minmax(min(215px, 100%), 1fr)); gap: 12px; }
+.cp .tiles li { position: relative; border-radius: 13px; background: var(--surface); }
+.cp .tiles li:hover { transform: translateY(-1px); }
+.cp .tiles .cat-cover { height: 112px; }
+.cp .tiles .cat-info { position:relative; }
+.cp .tiles .cat-icon { position:absolute; left:50%; top:56px; transform:translate(-50%, -50%); margin:0; }
+.cp .tiles .cat-cover:has(img:not(.blur):not([hidden])) + .cat-icon, .cp .tiles .cat-desc, .cp .tiles .cat-actions small { display: none; }
+.cp .tiles .cat-copy { margin: 0; padding: 10px 84px 11px 12px; gap: 2px; }
+.cp .tiles .cat-copy b { font-size: 15px; }
+.cp .tiles .cat-actions { position: absolute; right: 9px; bottom: 9px; padding: 0; gap: 4px; }
+.cp .tiles .cat-install { width: 34px; padding: 0; font-size: 0; gap: 0; border-radius: 9px; }
+.cp .tiles .cat-install svg { width: 17px; height: 17px; }
+.cp .tiles .cat-version { width: 30px; height: 34px; border-radius: 9px; background: transparent; border-color: transparent; }
+
+/* list mode keeps working when the user switches to it */
+.cp .cat-results:not(.tiles) li { border-radius: 12px; }

@@ -6,34 +6,50 @@
 
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const LABEL: &str = "social-overlay";
-const W: f64 = 420.0;
-const H: f64 = 660.0;
+const W: f64 = 540.0;
+const H: f64 = 720.0;
+const MARGIN: f64 = 16.0;
 
-/// Returns the shortcut now owned.
-pub fn register_key(app: &AppHandle, key: &str) -> Result<tauri_plugin_global_shortcut::Shortcut, String> {
+/// Right aligned, vertically centred, at most the work area minus margins: (x, y, w, h) in physical pixels.
+fn layout(area: (i32, i32, u32, u32), scale: f64) -> (i32, i32, u32, u32) {
+    let gap = (MARGIN * scale) as i32;
+    let w = ((W * scale) as i32).min(area.2 as i32 - 2 * gap).max(1);
+    let h = ((H * scale) as i32).min(area.3 as i32 - 2 * gap).max(1);
+    let x = area.0 + area.2 as i32 - w - gap;
+    let y = area.1 + (area.3 as i32 - h) / 2;
+    (x, y, w as u32, h as u32)
+}
+
+/// `tab` is "social", "music" or "resume". Returns the shortcut now owned.
+pub fn register_key(app: &AppHandle, key: &str, tab: &'static str) -> Result<tauri_plugin_global_shortcut::Shortcut, String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
     let shortcut: Shortcut = key.parse().map_err(|e| format!("{key}: {e}"))?;
     app.global_shortcut()
-        .on_shortcut(shortcut, |app, _, e| {
+        .on_shortcut(shortcut, move |app, _, e| {
             if e.state == ShortcutState::Pressed {
                 // building a webview on the shortcut's (main) thread can deadlock
                 let app = app.clone();
-                std::thread::spawn(move || toggle(&app));
+                std::thread::spawn(move || open(&app, tab));
             }
         })
         .map_err(|e| format!("{key}: {e}"))?;
     Ok(shortcut)
 }
 
-fn toggle(app: &AppHandle) {
+fn open(app: &AppHandle, tab: &str) {
     if app.get_webview_window(LABEL).is_some() {
-        return close(app);
+        // the resume key closes it; social/music switch tab (the page handles the already-shown one)
+        if tab == "resume" {
+            return close(app);
+        }
+        let _ = app.emit_to(LABEL, "overlay-tab", tab);
+        return;
     }
-    let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html#social-overlay".into()))
-        .title("SOV Social")
+    let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(format!("index.html#social-overlay/{tab}").into()))
+        .title("SOV")
         .inner_size(W, H)
         .decorations(false)
         .resizable(false)
@@ -46,11 +62,9 @@ fn toggle(app: &AppHandle) {
         Err(e) => return log::warn!("overlay: no window: {e}"),
     };
     if let Ok(Some(m)) = app.primary_monitor() {
-        let area = m.work_area();
-        let scale = m.scale_factor();
-        let gap = (16.0 * scale) as i32;
-        let x = area.position.x + area.size.width as i32 - (W * scale) as i32 - gap;
-        let y = area.position.y + ((area.size.height as i32 - (H * scale) as i32) / 2).max(gap);
+        let a = m.work_area();
+        let (x, y, pw, ph) = layout((a.position.x, a.position.y, a.size.width, a.size.height), m.scale_factor());
+        let _ = w.set_size(tauri::PhysicalSize::new(pw, ph));
         let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
     }
     let _ = w.show();
@@ -81,4 +95,20 @@ fn close(app: &AppHandle) {
         crate::commands::HIDDEN.store(true, Ordering::SeqCst);
     }
     let _ = w.destroy();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn right_aligned_and_clamped_to_the_work_area() {
+        // roomy 1080p area at 100%: full size, 16 px from the right, centred
+        assert_eq!(layout((0, 0, 1920, 1040), 1.0), (1920 - 540 - 16, 160, 540, 720));
+        // small area: shrinks to fit inside the margins
+        let (x, y, w, h) = layout((100, 50, 500, 600), 1.0);
+        assert_eq!((x, y, w, h), (100 + 500 - 468 - 16, 50 + 16, 468, 568));
+        // scaled: logical size grows with the factor
+        assert_eq!(layout((0, 0, 3840, 2100), 2.0), (3840 - 1080 - 32, 330, 1080, 1440));
+    }
 }

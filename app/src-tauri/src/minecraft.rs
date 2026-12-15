@@ -908,13 +908,35 @@ fn valid_skin(bytes: &[u8]) -> bool {
     decoder.next_frame(&mut [0; 64 * 64 * 8]).is_ok()
 }
 
+fn read_skin(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    if path.is_symlink() { return Err("Invalid skin file".into()); }
+    let meta = match std::fs::metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.to_string()),
+    };
+    if !meta.is_file() || meta.len() > 1024 * 1024 { return Err(SKIN_ERROR.into()); }
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    if !valid_skin(&bytes) { return Err(SKIN_ERROR.into()); }
+    Ok(Some(bytes))
+}
+
+fn replace_skin(out: &Path, bytes: &[u8]) -> Result<(), String> {
+    let previous = out.with_extension("png.sov-backup");
+    if previous.is_symlink() { return Err("Invalid skin file".into()); }
+    if let Some(current) = read_skin(out)? {
+        if current == bytes { return Ok(()); }
+        aurum_library::write_atomic(&previous, &current).map_err(|e| e.to_string())?;
+    }
+    aurum_library::write_atomic(out, bytes).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
-pub async fn mc_set_skin(id: String, bytes: Vec<u8>, player: Option<String>, app: AppHandle) -> Result<(), String> {
+pub async fn mc_set_skin(id: String, bytes: Option<Vec<u8>>, player: Option<String>, app: AppHandle) -> Result<(), String> {
     blocking(move || {
         if running_id(&app).as_deref() == Some(&id) {
             return Err("Close the game first".into());
         }
-        if !valid_skin(&bytes) { return Err(SKIN_ERROR.into()); }
         let (_busy, p) = begin(&app, &id)?;
         let name = player.as_deref().filter(|n| !n.is_empty() && p.loader == Loader::Fabric)
             .ok_or("Local skins require an offline Fabric profile")?;
@@ -928,6 +950,12 @@ pub async fn mc_set_skin(id: String, bytes: Vec<u8>, player: Option<String>, app
         }
         let out = dir.join(format!("{name}.png"));
         if out.is_symlink() { return Err("Invalid skin file".into()); }
+        let bytes = match bytes {
+            Some(data) if valid_skin(&data) => data,
+            Some(_) => return Err(SKIN_ERROR.into()),
+            None => read_skin(&out.with_extension("png.sov-backup"))?
+                .ok_or("No previous skin for this player and profile")?,
+        };
         let mut idx = ModIndex::load(&instance);
         if !idx.mods.iter().any(|m| m.project_id == SKIN_MOD && m.enabled) {
             let client = Modrinth::new();
@@ -939,7 +967,7 @@ pub async fn mc_set_skin(id: String, bytes: Vec<u8>, player: Option<String>, app
                 idx.add(files, false)
             })?;
         }
-        aurum_library::write_atomic(&out, &bytes).map_err(|e| e.to_string())
+        replace_skin(&out, &bytes)
     }).await
 }
 
@@ -1503,6 +1531,30 @@ mod tests {
         assert_eq!(iso_utc(1_700_000_000), "2023-11-14T22:13:20.000Z");
         assert_eq!(iso_utc(951_782_400), "2000-02-29T00:00:00.000Z");
         assert_eq!(iso_utc(1_798_761_599), "2026-12-31T23:59:59.000Z");
+    }
+
+    #[test]
+    fn skin_backup_keeps_the_previous_distinct_png_for_one_player() {
+        let dir = std::env::temp_dir().join(format!("sov-skin-{}-{}", std::process::id(), now_unix()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("Alex.png");
+        let backup = file.with_extension("png.sov-backup");
+        let png = |shade| {
+            let mut data = Vec::new();
+            png::Encoder::new(&mut data, 64, 64).write_header().unwrap()
+                .write_image_data(&[shade; 64 * 64]).unwrap();
+            data
+        };
+        replace_skin(&file, &png(1)).unwrap();
+        assert!(!backup.exists());
+        replace_skin(&file, &png(2)).unwrap();
+        replace_skin(&file, &png(2)).unwrap();
+        let previous = read_skin(&backup).unwrap().unwrap();
+        assert_eq!(previous, png(1));
+        replace_skin(&file, &previous).unwrap();
+        assert_eq!(read_skin(&file).unwrap().unwrap(), png(1));
+        assert_eq!(read_skin(&backup).unwrap().unwrap(), png(2));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

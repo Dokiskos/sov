@@ -9,6 +9,10 @@ import { CallWindow } from "./components/CallWindow";
 import "@fontsource/krona-one/latin-400.css";
 import "@fontsource/krona-one/latin-ext-400.css";
 import "./theme.css";
+import "./components/shelf.css";
+import "./components/preferences.css";
+import "./shell.css";
+import "./components/overlay.css";
 import { applyCachedTheme } from "./themes";
 import { endIntro } from "./intro";
 
@@ -32,7 +36,7 @@ const music = location.hash === "#music-panel";
 // And a new message's toast, "#msg-toast=<who>|<text>".
 const msg = location.hash.startsWith("#msg-toast=") ? location.hash.slice(11).split("|").map(decodeURIComponent) : null;
 // And the in-game Social overlay (opened by its hotkey).
-const overlay = location.hash === "#social-overlay";
+const overlay = location.hash.startsWith("#social-overlay");
 // And a voice call's window, "#call=<id>" ("&ring": an incoming call).
 const call = /^#call=([0-9a-f]{16})(&ring)?$/.exec(location.hash);
 if (overlay || call) document.documentElement.classList.add("overlay-window");

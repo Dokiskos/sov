@@ -1,0 +1,82 @@
+/* Account controls use the same artwork and theme as the profile stage. */
+.mc-acct { --edge: color-mix(in srgb, var(--ink) 12%, transparent); }
+.identity-trigger, .identity-title, .identity-current, .identity-options button, .identity-add, .identity-input, .identity-tip {
+  display: flex; align-items: center; gap: 12px;
+}
+.identity-trigger {
+  padding: 6px 12px 6px 7px; border: 1px solid #ffffff30; background: #0b0c10df;
+  color: #fff; border-radius: 13px; font: 600 14px var(--body); backdrop-filter: blur(16px);
+  box-shadow: 0 4px 18px #0003;
+}
+.identity-trigger:is(:hover,[aria-expanded=true]) { border-color: var(--brand); }
+.identity-trigger[aria-expanded=true] > svg { transform:rotate(180deg); }
+.identity-trigger:disabled { opacity:.6; }
+.identity-mode { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+.identity-avatar {
+  display:grid; place-items:center; width:38px; height:38px; border-radius:10px; overflow:hidden;
+  background: #222328; flex:none; box-shadow:0 0 0 1px #ffffff17;
+}
+.identity-avatar .mc-ms { font-size:20px; }
+.identity-avatar svg { width:100%; height:100%; }
+.identity-trigger .identity-avatar { width:28px; height:28px; border-radius:7px; }
+.identity-trigger .mc-ms { font-size:15px; }
+.identity-trigger > svg, .identity-title button svg, .identity-options button > svg, .identity-add svg, .identity-tip svg, .identity-check svg {
+  width:18px; height:18px; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7; flex:none;
+}
+.identity-pop {
+  position:absolute; top:calc(100% + 10px); right:0; z-index:20; width:384px;
+  max-height:min(68vh,580px); overflow-y:auto; overscroll-behavior:contain;
+  padding:16px; border:1px solid var(--edge); border-radius:20px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--raised) 84%,transparent),var(--surface) 58%),#0b0b10db;
+  box-shadow:0 18px 54px #0009, inset 0 1px 0 #ffffff08; backdrop-filter:blur(26px);
+}
+.identity-title { margin:0 0 14px 4px; gap:6px; }
+.mc .identity-title h2 { margin:0 auto 0 0; font:700 18px/1.25 var(--body); letter-spacing:-.02em; }
+.identity-title button { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; color:var(--ink-mute); }
+.identity-title button:hover,.identity-options button:hover { color:var(--ink); background:var(--edge); }
+.identity-current {
+  position:relative; isolation:isolate; overflow:hidden; padding:20px 16px;
+  border-radius:14px; min-height:96px; color:white; outline:none;
+}
+.identity-current .mc-landscape { z-index:-2; }
+.identity-current::after {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit;
+  background:linear-gradient(90deg,#08090dee,#0a0a10a8 46%,#0c0c111a);
+  border:1px solid #ffffff22;
+}
+.identity-current .identity-avatar { width:50px; height:50px; border-radius:12px; box-shadow:0 2px 14px #0006,0 0 0 2px #ffffff23; }
+.identity-current .mc-ms { font-size:26px; }
+.identity-name { min-width:0; margin-right:auto; text-align:left; }
+.identity-name b { font-size:15px; font-weight:650; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.identity-name small { display:block; margin-top:3px; font-size:12.5px; color:var(--ink-mute); }
+.identity-current .identity-name b { font-size:18px; letter-spacing:-.01em; }
+.identity-current .identity-name small { color:#e2e3e9; }
+.identity-check {
+  display:grid; place-items:center; border-radius:50%; background:var(--brand-grad);
+  color:var(--brand-ink); width:24px; height:24px; flex:none; box-shadow:0 1px 10px #0005;
+}
+.identity-check svg { width:15px; stroke-width:2.6; }
+.identity-options { padding-top:6px; max-height:200px; overflow-y:auto; }
+.identity-options button { width:100%; padding:12px; border-radius:10px; }
+.identity-options button > svg { color:var(--ink-mute); }
+.identity-add { width:100%; justify-content:center; height:44px; border-radius:11px; margin-top:10px;
+  font-weight:600; color:var(--brand-2); border:1px solid color-mix(in srgb,var(--brand) 27%,transparent);
+  background:color-mix(in srgb,var(--brand) 9%,transparent); gap:9px; }
+.identity-add:hover { background:color-mix(in srgb,var(--brand) 18%,transparent); }
+.identity-tip { align-items:flex-start; gap:9px; color:var(--ink-mute); font:400 12.5px/1.45 var(--body);
+  padding:14px 2px 0; margin-top:15px; border-top:1px solid var(--line); }
+.identity-tip svg { width:16px; margin-top:1px; }
+.identity-input { background:var(--base); margin:8px 0; padding:10px 12px; border:1px solid var(--edge); border-radius:12px; }
+.identity-input input:focus-visible { outline:none; }
+.identity-input:focus-within { border-color:var(--brand); }
+.identity-input input { flex:1; min-width:0; color:var(--ink); background:transparent; border:none; outline:none; font-size:16px; }
+.identity-input small, .identity-pop form p { color:var(--ink-mute); font-size:12px; }
+.identity-pop form:has([aria-invalid=true]) p { color:#ffb794; }
+.identity-pop form .btn-primary { margin-top:20px; width:100%; }
+.identity-pop form .btn-primary:disabled { opacity:.5; }
+.identity-confirm p { line-height:1.5; margin:18px 0; }
+.identity-confirm button:last-child { color:#ffada6; margin-left:10px; }
+@media (prefers-reduced-motion:no-preference) {
+  .identity-pop { animation: rise .16s ease-out; }
+  .identity-trigger > svg { transition:transform .18s ease; }
+}

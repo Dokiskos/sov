@@ -19,13 +19,16 @@ export function GameCard({ game, selected, onSelect, favorite = false, index = 0
       className={`card${selected ? " sel" : ""}`}
       style={{ "--accent": game.art.accent ?? ACCENT_FALLBACK, "--i": Math.min(index, 24) } as CSSProperties}
       onClick={() => onSelect(game)}
+      aria-label={game.name}
       aria-pressed={selected}
       title={game.name}
     >
       <Hero game={game} thumb />
-      <Logo game={game} className="card-logo" />
-      {game.art.logo && <span className="card-name" aria-hidden>{game.name}</span>}
+      {/* without a logo the name sits bottom-left below, so no second centered copy */}
+      {game.art.logo && <Logo game={game} className="card-logo" />}
+      <span className="card-name" aria-hidden>{game.name}</span>
       {favorite && <span className="card-fav" aria-label={t("Favorite")}>★</span>}
+      {selected && <span className="card-eq" aria-hidden><i /><i /><i /></span>}
     </button>
   );
 }

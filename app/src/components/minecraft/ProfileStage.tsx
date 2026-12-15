@@ -80,6 +80,7 @@ interface Props {
   onMods: () => void;
   onSettings: () => void;
   onServer: () => void;
+  onSkins?: () => void;
   onWorlds: () => void;
   onOpenFolder: () => void;
   onUndo: () => void;
@@ -91,7 +92,7 @@ interface Props {
 }
 
 /** The selected profile, big: tag, title, info chips and actions. */
-export function ProfileStage({ profile: p, running, percent, player, starting, account, onPlay, onMods, onSettings, onServer, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
+export function ProfileStage({ profile: p, running, percent, player, starting, account, onPlay, onMods, onSettings, onServer, onSkins, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
   const [menu, setMenu] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tag, tone] = kindTag(p);
@@ -177,6 +178,7 @@ export function ProfileStage({ profile: p, running, percent, player, starting, a
             </button>
             {menu && (
               <div className="ctx mc-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+                {onSkins && item("Skin wardrobe", onSkins)}
                 {item("Open folder", onOpenFolder)}
                 {item("Undo last change", onUndo, running)}
                 {item("Delete", onDelete)}
