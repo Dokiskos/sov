@@ -70,6 +70,12 @@ interface Props {
   running: boolean;
   /** install percent from "mc-progress" */
   percent?: number;
+  /** the global offline name; null is Microsoft */
+  player?: string | null;
+  /** a launch is being prepared (files may download on the first offline launch) */
+  starting?: boolean;
+  /** the account switcher */
+  account?: ReactNode;
   onPlay: () => void;
   onMods: () => void;
   onSettings: () => void;
@@ -85,7 +91,7 @@ interface Props {
 }
 
 /** The selected profile, big: tag, title, info chips and actions. */
-export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onSettings, onServer, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
+export function ProfileStage({ profile: p, running, percent, player, starting, account, onPlay, onMods, onSettings, onServer, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
   const [menu, setMenu] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tag, tone] = kindTag(p);
@@ -113,9 +119,11 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
     ? t("Installing… {p}%", { p: percent ?? 0 })
     : running
       ? t("Game running")
-      : launching
-        ? t("LAUNCHING…")
-        : t(p.offline_name ? "Play offline" : "PLAY");
+      : starting
+        ? t("Preparing…")
+        : launching
+          ? t("LAUNCHING…")
+          : t(player ? "Play offline" : "PLAY");
   const item = (text: string, run: () => void, disabled = false) => (
     <button role="menuitem" disabled={disabled} onClick={() => { setMenu(false); run(); }}>{t(text)}</button>
   );
@@ -125,12 +133,13 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
       <ProfileArt profile={p} className="mc-stage-art" />
       <div className="mc-stage-shade" />
       <button className="btn mc-back" onClick={onBack}>{t("← Profiles")}</button>
+      {account && <div className="mc-stage-acct">{account}</div>}
       <div className="mc-stage-content">
         {children}
         <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>
         <h1 className="mc-title">{p.name}</h1>
         <div className="mc-chips">
-          <AccountBadge player={p.offline_name} />
+          <AccountBadge player={player} />
           <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
           <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
           <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>
@@ -141,7 +150,7 @@ export function ProfileStage({ profile: p, running, percent, onPlay, onMods, onS
         <div className="mc-actions">
           <button
             className="play"
-            disabled={p.installing || running || launching || !p.launcher_version_id}
+            disabled={p.installing || running || launching || starting || !p.launcher_version_id}
             onClick={() => { setLaunching(true); onPlay(); }}
           >
             {label}

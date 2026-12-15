@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   mcCreate,
-  mcOfflineVersions,
+  mcOfflineReleases,
   mcCfInstances,
   mcLoaderVersions,
   mcOptionalMods,
@@ -17,14 +17,13 @@ import {
   type McProfileView,
   type McVersionView,
   type ModHit,
+  type OfflineReleases,
   type OptionalView,
 } from "../../api";
 import type { Notify } from "../Toast";
-import { AccountChoice } from "./AccountChoice";
 import { Catalog, McIcon } from "./Catalog";
 import { ORIGIN_LOGO } from "./ProfileStage";
 import { versionLabel } from "./VersionPick";
-import { OfflinePlayer, validPlayerName } from "./ProfileSettings";
 import customArt from "../../assets/art/custom.svg";
 import rustArt from "../../assets/art/rust.svg";
 import sovereignArt from "../../assets/art/sovereign.svg";
@@ -34,19 +33,24 @@ import { t } from "../../i18n";
 const KIND_ART = { doki_client: sovereignArt, custom: customArt, rust: rustArt };
 
 type Kind = "doki_client" | "custom";
-type Origin = "curseforge" | "modrinth" | "file" | "scratch" | "offline";
+type Origin = "curseforge" | "modrinth" | "file" | "scratch";
 
 interface Props {
+  /** the global offline name; with one, "From scratch" lists every release for Vanilla/Fabric */
+  player?: string | null;
   onClose: () => void;
   browsePacks?: boolean;
   onCreated: (profile: McProfileView) => void;
   notify: Notify;
 }
 
-const Soon = () => <em className="mc-soon">{t("coming soon")}</em>;
+/** Fabric needs Minecraft 1.14 or newer ("1.x" releases only; snapshots never match). */
+const preFabric = (mc: string) => /^1\.\d+(\.\d+)?$/.test(mc) && Number(mc.split(".")[1]) < 14;
+
+const Soon =() => <em className="mc-soon">{t("coming soon")}</em>;
 
 /** Two steps: the kind of profile, then where it comes from. */
-export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Props) {
+export function NewProfileModal({ onClose, onCreated, notify, browsePacks, player }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [kind, setKind] = useState<Kind>("doki_client");
   const [origin, setOrigin] = useState<Origin | null>(browsePacks ? "modrinth" : null);
@@ -55,10 +59,8 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
   const [optional, setOptional] = useState<OptionalView[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [name, setName] = useState("");
-  const [player, setPlayer] = useState("");
-  const [localVersions, setLocalVersions] = useState<[string, string | null][] | null>(null);
-  const [localIndex, setLocalIndex] = useState(0);
-  const [loader, setLoader] = useState<Loader>("fabric");
+  const [loader, setLoader] = useState<Loader>(player ? "vanilla" : "fabric");
+  const [fallback, setFallback] = useState<OfflineReleases | null>(null); // set when the release list is not live
   const [loaderVersions, setLoaderVersions] = useState<string[]>([]);
   const [loaderVersion, setLoaderVersion] = useState("");
   const [file, setFile] = useState<string | null>(null);
@@ -73,30 +75,28 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, creating]);
 
-  useEffect(() => {
-    if (origin !== "offline" || localVersions) return;
-    mcOfflineVersions().then(setLocalVersions).catch((e) => {
-      setLocalVersions([]);
-      notify(t(String(e)));
-    });
-  }, [origin, localVersions, notify]);
-
-  // SOV versions, or every release for a scratch profile.
-  const needVersions = origin !== "offline" && step === 2 && (kind === "doki_client" || origin === "scratch");
+  // SOV versions, or every release for a scratch profile (offline: every stable release, cached without a connection).
+  const needVersions = step === 2 && (kind === "doki_client" || origin === "scratch");
+  const everyRelease = kind === "custom" && !!player;
   useEffect(() => {
     if (!needVersions) return;
     let stale = false;
-    mcVersions(kind)
+    (everyRelease
+      ? mcOfflineReleases().then((r) => {
+          if (!stale) setFallback(r.source === "live" ? null : r);
+          return r.versions.map((mc) => ({ mc, available: true }));
+        })
+      : mcVersions(kind))
       .then((v) => {
         if (stale) return;
         setVersions(v);
         setMc(kind === "custom" ? (v[0]?.mc ?? "") : "");
       })
-      .catch((e) => notify(String(e)));
+      .catch((e) => notify(t(String(e))));
     return () => {
       stale = true;
     };
-  }, [needVersions, kind, notify]);
+  }, [needVersions, everyRelease, kind, notify]);
 
   useEffect(() => {
     setChosen([]);
@@ -116,7 +116,12 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     setLoaderVersion("");
     if (origin !== "scratch" || !mc || loader === "vanilla") return;
     let stale = false;
-    mcLoaderVersions(mc, loader)
+    const onDisk = fallback?.installed.filter((i) => i.mc === mc && i.loader_version).map((i) => i.loader_version!) ?? [];
+    // Without a manifest the installed Fabric loaders are all that can be offered (no network call needed).
+    (fallback?.source === "installed" ? Promise.resolve(onDisk) : mcLoaderVersions(mc, loader).catch((e) => {
+      if (!onDisk.length) throw e;
+      return onDisk;
+    }))
       .then((v) => {
         if (stale) return;
         setLoaderVersions(v);
@@ -126,7 +131,8 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     return () => {
       stale = true;
     };
-  }, [origin, mc, loader, notify]);
+  }, [origin, mc, loader, fallback, notify]);
+
 
   useEffect(() => {
     if (origin !== "curseforge" || cfList) return;
@@ -144,13 +150,6 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
   }
 
   function request(): CreateReq | null {
-    if (origin === "offline") {
-      const version = localVersions?.[localIndex];
-      if (!version || !validPlayerName(player)) return null;
-      const [mc, fabric] = version;
-      return { name: player + " · " + mc, kind: "custom", source: "scratch", mc, offline_name: player,
-        loader: fabric ? "fabric" : "vanilla", loader_version: fabric ?? undefined };
-    }
     if (kind === "doki_client") return mc ? { name: "", kind, source: "doki", mc, optional_mods: chosen } : null;
     if (origin === "file") return file ? { name: "", kind, source: "mrpack", mrpack_path: file } : null;
     if (origin === "curseforge") return cf ? { name: "", kind, source: "curseforge", cf_instance: cf.dir } : null;
@@ -159,7 +158,22 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
     return null;
   }
   const req = request();
-  const offline = origin === "offline";
+  const loaders = (Object.keys(LOADER_LABEL) as Loader[]).filter((l) => !player || l === "vanilla" || l === "fabric");
+  // With only installed versions, a loader is offered when this Minecraft version has it on disk.
+  const loaderOff = (l: Loader) => (l === "fabric" && preFabric(mc)) ||
+    (fallback?.source === "installed" && !fallback.installed.some((i) => i.mc === mc && (l === "fabric" ? i.loader_version : !i.loader_version)));
+  // A disabled loader (Fabric before 1.14, or not installed) falls back to one that works.
+  useEffect(() => {
+    if (!loaderOff(loader)) return;
+    const next = (["vanilla", ...loaders] as Loader[]).find((l) => !loaderOff(l));
+    if (next) setLoader(next);
+  });
+  const offlineNote =!everyRelease || !fallback ? null
+    : fallback.versions.length === 0
+      ? t("No versions are available offline. Connect to the internet once, or start a Vanilla or Fabric version in the official launcher, then try again.")
+      : fallback.source === "cache"
+        ? t("Mojang's version list could not be reached. Showing the last saved list; versions that are not installed need a connection.")
+        : t("Mojang's version list could not be reached. Showing only the versions installed on this PC.");
 
   const verBtn = (v: McVersionView) => (
     <button key={v.mc} className={`mc-ver${v.mc === mc ? " on" : ""}`} aria-pressed={v.mc === mc} onClick={() => setMc(v.mc)}>
@@ -216,14 +230,13 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !creating && onClose()}>
       <div className="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-title">
-        <div className="mc-steps" aria-hidden hidden={offline}>
+        <div className="mc-steps" aria-hidden>
           <span className="on" />
           <span className={step === 2 ? "on" : ""} />
         </div>
-        <h1 id="mc-new-title">{t("New profile")}{!offline && step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
+        <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
 
-        {step === 1 && <AccountChoice offline={offline} onChange={(local) => setOrigin(local ? "offline" : null)} />}
-        {step === 1 && !offline && (
+        {step === 1 && (
           <div className="mc-types">
             {types.map(([k, title]) => (
               <button
@@ -244,7 +257,9 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
           </div>
         )}
 
-        {step === 1 && !offline && <p className="mc-account-hint">{t("At launch, select this installation in Minecraft Launcher and use your licensed Microsoft account.")}</p>}
+        {step === 1 && <p className="mc-account-hint">{player
+          ? t("Offline: Vanilla and Fabric profiles play with {name}. Missing game files download on the first launch.", { name: player })
+          : t("At launch, select this installation in Minecraft Launcher and use your licensed Microsoft account.")}</p>}
         {step === 2 && kind === "doki_client" && (
           <>
             <div className="mc-versions">
@@ -281,25 +296,6 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
                 ))}
               </fieldset>
             )}
-          </>
-        )}
-
-        {offline && (
-          <>
-            <div className="mc-fields">
-              <OfflinePlayer name={player} onChange={setPlayer} />
-              <label>
-                <span>{t("Installed version")}</span>
-                <select className="input" disabled={!localVersions?.length} value={localIndex} onChange={(e) => setLocalIndex(Number(e.target.value))}>
-                  {localVersions?.map(([version, fabric], i) => (
-                    <option key={i} value={i}>{version} · {fabric ? "Fabric " + fabric : "Vanilla"}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="mc-account-hint">{!localVersions ? t("Loading…") : localVersions.length
-              ? t("Play solo or join servers that allow offline profiles. Verified servers and Realms require Microsoft sign-in.")
-              : t("No installed versions found. Start Vanilla or Fabric 1.19+ in the official launcher first.")}</p>
           </>
         )}
 
@@ -354,6 +350,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
               </div>
             )}
 
+            {origin === "scratch" && offlineNote && <p className="mc-warn" role="status">{offlineNote}</p>}
             {origin === "scratch" && (
               <div className="mc-fields">
                 <label>
@@ -371,8 +368,8 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
                 <label>
                   <span>{t("Loader")}</span>
                   <select className="input" value={loader} onChange={(e) => setLoader(e.target.value as Loader)}>
-                    {(Object.keys(LOADER_LABEL) as Loader[]).map((l) => (
-                      <option key={l} value={l}>{LOADER_LABEL[l]}</option>
+                    {loaders.map((l) => (
+                      <option key={l} value={l} disabled={loaderOff(l)}>{LOADER_LABEL[l]}</option>
                     ))}
                   </select>
                 </label>
@@ -392,12 +389,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks }: Pro
         )}
 
         <div className="mc-foot">
-          {offline ? (
-            <>
-              <button className="btn" disabled={creating} onClick={onClose}>{t("Cancel")}</button>
-              <button className="btn-primary" disabled={!req || creating} onClick={create}>{creating ? t("Creating…") : t("Create")}</button>
-            </>
-          ) : step === 1 ? (
+          {step === 1 ? (
             <>
               <button className="btn" onClick={onClose}>{t("Cancel")}</button>
               <button className="btn-primary" onClick={() => setStep(2)}>{t("Next →")}</button>

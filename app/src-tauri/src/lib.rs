@@ -264,7 +264,7 @@ pub fn run() {
             updater::update_later,
             minecraft::mc_profiles,
             minecraft::mc_versions,
-            minecraft::mc_offline_versions,
+            minecraft::mc_offline_releases,
             minecraft::mc_loader_versions,
             minecraft::mc_optional_mods,
             minecraft::mc_search_packs,

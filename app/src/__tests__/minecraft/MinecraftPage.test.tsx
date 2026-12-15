@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import App from "../../App";
@@ -111,6 +111,30 @@ test("install shows progress, then its error; Cancel closes", async () => {
   expect(launchCalls()).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("switching the account launches the same profile as Microsoft first, then offline", async () => {
+  takes = [];
+  localStorage.setItem("sov-mc-accounts", JSON.stringify({ names: ["Ava_01"], active: null }));
+  try {
+    render(<MinecraftPage running={null} onLaunched={() => {}} notify={() => {}} />);
+    fireEvent.click(await screen.findByText("Survival"));
+    fireEvent.click(await screen.findByRole("button", { name: "PLAY" }));
+    await waitFor(() => expect(launchCalls()).toHaveLength(1));
+    // The switcher stays disabled while the first launch is still starting.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Account" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    const popup = await screen.findByRole("dialog", { name: "Account" });
+    // The row, not its "Remove Ava_01" sibling.
+    fireEvent.click(within(popup).getByRole("button", { name: /^(?!Remove).*Ava_01/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Account" })).toHaveTextContent("Offline · Ava_01"));
+    // The stage shows LAUNCHING… for 1500 ms after PLAY.
+    fireEvent.click(await screen.findByRole("button", { name: "Play offline" }, { timeout: 3500 }));
+    await waitFor(() => expect(launchCalls()).toHaveLength(2));
+    expect(launchCalls().map(([, args]) => args)).toEqual([{ id: "p1" }, { id: "p1", player: "Ava_01" }]);
+  } finally {
+    localStorage.removeItem("sov-mc-accounts");
+  }
 });
 
 test("ambiguous suspect shows no disable button", async () => {

@@ -1,6 +1,5 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { LOADER_LABEL, type McProfileView } from "../../api";
-import { AccountBadge } from "./AccountChoice";
 import { McIcon } from "./Catalog";
 import { lastPlayed, ProfileArt } from "./ProfileStage";
 import { t } from "../../i18n";
@@ -17,11 +16,15 @@ interface Props {
   onManage?: (id: string) => void;
   onPlay?: (profile: McProfileView) => Promise<void>;
   running?: string | null;
+  /** a launch is being prepared; Play stays blocked */
+  starting?: boolean;
+  /** the account switcher */
+  account?: ReactNode;
   onRetry: (id: string) => void;
 }
 
 /** All profiles as cards: SOV ones, then the user's own. A card opens its profile. */
-export function ProfileList({ profiles, progress, onSelect, onNew, onPacks, onJoin, onRetry, onManage, onPlay, running }: Props) {
+export function ProfileList({ profiles, progress, onSelect, onNew, onPacks, onJoin, onRetry, onManage, onPlay, running, starting, account }: Props) {
   const [launching, setLaunching] = useState(false);
   const groups: [string, McProfileView[]][] = [
     ["SOV", profiles.filter((p) => p.kind === "doki_client")],
@@ -31,6 +34,7 @@ export function ProfileList({ profiles, progress, onSelect, onNew, onPacks, onJo
     <div className="mc-grid-page">
       <div className="mc-grid-head">
         <h1>Minecraft</h1>
+        {account}
         <button className="btn" onClick={onJoin}><McIcon name="server" />{t("Join server")}</button>
         <button className="btn" onClick={onPacks}><McIcon name="modpack" />{t("Browse modpacks")}</button>
         <button className="btn-primary" onClick={onNew}>{t("+ New profile")}</button>
@@ -51,7 +55,6 @@ export function ProfileList({ profiles, progress, onSelect, onNew, onPacks, onJo
                     <button className="mc-gcard-main" onClick={() => onSelect(p.id)}>
                       <ProfileArt profile={p} className="mc-gcard-art" />
                       <span className="mc-card-mc">{p.mc_version}</span>
-                      <AccountBadge player={p.offline_name} />
                       <span className="mc-gcard-text">
                         <span className="mc-li-name">{p.name}</span>
                         {p.kind === "rust" ? (
@@ -67,7 +70,7 @@ export function ProfileList({ profiles, progress, onSelect, onNew, onPacks, onJo
                     {onManage && !p.installing && (
                       <div className="mc-quick">
                         <button title={t("Manage content")} onClick={() => onManage(p.id)}><McIcon name="mod" /></button>
-                        {onPlay && <button title={t("Play {name}", { name: p.name })} disabled={!!running || launching || !p.launcher_version_id}
+                        {onPlay && <button title={t("Play {name}", { name: p.name })} disabled={!!running || launching || starting || !p.launcher_version_id}
                           onClick={async () => { setLaunching(true); try { await onPlay(p); } finally { setLaunching(false); } }}>
                           <McIcon name="play" />
                         </button>}

@@ -468,6 +468,7 @@ export interface McProfileView {
   art: string | null;
   ram_mb: number | null;
   jvm_args: string | null;
+  /** only on profiles made before the global account; never set now */
   offline_name?: string;
   resolution: [number, number] | null;
   launcher_version_id: string | null;
@@ -497,7 +498,6 @@ export type ContentKind = "mod" | "resourcepack" | "shader";
 export interface PackEntry { project_id: string; kind: "resourcepack" | "shader"; title: string; file_name: string }
 export interface ModEntry { project_id: string; version_id: string; file_name: string; sha512: string; enabled: boolean; bundled: boolean }
 export interface CreateReq {
-  offline_name?: string;
   name: string;
   kind: ProfileKind;
   source: "doki" | "scratch" | "mrpack" | "modrinth_pack" | "curseforge";
@@ -513,7 +513,7 @@ export interface CreateReq {
   optional_mods?: string[];
 }
 /** Absent field = unchanged, null = cleared. */
-export interface McSettingsPatch { name?: string; offline_name?: string | null; ram_mb?: number | null; jvm_args?: string | null; resolution?: [number, number] | null; art?: string | null }
+export interface McSettingsPatch { name?: string; ram_mb?: number | null; jvm_args?: string | null; resolution?: [number, number] | null; art?: string | null }
 export interface McCrashed { id: string; description: string; suspects: string[] }
 export interface McProgress { id: string; step: "loader" | "mods" | "done" | "error"; percent: number; message?: string }
 
@@ -521,7 +521,14 @@ export interface McProgress { id: string; step: "loader" | "mods" | "done" | "er
 export const MC_PAGE = 20;
 
 export const mcProfiles = () => invoke<McProfileView[]>("mc_profiles");
-export const mcOfflineVersions = () => invoke<[string, string | null][]>("mc_offline_versions");
+export interface OfflineReleases {
+  versions: string[];
+  /** "live" manifest, the "cache" of the last good list, or only what is "installed" */
+  source: "live" | "cache" | "installed";
+  installed: { mc: string; loader_version: string | null }[];
+}
+/** Every stable release for offline Vanilla/Fabric; falls back to the cached list, then to installed versions. */
+export const mcOfflineReleases = () => invoke<OfflineReleases>("mc_offline_releases");
 export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_versions", { kind });
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
@@ -549,7 +556,7 @@ export interface ModReport {
   updates: { project: string; version: string; number: string }[];
   warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
 }
-export const mcSetSkin = (id: string, bytes: number[]) => invoke<void>("mc_set_skin", { id, bytes });
+export const mcSetSkin = (id: string, bytes: number[], player: string) => invoke<void>("mc_set_skin", { id, bytes, player });
 export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
 export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
@@ -559,7 +566,9 @@ export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>
 export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });
 export const mcListMods = (id: string) => invoke<ModEntry[]>("mc_list_mods", { id });
 export const mcOpenFolder = (id: string, kind?: ContentKind | "world") => invoke<void>("mc_open_folder", { id, kind });
-export const mcLaunch = (id: string, server?: string) => invoke<void>("mc_launch", server ? { id, server } : { id });
+/** `player`: the global offline name; absent launches with Microsoft. */
+export const mcLaunch = (id: string, server?: string, player?: string | null) =>
+  invoke<void>("mc_launch", { id, ...(server ? { server } : {}), ...(player ? { player } : {}) });
 /** mc_launch's error when the official launcher is not installed. */
 export const LAUNCHER_MISSING = "launcher_missing";
 export const mcInstallLauncher = () => invoke<void>("mc_install_launcher");

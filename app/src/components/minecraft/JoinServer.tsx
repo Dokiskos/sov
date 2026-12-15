@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { LOADER_LABEL, type McProfileView } from "../../api";
 import { t } from "../../i18n";
+import { atLeast120 } from "./accounts";
 import { McIcon } from "./Catalog";
 
 export interface ServerLink { name: string; address: string }
@@ -26,12 +27,14 @@ function favorites(): ServerLink[] {
 interface Props {
   initial: ServerLink;
   profiles: McProfileView[];
+  /** the global offline name; null is Microsoft */
+  player: string | null;
   running: boolean;
   onClose: () => void;
   onJoin: (p: McProfileView, server?: string) => Promise<void>;
 }
 
-export function JoinServer({ initial, profiles, running, onClose, onJoin }: Props) {
+export function JoinServer({ initial, profiles, player, running, onClose, onJoin }: Props) {
   const [saved, setSaved] = useState(favorites);
   const [address, setAddress] = useState(initial.address);
   const [name, setName] = useState(initial.name);
@@ -43,7 +46,7 @@ export function JoinServer({ initial, profiles, running, onClose, onJoin }: Prop
   const addr = address.trim().toLowerCase();
   const valid = validAddress(addr);
   const favorite = saved.some((s) => s.address === addr);
-  const quick = !!profile?.offline_name && !/^1\.19(\.|$)/.test(profile.mc_version);
+  const quick = !!player && !!profile && atLeast120(profile.mc_version);
 
   function toggle() {
     const next = favorite ? saved.filter((s) => s.address !== addr) : [{ name: name.trim() || addr, address: addr }, ...saved];
@@ -87,9 +90,9 @@ export function JoinServer({ initial, profiles, running, onClose, onJoin }: Prop
           <button className="btn" disabled={!valid} onClick={toggle}>{favorite ? t("Remove from favorites") : t("Add to favorites")}</button>
           <label>{t("Minecraft profile")}<select className="input" disabled={!ready.length} value={profile?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
             {!ready.length && <option value="">{t("Create a profile first")}</option>}
-            {ready.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.offline_name || "Microsoft"}</option>)}
+            {ready.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.mc_version}</option>)}
           </select></label>
-          {profile && <small>{LOADER_LABEL[profile.loader]} {profile.mc_version} · {profile.offline_name ? t("Offline") + " · " + profile.offline_name : "Microsoft"}</small>}
+          {profile && <small>{LOADER_LABEL[profile.loader]} {profile.mc_version} · {player ? t("Offline") + " · " + player : "Microsoft"}</small>}
           {profile && <p className="field-help">{quick ? t("Only join trusted servers that accept offline players. The server will see your IP address.")
             : t("SOV copies the address. Start this profile, then paste it into Multiplayer → Direct Connection.")}</p>}
           {message && <p role="status">{message}</p>}

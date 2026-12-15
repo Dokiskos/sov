@@ -22,7 +22,7 @@ use aurum_minecraft::official::{self, Official};
 use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
-    doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
+    cmp_mc, doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
     DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PackOrigin, ProfileKind,
     ProfileStore,
 };
@@ -289,8 +289,6 @@ pub enum Source {
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct CreateReq {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub offline_name: Option<String>,
     #[serde(default)]
     pub name: String,
     pub kind: ProfileKind,
@@ -321,9 +319,6 @@ impl CreateReq {
 }
 
 pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), String> {
-    if req.offline_name.is_some() && req.source != Source::Scratch {
-        return Err("Profile type and source do not match".into());
-    }
     if req.kind == ProfileKind::Rust {
         return Err("Rust profile coming soon".into());
     }
@@ -425,7 +420,7 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         art: None,
         ram_mb: None,
         jvm_args: None,
-        offline_name: req.offline_name.clone(),
+        offline_name: None, // identity is global now; only profiles made before that keep a name
         resolution: None,
         launcher_version_id: None,
     }
@@ -561,11 +556,66 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
 }
 
 #[tauri::command]
-pub async fn mc_offline_versions() -> Result<Vec<(String, Option<String>)>, String> {
-    blocking(|| {
-        let official = Official::default_windows().ok_or("APPDATA is not set")?;
-        Ok(aurum_minecraft::offline::installed(&official))
-    }).await
+pub async fn mc_offline_releases(app: AppHandle) -> Result<OfflineReleases, String> {
+    let cache = app.state::<McState>().paths.cache().join("offline-releases.json");
+    blocking(move || {
+        let installed = Official::default_windows().map(|o| aurum_minecraft::offline::installed(&o)).unwrap_or_default();
+        Ok(offline_releases(aurum_minecraft::offline::releases(), &cache, installed))
+    })
+    .await
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct OfflineInstalled {
+    mc: String,
+    loader_version: Option<String>,
+}
+
+/// `source`: "live" (Mojang's manifest), "cache" (last successful list) or "installed" (only what is on disk).
+#[derive(Serialize, Debug, PartialEq)]
+pub struct OfflineReleases {
+    versions: Vec<String>,
+    source: &'static str,
+    installed: Vec<OfflineInstalled>,
+}
+
+/// A live list is cached; without one the cached list, then the installed versions, stand in.
+fn offline_releases(live: Result<Vec<String>, String>, cache: &Path, installed: Vec<(String, Option<String>)>) -> OfflineReleases {
+    let installed: Vec<_> = installed.into_iter().map(|(mc, loader_version)| OfflineInstalled { mc, loader_version }).collect();
+    let (versions, source) = match live {
+        Ok(v) if !v.is_empty() => {
+            if let Some(dir) = cache.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            if let Ok(json) = serde_json::to_vec(&v) {
+                let _ = aurum_library::write_atomic(cache, &json); // shortcut: a failed cache write only loses the fallback
+            }
+            (v, "live")
+        }
+        _ => match std::fs::read(cache).ok().and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok()).filter(|v| !v.is_empty()) {
+            Some(v) => (v, "cache"),
+            None => {
+                let mut v: Vec<String> = Vec::new();
+                for i in &installed {
+                    if !v.contains(&i.mc) {
+                        v.push(i.mc.clone());
+                    }
+                }
+                (v, "installed")
+            }
+        },
+    };
+    OfflineReleases { versions, source, installed }
+}
+
+const OFFLINE_LOADERS: &str = "Offline play supports only Vanilla and Fabric profiles";
+
+/// An offline name must fit the profile: Vanilla or Fabric, and a valid player name.
+fn offline_ok(p: &McProfile, name: &str) -> Result<(), String> {
+    if !matches!(p.loader, Loader::Vanilla | Loader::Fabric) {
+        return Err(OFFLINE_LOADERS.into());
+    }
+    aurum_minecraft::offline::validate(p, name)
 }
 
 #[tauri::command]
@@ -579,16 +629,7 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             while g.store.get(&new_profile_id(ms)).is_some() || st.paths.instance(&new_profile_id(ms)).exists() {
                 ms += 1;
             }
-            let mut p = new_profile(&req, new_profile_id(ms), now_unix());
-            if let Some(name) = &p.offline_name {
-                p.launcher_version_id = Some(match (&p.loader, &p.loader_version) {
-                    (Loader::Fabric, Some(lv)) => format!("fabric-loader-{lv}-{}", p.mc_version),
-                    (Loader::Vanilla, None) => p.mc_version.clone(),
-                    _ => return Err("Offline play requires Vanilla or Fabric 1.19 or newer".into()),
-                });
-                let official = Official::default_windows().ok_or("APPDATA is not set")?;
-                aurum_minecraft::offline::game(&p, name, &st.paths.instance(&p.id), &official, &JavaFinder::default_windows(), None)?;
-            }
+            let p = new_profile(&req, new_profile_id(ms), now_unix());
             let file = create_file(&st.paths.instance(&p.id));
             std::fs::create_dir_all(file.parent().expect("has parent")).map_err(|e| e.to_string())?;
             let json = serde_json::to_vec_pretty(&req).map_err(|e| e.to_string())?;
@@ -597,10 +638,6 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             if let Err(e) = st.save(&g) {
                 g.store.remove(&p.id);
                 return Err(e);
-            }
-            if p.offline_name.is_some() {
-                drop(g);
-                return Ok(view(&app, p, None));
             }
             g.status.insert(p.id.clone(), Status::Installing);
             g.busy.insert(p.id.clone());
@@ -715,8 +752,6 @@ fn double<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option
 
 #[derive(Deserialize, Default, Debug)]
 pub struct McSettingsPatch {
-    #[serde(default, deserialize_with = "double")]
-    pub offline_name: Option<Option<String>>,
     #[serde(default)]
     pub name: Option<String>,
     #[serde(default, deserialize_with = "double")]
@@ -730,12 +765,6 @@ pub struct McSettingsPatch {
 }
 
 pub fn apply_patch(p: &mut McProfile, patch: McSettingsPatch) -> Result<(), String> {
-    if let Some(offline) = patch.offline_name {
-        if let Some(name) = &offline {
-            aurum_minecraft::offline::validate(p, name)?;
-        }
-        p.offline_name = offline;
-    }
     if let Some(n) = patch.name {
         let n = n.trim();
         if n.is_empty() || n.chars().count() > 64 {
@@ -880,16 +909,16 @@ fn valid_skin(bytes: &[u8]) -> bool {
 }
 
 #[tauri::command]
-pub async fn mc_set_skin(id: String, bytes: Vec<u8>, app: AppHandle) -> Result<(), String> {
+pub async fn mc_set_skin(id: String, bytes: Vec<u8>, player: Option<String>, app: AppHandle) -> Result<(), String> {
     blocking(move || {
         if running_id(&app).as_deref() == Some(&id) {
             return Err("Close the game first".into());
         }
         if !valid_skin(&bytes) { return Err(SKIN_ERROR.into()); }
         let (_busy, p) = begin(&app, &id)?;
-        let name = p.offline_name.as_deref().filter(|_| p.loader == Loader::Fabric)
+        let name = player.as_deref().filter(|n| !n.is_empty() && p.loader == Loader::Fabric)
             .ok_or("Local skins require an offline Fabric profile")?;
-        aurum_minecraft::offline::validate(&p, name)?;
+        offline_ok(&p, name)?;
         let instance = app.state::<McState>().paths.instance(&id);
         let mut dir = instance.clone();
         for part in ["config", "offlineskins"] {
@@ -1136,17 +1165,23 @@ fn minecraft_game(app: &AppHandle) -> Option<Game> {
 }
 
 #[tauri::command]
-pub async fn mc_launch(id: String, server: Option<String>, app: AppHandle) -> Result<(), String> {
-    blocking(move || launch(&app, &id, server.as_deref())).await
+pub async fn mc_launch(id: String, server: Option<String>, player: Option<String>, app: AppHandle) -> Result<(), String> {
+    blocking(move || launch(&app, &id, server.as_deref(), player.as_deref().filter(|n| !n.is_empty()))).await
 }
 
-fn launch(app: &AppHandle, id: &str, server: Option<&str>) -> Result<(), String> {
+/// `player`: the global offline name (None: Microsoft through the official launcher).
+fn launch(app: &AppHandle, id: &str, server: Option<&str>, player: Option<&str>) -> Result<(), String> {
     if running_id(app).as_deref() == Some(id) {
         return Err("This profile is already running".into());
     }
     let (_busy, p) = begin(app, id)?;
-    if server.is_some() && p.offline_name.is_none() {
+    if let Some(name) = player {
+        offline_ok(&p, name)?;
+    } else if server.is_some() {
         return Err("Use Multiplayer in the official game to join with Microsoft".into());
+    }
+    if server.is_some() && cmp_mc(&p.mc_version, "1.20").is_lt() {
+        return Err("Joining a server directly needs Minecraft 1.20 or newer".into());
     }
     if p.launcher_version_id.is_none() {
         return Err("Profile setup is not complete".into());
@@ -1166,7 +1201,7 @@ fn launch(app: &AppHandle, id: &str, server: Option<&str>) -> Result<(), String>
             log::warn!("FPS limit not lifted: {e}");
         }
     // A profile made before the set changed (Better F3 out, Simple Voice Chat in) catches up.
-    if p.offline_name.is_none() && p.kind == ProfileKind::DokiClient
+    if player.is_none() && p.kind == ProfileKind::DokiClient
         && let Some(v) = doki_client_versions().into_iter().find(|v| v.mc == p.mc_version)
     {
         match aurum_minecraft::doki_client::sync_doki_client(&v, &instance, &Modrinth::new()) {
@@ -1176,7 +1211,9 @@ fn launch(app: &AppHandle, id: &str, server: Option<&str>) -> Result<(), String>
         }
     }
     let now = now_unix();
-    let game = if let Some(name) = &entry.offline_name {
+    let game = if let Some(name) = player {
+        // May download missing game files on the first offline launch; no lock is held here.
+        aurum_minecraft::offline::prepare(&entry, &official)?;
         aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows(), server)?
     } else {
         let game = minecraft_game(app).ok_or(LAUNCHER_MISSING)?;
@@ -1482,14 +1519,22 @@ mod tests {
     }
 
     #[test]
-    fn offline_names_are_checked_and_can_be_cleared() {
-        let mut p = new_profile(&req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","offline_name":"Ava_01"}"#), "p1".into(), 0);
-        assert_eq!(p.offline_name.as_deref(), Some("Ava_01"));
-        for invalid in ["aa", "a b", "Ava --version", "a2345678901234567"] {
-            assert!(apply_patch(&mut p, McSettingsPatch {offline_name: Some(Some(invalid.into())), ..Default::default()}).is_err());
-        }
-        apply_patch(&mut p, serde_json::from_str(r#"{"offline_name":null}"#).unwrap()).unwrap();
+    fn identity_is_global_not_stored_on_new_profiles() {
+        // An old create.json may still carry offline_name; it is ignored.
+        let r = req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","offline_name":"Ava_01"}"#);
+        let mut p = new_profile(&r, "p1".into(), 0);
         assert_eq!(p.offline_name, None);
+        apply_patch(&mut p, serde_json::from_str(r#"{"name":"x"}"#).unwrap()).unwrap();
+        // A profile made before keeps its name through unrelated edits.
+        p.offline_name = Some("Old_1".into());
+        apply_patch(&mut p, serde_json::from_str(r#"{"offline_name":null,"ram_mb":2048}"#).unwrap()).unwrap();
+        assert_eq!(p.offline_name.as_deref(), Some("Old_1"));
+    }
+
+    #[test]
+    fn offline_play_rejects_other_loaders() {
+        let p = new_profile(&req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","loader":"forge","loader_version":"47.1.0"}"#), "p1".into(), 0);
+        assert_eq!(offline_ok(&p, "Ava_01"), Err(OFFLINE_LOADERS.into()));
     }
 
     #[test]
@@ -1565,6 +1610,21 @@ mod tests {
         // A failure before any snapshot undoes nothing.
         let r: Result<(), String> = guarded(&d, || Err(McError::Invalid("y".into())));
         assert!(r.is_err() && d.join("mods/a.jar").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn offline_releases_fall_back_to_cache_then_installed() {
+        let d = std::env::temp_dir().join(format!("doki-releases-{}", std::process::id()));
+        let cache = d.join("offline-releases.json");
+        let disk = vec![("1.8.9".to_string(), None), ("1.8.9".to_string(), Some("0.16.0".to_string()))];
+        let down = || Err::<Vec<String>, _>("offline".to_string());
+        let r = offline_releases(down(), &cache, disk.clone());
+        assert_eq!((r.source, r.versions), ("installed", vec!["1.8.9".to_string()]));
+        let r = offline_releases(Ok(vec!["1.21.4".into(), "1.8.9".into()]), &cache, vec![]);
+        assert_eq!(r.source, "live");
+        let r = offline_releases(down(), &cache, disk);
+        assert_eq!((r.source, r.versions), ("cache", vec!["1.21.4".to_string(), "1.8.9".to_string()]));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

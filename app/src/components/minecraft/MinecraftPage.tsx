@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -21,6 +21,8 @@ import {
 } from "../../api";
 import { Ambient } from "../Art";
 import type { Notify } from "../Toast";
+import { AccountSwitcher } from "./AccountChoice";
+import { useAccounts } from "./accounts";
 import { JoinServer, type ServerLink } from "./JoinServer";
 import { ModsPanel } from "./ModsPanel";
 import { ServerPanel } from "./ServerPanel";
@@ -61,6 +63,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
   /** profile whose launch found no official launcher (install dialog open) */
   const [missing, setMissing] = useState<McProfileView | null>(null);
+  /** a launch is being prepared (the first offline launch can download files); blocks a second one */
+  const [starting, setStarting] = useState(false);
+  const startLock = useRef(false);
 
   const reload = useCallback(() => {
     mcProfiles().then(setProfiles).catch((e) => notify(String(e)));
@@ -95,6 +100,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }, [reload, notify, tookCrash]);
 
   const selected = profiles.find((p) => p.id === selectedId);
+  const accounts = useAccounts(profiles);
+  const player = accounts.active;
+  const account = <AccountSwitcher accounts={accounts} disabled={starting || !!running} />;
 
   async function run(task: Promise<unknown>, done?: string) {
     try {
@@ -107,7 +115,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   async function play(p: McProfileView) {
-    if (!p.offline_name && !localStorage.getItem(HINT_KEY)) {
+    if (!player && !localStorage.getItem(HINT_KEY)) {
       localStorage.setItem(HINT_KEY, "1");
       notify(t("The official Minecraft Launcher will open; press Play there"), "info");
     }
@@ -116,8 +124,11 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
 
   /** `retried`: the launcher was just installed, so a missing one is not offered again. */
   async function launch(p: McProfileView, retried: boolean, address?: string) {
+    if (startLock.current) return;
+    startLock.current = true;
+    setStarting(true);
     try {
-      await mcLaunch(p.id, address);
+      await mcLaunch(p.id, address, player);
       setJoin(null);
       onLaunched(p.id);
       reload(); // last played
@@ -127,6 +138,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       if (e !== LAUNCHER_MISSING) notify(t(String(e)));
       else if (!retried) setMissing(p);
       else notify(t("Minecraft Launcher was installed but could not be found; try restarting SOV"));
+    } finally {
+      startLock.current = false;
+      setStarting(false);
     }
   }
 
@@ -147,6 +161,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           profile={selected}
           running={running === selected.id}
           percent={progress[selected.id]}
+          player={player}
+          starting={starting}
+          account={account}
           onPlay={() => play(selected)}
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
@@ -185,6 +202,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onManage={(id) => { setSelectedId(id); setPanel("mods"); }}
           onPlay={play}
           running={running}
+          starting={starting}
+          account={account}
           onRetry={(id) => run(mcRetry(id))}
         />
       )}
@@ -200,12 +219,12 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} id={selected.id} worldsOf={selected.id} notify={notify} />
           ) : (
-            <ProfileSettings key={selected.id} profile={selected} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
+            <ProfileSettings key={selected.id} profile={selected} player={player} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}
         </aside>
       )}
 
-      {join && <JoinServer initial={join} profiles={profiles} running={!!running} onClose={() => setJoin(null)}
+      {join && <JoinServer initial={join} profiles={profiles} player={player} running={!!running || starting} onClose={() => setJoin(null)}
         onJoin={(p, address) => launch(p, false, address)} />}
       {missing && (
         <InstallLauncherModal
@@ -221,6 +240,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       {adding && createPortal(
         <NewProfileModal
           browsePacks={adding === "packs"}
+          player={player}
           notify={notify}
           onClose={() => setAdding(null)}
           onCreated={(p) => {

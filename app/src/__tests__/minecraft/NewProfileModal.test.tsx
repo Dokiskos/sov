@@ -2,12 +2,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { NewProfileModal } from "../../components/minecraft/NewProfileModal";
+import type { OfflineReleases } from "../../api";
 import { profile } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}`, invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), ask: vi.fn() }));
 
+let releases: OfflineReleases;
 beforeEach(() => {
+  releases = { versions: ["1.21.4", "1.12.2", "1.8.9"], source: "live", installed: [] };
   vi.mocked(invoke).mockReset();
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
     const a = args as Record<string, string>;
@@ -16,7 +19,7 @@ beforeEach(() => {
         ? [{ mc: "26.3", available: false }, { mc: "1.21.1", available: true }]
         : [{ mc: "1.21.4", available: true }, { mc: "1.21.1", available: true }];
     if (cmd === "mc_loader_versions") return ["0.16.10", "0.16.9"];
-    if (cmd === "mc_offline_versions") return [["26.3", "0.20.1"], ["1.20.1", null]];
+    if (cmd === "mc_offline_releases") return releases;
     if (cmd === "mc_optional_mods") return [];
     if (cmd === "mc_create") return profile({ installing: true });
     return [];
@@ -26,33 +29,77 @@ beforeEach(() => {
 const renderModal = (over = {}) =>
   render(<NewProfileModal onClose={() => {}} onCreated={() => {}} notify={() => {}} {...over} />);
 
-test("offline creation uses cached versions and requires a valid player name", async () => {
-  renderModal();
-  expect(screen.getByRole("button", { name: "Microsoft" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(screen.getByRole("button", { name: "Offline" }));
-  expect(await screen.findByRole("option", { name: "26.3 · Fabric 0.20.1" })).toBeInTheDocument();
-  const create = screen.getByRole("button", { name: "Create" });
-  const field = screen.getByLabelText("Player name");
-  fireEvent.change(field, { target: { value: "Bad Name" } });
-  expect(create).toBeDisabled();
-  fireEvent.change(field, { target: { value: "Player_1" } });
-  fireEvent.click(create);
+test("with an offline account From scratch lists every release, only Vanilla/Fabric, and stores no identity", async () => {
+  renderModal({ player: "Player_1" });
+  expect(screen.queryByRole("button", { name: "Offline" })).toBeNull(); // no per-profile account choice
+  fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: /From scratch/ }));
+  expect(await screen.findByRole("option", { name: "1.12.2" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Forge" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Minecraft"), { target: { value: "1.12.2" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_create", { req: {
-    kind: "custom", source: "scratch", name: "Player_1 · 26.3", offline_name: "Player_1",
-    mc: "26.3", loader: "fabric", loader_version: "0.20.1",
+    name: "", kind: "custom", source: "scratch", mc: "1.12.2", loader: "vanilla",
   } }));
-  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_versions" || cmd === "mc_loader_versions")).toBe(false);
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_versions")).toBe(false);
 });
 
-test("switching back to Microsoft discards the offline identity from the request", async () => {
-  renderModal();
-  fireEvent.click(screen.getByRole("button", { name: "Offline" }));
-  fireEvent.change(await screen.findByLabelText("Player name"), { target: { value: "Player_1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Microsoft" }));
+async function openScratch() {
+  renderModal({ player: "Player_1" });
+  fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: /From scratch/ }));
+  await screen.findByRole("option", { name: "1.8.9" });
+}
+
+test("offline 1.8.9 defaults to Vanilla, Fabric is disabled before 1.14 and the profile can be created", async () => {
+  await openScratch();
+  fireEvent.change(screen.getByLabelText("Minecraft"), { target: { value: "1.8.9" } });
+  expect(screen.getByRole("option", { name: "Fabric" })).toBeDisabled();
+  expect(screen.getByLabelText("Loader")).toHaveValue("vanilla");
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_create", { req: {
+    name: "", kind: "custom", source: "scratch", mc: "1.8.9", loader: "vanilla",
+  } }));
+});
+
+test("without Mojang's manifest the cached list is shown with a notice", async () => {
+  releases = { ...releases, source: "cache" };
+  await openScratch();
+  expect(screen.getByRole("status")).toHaveTextContent("Showing the last saved list");
+});
+
+test("with only installed versions Fabric uses the installed loader and no network lookup", async () => {
+  releases = { versions: ["1.21.4"], source: "installed", installed: [{ mc: "1.21.4", loader_version: "0.15.0" }] };
+  renderModal({ player: "Player_1" });
+  fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: /From scratch/ }));
+  expect(await screen.findByRole("status")).toHaveTextContent("only the versions installed on this PC");
+  await waitFor(() => expect(screen.getByLabelText("Loader")).toHaveValue("fabric")); // Vanilla is not on disk
+  await waitFor(() => expect(screen.getByLabelText("Loader version")).toHaveValue("0.15.0"));
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_loader_versions")).toBe(false);
+});
+
+test("with no versions at all the instructions say what to do", async () => {
+  releases = { versions: [], source: "installed", installed: [] };
+  renderModal({ player: "Player_1" });
+  fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+  fireEvent.click(screen.getByRole("button", { name: /From scratch/ }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Connect to the internet once");
+  expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+});
+
+test("a Microsoft account keeps the normal version list", async () => {
+  renderModal({ player: null });
   fireEvent.click(screen.getByRole("button", { name: "Next →" }));
   fireEvent.click(await screen.findByRole("button", { name: "1.21.1" }));
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(invoke).toHaveBeenCalledWith("mc_create", { req: { kind: "doki_client", name: "", mc: "1.21.1", optional_mods: [], source: "doki" } });
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "mc_offline_releases")).toBe(false);
 });
 
 test("rust_is_disabled_coming_soon", async () => {
