@@ -501,6 +501,12 @@ pub async fn call_api(id: String, action: String, to: Option<String>, data: Opti
     .await
 }
 
+#[tauri::command]
+pub fn call_focus(app: AppHandle) -> Result<(), String> {
+    let w = app.get_webview_window(CALL_WINDOW).ok_or("Call ended")?;
+    w.unminimize().and_then(|_| w.show()).and_then(|_| w.set_focus()).map_err(|e| e.to_string())
+}
+
 /// Closes the call window; `decline`: a ringing call that should not ring here again.
 #[tauri::command]
 pub fn call_close(id: String, decline: bool, app: AppHandle) {

@@ -327,26 +327,25 @@ export default function App() {
     <div className="app">
       {page !== "minecraft" && <Ambient src={ambient} />}
       {wrapped && <Wrapped games={games} notify={notify} onClose={() => setWrapped(false)} />}
-      <Rail
-        active={page}
-        half={half}
-        badges={{ friends: friendNews }}
-        onNavigate={(p) => {
-          setCrash(null); // shown once: reopening the page must not bring a closed crash box back
-          go(p);
-        }}
-      />
-      <div className="main">
+      <div className="main" data-page={page}>
         <TopBar
           query={query}
           onQuery={library ? setQuery : undefined}
           profile={profile}
-          half={half}
-          onHalf={(h) => {
-            setCrash(null);
-            go(h === "minecraft" ? "minecraft" : "library");
-          }}
-        />
+          games={games}
+          meta={meta}
+          onNavigate={go}
+        >
+          <Rail
+            active={page}
+            half={half}
+            badges={{ friends: friendNews }}
+            onNavigate={(p) => {
+              setCrash(null); // shown once: reopening the page must not bring a closed crash box back
+              go(p);
+            }}
+          />
+        </TopBar>
         {library ? (
           <>
             {selected ? (

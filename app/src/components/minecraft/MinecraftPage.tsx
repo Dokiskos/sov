@@ -32,6 +32,8 @@ import { ProfileList } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
 import { profileArt, ProfileStage } from "./ProfileStage";
 import "./minecraft.css";
+import "./home.css";
+import { Wardrobe } from "./Wardrobe";
 import { t } from "../../i18n";
 
 const HINT_KEY = "mc-launcher-hint";
@@ -57,6 +59,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
+  const [wardrobeId, setWardrobeId] = useState<string>();
+  const wardrobe = profiles.find(p => p.id === wardrobeId);
   const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | null>(null);
   const [adding, setAdding] = useState<"new" | "packs" | null>(null);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
@@ -154,7 +158,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     <div className={`mc${panel && panel !== "mods" ? " with-panel" : ""}`}>
       <Ambient src={(selected && profileArt(selected)) ?? ""} />
       {selected && panel === "mods" ? (
-        <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} onBack={() => setPanel(null)} />
+        <ModsPanel onPacks={() => setAdding("packs")} key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} onBack={() => setPanel(null)} />
       ) : selected ? (
         <ProfileStage
           key={selected.id}
@@ -168,6 +172,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
           onServer={() => setPanel(panel === "server" ? null : "server")}
+          onSkins={() => setWardrobeId(selected.id)}
           onWorlds={() => setPanel(panel === "worlds" ? null : "worlds")}
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
           onUndo={() => run(mcUndo(selected.id), "Last change undone")}
@@ -199,6 +204,10 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onJoin={() => setJoin({ name: "", address: "" })}
           onNew={() => setAdding("new")}
           onPacks={() => setAdding("packs")}
+          onPanel={(id, section) => {
+            if (section === "skins") setWardrobeId(id);
+            else { setSelectedId(id); setPanel(section); }
+          }}
           onManage={(id) => { setSelectedId(id); setPanel("mods"); }}
           onPlay={play}
           running={running}
@@ -219,11 +228,17 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} id={selected.id} worldsOf={selected.id} notify={notify} />
           ) : (
-            <ProfileSettings key={selected.id} profile={selected} player={player} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
+            <ProfileSettings key={selected.id} profile={selected} player={player} onSkins={() => setWardrobeId(selected.id)} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}
         </aside>
       )}
 
+      {wardrobe && <Wardrobe key={JSON.stringify([wardrobe.id, player])} profile={wardrobe} player={player}
+        blocked={starting || !!running} onClose={() => setWardrobeId(undefined)} onSaved={() => {
+          setWardrobeId(undefined);
+          reload();
+          notify(t("Skin saved. Restart the game to see it."), "info");
+        }} />}
       {join && <JoinServer initial={join} profiles={profiles} player={player} running={!!running || starting} onClose={() => setJoin(null)}
         onJoin={(p, address) => launch(p, false, address)} />}
       {missing && (

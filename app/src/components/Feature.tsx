@@ -3,6 +3,7 @@ import { SOURCE_LABEL, type Game, type PlayStats } from "../api";
 import { lastPlayedText, playTime } from "../filter";
 import { ACCENT_FALLBACK, textOn } from "../color";
 import { Hero, Logo } from "./Art";
+import { Panel } from "./Panel";
 import { t } from "../i18n";
 
 export type ArtKind = "hero" | "logo";
@@ -40,6 +41,7 @@ export function Feature({
   onResetArt,
 }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [details, setDetails] = useState(false);
   const [launching, setLaunching] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export function Feature({
   }
 
   function openMenu(x: number, y: number) {
-    setMenu({ x: Math.min(x, window.innerWidth - 216), y: Math.min(y, window.innerHeight - 100) });
+    setMenu({ x: Math.min(x, window.innerWidth - 216), y: Math.min(y, window.innerHeight - 250) });
   }
 
   function moveFocus(e: ReactKeyboardEvent) {
@@ -99,6 +101,7 @@ export function Feature({
       className="feature"
       style={{ "--accent": accent, "--accent-ink": textOn(accent) } as CSSProperties}
       onContextMenu={(e) => {
+        if (details) return;
         e.preventDefault();
         openMenu(e.clientX, e.clientY);
       }}
@@ -106,6 +109,7 @@ export function Feature({
       <Hero game={game} />
       <div className="feature-shade" />
       <div className="feature-content">
+        <div className="feature-label">{running ? t("Game running") : favorite ? t("Favorite") : t("Selected game")}</div>
         <Logo game={game} className="feature-logo" />
         <p className="feature-meta">
           <span className="meta-src">
@@ -114,19 +118,24 @@ export function Feature({
           </span>
           {stats && stats.seconds > 0 && <span>{t("{time} played", { time: playTime(stats.seconds) })}</span>}
           {stats && stats.last > 0 && <span>{t("Last played {when}", { when: lastPlayedText(stats.last) })}</span>}
-          {game.install_dir && (
-            <span className="meta-dir" title={game.install_dir}>
-              {game.install_dir}
-            </span>
-          )}
         </p>
         <div className="feature-actions">
           <button className="play" onClick={play} disabled={launching || running}>
+            <svg viewBox="0 0 20 20" aria-hidden><path d="M4 2 18 10 4 18Z" fill="currentColor" /></svg>
             {launching ? t("LAUNCHING…") : running ? t("Game running") : t("PLAY")}
           </button>
-          <button className="btn" onClick={() => onOpenFolder(game)}>
-            {t("Open folder")}
+          {onFavorite && (
+            <button className="btn action-icon" aria-pressed={favorite}
+              aria-label={favorite ? t("Remove from favorites") : t("Add to favorites")}
+              title={favorite ? t("Remove from favorites") : t("Add to favorites")}
+              onClick={() => onFavorite(game, !favorite)}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" /></svg>
+            </button>
+          )}
+          <button className="btn action-icon" aria-label={t("Open folder")} title={t("Open folder")} onClick={() => onOpenFolder(game)}>
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M2 19V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1ZM2 10h20" /></svg>
           </button>
+          <button className="btn" aria-haspopup="dialog" onClick={() => setDetails(true)}>{t("Game details")}</button>
           <button
             ref={moreRef}
             className="btn btn-icon"
@@ -150,6 +159,24 @@ export function Feature({
         </div>
       </div>
 
+      {details && (
+        <Panel title={game.name} onClose={() => setDetails(false)}>
+          <div className="panel-art"><Hero game={game} /></div>
+          <h2>{game.name}</h2>
+          <dl className="panel-stats">
+            <div><dt>{t("Source")}</dt><dd>{SOURCE_LABEL[game.source]}</dd></div>
+            <div><dt>{t("Play time")}</dt><dd>{stats?.seconds ? playTime(stats.seconds) : "—"}</dd></div>
+            <div><dt>{t("Last played")}</dt><dd>{stats?.last ? lastPlayedText(stats.last) : t("Not played yet")}</dd></div>
+          </dl>
+          {game.install_dir && <p className="game-path">{game.install_dir}</p>}
+          <div className="panel-actions">
+            <button className="btn-primary" disabled={running || launching} onClick={() => { setDetails(false); play(); }}>
+              {running ? t("Game running") : launching ? t("LAUNCHING…") : t("PLAY")}
+            </button>
+            <button className="btn" onClick={() => onOpenFolder(game)}>{t("Open folder")}</button>
+          </div>
+        </Panel>
+      )}
       {menu && (
         <div
           ref={menuRef}

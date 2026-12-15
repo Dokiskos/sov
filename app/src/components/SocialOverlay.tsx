@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
+import { listen } from "@tauri-apps/api/event";
+import { useGamepad } from "../gamepad";
+import { Wordmark } from "./TopBar";
+import { OverlayClips } from "./OverlayClips";
+import { useRef, useCallback, useEffect, useState } from "react";
+import { artSrc, mcProfiles, gameStatus, callFocus, chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
 import { useHotkeys } from "../hotkeys";
 import { t } from "../i18n";
 import { Chat, DmList, dmRows, readMuted, readNicks, type Target } from "./FriendsPage";
@@ -8,9 +12,64 @@ import { Toast, type Notify, type ToastMsg } from "./Toast";
 
 const MUTED_KEY = "sov-muted-chats";
 
-/** The in-game Social window (opened by its hotkey): the chat list, then one chat. Esc closes it. */
+const tabs = ["social", "clips", "music"] as const;
+type Tab = typeof tabs[number];
+const labels = { social: "Social", clips: "Clips", music: "Music" };
+const icons = {
+  social: "M21 11a9 9 0 0 1-12 8.5L3 21l1.5-6A9 9 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
+  clips: "M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 9 2 5l18-3 1 4ZM8 4l3 3M14 3l3 3M10 13l5 2-5 3Z",
+  music: "M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3h3M21 16a3 3 0 1 1-3-3h3M9 9l12-2",
+};
+function initialTab(): Tab {
+  const route = location.hash.split("/")[1];
+  const tab = route === "resume" ? localStorage.getItem("sov-panel-tab") : route;
+  return tab === "music" || tab === "clips" ? tab : "social";
+}
+
+type Call = { id: string; name: string; muted: boolean; sharing: boolean };
+function CallStrip({ notify }: { notify: Notify }) {
+  const [call, setCall] = useState<Call | null>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const bus = channel.current = new BroadcastChannel("sov-call");
+    let timeout: number;
+    bus.onmessage = ({ data }) => {
+      if (!data?.name) return;
+      setCall(data);
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => setCall(null), 3200);
+    };
+    bus.postMessage("status");
+    const timer = setInterval(() => bus.postMessage("status"), 1200);
+    return () => { clearInterval(timer); window.clearTimeout(timeout); bus.close(); };
+  }, []);
+  if (!call) return null;
+  const send = (action: string) => channel.current?.postMessage({ id: call.id, action });
+  return <div className="ov-call">
+    <button title={t("Open call")} onClick={() => callFocus().catch(e => notify(String(e)))}>
+      {call.sharing ? t("Sharing with {name}", { name: call.name }) : call.name} ↗
+    </button>
+    <button aria-pressed={call.muted} onClick={() => send("mute")}>{t(call.muted ? "Unmute mic" : "Mute mic")}</button>
+    {call.sharing && <button className="ov-stop" onClick={() => send("stop")}>{t("Stop sharing")}</button>}
+  </div>;
+}
+
 export function SocialOverlay() {
   const hk = useHotkeys();
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [running, setRunning] = useState<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  useGamepad(useCallback(side => setTab(old => tabs[(tabs.indexOf(old) + (side === "games" ? 2 : 1)) % 3]), []));
+  useEffect(() => {
+    localStorage.setItem("sov-panel-tab", tab);
+    nav.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    const off = listen<Tab>("overlay-tab", ({ payload }) => {
+      if (payload === tab) void overlayClose();
+      else setTab(payload);
+    });
+    return () => void off.then(f => f());
+  }, [tab]);
   const [me, setMe] = useState<FriendMe | null | undefined>(undefined);
   const [v, setV] = useState<FriendsView | null>(null);
   const [chats, setChats] = useState<ChatSummary[]>([]);
@@ -23,6 +82,7 @@ export function SocialOverlay() {
   const theme = localStorage.getItem("sov-social-theme") || "default";
 
   const load = useCallback(() => {
+    gameStatus().then(s => setRunning(s?.running)).catch(() => {});
     friendsList().then(setV).catch(() => {});
     chatsList().then(setChats).catch(() => {});
     groupsList().then(setGroups).catch(() => {});
@@ -60,47 +120,70 @@ export function SocialOverlay() {
   const group = groups.find((g) => g.id === open);
   const target: Target | null = friend ? { kind: "dm", friend } : group ? { kind: "group", group } : null;
 
+  const game = games.find(g => g.id === running);
+  const [profile, setProfile] = useState("");
+  useEffect(() => {
+    if (!running || game) return;
+    let live = true;
+    mcProfiles().then(list => {
+      const match = list.find(p => p.id === running);
+      if (live && match) setProfile("Minecraft · " + match.name);
+    }).catch(() => {});
+    return () => { live = false; setProfile(""); };
+  }, [running, game]);
+  const hero = artSrc(game?.art?.hero ?? null);
   return (
     <section className={`dc theme-${theme} social-ov`}>
-      <header className="social-ov-head">
-        {target ? (
-          <button className="dc-link" onClick={() => (setOpen(null), load())}>
-            ← {t("Chats")}
-          </button>
-        ) : (
-          <b>{t("Social")}</b>
-        )}
-        <small>{hk.social}</small>
-        <button className="dc-ico" aria-label={t("Close")} title={t("Close")} onClick={() => overlayClose()}>
-          ✕
-        </button>
+      <header className="ov-head">
+        {hero && <img src={hero} alt="" />}
+        <Wordmark />
+        <strong>{game?.name || profile || t("In-game panel")}</strong>
+        <button onClick={() => overlayClose()}><span>{t("Back to game")}</span> <kbd>Esc</kbd></button>
       </header>
-      {me === null ? (
-        <p className="dc-empty">{t("Pick a name on the Social page first.")}</p>
-      ) : !me ? (
-        <span className="spinner" />
-      ) : target ? (
-        <Chat
-          key={open!}
-          me={me}
-          target={target}
-          nick={nick}
-          games={games}
-          friends={friends}
-          notify={notify}
-          muted={muted.includes(open!)}
-          onMute={() => toggleMute(open!)}
-          onRead={load}
-          onLeave={() => (setOpen(null), load())}
-          onChess={() => notify(t("Open SOV to play chess."), "info")}
-          onProfile={() => {}}
-        />
-      ) : (
-        <div className="social-ov-list">
-          <DmList groups={groups} dms={dmRows(friends, chats)} open={open} muted={muted} nick={nick} onOpen={setOpen} empty={!!v && !friends.length} />
+      <CallStrip notify={notify} />
+      <div className={`ov-body ov-${tab}`}>
+        <nav ref={nav} aria-label={t("In-game panel")}>
+          {tabs.map(key => <button key={key} aria-pressed={key === tab} onClick={() => setTab(key)}
+            title={key === "social" ? hk.social : key === "music" ? hk.show : t("Clips")}>
+            <svg viewBox="0 0 24 24" aria-hidden><path d={icons[key]} /></svg>{t(labels[key])}
+          </button>)}
+        </nav>
+        <div className="ov-chats" hidden={tab !== "social"}>
+          {target ? <button className="ov-back" onClick={() => (setOpen(null), load())}>← {t("Chats")}</button>
+            : <h3>{t("Chats")}</h3>}
+          {me === null ? (
+            <p className="dc-empty">{t("Pick a name on the Social page first.")}</p>
+          ) : !me ? (
+            <span className="spinner" />
+          ) : target ? (
+            <Chat
+              key={open!}
+              active={tab === "social"}
+              onClips={() => setTab("clips")}
+              me={me}
+              target={target}
+              nick={nick}
+              games={games}
+              friends={friends}
+              notify={notify}
+              muted={muted.includes(open!)}
+              onMute={() => toggleMute(open!)}
+              onRead={load}
+              onLeave={() => (setOpen(null), load())}
+              onChess={() => notify(t("Open SOV to play chess."), "info")}
+              onProfile={() => {}}
+            />
+          ) : (
+            <div className="social-ov-list">
+              <DmList groups={groups} dms={dmRows(friends, chats)} open={open} muted={muted} nick={nick} onOpen={setOpen} empty={!!v && !friends.length} />
+            </div>
+          )}
         </div>
-      )}
-      <NowPlaying />
+        <div className="ov-files" hidden={tab !== "clips"}>
+          <OverlayClips active={tab === "clips"} target={target} friends={friends} groups={groups} nick={nick} notify={notify} />
+        </div>
+        <NowPlaying expanded={tab === "music"} />
+      </div>
       <Toast toast={toast} />
     </section>
   );

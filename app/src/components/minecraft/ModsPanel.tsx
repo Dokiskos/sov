@@ -1,3 +1,4 @@
+import { ProfileArt } from "./ProfileStage";
 import { useEffect, useState, useCallback } from "react";
 import {
   LOADER_LABEL,
@@ -24,6 +25,7 @@ import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 import { Catalog, McIcon, ProjectDialog, ProjectIcon } from "./Catalog";
 import { Stability, VersionList } from "./VersionPick";
+import "./content.css";
 
 /** `value` once it has stopped changing for `ms` (search boxes). */
 export function useDebounced<T>(value: T, ms = 300) {
@@ -51,10 +53,11 @@ interface Props {
   notify: Notify;
   /** the mod list changed (mod count on the profile) */
   onChange: () => void;
+  onPacks?: () => void;
   onBack?: () => void;
 }
 
-export function ModsPanel({ profile, running, notify, onChange, onBack }: Props) {
+export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks }: Props) {
   const id = profile.id;
   const vanilla = profile.loader === "vanilla";
   const [pick, setKind] = useState<ContentKind>("mod");
@@ -113,7 +116,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
 
   useEffect(() => {
     const back = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy && !document.querySelector("dialog[open]") && !(e.target instanceof HTMLInputElement)) onBack?.();
+      if (e.key === "Escape" && !busy && !document.querySelector('dialog[open], .mc-modal') && !(e.target instanceof HTMLInputElement)) onBack?.();
     };
     window.addEventListener("keydown", back);
     return () => window.removeEventListener("keydown", back);
@@ -146,22 +149,20 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
       onPick={(v) => { close(); changeMods(projectId, () => mcAddMod(id, projectId, v.id)); }} />;
   }
 
-  return <div className="cat-workspace">
-    <div className="cat-top">
+  return <div className="cat-workspace cp">
+    <div className="cp-head">
       <button className="cat-back" disabled={!!busy} onClick={onBack} aria-label={t("Back")}><McIcon name="back" /></button>
-      <div className="cat-context"><b>{profile.name}</b><small>{LOADER_LABEL[profile.loader]} · {profile.mc_version}</small></div>
-      <div className="cat-kinds" role="radiogroup" aria-label={t("Content")}>
-        {KINDS.filter((k) => !(vanilla && k.kind === "mod")).map((k) => (
-          <button key={k.kind} role="radio" aria-checked={kind === k.kind} disabled={!!busy}
-            onClick={() => { setKind(k.kind); setFilter(""); }}>
-            <McIcon name={k.kind} />{k.label}
-          </button>
-        ))}
-      </div>
+      <h1>{t("Content management")}</h1>
+      <ProfileArt profile={profile} className="mc-stage-art" />
+      {onPacks && <button className="btn" disabled={!!busy} onClick={onPacks}>{t("Browse modpacks")}</button>}
     </div>
 
     <div className="cat-split">
       <section className="cat-local">
+        <div className="cp-profile">
+          <span aria-hidden><McIcon name="modpack" /></span>
+          <div className="cat-context"><b>{profile.name}</b><small>{LOADER_LABEL[profile.loader]} · {profile.mc_version}</small></div>
+        </div>
         <div className="cat-local-title">
           <h3>{t("Installed")} <span>{installed.size}</span></h3>
           <button title={t("Open folder")} onClick={() => mcOpenFolder(id, kind).catch((e) => notify(String(e)))}><McIcon name="folder" /></button>
@@ -171,7 +172,9 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
           onClick={() => change("check", () => mcCheckMods(id), setReport)}>
           <McIcon name="version" />{busy === "check" ? t("Checking…") : t("Check mods")}
         </button>}
-        <input type="search" className="input" aria-label={t("Filter installed")} placeholder={t("Filter installed")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <label className="cp-search"><McIcon name="search" />
+          <input type="search" aria-label={t("Filter installed")} placeholder={t("Filter installed")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </label>
         <ul className="cat-owned" key={kind}>
           {listed.map((m) => {
             const mod = "enabled" in m ? m : null;
@@ -195,10 +198,23 @@ export function ModsPanel({ profile, running, notify, onChange, onBack }: Props)
         </ul>
         {!listed.length && <div className="cat-message"><McIcon name={kind} />{installed.size ? t("No matches") : t("Nothing installed yet")}</div>}
       </section>
-      <Catalog id={id} title={label} kind={kind} key={kind} actions={(h, show) => <>
-        {install(h)}
-        {isMods && !installed.has(h.project_id) && <button className="cat-version" aria-label={t("Pick a version of {name}", { name: h.title })} title={t("Pick a version")} onClick={show}><McIcon name="version" /></button>}
-      </>} details={(h, close) => isMods ? versions(h.project_id, close) : install(h)} />
+      <div className="cp-main">
+        <div className="cp-tabs">
+          <div role="radiogroup" aria-label={t("Content")}>
+            {KINDS.filter((k) => !(vanilla && k.kind === "mod")).map((k) => (
+              <button key={k.kind} role="radio" aria-checked={kind === k.kind} disabled={!!busy}
+                onClick={() => { setKind(k.kind); setFilter(""); }}>
+                <McIcon name={k.kind} />{k.label}
+              </button>
+            ))}
+          </div>
+          <span className="cp-provider"><McIcon name="world" />Modrinth</span>
+        </div>
+        <Catalog id={id} title={label} kind={kind} key={kind} tiles actions={(h, show) => <>
+          {install(h)}
+          {isMods && !installed.has(h.project_id) && <button className="cat-version" aria-label={t("Pick a version of {name}", { name: h.title })} title={t("Pick a version")} onClick={show}><McIcon name="version" /></button>}
+        </>} details={(h, close) => isMods ? versions(h.project_id, close) : install(h)} />
+      </div>
     </div>
     {report && <ProjectDialog title={t("Check mods")} close={() => setReport(null)}>
       <p>{t("Checks enabled Modrinth mods for stable updates and declared dependencies.")}</p>

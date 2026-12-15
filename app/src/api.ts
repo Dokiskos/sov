@@ -38,6 +38,7 @@ export interface Settings {
 
 /** System-wide hotkeys, as accelerators ("Ctrl+Alt+S", "F2"). */
 export interface HotKeys {
+  panel?: string;
   social: string;
   show: string;
   toggle: string;
@@ -440,6 +441,7 @@ export const callJoin = (id: string) => invoke<CallView>("call_api", { id, actio
 export const callLeave = (id: string) => invoke<void>("call_api", { id, action: "leave" });
 export const callPoll = (id: string) => invoke<{ members: CallView["members"]; signals: { from: string; data: string }[] }>("call_api", { id, action: "poll" });
 export const callSignal = (id: string, to: string, data: string) => invoke<void>("call_api", { id, action: "signal", to, data });
+export const callFocus = () => invoke<void>("call_focus");
 export const callClose = (id: string, decline = false) => invoke<void>("call_close", { id, decline });
 export const overlayClose = () => invoke<void>("overlay_close");
 export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
@@ -566,7 +568,7 @@ export interface ModReport {
   updates: { project: string; version: string; number: string }[];
   warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
 }
-export const mcSetSkin = (id: string, bytes: number[], player: string) => invoke<void>("mc_set_skin", { id, bytes, player });
+export const mcSetSkin = (id: string, bytes: number[] | null, player: string) => invoke<void>("mc_set_skin", { id, bytes, player });
 export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
 export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });

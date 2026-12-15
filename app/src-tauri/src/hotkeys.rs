@@ -8,21 +8,28 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use crate::commands::SharedState;
 
 /// (accelerator, action, name in messages); "social" opens the overlay, the rest drive the music panel.
-fn actions(k: &HotKeys) -> [(&str, &'static str, &'static str); 5] {
+fn actions(k: &HotKeys) -> [(&str, &'static str, &'static str); 6] {
     [
         (&k.social, "social", "the Social overlay"),
         (&k.show, "show", "show music panel"),
         (&k.toggle, "toggle", "play/pause"),
         (&k.previous, "previous", "previous track"),
         (&k.next, "next", "next track"),
+        (&k.panel, "panel", "the overlay resume tab"),
     ]
 }
 
+/// Only the panel key may be left unbound.
+fn unbound(key: &str, action: &str) -> bool {
+    action == "panel" && key.is_empty()
+}
+
 fn register(app: &AppHandle, key: &str, action: &'static str) -> Result<Shortcut, String> {
-    if action == "social" {
-        crate::overlay::register_key(app, key)
-    } else {
-        crate::media::register_key(app, key, action)
+    match action {
+        "social" => crate::overlay::register_key(app, key, "social"),
+        "show" => crate::overlay::register_key(app, key, "music"),
+        "panel" => crate::overlay::register_key(app, key, "resume"),
+        _ => crate::media::register_key(app, key, action),
     }
 }
 
@@ -30,7 +37,10 @@ fn register(app: &AppHandle, key: &str, action: &'static str) -> Result<Shortcut
 /// the others and from every clip key, whether clips are on or not.
 pub fn check(k: &HotKeys, c: &ClipSettings) -> Result<(), String> {
     let mut used: Vec<(_, &str)> = c.keys.iter().filter_map(|o| Some((o.hotkey.parse::<Shortcut>().ok()?.id(), "a clip key"))).collect();
-    for (key, _, name) in actions(k) {
+    for (key, action, name) in actions(k) {
+        if unbound(key, action) {
+            continue;
+        }
         let s: Shortcut = key.parse().map_err(|e| format!("Hotkey {key}: {e}"))?;
         let f_key = format!("{:?}", s.key).strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
         if s.mods.is_empty() && !f_key {
@@ -48,6 +58,9 @@ pub fn register_at_start(app: &AppHandle) {
     let state = app.state::<SharedState>();
     let k = state.lock().map(|s| s.store.hotkeys.clone()).unwrap_or_default();
     for (key, action, _) in actions(&k) {
+        if unbound(key, action) {
+            continue;
+        }
         if let Err(e) = register(app, key, action) {
             log::warn!("hotkeys: not registered: {e}");
         }
@@ -67,6 +80,9 @@ pub fn apply(app: &AppHandle, old: &HotKeys, new: &HotKeys) -> Result<(), String
     }
     let mut owned = Vec::new();
     for &i in &changed {
+        if unbound(n[i].0, n[i].1) {
+            continue;
+        }
         match register(app, n[i].0, n[i].1) {
             Ok(s) => owned.push(s),
             Err(e) => {
@@ -74,7 +90,9 @@ pub fn apply(app: &AppHandle, old: &HotKeys, new: &HotKeys) -> Result<(), String
                     let _ = gs.unregister(s);
                 }
                 for &j in &changed {
-                    let _ = register(app, o[j].0, o[j].1);
+                    if !unbound(o[j].0, o[j].1) {
+                        let _ = register(app, o[j].0, o[j].1);
+                    }
                 }
                 return Err(format!("Could not use {e}. Another program may hold it."));
             }
@@ -126,7 +144,15 @@ mod tests {
 
     #[test]
     fn the_f_key_preset_is_valid_and_leaves_the_default_clip_key_alone() {
-        let preset = HotKeys { social: "F2".into(), show: "F3".into(), toggle: "F4".into(), previous: "F5".into(), next: "F6".into() };
+        let preset = HotKeys { social: "F2".into(), show: "F3".into(), toggle: "F4".into(), previous: "F5".into(), next: "F6".into(), panel: String::new() };
         assert!(check(&preset, &ClipSettings::default()).is_ok());
+    }
+
+    #[test]
+    fn only_the_panel_key_may_be_empty() {
+        assert!(check(&HotKeys::default(), &ClipSettings::default()).is_ok());
+        assert!(check(&HotKeys { panel: "F7".into(), ..Default::default() }, &ClipSettings::default()).is_ok());
+        assert!(check(&HotKeys { panel: "Ctrl+Alt+S".into(), ..Default::default() }, &ClipSettings::default()).unwrap_err().contains("already used"));
+        assert!(check(&keys(""), &ClipSettings::default()).is_err());
     }
 }

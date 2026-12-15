@@ -5,10 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/doki-logo.svg" />
     <title>SOV</title>
+    <!-- Decides before first paint whether the cold-launch intro plays (CSP forbids inline JS). -->
+    <script src="/intro.js"></script>
+    <style>
+      /* Cold-launch intro: every rule is keyed on html.intro, so removing the class disarms it. */
+      #sov-intro { display: none; }
+      html.intro { background: #0d0e10; }
+      html.intro #sov-intro {
+        position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center;
+        background: radial-gradient(ellipse 70% 60% at 50% 46%, #17181b, #0d0e10 75%);
+        transition: opacity 0.2s ease-out;
+      }
+      #sov-intro.out { opacity: 0; }
+      #sov-intro .halo {
+        position: absolute; width: min(70vw, 760px); aspect-ratio: 2; opacity: 0;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--brand, #d4af37) 20%, transparent), transparent);
+        animation: sov-halo 0.9s ease-out 0.15s forwards;
+      }
+      #sov-intro svg { position: relative; width: clamp(260px, 38vw, 460px); overflow: visible; }
+      #sov-intro .ivory { fill: none; stroke: #f2e9d2; }
+      #sov-intro .block { fill: #f2e9d2; }
+      #sov-intro .rise { opacity: 0; animation: sov-rise 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) forwards; }
+      #sov-intro .ring, #sov-intro .spark { fill: none; stroke-width: 56; stroke-dashoffset: 100; }
+      #sov-intro .ring {
+        stroke: #f2e9d2; stroke-dasharray: 100;
+        animation: sov-draw 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+      }
+      #sov-intro .spark {
+        stroke: #f4d98a; stroke-dasharray: 16 200; opacity: 0; filter: drop-shadow(0 0 8px #e8c766);
+        animation: sov-spark 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+      }
+      @keyframes sov-halo { to { opacity: 0.55; } }
+      @keyframes sov-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      @keyframes sov-draw { to { stroke-dashoffset: 0; } }
+      /* Same easing as sov-draw: the gold head rides the ring's drawn front (offset = 16 - progress * 100). */
+      @keyframes sov-spark {
+        0% { stroke-dashoffset: 16; opacity: 0; }
+        10% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { stroke-dashoffset: -84; opacity: 0; }
+      }
+    </style>
   </head>
 
   <body>
     <div id="root"></div>
+    <div id="sov-intro" aria-hidden="true">
+      <div class="halo"></div>
+      <svg viewBox="0 0 610 212">
+        <path class="ivory rise" style="animation-delay: 0.35s" stroke-width="52" d="M187 34H62A36 36 0 0 0 62 106H126A36 36 0 0 1 126 178H0" />
+        <path class="ring" pathLength="100" d="M356.616 56.914A78 78 0 1 1 345.086 45.384" />
+        <path class="spark" pathLength="100" d="M356.616 56.914A78 78 0 1 1 345.086 45.384" />
+        <path class="block rise" style="animation-delay: 0.45s" d="M395 8H459L502.5 115L546 8H610L530.5 204H474.5Z" />
+      </svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,9 +1,10 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { Profile as ProfileData } from "../api";
+import type { ReactNode } from "react";
+import type { Game, LibraryMeta, Profile as ProfileData } from "../api";
 import { MicIndicator } from "./MicIndicator";
 import { NowPlaying } from "./NowPlaying";
-import { Profile } from "./Profile";
-import type { Half } from "./Rail";
+import { PlayerMenu } from "./Profile";
+import type { Page } from "./Rail";
 import { t } from "../i18n";
 
 const win = () => getCurrentWindow();
@@ -13,39 +14,33 @@ interface Props {
   /** Absent on pages without a game list: the search box is hidden. */
   onQuery?: (q: string) => void;
   profile?: ProfileData;
-  half: Half;
-  onHalf: (h: Half) => void;
+  games: Game[];
+  meta: LibraryMeta | null;
+  children: ReactNode;
+  onNavigate: (page: Page) => void;
 }
 
-const HALVES: { half: Half; label: string }[] = [
-  { half: "games", label: t("Games") },
-  { half: "minecraft", label: "Minecraft" },
-];
+export function Wordmark() {
+  return (
+      <svg className="wordmark" viewBox="0 0 610 212" role="img" aria-label="SOV by Sovereign">
+        <path stroke="currentColor" fill="none" strokeWidth="52" d="M187 34H62A36 36 0 0 0 62 106H126A36 36 0 0 1 126 178H0" />
+        <path stroke="currentColor" fill="none" strokeWidth="56" d="M356.616 56.914A78 78 0 1 1 345.086 45.384" />
+        <path fill="currentColor" d="M395 8H459L502.5 115L546 8H610L530.5 204H474.5Z" />
+      </svg>
+  );
+}
 
-export function TopBar({ query, onQuery, profile, half, onHalf }: Props) {
+export function TopBar({ query, onQuery, profile, games, meta, children, onNavigate }: Props) {
   return (
     <header className="top" data-tauri-drag-region>
-      <span className="wordmark">
-        <b>SOV</b>
-        <small>by Sovereign</small>
-      </span>
-      <div className="halves" role="radiogroup" aria-label={t("Mode")}>
-        {HALVES.map((h) => (
-          <button
-            key={h.half}
-            role="radio"
-            aria-checked={half === h.half}
-            className={`half${half === h.half ? " on" : ""}`}
-            onClick={() => onHalf(h.half)}
-          >
-            {h.label}
-          </button>
-        ))}
-      </div>
-      {profile && <Profile profile={profile} />}
+      <Wordmark />
+      {children}
+      <NowPlaying />
+      <MicIndicator />
       {onQuery && (
         <input
           className="search"
+          onKeyDown={(event) => { if (event.key === "Escape") onQuery(""); }}
           type="search"
           placeholder={t("Search games")}
           aria-label={t("Search games")}
@@ -54,8 +49,7 @@ export function TopBar({ query, onQuery, profile, half, onHalf }: Props) {
           onChange={(e) => onQuery(e.target.value)}
         />
       )}
-      <NowPlaying />
-      <MicIndicator />
+      {profile && <PlayerMenu profile={profile} games={games} meta={meta} onNavigate={onNavigate} />}
       <div className="win">
         <button className="win-btn" aria-label={t("Minimize")} title={t("Minimize")} onClick={() => win().minimize()}>
           <svg viewBox="0 0 10 10"><path d="M1 5h8" /></svg>

@@ -40,7 +40,7 @@ function visible(el: HTMLElement) {
 
 /** Moves focus to the nearest visible control in `dir`; inside an open dialog or menu only. */
 export function moveFocus(dir: Dir) {
-  const scope: ParentNode = document.querySelector('[role="dialog"], [role="menu"]') ?? document;
+  const scope: ParentNode = document.querySelector('dialog[open], [role="dialog"], [role="menu"]') ?? document;
   const all = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(visible);
   if (!all.length) return;
   const cur = document.activeElement as HTMLElement | null;
@@ -89,7 +89,7 @@ export function useGamepad(onHalf: (h: "games" | "minecraft") => void) {
         }
         if (!dir) lastMove = 0;
         if (down(A)) (document.activeElement as HTMLElement | null)?.click();
-        if (down(B)) document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        if (down(B)) document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
         if (down(LB)) onHalf("games");
         if (down(RB)) onHalf("minecraft");
         prev = pressed;
