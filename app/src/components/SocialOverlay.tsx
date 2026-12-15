@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
+import { useHotkeys } from "../hotkeys";
 import { t } from "../i18n";
 import { Chat, DmList, dmRows, readMuted, readNicks, type Target } from "./FriendsPage";
 import { NowPlaying } from "./NowPlaying";
@@ -7,8 +8,9 @@ import { Toast, type Notify, type ToastMsg } from "./Toast";
 
 const MUTED_KEY = "sov-muted-chats";
 
-/** The in-game Social window (Ctrl+Alt+S): the chat list, then one chat. Esc closes it. */
+/** The in-game Social window (opened by its hotkey): the chat list, then one chat. Esc closes it. */
 export function SocialOverlay() {
+  const hk = useHotkeys();
   const [me, setMe] = useState<FriendMe | null | undefined>(undefined);
   const [v, setV] = useState<FriendsView | null>(null);
   const [chats, setChats] = useState<ChatSummary[]>([]);
@@ -68,7 +70,7 @@ export function SocialOverlay() {
         ) : (
           <b>{t("Social")}</b>
         )}
-        <small>Ctrl+Alt+S</small>
+        <small>{hk.social}</small>
         <button className="dc-ico" aria-label={t("Close")} title={t("Close")} onClick={() => overlayClose()}>
           ✕
         </button>

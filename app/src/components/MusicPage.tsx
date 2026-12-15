@@ -179,7 +179,7 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
           <p>{t("Your playlists and liked songs, search, and a playlist that starts with each game.")}</p>
           <button className="btn-primary music-go" disabled={busy} onClick={link}>{busy ? t("Waiting for Spotify…") : t("Connect Spotify")}</button>
           <small>{t("Spotify asks you to approve in the browser; SOV never sees your password. Playing from SOV needs Spotify Premium.")}</small>
-          <small>{t("In a game: Ctrl+Alt+M shows what's playing, Ctrl+Alt+← / Space / → change it (no account needed).")}</small>
+          <small>{t("In a game, your music shortcuts (Settings → Shortcuts) show what's playing and change it (no account needed).")}</small>
         </div>
       </section>
     );

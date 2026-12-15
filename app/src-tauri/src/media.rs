@@ -102,13 +102,12 @@ pub async fn media_control(action: String) -> Result<(), String> {
 
 /// In-game music keys: they act on the player, then the panel shows what plays for a few seconds.
 /// The panel never takes focus or clicks: a fullscreen game would lose focus (and minimize).
-pub const KEYS: [(&str, &str); 4] = [("Ctrl+Alt+M", "show"), ("Ctrl+Alt+Space", "toggle"), ("Ctrl+Alt+Right", "next"), ("Ctrl+Alt+Left", "previous")];
-
-pub fn register_keys(app: &tauri::AppHandle) {
+/// `action` is "show", "toggle", "next" or "previous"; returns the shortcut now owned.
+pub fn register_key(app: &tauri::AppHandle, key: &str, action: &'static str) -> Result<tauri_plugin_global_shortcut::Shortcut, String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-    for (key, action) in KEYS {
-        let Ok(shortcut) = key.parse::<Shortcut>() else { continue };
-        let r = app.global_shortcut().on_shortcut(shortcut, move |app, _, e| {
+    let shortcut: Shortcut = key.parse().map_err(|e| format!("{key}: {e}"))?;
+    app.global_shortcut()
+        .on_shortcut(shortcut, move |app, _, e| {
             if e.state != ShortcutState::Pressed {
                 return;
             }
@@ -124,11 +123,9 @@ pub fn register_keys(app: &tauri::AppHandle) {
                 }
                 show_panel(&app);
             });
-        });
-        if let Err(e) = r {
-            log::warn!("music: {key} not registered: {e}");
-        }
-    }
+        })
+        .map_err(|e| format!("{key}: {e}"))?;
+    Ok(shortcut)
 }
 
 /// The now-playing panel at the top right for 4 s; pressing again keeps it up.
@@ -191,7 +188,8 @@ mod tests {
         assert_eq!(pick(&apps(&["chrome", "vlc"]), None), Some(0));
         assert_eq!(pick(&[], None), None);
         use tauri_plugin_global_shortcut::Shortcut;
-        assert!(KEYS.iter().all(|(k, _)| k.parse::<Shortcut>().is_ok()));
+        let k = aurum_library::HotKeys::default();
+        assert!([&k.social, &k.show, &k.toggle, &k.previous, &k.next].iter().all(|k| k.parse::<Shortcut>().is_ok()));
     }
 
     /// Needs a player running: `cargo test -p aurum-app live_media -- --ignored --nocapture`.

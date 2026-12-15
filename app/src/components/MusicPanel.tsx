@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { mediaNow, type NowPlayingInfo } from "../api";
+import { useHotkeys } from "../hotkeys";
 import { t } from "../i18n";
 
-/** The in-game panel (its own small window, shown by Ctrl+Alt+M and the music keys). */
+/** The in-game panel (its own small window, shown by the music keys). */
 export function MusicPanel() {
+  const hk = useHotkeys();
   const [np, setNp] = useState<NowPlayingInfo | null | undefined>(undefined);
   useEffect(() => {
     const read = () => mediaNow().then(setNp).catch(() => setNp(null));
@@ -18,7 +20,7 @@ export function MusicPanel() {
       <div>
         <b>{np ? np.title : t("Nothing is playing")}</b>
         <small>{np ? np.artist : "Spotify"}</small>
-        <small className="music-panel-keys">{np ? (np.playing ? "▶ " : "❚❚ ") : ""}Ctrl+Alt + ← Space →</small>
+        <small className="music-panel-keys">{np ? (np.playing ? "▶ " : "❚❚ ") : ""}{hk.previous} · {hk.toggle} · {hk.next}</small>
       </div>
     </div>
   );

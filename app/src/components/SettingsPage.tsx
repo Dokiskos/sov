@@ -19,8 +19,10 @@ import {
   onVoiceProgress,
   type ClipSettings,
   type HiddenGame,
+  type HotKeys,
   type Settings,
 } from "../api";
+import { DEFAULT_HOTKEYS, fKeyPreset, isGlobalKey } from "../hotkeys";
 import { statusText, useUpdateStatus } from "../update";
 import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
@@ -124,6 +126,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [fetching, setFetching] = useState<number | null>(null);
   /** index of the clip key waiting for a new hotkey */
   const [binding, setBinding] = useState<number | null>(null);
+  /** the shortcut waiting for a new hotkey */
+  const [hkBinding, setHkBinding] = useState<keyof HotKeys | null>(null);
   /** the volume slider while it is dragged; saved and played when let go */
   const [volume, setVolume] = useState<number | null>(null);
   /** voice recognition download progress 0..1 while it runs */
@@ -192,6 +196,21 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
     setBinding(null);
     if (clipKeys.some((o, j) => j !== i && o.hotkey.toLowerCase() === k.toLowerCase())) return notify(t("{key} is already a clip key", { key: k }));
     setKeys(clipKeys.map((o, j) => (j === i ? { ...o, hotkey: k } : o)));
+  }
+
+  const hotkeys = { ...DEFAULT_HOTKEYS, ...saved?.hotkeys };
+  const fPreset = fKeyPreset(clipKeys.map((o) => o.hotkey));
+  /** The backend refuses a taken or repeated key and keeps the old ones. */
+  const setHotkeys = (next: HotKeys) => saved && store({ ...saved, hotkeys: next });
+
+  function bindHotkey(name: keyof HotKeys, e: KeyboardEvent) {
+    e.preventDefault();
+    if (e.key === "Escape") return setHkBinding(null);
+    const k = accelerator(e);
+    if (!k) return;
+    if (!isGlobalKey(k)) return notify(t("Use Ctrl, Alt or Shift with a key, or an F key"));
+    setHkBinding(null);
+    setHotkeys({ ...hotkeys, [name]: k });
   }
 
   /** Turning voice on fetches Vosk and its model first, once. */
@@ -470,6 +489,45 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           <Lead icon="folder" title={t("Clips folder")} />
           <span className="clips-dir" title={clipsDir}>{clipsDir}</span>
           <button className="btn" disabled={!saved} onClick={pickClipsDir}>{t("Change")}</button>
+        </div>
+      </section>
+
+      <section className="set-card">
+        <h2 className="field-label">{t("Shortcuts")}</h2>
+        {(
+          [
+            ["social", t("Social overlay")],
+            ["show", t("Show music panel")],
+            ["toggle", t("Play / pause")],
+            ["previous", t("Previous track")],
+            ["next", t("Next track")],
+          ] as [keyof HotKeys, string][]
+        ).map(([name, label]) => (
+          <div className="toggle" key={name}>
+            <Lead icon="keyboard" title={label} />
+            <button
+              className="btn hotkey"
+              aria-label={`${label}: ${hotkeys[name]}`}
+              disabled={!saved}
+              onClick={() => setHkBinding(name)}
+              onKeyDown={hkBinding === name ? (e) => bindHotkey(name, e) : undefined}
+              onBlur={() => setHkBinding(null)}
+            >
+              {hkBinding === name ? t("Press a key…") : hotkeys[name]}
+            </button>
+          </div>
+        ))}
+        <div className="toggle">
+          <Lead icon="keyboard" title={t("Presets")} sub={t("Click a key, then press a combo or an F key. Esc cancels.")} />
+          <button
+            className="btn"
+            disabled={!saved || !fPreset}
+            title={saved && !fPreset ? t("Too many F keys are used by clip keys") : undefined}
+            onClick={() => fPreset && setHotkeys(fPreset)}
+          >
+            {t("F keys")}
+          </button>
+          <button className="btn" disabled={!saved} onClick={() => setHotkeys(DEFAULT_HOTKEYS)}>{t("Reset")}</button>
         </div>
       </section>
 

@@ -33,6 +33,16 @@ export interface Settings {
   start_with_windows: boolean;
   close_to_tray: boolean;
   clips: ClipSettings;
+  hotkeys: HotKeys;
+}
+
+/** System-wide hotkeys, as accelerators ("Ctrl+Alt+S", "F2"). */
+export interface HotKeys {
+  social: string;
+  show: string;
+  toggle: string;
+  previous: string;
+  next: string;
 }
 
 export interface ClipKey {

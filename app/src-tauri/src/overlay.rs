@@ -1,4 +1,4 @@
-//! The in-game Social overlay: Ctrl+Alt+S opens a small always-on-top window at the right edge
+//! The in-game Social overlay: its hotkey (Ctrl+Alt+S by default) opens a small always-on-top window at the right edge
 //! with chats; the same key, Esc or clicking back into the game closes it.
 //! It is an ordinary window, not drawn inside the game (no injection, nothing anti-cheat sees),
 //! so it shows over borderless and windowed games; an exclusive-fullscreen game minimizes when it
@@ -8,24 +8,24 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
-pub const KEY: &str = "Ctrl+Alt+S";
 const LABEL: &str = "social-overlay";
 const W: f64 = 420.0;
 const H: f64 = 660.0;
 
-pub fn register_key(app: &AppHandle) {
+/// Returns the shortcut now owned.
+pub fn register_key(app: &AppHandle, key: &str) -> Result<tauri_plugin_global_shortcut::Shortcut, String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-    let Ok(shortcut) = KEY.parse::<Shortcut>() else { return };
-    let r = app.global_shortcut().on_shortcut(shortcut, |app, _, e| {
-        if e.state == ShortcutState::Pressed {
-            // building a webview on the shortcut's (main) thread can deadlock
-            let app = app.clone();
-            std::thread::spawn(move || toggle(&app));
-        }
-    });
-    if let Err(e) = r {
-        log::warn!("overlay: {KEY} not registered: {e}");
-    }
+    let shortcut: Shortcut = key.parse().map_err(|e| format!("{key}: {e}"))?;
+    app.global_shortcut()
+        .on_shortcut(shortcut, |app, _, e| {
+            if e.state == ShortcutState::Pressed {
+                // building a webview on the shortcut's (main) thread can deadlock
+                let app = app.clone();
+                std::thread::spawn(move || toggle(&app));
+            }
+        })
+        .map_err(|e| format!("{key}: {e}"))?;
+    Ok(shortcut)
 }
 
 fn toggle(app: &AppHandle) {
@@ -81,14 +81,4 @@ fn close(app: &AppHandle) {
         crate::commands::HIDDEN.store(true, Ordering::SeqCst);
     }
     let _ = w.destroy();
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn the_key_parses_and_is_not_a_music_key() {
-        use tauri_plugin_global_shortcut::Shortcut;
-        assert!(super::KEY.parse::<Shortcut>().is_ok());
-        assert!(crate::media::KEYS.iter().all(|(k, _)| *k != super::KEY));
-    }
 }

@@ -6,6 +6,7 @@ mod voice;
 mod commands;
 mod discord;
 mod logfile;
+mod hotkeys;
 mod media;
 mod overlay;
 mod shell;
@@ -126,8 +127,7 @@ pub fn run() {
                 }
             }
             clips::supervise(app.handle().clone());
-            media::register_keys(app.handle());
-            overlay::register_key(app.handle());
+            hotkeys::register_at_start(app.handle());
             friends::heartbeat(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());

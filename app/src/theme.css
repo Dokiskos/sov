@@ -1059,7 +1059,7 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .music-panel div { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .music-panel b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #fff; }
 .music-panel small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
-.music-panel .music-panel-keys { margin-top: 2px; font-size: 10.5px; color: rgba(255, 255, 255, 0.4); }
+.music-panel .music-panel-keys { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 10.5px; color: rgba(255, 255, 255, 0.4); }
 
 /* Music (Spotify) */
 .music-connect { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; margin: 30px auto; padding: 36px 30px; text-align: center; border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(29, 185, 84, 0.2), transparent 60%), var(--surface); border: 1px solid var(--line); animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

@@ -24,7 +24,7 @@ const toast = location.hash.startsWith("#clip-toast=") ? decodeURIComponent(loca
 const music = location.hash === "#music-panel";
 // And a new message's toast, "#msg-toast=<who>|<text>".
 const msg = location.hash.startsWith("#msg-toast=") ? location.hash.slice(11).split("|").map(decodeURIComponent) : null;
-// And the in-game Social overlay (Ctrl+Alt+S).
+// And the in-game Social overlay (opened by its hotkey).
 const overlay = location.hash === "#social-overlay";
 // And a voice call's window, "#call=<id>" ("&ring": an incoming call).
 const call = /^#call=([0-9a-f]{16})(&ring)?$/.exec(location.hash);

@@ -279,8 +279,8 @@ impl Recorder {
             crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
         }
         let out_dir = out_dir(app, c)?;
-        // Built first: if a hotkey fails, dropping it unregisters the ones already taken.
-        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: keys.iter().map(|k| k.0).collect(), out_dir };
+        // Built first, owning no key yet: dropping it unregisters only the keys it registered.
+        let mut rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: Vec::new(), out_dir };
         // Each on its own: a key another program holds is skipped, the others still work.
         let mut taken = Vec::new();
         for ((shortcut, secs), k) in keys.iter().copied().zip(&c.keys) {
@@ -289,9 +289,12 @@ impl Recorder {
                     save_and_tell(app, secs);
                 }
             });
-            if let Err(e) = ok {
-                log::warn!("clips: {} not registered: {e}", k.hotkey);
-                taken.push(k.hotkey.clone());
+            match ok {
+                Ok(()) => rec.hotkeys.push(shortcut),
+                Err(e) => {
+                    log::warn!("clips: {} not registered: {e}", k.hotkey);
+                    taken.push(k.hotkey.clone());
+                }
             }
         }
         if taken.len() == keys.len() {
