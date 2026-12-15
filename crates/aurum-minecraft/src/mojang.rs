@@ -24,6 +24,8 @@ struct Entry {
     kind: String,
     #[serde(default)]
     url: String,
+    #[serde(default)]
+    sha1: Option<String>,
 }
 
 pub struct Mojang {
@@ -63,6 +65,16 @@ impl Mojang {
             .as_str()
             .map(str::to_string)
             .ok_or_else(|| McError::NotFound(format!("no server for Minecraft {mc}")))
+    }
+
+    /// Address and SHA-1 of the version JSON of release `mc`.
+    pub(crate) fn version_meta(&self, mc: &str) -> Result<(String, Option<String>), McError> {
+        self.manifest()?
+            .versions
+            .into_iter()
+            .find(|e| e.id == mc && e.kind == "release" && !e.url.is_empty())
+            .map(|e| (e.url, e.sha1))
+            .ok_or_else(|| McError::NotFound(format!("Minecraft {mc}")))
     }
 
     /// `min`..=`max` aralığındaki release sürümleri, yeni sürüm başta.

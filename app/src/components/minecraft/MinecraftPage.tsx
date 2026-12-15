@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { listen } from "@tauri-apps/api/event";
 import {
   confirmDialog,
@@ -20,6 +21,9 @@ import {
 } from "../../api";
 import { Ambient } from "../Art";
 import type { Notify } from "../Toast";
+import { AccountSwitcher } from "./AccountChoice";
+import { useAccounts } from "./accounts";
+import { JoinServer, type ServerLink } from "./JoinServer";
 import { ModsPanel } from "./ModsPanel";
 import { ServerPanel } from "./ServerPanel";
 import { WorldsPanel } from "./WorldsPanel";
@@ -39,20 +43,29 @@ interface Props {
   notify: Notify;
   /** a crash App already took from the backend (mc_take_crash hands it out once) */
   initialCrash?: McCrashed | null;
+  invite?: ServerLink | null;
+  onInviteTaken?: () => void;
 }
 
 const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server", worlds: "Worlds" } as const;
 
-export function MinecraftPage({ running, onLaunched, notify, initialCrash = null }: Props) {
+export function MinecraftPage({ running, onLaunched, notify, initialCrash = null, invite, onInviteTaken }: Props) {
+  const [join, setJoin] = useState<ServerLink | null>(null);
+  useEffect(() => {
+    if (invite) { setJoin(invite); onInviteTaken?.(); }
+  }, [invite, onInviteTaken]);
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"new" | "packs" | null>(null);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
   /** profile whose launch found no official launcher (install dialog open) */
   const [missing, setMissing] = useState<McProfileView | null>(null);
+  /** a launch is being prepared (the first offline launch can download files); blocks a second one */
+  const [starting, setStarting] = useState(false);
+  const startLock = useRef(false);
 
   const reload = useCallback(() => {
     mcProfiles().then(setProfiles).catch((e) => notify(String(e)));
@@ -87,6 +100,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }, [reload, notify, tookCrash]);
 
   const selected = profiles.find((p) => p.id === selectedId);
+  const accounts = useAccounts(profiles);
+  const player = accounts.active;
+  const account = <AccountSwitcher accounts={accounts} disabled={starting || !!running} />;
 
   async function run(task: Promise<unknown>, done?: string) {
     try {
@@ -99,7 +115,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   async function play(p: McProfileView) {
-    if (!localStorage.getItem(HINT_KEY)) {
+    if (!player && !localStorage.getItem(HINT_KEY)) {
       localStorage.setItem(HINT_KEY, "1");
       notify(t("The official Minecraft Launcher will open; press Play there"), "info");
     }
@@ -107,15 +123,24 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   /** `retried`: the launcher was just installed, so a missing one is not offered again. */
-  async function launch(p: McProfileView, retried: boolean) {
+  async function launch(p: McProfileView, retried: boolean, address?: string) {
+    if (startLock.current) return;
+    startLock.current = true;
+    setStarting(true);
     try {
-      await mcLaunch(p.id);
+      await mcLaunch(p.id, address, player);
+      setJoin(null);
       onLaunched(p.id);
       reload(); // last played
     } catch (e) {
-      if (e !== LAUNCHER_MISSING) notify(String(e));
+      if (address) throw e;
+      if (e === LAUNCHER_MISSING) setJoin(null);
+      if (e !== LAUNCHER_MISSING) notify(t(String(e)));
       else if (!retried) setMissing(p);
       else notify(t("Minecraft Launcher was installed but could not be found; try restarting SOV"));
+    } finally {
+      startLock.current = false;
+      setStarting(false);
     }
   }
 
@@ -126,14 +151,19 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   }
 
   return (
-    <div className={`mc${panel ? " with-panel" : ""}`}>
+    <div className={`mc${panel && panel !== "mods" ? " with-panel" : ""}`}>
       <Ambient src={(selected && profileArt(selected)) ?? ""} />
-      {selected ? (
+      {selected && panel === "mods" ? (
+        <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} onBack={() => setPanel(null)} />
+      ) : selected ? (
         <ProfileStage
           key={selected.id}
           profile={selected}
           running={running === selected.id}
           percent={progress[selected.id]}
+          player={player}
+          starting={starting}
+          account={account}
           onPlay={() => play(selected)}
           onMods={() => setPanel(panel === "mods" ? null : "mods")}
           onSettings={() => setPanel(panel === "settings" ? null : "settings")}
@@ -166,29 +196,36 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
             setSelectedId(id);
             setPanel(null);
           }}
-          onNew={() => setAdding(true)}
+          onJoin={() => setJoin({ name: "", address: "" })}
+          onNew={() => setAdding("new")}
+          onPacks={() => setAdding("packs")}
+          onManage={(id) => { setSelectedId(id); setPanel("mods"); }}
+          onPlay={play}
+          running={running}
+          starting={starting}
+          account={account}
           onRetry={(id) => run(mcRetry(id))}
         />
       )}
 
-      {selected && panel && (
+      {selected && panel && panel !== "mods" && (
         <aside className="mc-panel" aria-label={t(PANEL_TITLE[panel])}>
           <header>
             <h2>{t(PANEL_TITLE[panel])}</h2>
             <button className="mc-x" aria-label={t("Close")} onClick={() => setPanel(null)}>×</button>
           </header>
-          {panel === "mods" ? (
-            <ModsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} onChange={reload} />
-          ) : panel === "worlds" ? (
+          {panel === "worlds" ? (
             <WorldsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} />
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} id={selected.id} worldsOf={selected.id} notify={notify} />
           ) : (
-            <ProfileSettings key={selected.id} profile={selected} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
+            <ProfileSettings key={selected.id} profile={selected} player={player} notify={notify} onSaved={reload} onDelete={() => remove(selected)} />
           )}
         </aside>
       )}
 
+      {join && <JoinServer initial={join} profiles={profiles} player={player} running={!!running || starting} onClose={() => setJoin(null)}
+        onJoin={(p, address) => launch(p, false, address)} />}
       {missing && (
         <InstallLauncherModal
           onClose={() => setMissing(null)}
@@ -200,17 +237,19 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         />
       )}
 
-      {adding && (
+      {adding && createPortal(
         <NewProfileModal
+          browsePacks={adding === "packs"}
+          player={player}
           notify={notify}
-          onClose={() => setAdding(false)}
+          onClose={() => setAdding(null)}
           onCreated={(p) => {
-            setAdding(false);
+            setAdding(null);
             setProfiles((list) => [...list.filter((x) => x.id !== p.id), p]);
             setSelectedId(p.id);
             setPanel(null);
           }}
-        />
+        />, document.body,
       )}
     </div>
   );

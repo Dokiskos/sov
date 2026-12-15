@@ -155,6 +155,7 @@ mod tests {
             art: None,
             ram_mb: Some(4096),
             jvm_args: Some("-Xss1M".into()),
+            offline_name: None,
             resolution: Some((1280, 720)),
             launcher_version_id: Some("fabric-loader-0.16.0-1.21.1".into()),
         }

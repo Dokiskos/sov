@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { desktopDir, downloadDir, pictureDir } from "@tauri-apps/api/path";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 
 export type Source =
@@ -32,6 +33,16 @@ export interface Settings {
   start_with_windows: boolean;
   close_to_tray: boolean;
   clips: ClipSettings;
+  hotkeys: HotKeys;
+}
+
+/** System-wide hotkeys, as accelerators ("Ctrl+Alt+S", "F2"). */
+export interface HotKeys {
+  social: string;
+  show: string;
+  toggle: string;
+  previous: string;
+  next: string;
 }
 
 export interface ClipKey {
@@ -176,8 +187,8 @@ export const mcServerVersions = () => invoke<string[]>("mc_server_versions");
 export const mcServerCreate = (name: string, mc: string, kind: ServerKind) => invoke<ServerMeta>("mc_server_create", { name, mc, kind });
 export const mcServerDelete = (id: string) => invoke<void>("mc_server_delete", { id });
 export const mcServerContent = (id: string, content: ServerContent) => invoke<string[]>("mc_server_content", { id, content });
-export const mcServerSearch = (id: string, content: ServerContent, query: string, offset: number) =>
-  invoke<ModHit[]>("mc_server_search", { id, content, query, offset });
+export const mcServerSearch = (id: string, content: ServerContent, query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_server_search", { id, content, query, offset, filters });
 export const mcServerAdd = (id: string, content: ServerContent, projectId: string) => invoke<string[]>("mc_server_add", { id, content, projectId });
 export const mcServerAddFile = (id: string, content: ServerContent, path: string) => invoke<string[]>("mc_server_add_file", { id, content, path });
 export const mcServerRemoveContent = (id: string, content: ServerContent, name: string) =>
@@ -267,13 +278,20 @@ export const clipSrc = (path: string) => convertFileSrc(path);
 
 export const artSrc = (path: string | null) => (path ? convertFileSrc(path) : null);
 
-/** Opens a single-file picker; resolves to null when the user cancels. */
-export const pickFile = (name: string, extensions: string[]) =>
-  open({ multiple: false, directory: false, filters: [{ name, extensions }] });
+/** Start in the relevant Windows library and remember the last choice during this session. */
+const lastFolder = new Map<string, string>();
+export async function pickFile(name: string, extensions: string[]) {
+  const key = extensions.join(",");
+  const start = extensions.includes("png") ? pictureDir : extensions.includes("exe") ? desktopDir : downloadDir;
+  const defaultPath = lastFolder.get(key) ?? await start().catch(() => undefined);
+  const path = await open({ multiple: false, directory: false, defaultPath, filters: [{ name, extensions }] });
+  if (path) lastFolder.set(key, path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1));
+  return path;
+}
 export const pickExe = () => pickFile("Application", ["exe"]);
 export const pickImage = () => pickFile("Image", ["png", "jpg", "jpeg", "webp"]);
 
-export const pickFolder = () => open({ multiple: false, directory: true });
+export const pickFolder = (defaultPath?: string) => open({ multiple: false, directory: true, defaultPath });
 
 /** Native yes/no dialog. */
 export interface NowPlayingInfo { title: string; artist: string; app: string; playing: boolean; cover: string | null }
@@ -299,16 +317,26 @@ export const trStop = () => invoke<void>("tr_stop");
 export const trCommand = (line: string) => invoke<void>("tr_command", { line });
 export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
-export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string> }
-export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number }
+export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string>; can_edit?: boolean }
+export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number; editable?: boolean }
+export interface SpDevice { id: string; name: string; kind: string; active: boolean; restricted: boolean }
+export interface SpPlayback { playing: boolean; track: SpTrack | null; device: string | null }
 export interface SpTrack { uri: string; name: string; artists: string; album: string; image: string | null; ms: number }
 export const spotifyStatus = () => invoke<SpotifyStatus>("spotify_status");
 export const spotifyLink = () => invoke<SpotifyStatus>("spotify_link");
 export const spotifyUnlink = () => invoke<void>("spotify_unlink");
-export const spotifyPlaylists = () => invoke<SpPlaylist[]>("spotify_playlists");
-export const spotifyTracks = (id: string) => invoke<SpTrack[]>("spotify_tracks", { id });
-export const spotifySearch = (query: string) => invoke<SpTrack[]>("spotify_search", { query });
-export const spotifyPlay = (context: string | null, track: string | null) => invoke<void>("spotify_play", { context, track });
+export interface SpPage<T> { items: T[]; next: number | null }
+export const spotifyPlaylists = (offset: number) => invoke<SpPage<SpPlaylist>>("spotify_playlists", { offset });
+export const spotifyTracks = (id: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_tracks", { id, offset });
+export const spotifySearch = (query: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_search", { query, offset });
+export const spotifyPlay = (context: string | null, track: string | null, device: string | null = null) => invoke<void>("spotify_play", { context, track, device });
+export const spotifyDevices = () => invoke<SpDevice[]>("spotify_devices");
+export const spotifyPlayback = () => invoke<SpPlayback | null>("spotify_playback");
+export const spotifyControl = (action: "pause" | "resume" | "next" | "previous") => invoke<void>("spotify_control", { action });
+export const spotifyPlaylistAdd = (id: string, uri: string) => invoke<void>("spotify_playlist_add", { id, uri });
+export const spotifyPlaylistRemove = (id: string, uri: string) => invoke<void>("spotify_playlist_remove", { id, uri });
+export const spotifyLibrarySet = (uri: string, saved: boolean) => invoke<void>("spotify_library_set", { uri, saved });
+export const spotifyLibraryHas = (uris: string[]) => invoke<boolean[]>("spotify_library_has", { uris });
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export type Status = "online" | "idle" | "dnd" | "invisible";
 export interface FriendMe {
@@ -321,7 +349,13 @@ export interface FriendMe {
   custom_status?: string | null;
   share_game?: boolean;
   share_server?: boolean;
+  bio?: string | null;
+  banner?: Banner | null;
 }
+/** Profile banner presets; none: the top game's art. */
+export const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"] as const;
+export type Banner = (typeof BANNERS)[number];
+export type Badge = "early" | "social" | "chess" | "player";
 export interface Friend { id: string; name: string; online?: boolean; status?: Status | "offline"; custom_status?: string | null; playing?: string | null; seen?: number | null; avatar?: string | null; hosting?: { game: "minecraft" | "terraria"; address: string; name: string } | null }
 export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
 export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
@@ -336,22 +370,24 @@ export const clipShare = (path: string, to: string[], group?: string) => invoke<
 export const sharedDownload = (id: string, name: string, sender: string, size?: number) => invoke<string>("shared_download", { id, name, sender, size });
 export interface Reaction { msg: number; emoji: string; count: number; mine: boolean; names: string[] }
 export const EMOJIS = ["👍", "❤️", "😂", "🔥", "😮", "😢", "🎉", "💀"];
-export const chatState = (scope: "d" | "g", chat: string) => invoke<{ reactions: Reaction[]; typing: string[] }>("chat_state", { scope, chat });
+export interface ChatExtra { reactions: Reaction[]; typing: string[]; /** a call going on in this chat */ call?: { id: string; members: number } | null }
+export const chatState = (scope: "d" | "g", chat: string) => invoke<ChatExtra>("chat_state", { scope, chat });
 export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
 export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
 export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
-export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
+export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; bio?: string | null; banner?: Banner | null; badges?: Badge[]; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
 export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
 export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
-export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess"; body: string; created: number; unread: number }
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess" | "lobby"; body: string; created: number; unread: number }
 export interface ChatMessage {
   id: number;
   mine: boolean;
-  kind: "text" | "clip" | "invite" | "chess";
+  kind: "text" | "clip" | "invite" | "chess" | "lobby";
   text: string | null;
   clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
   invite?: { game: "minecraft" | "terraria"; address: string; name: string } | null;
   chess?: string | null;
+  lobby?: string | null;
   /** group messages: who sent it */
   sender?: { id: string; name: string; avatar: string | null };
   created: number;
@@ -364,15 +400,27 @@ export interface ChatMessage {
 export const friendsSetAvatar = (bytes: Uint8Array) => invoke<string>("friends_set_avatar", { bytes: Array.from(bytes) });
 export const friendsRemoveAvatar = () => invoke<void>("friends_remove_avatar");
 export const friendsDeleteAccount = () => invoke<void>("friends_delete_account");
-/** Only the given fields change; custom_status null clears it. */
-export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean }) =>
-  invoke<void>("friends_presence", { status: p.status, customStatus: p.custom_status === null ? "" : p.custom_status, shareGame: p.share_game, shareServer: p.share_server });
+/** Only the given fields change; null clears custom_status, bio or banner. */
+export const friendsPresence = (p: { status?: Status; custom_status?: string | null; share_game?: boolean; share_server?: boolean; bio?: string | null; banner?: Banner | null }) =>
+  invoke<void>("friends_presence", {
+    status: p.status,
+    customStatus: p.custom_status === null ? "" : p.custom_status,
+    shareGame: p.share_game,
+    shareServer: p.share_server,
+    bio: p.bio === null ? "" : p.bio,
+    banner: p.banner === null ? "" : p.banner,
+  });
 export const friendsSetMuted = (ids: string[]) => invoke<void>("friends_set_muted", { ids });
 export const chatMessage = (action: "edit" | "delete" | "pin", scope: "d" | "g", chat: string, msg: number, text?: string) =>
   invoke<{ pinned?: boolean }>("chat_message", { action, scope, chat, msg, text });
+export const chatSearch = (chat: string, group: boolean, query: string) =>
+  invoke<{ id: number; sender: string; text: string; created: number }[]>("chat_search", { scope: group ? "g" : "d", chat, query });
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
 export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
+export interface Lobby { id: string; game: string; status: "open" | "started" | "closed"; host: { id: string; name: string }; members: { id: string; name: string }[]; you_in: boolean; you_host: boolean; max: number }
+export const lobbyNew = (chat: string, group: boolean, game: string) => invoke<{ id: string }>("lobby_new", { scope: group ? "g" : "d", chat, game });
+export const lobbyAct = (id: string, action: "" | "join" | "leave" | "start" | "close") => invoke<Lobby>("lobby", { id, action });
 export const chessNew = (friend: string) => invoke<{ id: string }>("chess_new", { friend });
 export const chessGame = (id: string, action: "" | "accept" | "move" | "end", extra: { ply?: number; uci?: string; winner?: string | null; reason?: string } = {}) =>
   invoke<ChessOnline>("chess_game", { id, action, ...extra });
@@ -385,6 +433,15 @@ export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
 export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
 export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
   invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
+export interface CallView { id: string; group: string | null; host: { id: string; name: string }; members: { id: string; name: string; avatar: string | null }[]; ended: boolean }
+export const callStart = (chat: string, group: boolean) => invoke<void>("call_start", { scope: group ? "g" : "d", chat });
+export const callView = (id: string) => invoke<CallView>("call_api", { id, action: "" });
+export const callJoin = (id: string) => invoke<CallView>("call_api", { id, action: "join" });
+export const callLeave = (id: string) => invoke<void>("call_api", { id, action: "leave" });
+export const callPoll = (id: string) => invoke<{ members: CallView["members"]; signals: { from: string; data: string }[] }>("call_api", { id, action: "poll" });
+export const callSignal = (id: string, to: string, data: string) => invoke<void>("call_api", { id, action: "signal", to, data });
+export const callClose = (id: string, decline = false) => invoke<void>("call_close", { id, decline });
+export const overlayClose = () => invoke<void>("overlay_close");
 export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
 export const chatMessages = (friend: string, after: number) => invoke<ChatMessage[]>("chat_messages", { friend, after });
@@ -421,6 +478,8 @@ export interface McProfileView {
   art: string | null;
   ram_mb: number | null;
   jvm_args: string | null;
+  /** only on profiles made before the global account; never set now */
+  offline_name?: string;
   resolution: [number, number] | null;
   launcher_version_id: string | null;
   /** local path: pass through artSrc */
@@ -440,6 +499,9 @@ export interface ModHit {
   downloads: number;
   author: string;
   featured_gallery: string | null;
+  gallery?: string[];
+  display_categories?: string[];
+  date_modified?: string;
 }
 /** Modrinth project types the profile browser offers. */
 export type ContentKind = "mod" | "resourcepack" | "shader";
@@ -454,6 +516,8 @@ export interface CreateReq {
   loader_version?: string;
   mrpack_path?: string;
   pack_project_id?: string;
+  /** the modpack version (absent: the newest) */
+  pack_version_id?: string;
   /** folder of a CurseForge app instance, from mcCfInstances */
   cf_instance?: string;
   optional_mods?: string[];
@@ -467,29 +531,54 @@ export interface McProgress { id: string; step: "loader" | "mods" | "done" | "er
 export const MC_PAGE = 20;
 
 export const mcProfiles = () => invoke<McProfileView[]>("mc_profiles");
+export interface OfflineReleases {
+  versions: string[];
+  /** "live" manifest, the "cache" of the last good list, or only what is "installed" */
+  source: "live" | "cache" | "installed";
+  installed: { mc: string; loader_version: string | null }[];
+}
+/** Every stable release for offline Vanilla/Fabric; falls back to the cached list, then to installed versions. */
+export const mcOfflineReleases = () => invoke<OfflineReleases>("mc_offline_releases");
 export const mcVersions = (kind: ProfileKind) => invoke<McVersionView[]>("mc_versions", { kind });
 export const mcLoaderVersions = (mc: string, loader: Loader) => invoke<string[]>("mc_loader_versions", { mc, loader });
 export const mcOptionalMods = (mc: string) => invoke<OptionalView[]>("mc_optional_mods", { mc });
-export const mcSearchPacks = (query: string, offset: number) => invoke<ModHit[]>("mc_search_packs", { query, offset });
+export interface CatalogFilters { sort?: string; category?: string; loader?: string; version?: string }
+export const mcSearchPacks = (query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_search_packs", { query, offset, filters });
 export interface CfInstance { name: string; dir: string; mc: string; loader: Loader; loader_version: string | null; mods: number; thumb: string | null }
 export const mcCfInstances = () => invoke<CfInstance[]>("mc_cf_instances");
 export const mcCreate = (req: CreateReq) => invoke<McProfileView>("mc_create", { req });
 export const mcRetry = (id: string) => invoke<void>("mc_retry", { id });
 export const mcDelete = (id: string) => invoke<void>("mc_delete", { id });
 export const mcUpdate = (id: string, patch: McSettingsPatch) => invoke<McProfileView>("mc_update", { id, patch });
-export const mcSearchMods = (id: string, kind: ContentKind, query: string, offset: number) =>
-  invoke<ModHit[]>("mc_search_mods", { id, kind, query, offset });
+export const mcSearchMods = (id: string, kind: ContentKind, query: string, offset: number, filters?: CatalogFilters) =>
+  invoke<ModHit[]>("mc_search_mods", { id, kind, query, offset, filters });
 export const mcListPacks = (id: string) => invoke<PackEntry[]>("mc_list_packs", { id });
 export const mcAddPack = (id: string, kind: ContentKind, projectId: string, title: string) =>
   invoke<PackEntry[]>("mc_add_pack", { id, kind, projectId, title });
 export const mcRemovePack = (id: string, projectId: string) => invoke<PackEntry[]>("mc_remove_pack", { id, projectId });
-export const mcAddMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId });
+/** `versionId` absent: the newest, most stable version that runs on the profile. */
+export const mcAddMod = (id: string, projectId: string, versionId?: string) => invoke<ModEntry[]>("mc_add_mod", { id, projectId, versionId });
+export interface VersionChoice { id: string; name: string; version_number: string; version_type: string; game_versions: string[]; loaders: string[]; date_published: string; downloads: number }
+export interface ModDetail { project_id: string; title: string; icon_url: string | null; version_number: string; version_type: string }
+export const mcModVersions = (id: string, projectId: string) => invoke<VersionChoice[]>("mc_mod_versions", { id, projectId });
+export interface ModReport {
+  updates: { project: string; version: string; number: string }[];
+  warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
+}
+export const mcSetSkin = (id: string, bytes: number[], player: string) => invoke<void>("mc_set_skin", { id, bytes, player });
+export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
+export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
+export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
+export const mcPackVersions = (projectId: string) => invoke<VersionChoice[]>("mc_pack_versions", { projectId });
 export const mcToggleMod = (id: string, projectId: string, on: boolean) => invoke<ModEntry[]>("mc_toggle_mod", { id, projectId, on });
 export const mcRemoveMod = (id: string, projectId: string) => invoke<ModEntry[]>("mc_remove_mod", { id, projectId });
 export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });
 export const mcListMods = (id: string) => invoke<ModEntry[]>("mc_list_mods", { id });
-export const mcOpenFolder = (id: string) => invoke<void>("mc_open_folder", { id });
-export const mcLaunch = (id: string) => invoke<void>("mc_launch", { id });
+export const mcOpenFolder = (id: string, kind?: ContentKind | "world") => invoke<void>("mc_open_folder", { id, kind });
+/** `player`: the global offline name; absent launches with Microsoft. */
+export const mcLaunch = (id: string, server?: string, player?: string | null) =>
+  invoke<void>("mc_launch", { id, ...(server ? { server } : {}), ...(player ? { player } : {}) });
 /** mc_launch's error when the official launcher is not installed. */
 export const LAUNCHER_MISSING = "launcher_missing";
 export const mcInstallLauncher = () => invoke<void>("mc_install_launcher");

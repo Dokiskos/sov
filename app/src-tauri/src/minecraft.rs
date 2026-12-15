@@ -1,5 +1,5 @@
 //! Minecraft page commands. Profiles live in `%APPDATA%\Doki Launcher\minecraft`; the game is
-//! started through the official launcher (`launcher_profiles.json`), watched like a library game.
+//! started through the official launcher or a local Java installation and watched like a library game.
 //!
 //! Art: `art_src` is the picture the user chose; without one the page draws our own art.
 //!
@@ -16,13 +16,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aurum_library::scan::Scanner;
 use aurum_library::Game;
-use aurum_minecraft::modrinth::{ModHit, Modrinth};
+use aurum_minecraft::modrinth::{ModHit, Modrinth, VersionChoice};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
 use aurum_minecraft::official::{self, Official};
 use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
 use aurum_minecraft::{
-    doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
+    cmp_mc, doki_client_optional_info, doki_client_versions, install_doki_client_with, latest_crash, mrpack, new_profile_id,
     DokiClientVersion, JavaFinder, Loader, LoaderMeta, McError, McPaths, McProfile, Mojang, PackOrigin, ProfileKind,
     ProfileStore,
 };
@@ -303,6 +303,9 @@ pub struct CreateReq {
     pub mrpack_path: Option<String>,
     #[serde(default)]
     pub pack_project_id: Option<String>,
+    /// the modpack version to install (None: the newest)
+    #[serde(default)]
+    pub pack_version_id: Option<String>,
     #[serde(default)]
     pub optional_mods: Vec<String>,
     #[serde(default)]
@@ -351,6 +354,9 @@ pub fn validate(req: &CreateReq, doki: &[DokiClientVersion]) -> Result<(), Strin
         Source::ModrinthPack => {
             if !req.pack_project_id.as_deref().is_some_and(valid_token) {
                 return Err("No modpack selected".into());
+            }
+            if req.pack_version_id.as_deref().is_some_and(|v| !valid_token(v)) {
+                return Err("Invalid modpack version".into());
             }
         }
         Source::Curseforge => {
@@ -414,6 +420,7 @@ fn new_profile(req: &CreateReq, id: String, now: i64) -> McProfile {
         art: None,
         ram_mb: None,
         jvm_args: None,
+        offline_name: None, // identity is global now; only profiles made before that keep a name
         resolution: None,
         launcher_version_id: None,
     }
@@ -469,7 +476,7 @@ fn install(app: &AppHandle, id: &str, req: &CreateReq) -> Result<Installed, Stri
             let pack = match &req.pack_project_id {
                 Some(pid) if req.source == Source::ModrinthPack => {
                     step("mods", 5, "Modpack indiriliyor");
-                    let f = modrinth.latest_pack_file(pid).map_err(err)?;
+                    let f = modrinth.pack_version_file(pid, req.pack_version_id.as_deref()).map_err(err)?;
                     modrinth.download(&f, &cache.join("packs")).map_err(err)?
                 }
                 _ => PathBuf::from(req.mrpack_path.as_deref().unwrap_or_default().trim()),
@@ -546,6 +553,69 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
         }
         drop(busy);
     });
+}
+
+#[tauri::command]
+pub async fn mc_offline_releases(app: AppHandle) -> Result<OfflineReleases, String> {
+    let cache = app.state::<McState>().paths.cache().join("offline-releases.json");
+    blocking(move || {
+        let installed = Official::default_windows().map(|o| aurum_minecraft::offline::installed(&o)).unwrap_or_default();
+        Ok(offline_releases(aurum_minecraft::offline::releases(), &cache, installed))
+    })
+    .await
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct OfflineInstalled {
+    mc: String,
+    loader_version: Option<String>,
+}
+
+/// `source`: "live" (Mojang's manifest), "cache" (last successful list) or "installed" (only what is on disk).
+#[derive(Serialize, Debug, PartialEq)]
+pub struct OfflineReleases {
+    versions: Vec<String>,
+    source: &'static str,
+    installed: Vec<OfflineInstalled>,
+}
+
+/// A live list is cached; without one the cached list, then the installed versions, stand in.
+fn offline_releases(live: Result<Vec<String>, String>, cache: &Path, installed: Vec<(String, Option<String>)>) -> OfflineReleases {
+    let installed: Vec<_> = installed.into_iter().map(|(mc, loader_version)| OfflineInstalled { mc, loader_version }).collect();
+    let (versions, source) = match live {
+        Ok(v) if !v.is_empty() => {
+            if let Some(dir) = cache.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            if let Ok(json) = serde_json::to_vec(&v) {
+                let _ = aurum_library::write_atomic(cache, &json); // shortcut: a failed cache write only loses the fallback
+            }
+            (v, "live")
+        }
+        _ => match std::fs::read(cache).ok().and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok()).filter(|v| !v.is_empty()) {
+            Some(v) => (v, "cache"),
+            None => {
+                let mut v: Vec<String> = Vec::new();
+                for i in &installed {
+                    if !v.contains(&i.mc) {
+                        v.push(i.mc.clone());
+                    }
+                }
+                (v, "installed")
+            }
+        },
+    };
+    OfflineReleases { versions, source, installed }
+}
+
+const OFFLINE_LOADERS: &str = "Offline play supports only Vanilla and Fabric profiles";
+
+/// An offline name must fit the profile: Vanilla or Fabric, and a valid player name.
+fn offline_ok(p: &McProfile, name: &str) -> Result<(), String> {
+    if !matches!(p.loader, Loader::Vanilla | Loader::Fabric) {
+        return Err(OFFLINE_LOADERS.into());
+    }
+    aurum_minecraft::offline::validate(p, name)
 }
 
 #[tauri::command]
@@ -659,9 +729,18 @@ pub fn mc_optional_mods(mc: String) -> Vec<OptionalView> {
         .collect()
 }
 
+/// A modpack's versions (newest first), to pick one in New profile.
 #[tauri::command]
-pub async fn mc_search_packs(query: String, offset: u32) -> Result<Vec<ModHit>, String> {
-    blocking(move || Modrinth::new().search_packs(&query, offset).map_err(err)).await
+pub async fn mc_pack_versions(project_id: String) -> Result<Vec<VersionChoice>, String> {
+    if !valid_token(&project_id) {
+        return Err("No modpack selected".into());
+    }
+    blocking(move || Modrinth::new().pack_versions(&project_id).map_err(err)).await
+}
+
+#[tauri::command]
+pub async fn mc_search_packs(query: String, offset: u32, filters: Option<aurum_minecraft::modrinth::CatalogFilters>) -> Result<Vec<ModHit>, String> {
+    blocking(move || Modrinth::new().search_packs(&query, offset, filters.unwrap_or_default()).map_err(err)).await
 }
 
 // ---------- settings, delete ----------
@@ -769,14 +848,22 @@ pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn mc_open_folder(id: String, app: AppHandle) -> Result<(), String> {
+pub fn mc_open_folder(id: String, kind: Option<String>, app: AppHandle) -> Result<(), String> {
     let st = app.state::<McState>();
     if !valid_id(&id) || st.lock()?.store.get(&id).is_none() {
         return Err("Profile not found".into());
     }
-    let dir = st.paths.instance(&id);
+    let mut dir = st.paths.instance(&id);
+    match kind.as_deref() {
+        None => {}
+        Some("mod") => dir.push("mods"),
+        Some("shader") => dir.push("shaderpacks"),
+        Some("resourcepack") => dir.push("resourcepacks"),
+        Some("world") => dir.push("saves"),
+        _ => return Err("Unknown content folder".into()),
+    }
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 // ---------- mods ----------
@@ -787,6 +874,133 @@ fn instance_of(app: &AppHandle, id: &str) -> Result<(McProfile, PathBuf), String
     Ok((p, st.paths.instance(id)))
 }
 
+/// A mod's versions that run on this profile's game and loader, newest first.
+#[tauri::command]
+pub async fn mc_mod_versions(id: String, project_id: String, app: AppHandle) -> Result<Vec<VersionChoice>, String> {
+    blocking(move || {
+        if !valid_token(&project_id) {
+            return Err("Invalid mod ID".into());
+        }
+        let (p, _) = instance_of(&app, &id)?;
+        Modrinth::new().mod_versions(&project_id, &p.mc_version, p.loader).map_err(err)
+    })
+    .await
+}
+
+/// Installed mods' names, icons and version numbers from Modrinth (two requests).
+#[derive(serde::Serialize)]
+pub struct ModDetail {
+    project_id: String,
+    title: String,
+    icon_url: Option<String>,
+    version_number: String,
+    version_type: String,
+}
+
+const SKIN_MOD: &str = "dUHrybXD";
+const SKIN_ERROR: &str = "Choose a 64 × 64 PNG skin under 1 MB";
+
+fn valid_skin(bytes: &[u8]) -> bool {
+    if bytes.len() > 1024 * 1024 { return false; }
+    let Ok(mut decoder) = png::Decoder::new(std::io::Cursor::new(bytes)).read_info() else { return false };
+    let info = decoder.info();
+    if (info.width, info.height) != (64, 64) || info.animation_control.is_some() { return false; }
+    decoder.next_frame(&mut [0; 64 * 64 * 8]).is_ok()
+}
+
+#[tauri::command]
+pub async fn mc_set_skin(id: String, bytes: Vec<u8>, player: Option<String>, app: AppHandle) -> Result<(), String> {
+    blocking(move || {
+        if running_id(&app).as_deref() == Some(&id) {
+            return Err("Close the game first".into());
+        }
+        if !valid_skin(&bytes) { return Err(SKIN_ERROR.into()); }
+        let (_busy, p) = begin(&app, &id)?;
+        let name = player.as_deref().filter(|n| !n.is_empty() && p.loader == Loader::Fabric)
+            .ok_or("Local skins require an offline Fabric profile")?;
+        offline_ok(&p, name)?;
+        let instance = app.state::<McState>().paths.instance(&id);
+        let mut dir = instance.clone();
+        for part in ["config", "offlineskins"] {
+            dir.push(part);
+            if dir.is_symlink() { return Err("Invalid skin folder".into()); }
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        }
+        let out = dir.join(format!("{name}.png"));
+        if out.is_symlink() { return Err("Invalid skin file".into()); }
+        let mut idx = ModIndex::load(&instance);
+        if !idx.mods.iter().any(|m| m.project_id == SKIN_MOD && m.enabled) {
+            let client = Modrinth::new();
+            let installed = idx.mods.iter().map(|m| m.project_id.clone()).collect::<Vec<_>>();
+            guarded(&instance, || {
+                let files = client.resolve(SKIN_MOD, &p.mc_version, p.loader, &installed)?;
+                for f in &files { client.download(f, &mods::staging_dir(&instance))?; }
+                mods::snapshot(&instance, "skin")?;
+                idx.add(files, false)
+            })?;
+        }
+        aurum_library::write_atomic(&out, &bytes).map_err(|e| e.to_string())
+    }).await
+}
+
+#[tauri::command]
+pub async fn mc_export_profile(id: String, app: AppHandle) -> Result<String, String> {
+    blocking(move || {
+        use std::io::Write;
+        let (_busy, p) = begin(&app, &id)?;
+        if p.launcher_version_id.is_none() {
+            return Err("Profile setup is not complete".into());
+        }
+        let dir = app.state::<McState>().paths.instance(&id);
+        let archive = Modrinth::new().export_profile(&p, &ModIndex::load(&dir).mods).map_err(err)?;
+        let downloads = app.path().download_dir().map_err(|e| e.to_string())?.join("SOV");
+        std::fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
+        let out = downloads.join(format!("SOV-{}.mrpack", now_unix()));
+        let mut file = std::fs::File::create_new(&out).map_err(|e| e.to_string())?;
+        let result = file.write_all(&archive).and_then(|_| file.sync_all());
+        drop(file);
+        if let Err(e) = result {
+            let _ = std::fs::remove_file(&out);
+            return Err(e.to_string());
+        }
+        let _ = crate::shell::reveal(&out);
+        Ok(out.to_string_lossy().into_owned())
+    }).await
+}
+
+#[tauri::command]
+pub async fn mc_check_mods(id: String, app: AppHandle) -> Result<aurum_minecraft::modrinth::checks::Report, String> {
+    blocking(move || {
+        let (p, dir) = instance_of(&app, &id)?;
+        Modrinth::new().check_mods(&ModIndex::load(&dir).mods, &p.mc_version, p.loader).map_err(err)
+    }).await
+}
+
+#[tauri::command]
+pub async fn mc_mod_details(id: String, app: AppHandle) -> Result<Vec<ModDetail>, String> {
+    blocking(move || {
+        let mods = ModIndex::load(&instance_of(&app, &id)?.1).mods;
+        let m = Modrinth::new();
+        let projects = m.project_infos(&mods.iter().map(|x| x.project_id.clone()).collect::<Vec<_>>()).map_err(err)?;
+        let versions = m.version_infos(&mods.iter().map(|x| x.version_id.clone()).collect::<Vec<_>>()).map_err(err)?;
+        Ok(mods
+            .iter()
+            .filter_map(|x| {
+                let p = projects.iter().find(|p| p.id == x.project_id)?;
+                let v = versions.iter().find(|v| v.id == x.version_id);
+                Some(ModDetail {
+                    project_id: x.project_id.clone(),
+                    title: p.title.clone(),
+                    icon_url: p.icon_url.clone(),
+                    version_number: v.map(|v| v.version_number.clone()).unwrap_or_default(),
+                    version_type: v.map(|v| v.version_type.clone()).unwrap_or_default(),
+                })
+            })
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn mc_list_mods(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     Ok(ModIndex::load(&instance_of(&app, &id)?.1).mods)
@@ -794,10 +1008,10 @@ pub fn mc_list_mods(id: String, app: AppHandle) -> Result<Vec<ModEntry>, String>
 
 #[tauri::command]
 /// `kind`: "mod", "resourcepack" or "shader" (Modrinth project types).
-pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32, app: AppHandle) -> Result<Vec<ModHit>, String> {
+pub async fn mc_search_mods(id: String, kind: String, query: String, offset: u32, filters: Option<aurum_minecraft::modrinth::CatalogFilters>, app: AppHandle) -> Result<Vec<ModHit>, String> {
     blocking(move || {
         let (p, _) = instance_of(&app, &id)?;
-        Modrinth::new().search(&query, &p.mc_version, p.loader, &kind, offset).map_err(err)
+        Modrinth::new().catalog(&query, &p.mc_version, p.loader, &kind, offset, filters.unwrap_or_default()).map_err(err)
     })
     .await
 }
@@ -857,9 +1071,9 @@ pub async fn mc_remove_pack(id: String, project_id: String, app: AppHandle) -> R
 }
 
 #[tauri::command]
-pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Result<Vec<ModEntry>, String> {
+pub async fn mc_add_mod(id: String, project_id: String, version_id: Option<String>, app: AppHandle) -> Result<Vec<ModEntry>, String> {
     blocking(move || {
-        if !valid_token(&project_id) {
+        if !valid_token(&project_id) || version_id.as_deref().is_some_and(|v| !valid_token(v)) {
             return Err("Invalid mod ID".into());
         }
         let (_busy, p) = begin(&app, &id)?;
@@ -868,7 +1082,13 @@ pub async fn mc_add_mod(id: String, project_id: String, app: AppHandle) -> Resul
         let installed: Vec<String> = idx.mods.iter().map(|m| m.project_id.clone()).collect();
         let modrinth = Modrinth::new();
         guarded(&instance, || {
-            let files = modrinth.resolve(&project_id, &p.mc_version, p.loader, &installed)?;
+            // a picked version must be this mod's and fit the profile (it is checked against the list)
+            if let Some(v) = &version_id {
+                if !modrinth.mod_versions(&project_id, &p.mc_version, p.loader)?.iter().any(|c| &c.id == v) {
+                    return Err(aurum_minecraft::McError::NotFound(format!("that version doesn't run on {} {:?}", p.mc_version, p.loader)));
+                }
+            }
+            let files = modrinth.resolve_version(&project_id, version_id.as_deref(), &p.mc_version, p.loader, &installed)?;
             for f in &files {
                 modrinth.download(f, &mods::staging_dir(&instance))?;
             }
@@ -945,21 +1165,28 @@ fn minecraft_game(app: &AppHandle) -> Option<Game> {
 }
 
 #[tauri::command]
-pub async fn mc_launch(id: String, app: AppHandle) -> Result<(), String> {
-    blocking(move || launch(&app, &id)).await
+pub async fn mc_launch(id: String, server: Option<String>, player: Option<String>, app: AppHandle) -> Result<(), String> {
+    blocking(move || launch(&app, &id, server.as_deref(), player.as_deref().filter(|n| !n.is_empty()))).await
 }
 
-fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
+/// `player`: the global offline name (None: Microsoft through the official launcher).
+fn launch(app: &AppHandle, id: &str, server: Option<&str>, player: Option<&str>) -> Result<(), String> {
     if running_id(app).as_deref() == Some(id) {
         return Err("This profile is already running".into());
     }
     let (_busy, p) = begin(app, id)?;
+    if let Some(name) = player {
+        offline_ok(&p, name)?;
+    } else if server.is_some() {
+        return Err("Use Multiplayer in the official game to join with Microsoft".into());
+    }
+    if server.is_some() && cmp_mc(&p.mc_version, "1.20").is_lt() {
+        return Err("Joining a server directly needs Minecraft 1.20 or newer".into());
+    }
     if p.launcher_version_id.is_none() {
         return Err("Profile setup is not complete".into());
     }
-    let (Some(official), Some(game)) = (Official::default_windows(), minecraft_game(app)) else {
-        return Err(LAUNCHER_MISSING.into());
-    };
+    let official = Official::default_windows().ok_or("APPDATA is not set")?;
     let st = app.state::<McState>();
     let instance = st.paths.instance(id);
     std::fs::create_dir_all(&instance).map_err(|e| e.to_string())?;
@@ -974,7 +1201,7 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
             log::warn!("FPS limit not lifted: {e}");
         }
     // A profile made before the set changed (Better F3 out, Simple Voice Chat in) catches up.
-    if p.kind == ProfileKind::DokiClient
+    if player.is_none() && p.kind == ProfileKind::DokiClient
         && let Some(v) = doki_client_versions().into_iter().find(|v| v.mc == p.mc_version)
     {
         match aurum_minecraft::doki_client::sync_doki_client(&v, &instance, &Modrinth::new()) {
@@ -984,7 +1211,15 @@ fn launch(app: &AppHandle, id: &str) -> Result<(), String> {
         }
     }
     let now = now_unix();
-    official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
+    let game = if let Some(name) = player {
+        // May download missing game files on the first offline launch; no lock is held here.
+        aurum_minecraft::offline::prepare(&entry, &official)?;
+        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows(), server)?
+    } else {
+        let game = minecraft_game(app).ok_or(LAUNCHER_MISSING)?;
+        official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
+        game
+    };
 
     let started = std::time::Instant::now();
     let on_end = {
@@ -1136,7 +1371,7 @@ fn install_launcher(app: &AppHandle) -> Result<(), String> {
     let _ = std::fs::create_dir_all(&cache);
     let log = cache.join("launcher-install.log");
     if let Err(f) = run_winget(&log) {
-        let _ = std::process::Command::new("explorer.exe").arg(DOWNLOAD_URL).spawn();
+        let _ = crate::shell::link(DOWNLOAD_URL);
         let msg = fail_message(&f, &log_tail(&log));
         log::warn!("minecraft launcher kurulamadı: {msg}");
         emit("error", Some(&msg));
@@ -1271,6 +1506,38 @@ mod tests {
     }
 
     #[test]
+    fn skin_dimensions_and_png_data_are_checked() {
+        let mut data = Vec::new();
+        png::Encoder::new(&mut data, 64, 64).write_header().unwrap()
+            .write_image_data(&[0; 64 * 64]).unwrap();
+        assert!(valid_skin(&data));
+        assert!(!valid_skin(&data[..32]));
+        assert!(!valid_skin(b"not an image"));
+        let mut tiny = Vec::new();
+        png::Encoder::new(&mut tiny, 1, 1).write_header().unwrap().write_image_data(&[0]).unwrap();
+        assert!(!valid_skin(&tiny));
+    }
+
+    #[test]
+    fn identity_is_global_not_stored_on_new_profiles() {
+        // An old create.json may still carry offline_name; it is ignored.
+        let r = req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","offline_name":"Ava_01"}"#);
+        let mut p = new_profile(&r, "p1".into(), 0);
+        assert_eq!(p.offline_name, None);
+        apply_patch(&mut p, serde_json::from_str(r#"{"name":"x"}"#).unwrap()).unwrap();
+        // A profile made before keeps its name through unrelated edits.
+        p.offline_name = Some("Old_1".into());
+        apply_patch(&mut p, serde_json::from_str(r#"{"offline_name":null,"ram_mb":2048}"#).unwrap()).unwrap();
+        assert_eq!(p.offline_name.as_deref(), Some("Old_1"));
+    }
+
+    #[test]
+    fn offline_play_rejects_other_loaders() {
+        let p = new_profile(&req(r#"{"kind":"custom","source":"scratch","mc":"1.20.1","loader":"forge","loader_version":"47.1.0"}"#), "p1".into(), 0);
+        assert_eq!(offline_ok(&p, "Ava_01"), Err(OFFLINE_LOADERS.into()));
+    }
+
+    #[test]
     fn patch_keeps_absent_and_clears_null() {
         let mut p = new_profile(&req(r#"{"name":"a","kind":"custom","source":"scratch","mc":"1.21.1"}"#), "p1".into(), 0);
         p.ram_mb = Some(4096);
@@ -1343,6 +1610,21 @@ mod tests {
         // A failure before any snapshot undoes nothing.
         let r: Result<(), String> = guarded(&d, || Err(McError::Invalid("y".into())));
         assert!(r.is_err() && d.join("mods/a.jar").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn offline_releases_fall_back_to_cache_then_installed() {
+        let d = std::env::temp_dir().join(format!("doki-releases-{}", std::process::id()));
+        let cache = d.join("offline-releases.json");
+        let disk = vec![("1.8.9".to_string(), None), ("1.8.9".to_string(), Some("0.16.0".to_string()))];
+        let down = || Err::<Vec<String>, _>("offline".to_string());
+        let r = offline_releases(down(), &cache, disk.clone());
+        assert_eq!((r.source, r.versions), ("installed", vec!["1.8.9".to_string()]));
+        let r = offline_releases(Ok(vec!["1.21.4".into(), "1.8.9".into()]), &cache, vec![]);
+        assert_eq!(r.source, "live");
+        let r = offline_releases(down(), &cache, disk);
+        assert_eq!((r.source, r.versions), ("cache", vec!["1.21.4".to_string(), "1.8.9".to_string()]));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

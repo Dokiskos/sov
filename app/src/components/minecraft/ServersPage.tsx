@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   confirmDialog,
   mcServerAdd,
@@ -9,7 +9,6 @@ import {
   mcServerOpenFolder,
   mcServerRemoveContent,
   mcServers,
-  mcServerSearch,
   mcServerVersions,
   pickFile,
   type ModHit,
@@ -20,7 +19,7 @@ import {
 import type { Notify } from "../Toast";
 import { ServerPanel } from "./ServerPanel";
 import { TerrariaPanel } from "./TerrariaPanel";
-import { useDebounced } from "./ModsPanel";
+import { Catalog, McIcon } from "./Catalog";
 import { t } from "../../i18n";
 import "./minecraft.css";
 
@@ -34,8 +33,6 @@ export const CONTENTS: Record<ServerKind, ServerContent[]> = {
   neo_forge: ["mod", "datapack"],
   paper: ["plugin", "datapack"],
 };
-const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-
 type Game = "minecraft" | "terraria";
 
 /** Which game the server is for: Minecraft (its own servers below) or Terraria. */
@@ -131,7 +128,7 @@ function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode })
             <button className="btn mc-danger" onClick={() => remove(server)}>{t("Delete")}</button>
           </header>
           {tab === "server" ? (
-            <ServerPanel key={server.id} id={server.id} notify={notify} />
+            <ServerPanel key={server.id} id={server.id} standaloneVanilla={server.kind === "vanilla"} notify={notify} />
           ) : (
             <ServerContentPanel key={server.id} server={server} notify={notify} />
           )}
@@ -222,23 +219,14 @@ export function ServerContentPanel({ server, notify }: { server: ServerMeta; not
   const kinds = CONTENTS[server.kind];
   const [kind, setKind] = useState<ServerContent>(kinds[0]);
   const [files, setFiles] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
-  const q = useDebounced(query, 300);
-  const [hits, setHits] = useState<ModHit[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    mcServerContent(server.id, kind).then(setFiles).catch((e) => notify(String(e)));
-  }, [server.id, kind, notify]);
-  useEffect(() => {
     let live = true;
-    mcServerSearch(server.id, kind, q, 0)
-      .then((h) => live && setHits(h))
-      .catch(() => live && setHits([]));
-    return () => {
-      live = false;
-    };
-  }, [server.id, kind, q]);
+    setFiles([]);
+    mcServerContent(server.id, kind).then((items) => live && setFiles(items)).catch((e) => live && notify(String(e)));
+    return () => { live = false; };
+  }, [server.id, kind, notify]);
 
   async function run(key: string, f: () => Promise<string[]>) {
     setBusy(key);
@@ -256,16 +244,23 @@ export function ServerContentPanel({ server, notify }: { server: ServerMeta; not
     if (typeof path === "string") run("file", () => mcServerAddFile(server.id, kind, path));
   }
 
+  const install = (h: ModHit) => (
+    <button className="cat-install" disabled={!!busy} onClick={() => run(h.project_id, () => mcServerAdd(server.id, kind, h.project_id))}>
+      <McIcon name="add" />{busy === h.project_id ? t("Adding…") : t("Add")}
+    </button>
+  );
   return (
     <div className="mc-panel-body mc-server-content">
-      <div className="tabs" role="tablist">
-        {kinds.map((k) => (
-          <button key={k} role="tab" aria-selected={kind === k} className={`tab${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>
-            {t(CONTENT_LABEL[k])}
-          </button>
-        ))}
+      <div className="cat-local-title">
+        <div className="tabs" role="tablist">
+          {kinds.map((k) => (
+            <button key={k} role="tab" disabled={!!busy} aria-selected={kind === k} className={`tab${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>
+              {t(CONTENT_LABEL[k])}
+            </button>
+          ))}
+        </div>
+        <button className="btn" disabled={!!busy} onClick={addFile}>{t("Add from file")}</button>
       </div>
-
       <ul className="mc-server-files" aria-label={t(CONTENT_LABEL[kind])}>
         {files.map((f) => (
           <li key={f}>
@@ -274,39 +269,8 @@ export function ServerContentPanel({ server, notify }: { server: ServerMeta; not
           </li>
         ))}
       </ul>
-      <div className="field-row">
-        <button className="btn" disabled={!!busy} onClick={addFile}>{t("Add from file")}</button>
-      </div>
-
-      <input
-        type="search"
-        className="search mc-search"
-        aria-label={t("Search Modrinth")}
-        placeholder={t("Search Modrinth")}
-        spellCheck={false}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      <ul className="mc-cards">
-        {hits.map((h, i) => (
-          <li key={h.project_id} className="mc-card" style={{ "--i": Math.min(i, 20) } as CSSProperties}>
-            <div className="mc-card-banner">
-              {(h.featured_gallery ?? h.icon_url) && (
-                <img src={h.featured_gallery ?? h.icon_url ?? ""} alt="" loading="lazy" className={h.featured_gallery ? "" : "blur"} />
-              )}
-            </div>
-            <div className="mc-card-body">
-              {h.icon_url ? <img className="mc-card-icon" src={h.icon_url} alt="" loading="lazy" /> : <span className="mc-card-icon" />}
-              <b className="mc-card-title" title={h.title}>{h.title}</b>
-              <small className="mc-card-meta">{t("{n} downloads", { n: count.format(h.downloads) })}</small>
-              <p className="mc-card-desc">{h.description}</p>
-              <button className="btn" disabled={!!busy} onClick={() => run(h.project_id, () => mcServerAdd(server.id, kind, h.project_id))}>
-                {busy === h.project_id ? t("Adding…") : t("Add")}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Catalog key={kind} server id={server.id} kind={kind} title={t(CONTENT_LABEL[kind])}
+        actions={install} details={install} />
     </div>
   );
 }

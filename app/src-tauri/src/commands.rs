@@ -110,6 +110,8 @@ pub struct Settings {
     pub close_to_tray: bool,
     #[serde(default)]
     pub clips: aurum_library::ClipSettings,
+    #[serde(default)]
+    pub hotkeys: aurum_library::HotKeys,
 }
 
 fn yes() -> bool {
@@ -128,6 +130,7 @@ impl From<&LibraryStore> for Settings {
             start_with_windows: s.start_with_windows,
             close_to_tray: s.close_to_tray,
             clips: s.clips.clone(),
+            hotkeys: s.hotkeys.clone(),
         }
     }
 }
@@ -142,6 +145,7 @@ pub fn apply_settings(store: &mut LibraryStore, s: Settings) {
     store.start_with_windows = s.start_with_windows;
     store.close_to_tray = s.close_to_tray;
     store.clips = s.clips;
+    store.hotkeys = s.hotkeys;
 }
 
 /// Applies settings to a copy and saves it; the caller swaps it in only on success.
@@ -459,7 +463,7 @@ pub fn open_doc(doc: String) -> Result<(), String> {
         "minecraft-eula" => "https://aka.ms/MinecraftEULA",
         _ => return Err("unknown document".into()),
     };
-    std::process::Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::link(url)
 }
 
 /// Opens the folder with the app's log files.
@@ -467,7 +471,7 @@ pub fn open_doc(doc: String) -> Result<(), String> {
 pub fn open_logs() -> Result<(), String> {
     let dir = crate::logfile::dir().ok_or("APPDATA is not set")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 /// Save the Wrapped card in Pictures\SOV. The page confirms the location.
@@ -758,7 +762,7 @@ pub fn folder_of(games: &[Game], id: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 pub fn open_folder(id: String, state: State<SharedState>) -> Result<(), String> {
     let dir = folder_of(&lock(&state)?.games, &id)?;
-    std::process::Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }
 
 #[tauri::command]
@@ -834,10 +838,22 @@ pub fn get_settings(state: State<SharedState>) -> Result<Settings, String> {
 }
 
 #[tauri::command]
-pub fn set_settings(settings: Settings, state: State<SharedState>, presence: State<Presence>) -> Result<(), String> {
+pub fn set_settings(app: tauri::AppHandle, settings: Settings, state: State<SharedState>, presence: State<Presence>) -> Result<(), String> {
     crate::clips::valid_keys(&settings.clips)?;
     let mut s = lock(&state)?;
-    s.store = save_settings(&s.store, settings, &store_path(&s.data_dir)).map_err(|e| e.to_string())?;
+    let (old, new) = (s.store.hotkeys.clone(), settings.hotkeys.clone());
+    // Only a change of these keys is checked, so an old conflict never blocks unrelated settings.
+    if old != new || s.store.clips.keys.iter().map(|k| &k.hotkey).ne(settings.clips.keys.iter().map(|k| &k.hotkey)) {
+        crate::hotkeys::check(&new, &settings.clips)?;
+    }
+    crate::hotkeys::apply(&app, &old, &new)?;
+    s.store = match save_settings(&s.store, settings, &store_path(&s.data_dir)) {
+        Ok(next) => next,
+        Err(e) => {
+            let _ = crate::hotkeys::apply(&app, &new, &old);
+            return Err(e.to_string());
+        }
+    };
     presence.send(discord::Msg::Enabled(s.store.discord_rpc));
     if let Err(e) = crate::autostart::set(s.store.start_with_windows) {
         log::warn!("autostart not updated: {e}");
@@ -940,7 +956,7 @@ mod tests {
     fn settings_roundtrip_through_store() {
         let mut store = aurum_library::LibraryStore::default();
         assert_eq!(Settings::from(&store).theme, "imperial");
-        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false, start_with_windows: false, close_to_tray: true, clips: Default::default() };
+        let s = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: true, theme: "sakura".into(), auto_update: false, discord_rpc: false, start_with_windows: false, close_to_tray: true, clips: Default::default(), hotkeys: Default::default() };
         apply_settings(&mut store, s);
         let back = Settings::from(&store);
         assert_eq!(back.sgdb_api_key.as_deref(), Some("k"));
@@ -963,7 +979,7 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let mut store = aurum_library::LibraryStore::default();
         store.hide_on_launch = true;
-        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: Default::default() };
+        let new = Settings { sgdb_api_key: Some("k".into()), hide_on_launch: false, restore_on_exit: false, theme: "sunset".into(), auto_update: true, discord_rpc: true, start_with_windows: false, close_to_tray: false, clips: Default::default(), hotkeys: Default::default() };
         // The save path's parent is a file, so saving fails.
         assert!(save_settings(&store, new, &blocker.join("library.json")).is_err());
         assert!(store.hide_on_launch && store.sgdb_api_key.is_none());

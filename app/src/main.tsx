@@ -4,6 +4,8 @@ import App from "./App";
 import { ClipToast } from "./components/ClipToast";
 import { MusicPanel } from "./components/MusicPanel";
 import { MsgToast } from "./components/MsgToast";
+import { SocialOverlay } from "./components/SocialOverlay";
+import { CallWindow } from "./components/CallWindow";
 import "@fontsource/krona-one/latin-400.css";
 import "@fontsource/krona-one/latin-ext-400.css";
 import "./theme.css";
@@ -22,8 +24,13 @@ const toast = location.hash.startsWith("#clip-toast=") ? decodeURIComponent(loca
 const music = location.hash === "#music-panel";
 // And a new message's toast, "#msg-toast=<who>|<text>".
 const msg = location.hash.startsWith("#msg-toast=") ? location.hash.slice(11).split("|").map(decodeURIComponent) : null;
+// And the in-game Social overlay (opened by its hotkey).
+const overlay = location.hash === "#social-overlay";
+// And a voice call's window, "#call=<id>" ("&ring": an incoming call).
+const call = /^#call=([0-9a-f]{16})(&ring)?$/.exec(location.hash);
+if (overlay || call) document.documentElement.classList.add("overlay-window");
 if (toast !== null || music || msg) document.documentElement.classList.add("toast-window");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : music ? <MusicPanel /> : msg ? <MsgToast who={msg[0] ?? ""} text={msg[1] ?? ""} /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{toast !== null ? <ClipToast name={toast} /> : music ? <MusicPanel /> : msg ? <MsgToast who={msg[0] ?? ""} text={msg[1] ?? ""} /> : overlay ? <SocialOverlay /> : call ? <CallWindow id={call[1]} ringing={!!call[2]} /> : <App />}</React.StrictMode>,
 );

@@ -111,6 +111,24 @@ impl From<ClipSettingsFile> for ClipSettings {
     }
 }
 
+/// System-wide hotkeys of the Social overlay and the music panel, as accelerators ("Ctrl+Alt+S", "F2").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HotKeys {
+    pub social: String,
+    pub show: String,
+    pub toggle: String,
+    pub previous: String,
+    pub next: String,
+}
+
+impl Default for HotKeys {
+    fn default() -> Self {
+        let k = |s: &str| s.to_string();
+        HotKeys { social: k("Ctrl+Alt+S"), show: k("Ctrl+Alt+M"), toggle: k("Ctrl+Alt+Space"), previous: k("Ctrl+Alt+Left"), next: k("Ctrl+Alt+Right") }
+    }
+}
+
 /// A game the user hid; the name is kept so Settings can list it while it is out of the library.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HiddenGame {
@@ -147,6 +165,7 @@ pub struct LibraryStore {
     /// Closing the window keeps the app in the tray; "Quit" in the tray menu ends it.
     pub close_to_tray: bool,
     pub clips: ClipSettings,
+    pub hotkeys: HotKeys,
     /// The file exists but its contents could not be preserved; `save` refuses to overwrite it.
     #[serde(skip)]
     load_failed: bool,
@@ -172,6 +191,7 @@ impl Default for LibraryStore {
             start_with_windows: false,
             close_to_tray: false,
             clips: ClipSettings::default(),
+            hotkeys: HotKeys::default(),
             load_failed: false,
         }
     }
@@ -306,6 +326,17 @@ mod tests {
         let two = ClipSettings { keys: vec![ClipKey { hotkey: "F8".into(), seconds: 30 }, ClipKey { hotkey: "F5".into(), seconds: 300 }], ..Default::default() };
         let back: ClipSettings = serde_json::from_str(&serde_json::to_string(&two).unwrap()).unwrap();
         assert_eq!(back, two);
+    }
+
+    #[test]
+    fn old_files_keep_the_ctrl_alt_hotkeys() {
+        let none: HotKeys = serde_json::from_str("{}").unwrap();
+        assert_eq!(none, HotKeys::default());
+        assert_eq!(none.social, "Ctrl+Alt+S");
+        let part: HotKeys = serde_json::from_str(r#"{"social":"F2"}"#).unwrap();
+        assert_eq!((part.social.as_str(), part.next.as_str()), ("F2", "Ctrl+Alt+Right"));
+        let store: LibraryStore = serde_json::from_str("{}").unwrap();
+        assert_eq!(store.hotkeys, HotKeys::default());
     }
 
     struct Fake(Result<Vec<Game>, ()>);

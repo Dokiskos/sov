@@ -6,7 +6,10 @@ mod voice;
 mod commands;
 mod discord;
 mod logfile;
+mod hotkeys;
 mod media;
+mod overlay;
+mod shell;
 mod spotify;
 mod friends;
 mod terraria;
@@ -124,7 +127,7 @@ pub fn run() {
                 }
             }
             clips::supervise(app.handle().clone());
-            media::register_keys(app.handle());
+            hotkeys::register_at_start(app.handle());
             friends::heartbeat(app.handle().clone());
             commands::start_initial_scan(app.handle().clone());
             updater::start(app.handle().clone());
@@ -161,6 +164,13 @@ pub fn run() {
             spotify::spotify_tracks,
             spotify::spotify_search,
             spotify::spotify_play,
+            spotify::spotify_devices,
+            spotify::spotify_playback,
+            spotify::spotify_control,
+            spotify::spotify_playlist_add,
+            spotify::spotify_playlist_remove,
+            spotify::spotify_library_set,
+            spotify::spotify_library_has,
             spotify::spotify_set_game_playlist,
             friends::friends_me,
             friends::friends_register,
@@ -180,6 +190,13 @@ pub fn run() {
             friends::friends_delete_account,
             friends::friends_presence,
             friends::chat_message,
+            friends::chat_search,
+            friends::lobby_new,
+            friends::lobby,
+            overlay::overlay_close,
+            friends::call_start,
+            friends::call_api,
+            friends::call_close,
             friends::friends_set_muted,
             friends::friends_avatar,
             friends::friends_report,
@@ -247,6 +264,7 @@ pub fn run() {
             updater::update_later,
             minecraft::mc_profiles,
             minecraft::mc_versions,
+            minecraft::mc_offline_releases,
             minecraft::mc_loader_versions,
             minecraft::mc_optional_mods,
             minecraft::mc_search_packs,
@@ -266,6 +284,12 @@ pub fn run() {
             minecraft::mc_toggle_mod,
             minecraft::mc_remove_mod,
             minecraft::mc_list_mods,
+            minecraft::mc_mod_versions,
+            minecraft::mc_mod_details,
+            minecraft::mc_check_mods,
+            minecraft::mc_export_profile,
+            minecraft::mc_set_skin,
+            minecraft::mc_pack_versions,
             minecraft::mc_undo,
             minecraft::mc_open_folder,
             minecraft::mc_launch,

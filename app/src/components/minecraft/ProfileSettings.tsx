@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
+import { useRef, useState } from "react";
+import { confirmDialog, mcSetSkin, mcExportProfile, mcUpdate, pickImage, type McProfileView, type McSettingsPatch } from "../../api";
 import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 
 interface Props {
   profile: McProfileView;
+  /** the global offline name; null is Microsoft */
+  player: string | null;
   notify: Notify;
   onSaved: () => void;
   onDelete: () => void;
@@ -12,8 +14,27 @@ interface Props {
 
 const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : 0);
 
-export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props) {
+export function ProfileSettings({ profile: p, player, notify, onSaved, onDelete }: Props) {
+  const skinInput = useRef<HTMLInputElement>(null);
+  const [skinning, setSkinning] = useState(false);
+  async function setSkin(file?: File) {
+    if (!file || skinning || !player) return;
+    if (file.size > 1024 * 1024 || !file.name.toLowerCase().endsWith(".png")) {
+      notify(t("Choose a 64 × 64 PNG skin under 1 MB"));
+      return;
+    }
+    try {
+      if (!(await confirmDialog(t("Replace the local skin for {name}? SOV installs OfflineSkins and its required mods from Modrinth if needed.", { name: player })))) return;
+      setSkinning(true);
+      await mcSetSkin(p.id, Array.from(new Uint8Array(await file.arrayBuffer())), player);
+      notify(t("Skin saved. Restart the game to see it."), "info");
+      onSaved();
+    } catch (e) { notify(t(String(e))); }
+    finally { setSkinning(false); }
+  }
+  const [exporting, setExporting] = useState(false);
   const [name, setName] = useState(p.name);
+  const offline = !!player;
   const [auto, setAuto] = useState(p.ram_mb === null);
   const [ram, setRam] = useState(p.ram_mb ?? 4096);
   const [jvm, setJvm] = useState(p.jvm_args ?? "");
@@ -26,7 +47,7 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
       onSaved();
       if (done) notify(done, "info");
     } catch (e) {
-      notify(String(e));
+      notify(t(String(e)));
     }
   }
 
@@ -84,14 +105,30 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         <summary className="field-label">{t("Advanced")}</summary>
         <label className="mc-field">
           <span className="field-help">{t("Extra JVM arguments")}</span>
-          <textarea className="input mc-jvm" spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
+          <textarea className="input mc-jvm" disabled={offline} spellCheck={false} value={jvm} onChange={(e) => setJvm(e.target.value)} />
         </label>
+        {offline && <p className="field-help">{t("Extra JVM arguments are only used by the official launcher.")}</p>}
       </details>
 
       <div className="field-row">
         <button className="btn-primary" onClick={save}>{t("Save")}</button>
       </div>
 
+      <div className="mc-field">
+        <span className="field-label">{t("Player skin")}</span>
+        {offline && p.loader === "fabric" ? <>
+          <input type="file" hidden accept="image/png" ref={skinInput} onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void setSkin(file);
+          }} />
+          <div className="field-row">
+            <button className="btn" disabled={skinning || !p.launcher_version_id}
+              onClick={() => skinInput.current?.click()}>{skinning ? t("Installing…") : t("Choose skin PNG")}</button>
+          </div>
+          <p className="field-help">{t("The skin belongs to the selected offline account. Local skins need a compatible OfflineSkins version and are visible on this PC.")}</p>
+        </> : <p className="field-help">{t(offline ? "Local skins require an offline Fabric profile" : "Change your Microsoft skin in Minecraft Launcher under Skins.")}</p>}
+      </div>
       <div className="mc-field">
         <span className="field-label">{t("Image")}</span>
         <div className="field-row">
@@ -100,6 +137,17 @@ export function ProfileSettings({ profile: p, notify, onSaved, onDelete }: Props
         </div>
       </div>
 
+      <div className="mc-field">
+        <button className="btn" disabled={exporting || !p.launcher_version_id} onClick={async () => {
+          setExporting(true);
+          try {
+            const path = await mcExportProfile(p.id);
+            notify(t("Profile saved to {path}", { path }), "info");
+          } catch (e) { notify(t(String(e))); }
+          finally { setExporting(false); }
+        }}>{exporting ? t("Exporting…") : t("Export .mrpack")}</button>
+        <p className="field-help">{t("Share this file with a friend. It includes the game version, loader and enabled Modrinth mod links. Worlds, settings and accounts stay private.")}</p>
+      </div>
       <div className="mc-field">
         <button className="btn mc-danger" onClick={onDelete}>{t("Delete profile")}</button>
       </div>

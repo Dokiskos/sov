@@ -55,10 +55,20 @@ test("a_chosen_ram_limit_is_sent_and_remembered", async () => {
   expect(await screen.findByRole("slider", { name: "Server RAM" })).toHaveValue("6144");
 });
 
+test("standalone Vanilla cannot enable offline access without a login plugin", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => cmd === "mc_server_status" ? off : undefined);
+  render(<ServerPanel id="srv1" standaloneVanilla notify={() => {}} />);
+  expect(await screen.findByRole("switch", { name: "Allow offline profiles" })).toBeDisabled();
+});
+
 test("more_settings_reach_the_server", async () => {
   vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_server_status" ? { ...off, eula: true } : cmd === "mc_worlds" ? [] : undefined));
   render(<ServerPanel id={profile().id} worldsOf={profile().id} notify={() => {}} />);
-  fireEvent.click(await screen.findByRole("switch", { name: "Players without an account (adds a login plugin)" }));
+  const access = await screen.findByRole("switch", { name: "Allow offline profiles" });
+  expect(access).not.toBeChecked();
+  expect(access.closest("details")).toBeNull();
+  fireEvent.click(access);
+  expect(screen.getByText(/separate server password/)).toBeVisible();
   fireEvent.change(screen.getByRole("spinbutton", { name: "Max players" }), { target: { value: "8" } });
   fireEvent.click(screen.getByRole("button", { name: "Start server" }));
   expect(invoke).toHaveBeenCalledWith(

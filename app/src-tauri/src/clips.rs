@@ -279,8 +279,8 @@ impl Recorder {
             crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
         }
         let out_dir = out_dir(app, c)?;
-        // Built first: if a hotkey fails, dropping it unregisters the ones already taken.
-        let rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: keys.iter().map(|k| k.0).collect(), out_dir };
+        // Built first, owning no key yet: dropping it unregisters only the keys it registered.
+        let mut rec = Recorder { app: app.clone(), ffmpeg, stop, pieces, want, hotkeys: Vec::new(), out_dir };
         // Each on its own: a key another program holds is skipped, the others still work.
         let mut taken = Vec::new();
         for ((shortcut, secs), k) in keys.iter().copied().zip(&c.keys) {
@@ -289,9 +289,12 @@ impl Recorder {
                     save_and_tell(app, secs);
                 }
             });
-            if let Err(e) = ok {
-                log::warn!("clips: {} not registered: {e}", k.hotkey);
-                taken.push(k.hotkey.clone());
+            match ok {
+                Ok(()) => rec.hotkeys.push(shortcut),
+                Err(e) => {
+                    log::warn!("clips: {} not registered: {e}", k.hotkey);
+                    taken.push(k.hotkey.clone());
+                }
             }
         }
         if taken.len() == keys.len() {
@@ -737,12 +740,16 @@ pub fn clips_list(app: AppHandle) -> Result<Vec<ClipFile>, String> {
 
 /// `path` only when it is an MP4 right inside the clips folder: the page never reaches other files.
 pub(crate) fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
-    let p = PathBuf::from(path);
-    let inside = p.parent().zip(std::fs::canonicalize(folder(app)?).ok()).is_some_and(|(a, b)| std::fs::canonicalize(a).is_ok_and(|a| a == b));
-    if !inside || !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4")) || !p.is_file() {
+    media_path(&folder(app)?, Path::new(path), false)
+}
+
+fn media_path(dir: &Path, p: &Path, reveal: bool) -> Result<PathBuf, String> {
+    let inside = p.parent().zip(dir.canonicalize().ok()).is_some_and(|(a, b)| a.canonicalize().is_ok_and(|a| a == b));
+    let allowed = p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4") || (reveal && x.eq_ignore_ascii_case("gif")));
+    if !inside || !allowed || !p.is_file() || p.is_symlink() {
         return Err("Not a clip".into());
     }
-    Ok(p)
+    Ok(p.to_owned())
 }
 
 #[tauri::command]
@@ -861,16 +868,12 @@ pub fn clip_delete(path: String, app: AppHandle) -> Result<(), String> {
 /// Shows a clip in Explorer, or the clips folder when `path` is None.
 #[tauri::command]
 pub fn clips_open_folder(path: Option<String>, app: AppHandle) -> Result<(), String> {
-    let mut cmd = Command::new("explorer.exe");
-    match path {
-        Some(p) => cmd.arg(format!("/select,{}", clip_path(&app, &p)?.display())),
-        None => {
-            let dir = folder(&app)?;
-            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            cmd.arg(dir)
-        }
-    };
-    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+    if let Some(p) = path {
+        return crate::shell::reveal(&media_path(&folder(&app)?, Path::new(&p), true)?);
+    }
+    let dir = folder(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    crate::shell::folder(&dir)
 }
 
 #[tauri::command]
@@ -886,6 +889,19 @@ pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gif_exports_can_be_revealed_but_not_modified_as_clips() {
+        let dir = std::env::temp_dir().join(format!("sov-clips-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let gif = dir.join("Dünya, 2.GIF");
+        std::fs::File::create_new(&gif).unwrap();
+        assert!(media_path(&dir, &gif, true).is_ok());
+        assert!(media_path(&dir, &gif, false).is_err());
+        assert!(media_path(dir.parent().unwrap(), &gif, true).is_err());
+        std::fs::remove_file(gif).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
 
     #[test]
     fn cuts_are_checked_and_gifs_short() {

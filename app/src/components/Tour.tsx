@@ -33,6 +33,31 @@ export const TOUR: Step[] = [
 /** What each version added, shown once to those who update to it. */
 export const WHATS_NEW: { version: string; steps: Step[] }[] = [
   {
+    version: "2.1.2",
+    steps: [
+      { target: '[data-tour="settings"]', page: "settings", title: "Shortcuts", body: "In Settings → Shortcuts, remap Social and the media keys, or use the F keys instead." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Reconnect Spotify once to edit playlists and liked songs." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft", body: "Switch accounts without changing profiles. Missing files download on the first offline launch." },
+    ],
+  },
+  {
+    version: "2.1.1",
+    steps: [
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft profiles", body: "Choose Microsoft or offline play. Save servers, join friends and use the new Modrinth catalog to manage your mods." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Check and share", body: "Check mods for updates and conflicts. Export a profile as a .mrpack file from Settings." },
+    ],
+  },
+  {
+    version: "2.1.0",
+    steps: [
+      { target: '[data-tour="friends"]', page: "friends", title: "Social", body: "Give friends nicknames, search a chat, send GIFs, and add an About me and a banner to your profile. Profiles now show badges." },
+      { target: '[data-tour="friends"]', page: "friends", title: "Voice calls", body: "Press 📞 in a chat to call a friend or a group of up to 5, and share your screen. The call keeps going in its own window while you play." },
+      { target: '[data-tour="friends"]', page: "friends", title: "In a game", body: "The Social shortcut (Settings → Shortcuts) opens your chats on top of a game. Start a game lobby from + in a chat: friends join, and Start opens the game for everyone in it." },
+      { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft", body: "Pick which version of a modpack or a mod to install, and change a mod's version later. You can also play offline with your own name on installed Vanilla and Fabric versions." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Spotify playlists, covers and search load again." },
+    ],
+  },
+  {
     version: "2.0.2",
     steps: [{ target: '[data-tour="music"]', page: "music", title: "Music", body: "Spotify sign-in now opens your default browser instead of File Explorer." }],
   },
@@ -47,7 +72,7 @@ export const WHATS_NEW: { version: string; steps: Step[] }[] = [
     version: "2.0.0",
     steps: [
       { target: ".wordmark", title: "Welcome to SOV", body: "Sovereign Client is now SOV, by Sovereign. Same app, new name, a lot more inside." },
-      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Your Spotify in SOV: playlists, liked songs and search, and a playlist that starts with each game. In a game, Ctrl+Alt+M shows what's playing." },
+      { target: '[data-tour="music"]', page: "music", title: "Music", body: "Your Spotify in SOV: playlists, liked songs and search, and a playlist that starts with each game. In a game, the music shortcut (Settings → Shortcuts) shows what's playing." },
       { target: '[data-tour="minigames"]', page: "minigames", title: "Minigames", body: "Chess moved here with a new look: a green board, sliding pieces and a game-over card. More games will join it." },
       { target: '[data-tour="clips"]', page: "clips", title: "Clips", body: "A new player for your clips, with cutting and GIFs: trim a clip or turn a moment into a GIF." },
       { target: '[data-tour="friends"]', page: "friends", title: "Friends", body: "Add friends with a code and chat like on Discord: messages, groups, reactions with any emoji, clips, server invites and chess with a friend." },

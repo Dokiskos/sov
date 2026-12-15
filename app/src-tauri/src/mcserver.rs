@@ -544,11 +544,12 @@ pub async fn mc_server_search(
     content: servers::Content,
     query: String,
     offset: u32,
+    filters: Option<aurum_minecraft::modrinth::CatalogFilters>,
     app: AppHandle,
 ) -> Result<Vec<aurum_minecraft::modrinth::ModHit>, String> {
     let (_, meta) = standalone(&app, &id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        Modrinth::new().search(&query, &meta.mc, meta.kind.loader(), content.project_type(), offset).map_err(|e| e.to_string())
+        Modrinth::new().catalog(&query, &meta.mc, meta.kind.loader(), content.project_type(), offset, filters.unwrap_or_default()).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -582,7 +583,12 @@ pub fn mc_server_remove_content(id: String, content: servers::Content, name: Str
 /// Opens the server's folder in Explorer (for configs and files the app doesn't manage).
 #[tauri::command]
 pub fn mc_server_open_folder(id: String, app: AppHandle) -> Result<(), String> {
+    if servers::valid_id(&id) {
+        standalone(&app, &id)?;
+    } else {
+        app.state::<McState>().profile(&id)?;
+    }
     let dir = dir_of(&app, &id);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Command::new("explorer.exe").arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    crate::shell::folder(&dir)
 }

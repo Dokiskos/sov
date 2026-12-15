@@ -72,3 +72,81 @@ test("shaders tab browses shaders, adds one and lists it as installed", async ()
   expect(vi.mocked(invoke)).toHaveBeenCalledWith("mc_add_pack", { id: "p1", kind: "shader", projectId: "S", title: "Complementary" });
   expect(screen.getByRole("button", { name: "Remove Complementary" })).toBeInTheDocument();
 });
+
+test("installed mods show their name and version; a mod's version can be changed or picked before adding", async () => {
+  const versions = [
+    { id: "v3", name: "JEI 3", version_number: "3.0", version_type: "beta", game_versions: ["1.21.1"], loaders: ["fabric"], date_published: "2026-12-01T00:00:00Z", downloads: 5 },
+    { id: "v2", name: "JEI 2", version_number: "2.0", version_type: "release", game_versions: ["1.21.1"], loaders: ["fabric"], date_published: "2026-11-01T00:00:00Z", downloads: 9 },
+  ];
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "mc_list_mods" || cmd === "mc_add_mod") return mods;
+    if (cmd === "mc_mod_details") return [{ project_id: "XyZ12345", title: "Just Enough Items", icon_url: null, version_number: "2.0", version_type: "release" }];
+    if (cmd === "mc_mod_versions") return versions;
+    if (cmd === "mc_search_mods") return [{ project_id: "N", slug: "n", title: "Nuevo", description: "", icon_url: null, downloads: 1, author: "a", featured_gallery: null }];
+    return [];
+  });
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  expect(await screen.findByText("Just Enough Items")).toBeInTheDocument();
+  expect(screen.getByText("2.0")).toBeInTheDocument();
+
+  // change the installed one: the current version can't be picked again
+  fireEvent.click(screen.getByRole("button", { name: "Change version" }));
+  expect(await screen.findByText("Beta")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^2\.0/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /^3\.0/ }));
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_add_mod", { id: profile().id, projectId: "XyZ12345", versionId: "v3" }));
+
+  // pick a version of a search result before adding it
+  fireEvent.click(await screen.findByRole("button", { name: "Pick a version of Nuevo" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^2\.0/ }));
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("mc_add_mod", { id: profile().id, projectId: "N", versionId: "v2" }));
+});
+
+test("folder action follows the selected content type and the installed list refreshes on return", async () => {
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  expect(await screen.findByText("sodium-fabric-0.6")).toBeInTheDocument();
+  fireEvent.click(screen.getByTitle("Open folder"));
+  expect(invoke).toHaveBeenCalledWith("mc_open_folder", { id: "p1", kind: "mod" });
+  vi.mocked(invoke).mockImplementation(async () => []);
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(screen.queryByText("sodium-fabric-0.6")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Shaders" }));
+  fireEvent.click(screen.getByTitle("Open folder"));
+  expect(invoke).toHaveBeenCalledWith("mc_open_folder", { id: "p1", kind: "shader" });
+});
+
+test("late pages cannot leak into a new category", async () => {
+  let finish!: (items: unknown[]) => void;
+  const late = new Promise<unknown[]>((resolve) => { finish = resolve; });
+  const hit = (title: string) => ({ title, project_id: title, description: "", downloads: 1 });
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd !== "mc_search_mods") return [];
+    const { offset, filters } = args as { offset: number; filters?: { category: string } };
+    if (offset) return late;
+    return filters?.category ? [hit("Filtered")] : Array.from({ length: 20 }, (_, i) => hit("Page " + i));
+  });
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  fireEvent.click(screen.getByRole("button", { name: "Optimization" }));
+  expect(await screen.findByText("Filtered")).toBeInTheDocument();
+  await act(async () => finish([hit("Stale")]));
+  expect(screen.queryByText("Stale")).toBeNull();
+  expect(invoke).toHaveBeenCalledWith("mc_search_mods", { id: "p1", kind: "mod", offset: 0, query: "", filters: { category: "optimization" } });
+});
+
+test("a mod check shows dependency warnings and installs the reported version only on click", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "mc_check_mods") return {
+      warnings: [{ project: "XyZ12345", kind: "required", related: "AANobbMI" }],
+      updates: [{ project: "XyZ12345", version: "vNext", number: "3.0" }],
+    };
+    if (cmd === "mc_list_mods" || cmd === "mc_add_mod") return mods.map((m) => ({...m, enabled: true}));
+    return [];
+  });
+  render(<ModsPanel profile={profile()} running={false} notify={() => {}} onChange={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Check mods" }));
+  expect(await screen.findByText(/Requires sodium-fabric/)).toBeInTheDocument();
+  expect(invoke).not.toHaveBeenCalledWith("mc_add_mod", expect.anything());
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  expect(invoke).toHaveBeenCalledWith("mc_add_mod", { id: "p1", projectId: "XyZ12345", versionId: "vNext" });
+});

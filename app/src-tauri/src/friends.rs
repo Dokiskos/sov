@@ -35,6 +35,10 @@ static HOSTING: Mutex<Option<Value>> = Mutex::new(None);
 static STATUS: Mutex<String> = Mutex::new(String::new());
 /// Chats (a friend's or a group's id) whose messages make no toast.
 static MUTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// The call this PC is in (left when its window goes), and calls turned down here.
+static IN_CALL: Mutex<Option<String>> = Mutex::new(None);
+static DECLINED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const CALL_WINDOW: &str = "sov-call";
 const STATUSES: [&str; 4] = ["online", "idle", "dnd", "invisible"];
 /// No mouse or keys for this long: shown to friends as idle.
 const AWAY_AFTER: u64 = 10 * 60;
@@ -71,7 +75,7 @@ fn account(app: &AppHandle) -> Option<Account> {
 }
 
 fn http(timeout: u64) -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder().user_agent("SOV").timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
+    reqwest::blocking::Client::builder().user_agent("SOV").connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
 }
 
 fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
@@ -85,8 +89,18 @@ fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value
 
 fn answer(r: reqwest::blocking::Response) -> Result<Value, String> {
     let ok = r.status().is_success();
-    let v: Value = r.json().unwrap_or(Value::Null);
+    let text = r.text().unwrap_or_default();
+    // an empty reply (204 or no body) is fine; a success that isn't JSON (a captive portal's page) is not
+    let v: Value = if text.trim().is_empty() { Value::Null } else { serde_json::from_str(&text).unwrap_or(Value::Null) };
+    if ok && v.is_null() && !text.trim().is_empty() {
+        return Err("SOV's server sent an unexpected reply; check your connection or Wi-Fi sign-in".into());
+    }
     if ok { Ok(v) } else { Err(v["error"].as_str().unwrap_or("SOV's server failed").to_string()) }
+}
+
+/// Why a request to the server didn't go through, in words that say what to do.
+fn unreachable(e: reqwest::Error) -> String {
+    if e.is_timeout() { "SOV's server took too long to answer. Try again in a moment.".into() } else { "SOV's server can't be reached. Check your internet connection and try again.".into() }
 }
 
 async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -106,15 +120,21 @@ pub struct Me {
     custom_status: Option<String>,
     share_game: bool,
     share_server: bool,
+    bio: Option<String>,
+    banner: Option<String>,
 }
 
 /// The account, with its picture from the server when it can be reached.
 #[tauri::command]
 pub async fn friends_me(app: AppHandle) -> Option<Me> {
     let a = account(&app)?;
+    // short timeout: the page waits on this before it can show anything
     let live = off({
-        let app = app.clone();
-        move || call(&app, reqwest::Method::GET, "/me", None)
+        let a = a.clone();
+        move || {
+            let r = http(6)?.get(format!("{}/me", server())).bearer_auth(format!("{}.{}", a.id, a.token)).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+            answer(r)
+        }
     })
     .await
     .ok();
@@ -134,12 +154,14 @@ pub async fn friends_me(app: AppHandle) -> Option<Me> {
         custom_status: live.as_ref().and_then(|v| v["custom_status"].as_str().map(str::to_string)),
         share_game: live.as_ref().is_none_or(|v| v["share_game"] != false),
         share_server: live.as_ref().is_none_or(|v| v["share_server"] != false),
+        bio: live.as_ref().and_then(|v| v["bio"].as_str().map(str::to_string)),
+        banner: live.as_ref().and_then(|v| v["banner"].as_str().map(str::to_string)),
     })
 }
 
 /// My status, custom status and what friends may see; only the given ones change.
 #[tauri::command]
-pub async fn friends_presence(status: Option<String>, custom_status: Option<String>, share_game: Option<bool>, share_server: Option<bool>, app: AppHandle) -> Result<(), String> {
+pub async fn friends_presence(status: Option<String>, custom_status: Option<String>, share_game: Option<bool>, share_server: Option<bool>, bio: Option<String>, banner: Option<String>, app: AppHandle) -> Result<(), String> {
     if status.as_deref().is_some_and(|s| !STATUSES.contains(&s)) {
         return Err("Unknown status".into());
     }
@@ -155,6 +177,13 @@ pub async fn friends_presence(status: Option<String>, custom_status: Option<Stri
     }
     if let Some(s) = share_server {
         b.insert("share_server".into(), json!(s));
+    }
+    // "" clears either
+    if let Some(s) = bio {
+        b.insert("bio".into(), json!(s));
+    }
+    if let Some(s) = banner {
+        b.insert("banner".into(), json!(s));
     }
     off(move || call(&app, reqwest::Method::POST, "/presence", Some(Value::Object(b)))).await?;
     if let (Some(s), Ok(mut m)) = (status, STATUS.lock()) {
@@ -182,6 +211,13 @@ pub async fn chat_message(action: String, scope: String, chat: String, msg: u64,
         _ => return Err("Unknown action".into()),
     };
     off(move || call(&app, method, "/message", Some(json!({ "scope": scope, "chat": chat, "msg": msg, "text": text })))).await
+}
+
+/// Text messages in one chat that contain `query` (newest first).
+#[tauri::command]
+pub async fn chat_search(scope: String, chat: String, query: String, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/search", Some(json!({ "scope": scope, "chat": chat, "q": query })))).await
 }
 
 /// Sets my picture (already cropped, sized and checked on this PC).
@@ -266,11 +302,11 @@ pub async fn friends_report(id: String, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String> {
     off(move || {
-        let r = http(20)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(|_| "SOV's server can't be reached".to_string())?;
+        let r = http(10)?.post(format!("{}/register", server())).json(&json!({ "name": name.trim() })).send().map_err(unreachable)?;
         let v = answer(r)?;
-        let a: Account = serde_json::from_value(v).map_err(|e| e.to_string())?;
+        let a: Account = serde_json::from_value(v).map_err(|_| "SOV's server failed".to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true })
+        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true, bio: None, banner: None })
     })
     .await
 }
@@ -361,6 +397,11 @@ pub fn heartbeat(app: AppHandle) {
                                 if v["dnd"] != true { notify_message(&app, m); }
                             }
                         }
+                        if v["dnd"] != true {
+                            for r in v["ringing"].as_array().into_iter().flatten() {
+                                ring(&app, r);
+                            }
+                        }
                         let _ = app.emit("friends-news", v);
                     }
                     Err(e) => log::debug!("friends: {e}"),
@@ -368,6 +409,113 @@ pub fn heartbeat(app: AppHandle) {
             }
             std::thread::sleep(Duration::from_secs(15));
         }
+    });
+}
+
+// ---- voice calls: their own window, so a call goes on when the main window closes for a game ----
+
+/// A friend calls: the call window opens ringing (not in a muted chat, a call turned down, or while in one).
+fn ring(app: &AppHandle, r: &Value) {
+    let (Some(id), Some(chat)) = (r["id"].as_str(), r["chat"].as_str()) else { return };
+    let muted = MUTED.lock().is_ok_and(|l| l.iter().any(|x| x == chat));
+    let declined = DECLINED.lock().is_ok_and(|l| l.iter().any(|x| x == id));
+    if muted || declined || !valid_id(id, 16) || app.get_webview_window(CALL_WINDOW).is_some() {
+        return;
+    }
+    open_call_window(app, id, true);
+}
+
+fn open_call_window(app: &AppHandle, id: &str, ringing: bool) {
+    if let Some(w) = app.get_webview_window(CALL_WINDOW) {
+        let _ = w.set_focus();
+        return;
+    }
+    let url = format!("index.html#call={id}{}", if ringing { "&ring" } else { "" });
+    let built = tauri::WebviewWindowBuilder::new(app, CALL_WINDOW, tauri::WebviewUrl::App(url.into()))
+        .title("SOV call")
+        .inner_size(380.0, 520.0)
+        .min_inner_size(320.0, 360.0)
+        .always_on_top(ringing)
+        .focused(!ringing)
+        .build();
+    let w = match built {
+        Ok(w) => w,
+        Err(e) => return log::warn!("call: no window: {e}"),
+    };
+    let handle = app.clone();
+    w.on_window_event(move |e| match e {
+        // the main window may be gone for a game: closing this last one must not quit SOV
+        tauri::WindowEvent::CloseRequested { .. } if handle.get_webview_window("main").is_none() => {
+            crate::commands::HIDDEN.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        // closing the window hangs up
+        tauri::WindowEvent::Destroyed => {
+            if let Some(id) = IN_CALL.lock().ok().and_then(|mut c| c.take()) {
+                let app = handle.clone();
+                std::thread::spawn(move || call(&app, reqwest::Method::POST, &format!("/call/{id}/leave"), None));
+            }
+        }
+        _ => {}
+    });
+}
+
+/// Starts (or joins the live) call in a chat (`scope` "d": chat = a friend, "g": a group), in its window.
+#[tauri::command]
+pub async fn call_start(scope: String, chat: String, app: AppHandle) -> Result<(), String> {
+    chat_ok(&scope, &chat)?;
+    if app.get_webview_window(CALL_WINDOW).is_some() {
+        return Err("You're already in a call".into());
+    }
+    let v = off({
+        let app = app.clone();
+        move || call(&app, reqwest::Method::POST, "/call", Some(json!({ "scope": scope, "chat": chat })))
+    })
+    .await?;
+    let id = v["id"].as_str().filter(|i| valid_id(i, 16)).ok_or("SOV's server failed")?.to_string();
+    std::thread::spawn(move || open_call_window(&app, &id, false));
+    Ok(())
+}
+
+/// For the call window: `action` "" (read), "join", "leave", "poll" or "signal" (to, data).
+#[tauri::command]
+pub async fn call_api(id: String, action: String, to: Option<String>, data: Option<String>, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("No such call".into());
+    }
+    off(move || {
+        let r = match action.as_str() {
+            "" => call(&app, reqwest::Method::GET, &format!("/call/{id}"), None),
+            "join" | "leave" | "poll" => call(&app, reqwest::Method::POST, &format!("/call/{id}/{action}"), None),
+            "signal" => call(&app, reqwest::Method::POST, &format!("/call/{id}/signal"), Some(json!({ "to": to, "data": data }))),
+            _ => return Err("Unknown action".into()),
+        }?;
+        if let Ok(mut c) = IN_CALL.lock() {
+            match action.as_str() {
+                "join" => *c = Some(id),
+                "leave" => *c = None,
+                _ => {}
+            }
+        }
+        Ok(r)
+    })
+    .await
+}
+
+/// Closes the call window; `decline`: a ringing call that should not ring here again.
+#[tauri::command]
+pub fn call_close(id: String, decline: bool, app: AppHandle) {
+    if decline {
+        if let Ok(mut d) = DECLINED.lock() {
+            d.push(id);
+        }
+    }
+    std::thread::spawn(move || {
+        let Some(w) = app.get_webview_window(CALL_WINDOW) else { return };
+        // the main window may be gone for a game: closing the last window must not quit SOV
+        if app.get_webview_window("main").is_none() {
+            crate::commands::HIDDEN.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _ = w.destroy();
     });
 }
 
@@ -387,7 +535,11 @@ fn notify_message(app: &AppHandle, m: &Value) {
         Some("clip") => "🎬 Sent a clip".to_string(),
         Some("invite") => "🎮 Invited you to a server".to_string(),
         Some("chess") => "♟ Wants to play chess".to_string(),
-        _ => m["body"].as_str().unwrap_or("").chars().take(120).collect(),
+        Some("lobby") => "🎮 Opened a game lobby".to_string(),
+        _ => match m["body"].as_str().unwrap_or("") {
+            b if b.starts_with("[gif:") && b.ends_with(']') => "🎞 Sent a GIF".to_string(),
+            b => b.chars().take(120).collect(),
+        },
     };
     crate::clips::toast_window(app, "msg-toast", &format!("index.html#msg-toast={}|{}", crate::clips::urlencode(&who), crate::clips::urlencode(&text)), 4500);
 }
@@ -509,6 +661,27 @@ pub async fn chess_game(id: String, action: String, ply: Option<u32>, uci: Optio
         "accept" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/accept"), None),
         "move" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/move"), Some(json!({ "ply": ply, "uci": uci }))),
         "end" => call(&app, reqwest::Method::POST, &format!("/chess/{id}/end"), Some(json!({ "winner": winner, "reason": reason }))),
+        _ => Err("Unknown action".into()),
+    })
+    .await
+}
+
+/// Opens a lobby for `game` in a chat (`scope` "d": chat = a friend, "g": a group).
+#[tauri::command]
+pub async fn lobby_new(scope: String, chat: String, game: String, app: AppHandle) -> Result<Value, String> {
+    chat_ok(&scope, &chat)?;
+    off(move || call(&app, reqwest::Method::POST, "/lobby", Some(json!({ "scope": scope, "chat": chat, "game": game })))).await
+}
+
+/// `action`: "" (read), "join", "leave", "start" or "close".
+#[tauri::command]
+pub async fn lobby(id: String, action: String, app: AppHandle) -> Result<Value, String> {
+    if !valid_id(&id, 16) {
+        return Err("No such lobby".into());
+    }
+    off(move || match action.as_str() {
+        "" => call(&app, reqwest::Method::GET, &format!("/lobby/{id}"), None),
+        "join" | "leave" | "start" | "close" => call(&app, reqwest::Method::POST, &format!("/lobby/{id}/{action}"), None),
         _ => Err("Unknown action".into()),
     })
     .await

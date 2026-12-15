@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { confirmDialog, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World } from "../../api";
-import { lastPlayedText } from "../../filter";
+import { confirmDialog, mcOpenFolder, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World } from "../../api";
+import { lastPlayed } from "./ProfileStage";
 import type { Notify } from "../Toast";
+import { McIcon } from "./Catalog";
 import { t } from "../../i18n";
 
 interface Props {
@@ -15,7 +16,7 @@ export function size(bytes: number) {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.max(0.1, mb).toFixed(1)} MB`;
 }
 
-const when = (unix: number) => new Date(unix * 1000).toLocaleString();
+const when = (unix: number) => new Date(unix * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** The profile's worlds with one-click backups and restores (the replaced world is never deleted). */
 export function WorldsPanel({ profile: p, running, notify }: Props) {
@@ -46,22 +47,27 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
   }
 
   if (!worlds) return <div className="mc-panel-body" />;
+  const folder = <button className="btn mc-world-folder" onClick={() => mcOpenFolder(p.id, "world").catch((e) => notify(String(e)))}><McIcon name="folder" />{t("Open folder")}</button>;
   if (!worlds.length) {
     return (
-      <div className="mc-panel-body">
-        <p className="mc-modal-sub">{t("No worlds yet")}</p>
+      <div className="mc-panel-body mc-world-empty">
+        <McIcon name="world" />
+        <h3>{t("No worlds yet")}</h3>
+        <p>{t("Create a single-player world in this profile to manage its backups here.")}</p>
+        {folder}
       </div>
     );
   }
 
   return (
     <div className="mc-panel-body mc-worlds">
+      {folder}
       {worlds.map((w) => (
         <section key={w.folder} className="mc-world">
           <header>
             <b title={w.folder}>{w.folder}</b>
             <small>
-              {w.last_played ? lastPlayedText(w.last_played) : ""} · {size(w.size)}
+              {w.last_played ? lastPlayed(w.last_played) + " · " : ""}{size(w.size)}
             </small>
             <button className="btn" disabled={!!busy || running} onClick={() => run(w.folder, () => mcWorldBackup(p.id, w.folder), "Backup made")}>
               {busy === w.folder ? t("Backing up…") : t("Back up")}

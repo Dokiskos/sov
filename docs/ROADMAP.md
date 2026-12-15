@@ -10,7 +10,7 @@ Son güncelleme: 6 Aralık 2026. (Eski adı Doki Launcher.)
 4. 0.2.1 düzeltmeleri ve Epic ile diğer oyunların kapakları
 5. Özel kurulum ekranı
 6. **Minecraft, 1. aşama:** Sovereign Client profilleri, Modrinth, özel profiller ("Sıfırdan", `.mrpack`, CurseForge uygulaması instance'ı), mod/resource pack/shader tarayıcısı, resmî launcher üzerinden başlatma, wiki'den geniş sürüm görselleri
-7. **Kendi kendini güncelleme:** imzalı sürümler GitHub'dan (Dokiskos/sovereign-client)
+7. **Kendi kendini güncelleme:** imzalı sürümler GitHub'dan (Dokiskos/sov)
 8. **Discord Rich Presence**
 9. **Games | Minecraft** ikiye bölünmüş arayüz
 10. Kütüphanede oyun gizleme

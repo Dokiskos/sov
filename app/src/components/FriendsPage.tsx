@@ -4,6 +4,7 @@ import {
   artSrc,
   chatMessages,
   chatMessage,
+  chatSearch,
   chatReact,
   chatState,
   chatTyping,
@@ -49,9 +50,17 @@ import {
   type Invite,
   type BoardRow,
   type FriendProfile,
-  type Reaction,
   type SharedClip,
   type Status,
+  type Badge,
+  type Banner,
+  type Lobby,
+  type ChatExtra,
+  callStart,
+  BANNERS,
+  launchGame,
+  lobbyAct,
+  lobbyNew,
 } from "../api";
 import { LANG, t } from "../i18n";
 import { playTime } from "../filter";
@@ -60,6 +69,8 @@ import { ChessPage, type OnlineChess } from "./ChessPage";
 import { EmojiPicker, rememberEmoji } from "./EmojiPicker";
 import { avatarUrl, prepareAvatar } from "../avatar";
 import type { Notify } from "./Toast";
+import "./chat-tools.css";
+import "./profile-lobby.css";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 const daysLeft = (exp: number) => Math.max(0, Math.ceil((exp - Date.now() / 1000) / 86400));
@@ -110,6 +121,20 @@ export const readMuted = (): string[] => {
   }
 };
 
+// Local nicknames: per account, on this PC only. The real handle stays the identity everywhere else.
+const nickKey = (account: string) => `sov-nicks-${account}`;
+export const readNicks = (account: string): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(nickKey(account)) ?? "{}");
+  } catch {
+    return {};
+  }
+};
+/** Whitelisted reaction GIFs, served from /reactions/{slug}.gif. Only the exact marker counts. */
+export const GIFS = ["gg", "wow", "rip", "hype", "brb", "heart"] as const;
+export const gifSlug = (s?: string | null) => GIFS.find((g) => s === `[gif:${g}]`);
+const plain = (s: string) => (gifSlug(s) ? `🎞 ${t("GIF")}` : s);
+
 const STATUS_LABEL: Record<Status | "offline", string> = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", invisible: "Invisible", offline: "Offline" };
 /** What a friend's row says under the name: their own status first, then the game. */
 export function statusLine(f: Friend): string {
@@ -119,7 +144,7 @@ export function statusLine(f: Friend): string {
   return t(STATUS_LABEL[f.status ?? "online"]);
 }
 
-function Avatar({ name, online, status, size = 36, id, pic }: { name: string; online?: boolean; status?: Status | "offline"; size?: number; id?: string; pic?: string | null }) {
+export function Avatar({ name, online, status, size = 36, id, pic }: { name: string; online?: boolean; status?: Status | "offline"; size?: number; id?: string; pic?: string | null }) {
   const st = status ?? (online === undefined ? undefined : online ? "online" : "offline");
   const c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
   const [url, setUrl] = useState<string | null>(null);
@@ -170,18 +195,43 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
     friendsPresence(p).catch((e) => (setMe(before), notify(t(String(e)))));
   };
   const [picBusy, setPicBusy] = useState(false);
+  const [nicks, setNicks] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setNicks(me?.id ? readNicks(me.id) : {});
+  }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nick = (f: { id: string; name: string }) => nicks[f.id] || f.name;
+  const setNick = (fid: string, value: string) => {
+    const next = { ...nicks };
+    if (value.trim()) next[fid] = value.trim();
+    else delete next[fid];
+    setNicks(next);
+    if (me?.id) localStorage.setItem(nickKey(me.id), JSON.stringify(next));
+  };
 
+  // one load at a time (the timer, news and actions all call it); a failure is toasted once until it works again
+  const loading = useRef(false);
+  const failed = useRef(false);
   const load = useCallback(() => {
-    friendsList().then(setV).catch((e) => notify(t(String(e))));
+    if (loading.current) return;
+    loading.current = true;
+    friendsList()
+      // a reply that isn't the usual shape (e.g. a captive portal's page) must not break the lists
+      .then((x) => ((failed.current = false), setV({ friends: x?.friends ?? [], incoming: x?.incoming ?? [], outgoing: x?.outgoing ?? [] })))
+      .catch((e) => {
+        if (!failed.current) notify(t(String(e)));
+        failed.current = true;
+      })
+      .finally(() => (loading.current = false));
     chatsList().then((c) => setChats(c ?? [])).catch(() => {});
     groupsList().then((g) => setGroups(g ?? [])).catch(() => {});
     sharedInbox().then(setInbox).catch(() => {});
   }, [notify]);
   useEffect(() => {
-    friendsMe().then(setMe).catch(() => setMe(null));
-  }, []);
+    friendsMe().then(setMe).catch((e) => (setMe(null), notify(t(String(e)))));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const signedIn = !!me;
   useEffect(() => {
-    if (!me) return;
+    if (!signedIn) return;
     load();
     const off = onFriendsNews(() => load());
     const timer = setInterval(load, 10000);
@@ -189,7 +239,25 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
       clearInterval(timer);
       off.then((f) => f()).catch(() => {});
     };
-  }, [me, load]);
+  }, [signedIn, load]);
+
+  // sign-up: one request at a time, and a failure stays on the form so it can be tried again
+  const registering = useRef(false);
+  const [regError, setRegError] = useState("");
+  async function register() {
+    if (registering.current || !/^[A-Za-z0-9_]{3,20}$/.test(name)) return;
+    registering.current = true;
+    setBusy("reg");
+    setRegError("");
+    try {
+      setMe(await friendsRegister(name));
+    } catch (e) {
+      setRegError(t(e instanceof Error ? e.message : String(e)));
+    } finally {
+      registering.current = false;
+      setBusy(null);
+    }
+  }
 
   async function run(key: string, f: () => Promise<unknown>, done?: string) {
     setBusy(key);
@@ -204,7 +272,13 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
     }
   }
 
-  if (me === undefined) return null;
+  if (me === undefined)
+    return (
+      <section className="settings friends">
+        <h1>{t("Social")}</h1>
+        <p role="status">{t("Loading your account…")}</p>
+      </section>
+    );
   if (!me) {
     return (
       <section className="settings friends">
@@ -219,12 +293,14 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
             className="field-row"
             onSubmit={(e) => {
               e.preventDefault();
-              run("reg", async () => setMe(await friendsRegister(name)));
+              register();
             }}
           >
-            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="btn-primary" disabled={!/^[A-Za-z0-9_]{3,20}$/.test(name) || busy === "reg"}>{t("Start")}</button>
+            <input className="input" maxLength={20} placeholder={t("Your name")} aria-label={t("Your name")} value={name} readOnly={busy === "reg"} aria-busy={busy === "reg"} onChange={(e) => (setName(e.target.value), setRegError(""))} />
+            <button className="btn-primary" disabled={!/^[A-Za-z0-9_]{3,20}$/.test(name) || busy === "reg"}>{busy === "reg" ? t("Starting…") : t("Start")}</button>
           </form>
+          {busy === "reg" && <p role="status">{t("Contacting SOV's server…")}</p>}
+          {regError && <p role="alert" className="friends-error">{regError}</p>}
           <small>{t("3–20 letters, digits or _. No e-mail or password: your account lives on this PC.")}</small>
         </div>
       </section>
@@ -233,8 +309,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
 
   const friends = v?.friends ?? [];
   const byId = new Map(friends.map((f) => [f.id, f]));
-  // conversations first (newest), then friends without one yet
-  const dms = [...chats.filter((c) => byId.has(c.friend)).map((c) => ({ f: byId.get(c.friend)!, c })), ...friends.filter((f) => !chats.some((c) => c.friend === f.id)).map((f) => ({ f, c: null as ChatSummary | null }))];
+  const dms = dmRows(friends, chats);
   const friend = open ? byId.get(open) ?? null : null;
   const group = open ? groups.find((g) => g.id === open) ?? null : null;
   const target = friend ? { kind: "dm" as const, friend } : group ? { kind: "group" as const, group } : null;
@@ -248,7 +323,6 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
       notify(t(String(e)));
     }
   }
-  const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.body);
 
   return (
     <section className={`dc theme-${theme}`}>
@@ -264,33 +338,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
             +
           </button>
         </h3>
-        <ul className="dc-dm-list">
-          {groups.map((g) => (
-            <li key={g.id}>
-              <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}${muted.includes(g.id) ? " muted" : ""}`} onClick={() => setOpen(g.id)}>
-                <span className="dc-group-ico" aria-hidden>#</span>
-                <span className="dc-who">
-                  <b>{g.name}</b>
-                  <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? g.last.body : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
-                </span>
-                {!!g.unread && <i className="dc-badge">{g.unread}</i>}
-              </button>
-            </li>
-          ))}
-          {dms.map(({ f, c }) => (
-            <li key={f.id}>
-              <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}${muted.includes(f.id) ? " muted" : ""}`} onClick={() => setOpen(f.id)}>
-                <Avatar name={f.name} online={f.online} status={f.status} size={34} id={f.id} pic={f.avatar} />
-                <span className="dc-who">
-                  <b>{f.name}</b>
-                  <small>{c ? (c.mine ? `${t("You")}: ` : "") + preview(c) : statusLine(f)}</small>
-                </span>
-                {!!c?.unread && <i className="dc-badge">{c.unread}</i>}
-              </button>
-            </li>
-          ))}
-          {v && !friends.length && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
-        </ul>
+        <DmList groups={groups} dms={dms} open={open} muted={muted} nick={nick} onOpen={setOpen} empty={!!v && !friends.length} />
         <div className="dc-me">
           <button className="dc-me-pic" aria-label={t("Profile picture")} title={t("Profile picture")} onClick={() => (setPicMenu(!picMenu), setSureDelete(false))}>
             <Avatar name={me.name} status={me.status ?? "online"} size={34} id={me.id} pic={me.avatar} />
@@ -356,6 +404,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
               theme={theme}
               onTheme={(x) => (setTheme(x), localStorage.setItem(THEME_KEY, x))}
               onChange={presence}
+              onProfile={() => (setStatusMenu(false), setProfile(me.id ?? null))}
               onClose={() => setStatusMenu(false)}
             />
           )}
@@ -370,14 +419,14 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           <ChessPage key={chess.id} online={chess} onBack={() => (setChess(null), setOpen(chess.back || null))} />
         </div>
       ) : target ? (
-        <Chat key={open!} me={me} target={target} friends={friends} notify={notify} muted={muted.includes(open!)} onMute={() => toggleMute(open!)} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
+        <Chat key={open!} me={me} target={target} nick={nick} games={games} friends={friends} notify={notify} muted={muted.includes(open!)} onMute={() => toggleMute(open!)} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
       ) : (
-        <FriendsHome me={me} v={v} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} onProfile={setProfile} />
+        <FriendsHome me={me} v={v} nick={nick} inbox={inbox} busy={busy} run={run} notify={notify} onChat={setOpen} onProfile={setProfile} />
       )}
 
       <aside className="dc-side">
         {profile ? (
-          <ProfileCard key={profile} id={profile} games={games} notify={notify} onClose={() => setProfile(null)} onChat={(id) => (setProfile(null), setOpen(id))} />
+          <ProfileCard key={profile} id={profile} mine={profile === me.id} onPresence={presence} nick={nicks[profile] ?? ""} onNick={(x) => setNick(profile, x)} games={games} notify={notify} onClose={() => setProfile(null)} onChat={(id) => (setProfile(null), setOpen(id))} />
         ) : (
           <>
             <h2>{t("Active Now")}</h2>
@@ -391,7 +440,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
 }
 
 /** My status, custom status, what friends may see, and the page's theme. */
-function StatusMenu({ me, theme, onTheme, onChange, onClose }: { me: FriendMe; theme: SocialTheme; onTheme: (t: SocialTheme) => void; onChange: (p: Parameters<typeof friendsPresence>[0]) => void; onClose: () => void }) {
+function StatusMenu({ me, theme, onTheme, onChange, onProfile, onClose }: { me: FriendMe; theme: SocialTheme; onTheme: (t: SocialTheme) => void; onChange: (p: Parameters<typeof friendsPresence>[0]) => void; onProfile: () => void; onClose: () => void }) {
   const [custom, setCustom] = useState(me.custom_status ?? "");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -413,6 +462,13 @@ function StatusMenu({ me, theme, onTheme, onChange, onClose }: { me: FriendMe; t
   ];
   return (
     <div className="dc-status-menu" ref={box} role="dialog" aria-label={t("Set status")}>
+      <button className="dc-status-opt dc-edit-profile" onClick={onProfile}>
+        <span aria-hidden>✏️</span>
+        <span>
+          <b>{t("Edit profile")}</b>
+          <small>{t("About me, banner and badges")}</small>
+        </span>
+      </button>
       <form
         className="dc-custom"
         onSubmit={(e) => {
@@ -513,6 +569,7 @@ type Tab = "online" | "all" | "pending" | "clips" | "week" | "add";
 function FriendsHome({
   me,
   v,
+  nick,
   inbox,
   busy,
   run,
@@ -522,6 +579,7 @@ function FriendsHome({
 }: {
   me: FriendMe;
   v: FriendsView | null;
+  nick: (f: Friend) => string;
   inbox: SharedClip[];
   busy: string | null;
   run: (key: string, f: () => Promise<unknown>, done?: string) => Promise<void>;
@@ -539,7 +597,7 @@ function FriendsHome({
   const online = v?.friends.filter((f) => f.online) ?? [];
   const pending = (v?.incoming.length ?? 0) + (v?.outgoing.length ?? 0);
   const fresh = inbox.filter((c) => !c.seen).length;
-  const shown = (tab === "online" ? online : v?.friends ?? []).filter((f) => f.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  const shown = (tab === "online" ? online : v?.friends ?? []).filter((f) => `${nick(f)} ${f.name}`.toLowerCase().includes(filter.trim().toLowerCase()));
   const tabs: [Exclude<Tab, "add">, string, number][] = [
     ["online", t("Online"), 0],
     ["all", t("All"), 0],
@@ -551,7 +609,7 @@ function FriendsHome({
     <li key={f.id} className={`dc-row${f.online ? " on" : ""}`} onClick={onClick}>
       <Avatar name={f.name} online={f.online} status={f.status} id={f.id} pic={f.avatar} />
       <span className="dc-who">
-        <b>{f.name}</b>
+        <b title={nick(f) !== f.name ? f.name : undefined}>{nick(f)}</b>
         <small>{sub ?? statusLine(f)}</small>
       </span>
       <span className="dc-acts" onClick={(e) => e.stopPropagation()}>
@@ -719,8 +777,11 @@ function FriendsHome({
   );
 }
 
-/** Joining a friend's server: the address goes to the clipboard, with where to paste it. */
+/** The main window offers profile selection. In the overlay, copy for the running game. */
 function join(inv: Invite, notify: Notify) {
+  if (inv.game === "minecraft" && !window.dispatchEvent(new CustomEvent("minecraft-invite", {
+    detail: { address: inv.address, name: inv.name ?? "" }, cancelable: true,
+  }))) return;
   navigator.clipboard
     .writeText(inv.address)
     .then(() =>
@@ -752,22 +813,79 @@ function InviteCard({ inv, mine, notify }: { inv: Invite; mine: boolean; notify:
   );
 }
 
-type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
+export type Target = { kind: "dm"; friend: Friend } | { kind: "group"; group: Group };
+
+/** Conversations first (newest), then friends without one yet. */
+export const dmRows = (friends: Friend[], chats: ChatSummary[]) => {
+  const byId = new Map(friends.map((f) => [f.id, f]));
+  return [...chats.filter((c) => byId.has(c.friend)).map((c) => ({ f: byId.get(c.friend)!, c })), ...friends.filter((f) => !chats.some((c) => c.friend === f.id)).map((f) => ({ f, c: null as ChatSummary | null }))];
+};
+const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.kind === "lobby" ? `🎮 ${t("Game lobby")}` : plain(c.body));
+
+/** Groups, then conversations (newest first), then friends without one; on the Social page and in the overlay. */
+export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { groups: Group[]; dms: { f: Friend; c: ChatSummary | null }[]; open: string | null; muted: string[]; nick: (f: Friend) => string; onOpen: (id: string) => void; empty: boolean }) {
+  return (
+    <ul className="dc-dm-list">
+      {groups.map((g) => (
+        <li key={g.id}>
+          <button className={`dc-dm${open === g.id ? " on" : ""}${g.unread ? " unread" : ""}${muted.includes(g.id) ? " muted" : ""}`} onClick={() => onOpen(g.id)}>
+            <span className="dc-group-ico" aria-hidden>#</span>
+            <span className="dc-who">
+              <b>{g.name}</b>
+              <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? plain(g.last.body) : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : g.last.kind === "lobby" ? `🎮 ${t("Game lobby")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
+            </span>
+            {!!g.unread && <i className="dc-badge">{g.unread}</i>}
+          </button>
+        </li>
+      ))}
+      {dms.map(({ f, c }) => (
+        <li key={f.id}>
+          <button className={`dc-dm${open === f.id ? " on" : ""}${c?.unread ? " unread" : ""}${muted.includes(f.id) ? " muted" : ""}`} onClick={() => onOpen(f.id)}>
+            <Avatar name={f.name} online={f.online} status={f.status} size={34} id={f.id} pic={f.avatar} />
+            <span className="dc-who">
+              <b title={nick(f) !== f.name ? f.name : undefined}>{nick(f)}</b>
+              <small>{c ? (c.mine ? `${t("You")}: ` : "") + preview(c) : statusLine(f)}</small>
+            </span>
+            {!!c?.unread && <i className="dc-badge">{c.unread}</i>}
+          </button>
+        </li>
+      ))}
+      {empty && <li className="dc-dm-empty">{t("Add a friend to start chatting.")}</li>}
+    </ul>
+  );
+}
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
+export function Chat({ me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
-  const title = isGroup ? target.group.name : target.friend.name;
+  const title = isGroup ? target.group.name : nick(target.friend);
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
   const [watching, setWatching] = useState<ClipFile | null>(null);
   const [getting, setGetting] = useState<string | null>(null);
-  const [menu, setMenu] = useState<"" | "plus" | "clips">("");
+  const [menu, setMenu] = useState<"" | "plus" | "clips" | "gifs" | "lobby">("");
+  const [lobbyQ, setLobbyQ] = useState("");
+  // history search: debounced, and an answer that arrives after a newer query is dropped
+  const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Awaited<ReturnType<typeof chatSearch>> | null>(null);
+  const searchSeq = useRef(0);
+  useEffect(() => {
+    const seq = ++searchSeq.current;
+    const query = q.trim();
+    if (query.length < 2) return setHits(null);
+    const timer = setTimeout(() => {
+      chatSearch(tid, isGroup, query)
+        .then((h) => seq === searchSeq.current && setHits(h))
+        .catch((e) => seq === searchSeq.current && (setHits([]), notify(t(String(e)))));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [q, tid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [clips, setClips] = useState<ClipFile[]>([]);
   const [hosting, setHosting] = useState<Invite | null>(null);
   const [sending, setSending] = useState(false);
-  const [extra, setExtra] = useState<{ reactions: Reaction[]; typing: string[] }>({ reactions: [], typing: [] });
+  const [extra, setExtra] = useState<ChatExtra>({ reactions: [], typing: [] });
   const scope = isGroup ? "g" : "d";
   const lastTyped = useRef(0);
   // the emoji picker: for the message box ("box") or to react to a message (its id)
@@ -910,7 +1028,13 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
     setMenu("plus");
   }
 
-  const nameOf = (m: ChatMessage) => (m.mine ? me.name : isGroup ? m.sender?.name ?? "?" : target.friend.name);
+  const nameOf = (m: ChatMessage) => (m.mine ? me.name : isGroup ? m.sender?.name ?? "?" : title);
+  /** Who wrote a search hit: the API gives a handle or an id. */
+  const authorOf = (s: string) => {
+    if (s === me.id || s === me.name) return t("You");
+    if (isGroup) return target.group.members.find((x) => x.id === s || x.name === s)?.name ?? s;
+    return s === target.friend.id || s === target.friend.name ? title : s;
+  };
   const avatarOf = (m: ChatMessage) => (m.mine ? { id: me.id, pic: me.avatar } : isGroup ? { id: m.sender?.id, pic: m.sender?.avatar } : { id: target.friend.id, pic: target.friend.avatar });
 
   return (
@@ -930,8 +1054,33 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
         <small className="dc-status">
           {isGroup
             ? t("{n} members", { n: target.group.members.length })
-            : statusLine(target.friend)}
+            : `${title !== target.friend.name ? `@${target.friend.name} · ` : ""}${statusLine(target.friend)}`}
         </small>
+        <button
+          className={`dc-ico dc-call-btn${extra.call ? " live" : ""}`}
+          aria-label={extra.call ? t("Join the call") : t("Start a voice call")}
+          title={extra.call ? t("Join the call ({n} in it)", { n: extra.call.members }) : t("Start a voice call")}
+          onClick={() => callStart(tid, isGroup).catch((e) => notify(t(String(e))))}
+        >
+          📞
+        </button>
+        <button className={`dc-ico dc-search-btn${searching ? " on" : ""}`} aria-label={t("Search messages")} title={t("Search messages")} onClick={() => setSearching(!searching)}>
+          🔍
+        </button>
+        {searching && (
+          <div className="dc-pins dc-search">
+            <input autoFocus maxLength={100} placeholder={t("Search this chat")} aria-label={t("Search messages")} value={q} onChange={(e) => setQ(e.target.value)} />
+            {hits === null ? <small>{t("Type at least 2 letters.")}</small> : !hits.length && <small>{t("No messages found.")}</small>}
+            {hits?.map((h) => (
+              <div key={h.id} className="dc-pin">
+                <small>
+                  {authorOf(h.sender)} · {when(h.created)}
+                </small>
+                <p>{plain(h.text)}</p>
+              </div>
+            ))}
+          </div>
+        )}
         <button className={`dc-ico dc-mute-btn${muted ? " on" : ""}`} aria-label={muted ? t("Unmute") : t("Mute")} title={muted ? t("Unmute: show pop-ups again") : t("Mute: no pop-ups from this chat")} onClick={onMute}>
           {muted ? "🔕" : "🔔"}
         </button>
@@ -947,7 +1096,7 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
                 <small>
                   {m.mine ? t("You") : nameOf(m)} · {when(m.created)}
                 </small>
-                <p>{m.text ?? (m.kind === "clip" ? `🎬 ${m.clip?.name ?? t("Clip")}` : m.kind === "invite" ? `🎮 ${t("Server invite")}` : "♞")}</p>
+                <p>{plain(m.text ?? "") || (m.kind === "clip" ? `🎬 ${m.clip?.name ?? t("Clip")}` : m.kind === "invite" ? `🎮 ${t("Server invite")}` : m.kind === "lobby" ? `🎮 ${t("Game lobby")}` : "♞")}</p>
                 <button className="dc-link" onClick={() => act("pin", m)}>
                   {t("Unpin")}
                 </button>
@@ -1077,17 +1226,18 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
                         aria-label={t("Edit message")}
                         value={editing.text}
                         onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
-                        onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                        onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), setEditing(null))}
                       />
                       <small>{t("Enter to save · Esc to cancel")}</small>
                     </form>
                   ) : (
                     <p>
-                      {withMentions(m.text ?? "")}
+                      {gifSlug(m.text) ? <img className="dc-gif" src={`/reactions/${gifSlug(m.text)}.gif`} alt={`GIF: ${gifSlug(m.text)}`} loading="lazy" /> : withMentions(m.text ?? "")}
                       {m.edited && <small className="dc-edited"> {t("(edited)")}</small>}
                     </p>
                   ))}
                 {m.kind === "invite" && m.invite && <InviteCard inv={m.invite} mine={m.mine} notify={notify} />}
+                {m.kind === "lobby" && m.lobby && <LobbyCard id={m.lobby} games={games} notify={notify} />}
                 {m.kind === "chess" && m.chess && (
                   <div className="dc-embed dc-chess-card">
                     <span className="dc-game-badge chess" aria-hidden>♞</span>
@@ -1151,6 +1301,14 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
               <Ico d={ICON.clip} />
               <span>{t("Send a clip")}</span>
             </button>
+            <button type="button" onClick={() => setMenu("gifs")}>
+              <span className="dc-pick-ico">🎞</span>
+              <span>{t("Send a GIF")}</span>
+            </button>
+            <button type="button" onClick={() => (setLobbyQ(""), setMenu("lobby"))}>
+              <span className="dc-pick-ico">🕹</span>
+              <span>{t("Start a game lobby")}</span>
+            </button>
             <button type="button" disabled={!hosting} onClick={() => (setMenu(""), hosting && send({ invite: hosting }).catch(() => {}))}>
               <span className="dc-pick-ico">🎮</span>
               <span>{hosting ? t("Invite to my {game} server", { game: hosting.game === "minecraft" ? "Minecraft" : "Terraria" }) : t("Start a server to invite friends")}</span>
@@ -1169,6 +1327,34 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
                 <span>{t("Challenge to chess")}</span>
               </button>
             )}
+          </div>
+        )}
+        {menu === "lobby" && (
+          <div className="dc-picker dc-lobby-pick">
+            <b>{t("Start a game lobby")}</b>
+            <input autoFocus maxLength={80} placeholder={t("Find a game")} aria-label={t("Find a game")} value={lobbyQ} onChange={(e) => setLobbyQ(e.target.value)} />
+            {!games.length && <small>{t("No games in your library")}</small>}
+            {games
+              .filter((g) => g.name.toLowerCase().includes(lobbyQ.trim().toLowerCase()))
+              .slice(0, 8)
+              .map((g) => (
+                <button type="button" key={g.id} onClick={() => (setMenu(""), lobbyNew(tid, isGroup, g.name).then(() => pull()).catch((e) => notify(t(String(e)))))}>
+                  <span className="dc-pick-ico">🎮</span>
+                  <span>{g.name}</span>
+                </button>
+              ))}
+          </div>
+        )}
+        {menu === "gifs" && (
+          <div className="dc-picker dc-gifs">
+            <b>{t("Send a GIF")}</b>
+            <div className="dc-gif-grid">
+              {GIFS.map((g) => (
+                <button type="button" key={g} aria-label={`GIF: ${g}`} title={g} onClick={() => (setMenu(""), send({ text: `[gif:${g}]` }).catch(() => {}))}>
+                  <img src={`/reactions/${g}.gif`} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {menu === "clips" && (
@@ -1215,8 +1401,8 @@ function Chat({ me, target, friends, notify, muted, onMute, onRead, onLeave, onC
         <input
           ref={input}
           maxLength={2000}
-          placeholder={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
-          aria-label={t(isGroup ? "Message #{name}" : "Message @{name}", { name: title })}
+          placeholder={t(isGroup ? "Message #{name}" : "Message @{name}", { name: isGroup ? title : target.friend.name })}
+          aria-label={t(isGroup ? "Message #{name}" : "Message @{name}", { name: isGroup ? title : target.friend.name })}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -1314,9 +1500,120 @@ function NewGroup({ friends, notify, onClose, onMade }: { friends: Friend[]; not
   );
 }
 
+const BANNER_LABEL: Record<Banner, string> = { sunset: "Sunset", ocean: "Ocean", forest: "Forest", sakura: "Sakura", midnight: "Midnight", gold: "Gold", ember: "Ember" };
+/** icon, name, how it's earned */
+const BADGES: Record<Badge, [string, string, string]> = {
+  early: ["🌱", "Early member", "Joined SOV in 2026"],
+  social: ["🤝", "Social", "Has 5 or more friends"],
+  chess: ["♞", "Chess winner", "Beat a friend at chess"],
+  player: ["🎮", "10 hours played", "Played 10 hours or more"],
+};
+
+/** A game lobby posted in a chat: friends join, the host starts it, and SOV opens the game for everyone in it who has it. */
+function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: Notify }) {
+  const [l, setL] = useState<Lobby | null>(null);
+  const [gone, setGone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const wasOpen = useRef(false);
+  const mine = useRef(games);
+  mine.current = games;
+  const find = (game: string) => mine.current.find((g) => g.name.toLowerCase() === game.toLowerCase());
+  const play = (x: Lobby) => {
+    const g = find(x.game);
+    if (!g) return notify(t("You don't have {game} in your library", { game: x.game }));
+    launchGame(g.id).catch((e) => notify(t(String(e))));
+  };
+  const show = (x: Lobby) => {
+    // started while this card was on screen: open the game (otherwise the card offers Play)
+    if (x.status === "started" && wasOpen.current && x.you_in) play(x);
+    wasOpen.current = x.status === "open";
+    setL(x);
+  };
+  const showRef = useRef(show);
+  showRef.current = show;
+  useEffect(() => {
+    let live = true;
+    const tick = () =>
+      lobbyAct(id, "")
+        .then((x) => live && showRef.current(x))
+        .catch((e) => {
+          wasOpen.current = false; // stop polling; a lobby that is gone stays gone
+          if (live && String(e).includes("No such lobby")) setGone(true);
+        });
+    tick();
+    const timer = setInterval(() => wasOpen.current && tick(), 4000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [id]);
+  const act = (a: "join" | "leave" | "start" | "close") => {
+    setBusy(true);
+    lobbyAct(id, a)
+      .then(show)
+      .catch((e) => notify(t(String(e))))
+      .finally(() => setBusy(false));
+  };
+  const g = l && find(l.game);
+  const art = g ? artSrc(g.art.card ?? g.art.hero) : null;
+  return (
+    <div className={`dc-embed dc-lobby${l ? ` ${l.status}` : ""}${gone ? " gone" : ""}`}>
+      <span className="dc-game-badge lobby" style={art ? { backgroundImage: `url("${art}")` } : undefined} aria-hidden>
+        {art ? "" : "🎮"}
+      </span>
+      <span className="dc-embed-text">
+        {gone ? (
+          <>
+            <small>{t("Game lobby")}</small>
+            <b>{t("This lobby has ended")}</b>
+          </>
+        ) : !l ? (
+          <span className="spinner" />
+        ) : (
+          <>
+            <small>{l.status === "open" ? t("Game lobby · {n}/{max}", { n: l.members.length, max: l.max }) : l.status === "started" ? t("Started") : t("Closed")}</small>
+            <b>{l.game}</b>
+            <small className="dc-lobby-who">{l.members.map((m) => m.name).join(", ")}</small>
+          </>
+        )}
+      </span>
+      {l && !gone && (
+        <span className="dc-lobby-acts">
+          {l.status === "open" && !l.you_in && (
+            <button className="dc-save" disabled={busy} onClick={() => act("join")}>
+              {t("Join")}
+            </button>
+          )}
+          {l.status === "open" && l.you_in && !l.you_host && (
+            <button className="dc-link" disabled={busy} onClick={() => act("leave")}>
+              {t("Leave")}
+            </button>
+          )}
+          {l.status === "open" && l.you_host && (
+            <>
+              <button className="dc-save" disabled={busy || l.members.length < 2} title={l.members.length < 2 ? t("Wait for a friend to join") : undefined} onClick={() => act("start")}>
+                {t("Start")}
+              </button>
+              <button className="dc-link" disabled={busy} onClick={() => act("close")}>
+                {t("Close")}
+              </button>
+            </>
+          )}
+          {l.status === "started" && l.you_in && (
+            <button className="dc-save" onClick={() => play(l)}>
+              {t("Play")}
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** A friend's (or my) card: picture, how long you've been friends, this week's and all-time top games. */
-function ProfileCard({ id, games, notify, onClose, onChat }: { id: string; games: Game[]; notify: Notify; onClose: () => void; onChat: (id: string) => void }) {
+function ProfileCard({ id, mine, onPresence, nick, onNick, games, notify, onClose, onChat }: { id: string; mine: boolean; onPresence: (p: Parameters<typeof friendsPresence>[0]) => void; nick: string; onNick: (v: string) => void; games: Game[]; notify: Notify; onClose: () => void; onChat: (id: string) => void }) {
   const [p, setP] = useState<FriendProfile | null>(null);
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     friendsProfile(id).then(setP).catch((e) => notify(t(String(e))));
   }, [id, notify]);
@@ -1336,7 +1633,7 @@ function ProfileCard({ id, games, notify, onClose, onChat }: { id: string; games
   );
   return (
     <div className="dc-profile">
-      <div className="dc-profile-banner" style={img ? { backgroundImage: `url("${img}")` } : undefined}>
+      <div className={`dc-profile-banner${p?.banner ? ` banner-${p.banner}` : ""}`} style={img && !p?.banner ? { backgroundImage: `url("${img}")` } : undefined}>
         <button className="dc-ico" aria-label={t("Close")} onClick={onClose}>
           <Ico d={ICON.x} />
         </button>
@@ -1345,9 +1642,69 @@ function ProfileCard({ id, games, notify, onClose, onChat }: { id: string; games
         <>
           <div className="dc-profile-head">
             <Avatar name={p.name} size={76} id={p.id} pic={p.avatar} />
-            <h2>{p.name}</h2>
+            <h2>{nick || p.name}</h2>
+            {nick && <small>@{p.name}</small>}
+            {!!p.badges?.length && (
+              <div className="dc-badges">
+                {p.badges.map((b) => (
+                  <span key={b} className="dc-badge-chip" title={t(BADGES[b][2])}>
+                    {BADGES[b][0]} {t(BADGES[b][1])}
+                  </span>
+                ))}
+              </div>
+            )}
             <small>{p.friends_since ? t("Friends since {date}", { date: new Date(p.friends_since * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) }) : t("On SOV since {date}", { date: new Date(p.created * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) })}</small>
           </div>
+          {p.bio && <p className="dc-bio">{p.bio}</p>}
+          {mine && !editing && (
+            <button className="dc-save wide" onClick={() => setEditing(true)}>
+              {t("Edit profile")}
+            </button>
+          )}
+          {mine && editing && (
+            <form
+              className="dc-profile-edit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const bio = String(f.get("bio") ?? "").trim() || null;
+                const banner = (String(f.get("banner") ?? "") || null) as Banner | null;
+                onPresence({ bio, banner });
+                setP({ ...p, bio, banner });
+                setEditing(false);
+              }}
+            >
+              <textarea name="bio" rows={3} maxLength={190} defaultValue={p.bio ?? ""} placeholder={t("A few words about you")} aria-label={t("About me")} />
+              <b className="dc-menu-h">{t("Banner")}</b>
+              <div className="dc-banners" role="radiogroup" aria-label={t("Banner")}>
+                {(["", ...BANNERS] as const).map((k) => (
+                  <label key={k} className={`dc-banner-pick${k ? ` banner-${k}` : ""}`}>
+                    <input type="radio" name="banner" value={k} defaultChecked={(p.banner ?? "") === k} />
+                    <i />
+                    <small>{t(k ? BANNER_LABEL[k] : "Top game")}</small>
+                  </label>
+                ))}
+              </div>
+              <span className="dc-row-btns">
+                <button className="dc-save">{t("Save")}</button>
+                <button type="button" className="dc-link" onClick={() => setEditing(false)}>
+                  {t("Cancel")}
+                </button>
+              </span>
+            </form>
+          )}
+          {p.friends_since && (
+            <form
+              className="dc-nick"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onNick(new FormData(e.currentTarget).get("nick") as string);
+              }}
+            >
+              <input name="nick" key={nick} maxLength={24} defaultValue={nick} placeholder={t("Nickname (only you see it)")} aria-label={t("Nickname")} />
+              <button className="dc-save">{t("Save")}</button>
+            </form>
+          )}
           <h3 className="dc-head">{t("This week")}</h3>
           {p.week.length ? list(p.week) : <p className="dc-empty small">{t("Nothing played this week")}</p>}
           <h3 className="dc-head">{t("All time")}</h3>
