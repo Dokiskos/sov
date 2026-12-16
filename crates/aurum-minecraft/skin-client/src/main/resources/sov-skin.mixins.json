@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.sov.skin.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["AbstractClientPlayerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

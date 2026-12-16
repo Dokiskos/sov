@@ -20,8 +20,10 @@ import type { Notify } from "../Toast";
 import { ServerPanel } from "./ServerPanel";
 import { TerrariaPanel } from "./TerrariaPanel";
 import { Catalog, McIcon } from "./Catalog";
+import { GameIcon, ServerIcon, ServerScape } from "./ServerArt";
 import { t } from "../../i18n";
 import "./minecraft.css";
+import "./servers.css";
 
 const KIND_LABEL: Record<ServerKind, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge", paper: "Paper" };
 const CONTENT_LABEL: Record<ServerContent, string> = { mod: "Mods", plugin: "Plugins", datapack: "Datapacks" };
@@ -35,25 +37,34 @@ export const CONTENTS: Record<ServerKind, ServerContent[]> = {
 };
 type Game = "minecraft" | "terraria";
 
-/** Which game the server is for: Minecraft (its own servers below) or Terraria. */
+/** Which game the server is for: a compact hero with the game switcher, then that game's servers. */
 export function ServersPage({ notify }: { notify: Notify }) {
   const [game, setGame] = useState<Game>("minecraft");
-  const pick = (
-    <div className="halves server-game" role="radiogroup" aria-label={t("Game")}>
-      {(["minecraft", "terraria"] as const).map((g) => (
-        <button key={g} role="radio" aria-checked={game === g} className={`half${game === g ? " on" : ""}`} onClick={() => setGame(g)}>
-          {g === "minecraft" ? "Minecraft" : "Terraria"}
-        </button>
-      ))}
-    </div>
+  const hero = (
+    <header className="srv-hero">
+      <ServerScape />
+      <div className="srv-hero-text">
+        <p className="srv-eyebrow">{t("Host with friends")}</p>
+        <h1>{t("Servers")}</h1>
+        <div className="srv-games" role="radiogroup" aria-label={t("Game")}>
+          {(["minecraft", "terraria"] as const).map((g) => (
+            <button key={g} role="radio" aria-checked={game === g} className={`srv-game${game === g ? " on" : ""}`} onClick={() => setGame(g)}>
+              <GameIcon game={g} />
+              {g === "minecraft" ? "Minecraft" : "Terraria"}
+            </button>
+          ))}
+        </div>
+      </div>
+    </header>
   );
-  if (game === "minecraft") return <MinecraftServers notify={notify} pick={pick} />;
+  if (game === "minecraft") return <MinecraftServers notify={notify} hero={hero} />;
   return (
-    <div className="mc mc-servers">
-      <aside className="mc-list">{pick}</aside>
+    <div className="mc mc-servers srv srv-solo">
+      {hero}
       <section className="mc-panel mc-server-page" aria-label="Terraria">
         <header>
           <h2>Terraria</h2>
+          <small className="mc-sub">{t("Dedicated server on this PC")}</small>
         </header>
         <TerrariaPanel notify={notify} />
       </section>
@@ -62,7 +73,7 @@ export function ServersPage({ notify }: { notify: Notify }) {
 }
 
 /** Minecraft servers of their own: any version, Vanilla, Fabric or Paper, with their content. */
-function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode }) {
+function MinecraftServers({ notify, hero }: { notify: Notify; hero: ReactNode }) {
   const [list, setList] = useState<ServerMeta[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -95,28 +106,33 @@ function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode })
   }
 
   return (
-    <div className="mc mc-servers">
-      <aside className="mc-list">
-        {pick}
-        <button className="btn-primary mc-new" onClick={() => setAdding(true)}>{t("+ New server")}</button>
-        {list.map((s) => (
-          <div key={s.id} className={`mc-li${s.id === sel ? " on" : ""}`}>
-            <button className="mc-li-main" aria-current={s.id === sel || undefined} onClick={() => setSel(s.id)}>
-              <span className={`mc-thumb mc-server-thumb mc-kind-${s.kind}`} aria-hidden>{KIND_LABEL[s.kind][0]}</span>
-              <span className="mc-li-text">
-                <span className="mc-li-name">{s.name}</span>
-                <small className="mc-sub">{`${KIND_LABEL[s.kind]} · ${s.mc}`}</small>
-              </span>
-            </button>
-          </div>
-        ))}
-      </aside>
+    <div className={`mc mc-servers srv${list.length ? "" : " srv-none"}`}>
+      {hero}
+      {list.length > 0 && (
+        <aside className="mc-list srv-list" aria-label={t("Servers")}>
+          <button className="btn-primary mc-new" onClick={() => setAdding(true)}>{t("+ New server")}</button>
+          {list.map((s) => (
+            <div key={s.id} className={`mc-li${s.id === sel ? " on" : ""}`}>
+              <button className="mc-li-main" aria-current={s.id === sel || undefined} onClick={() => setSel(s.id)} title={s.name}>
+                <ServerIcon kind={s.kind} />
+                <span className="mc-li-text">
+                  <span className="mc-li-name">{s.name}</span>
+                  <small className="mc-sub">{`${KIND_LABEL[s.kind]} · ${s.mc}`}</small>
+                </span>
+              </button>
+            </div>
+          ))}
+        </aside>
+      )}
 
       {server ? (
         <section className="mc-panel mc-server-page" aria-label={server.name}>
           <header>
-            <h2>{server.name}</h2>
-            <small className="mc-sub">{`${KIND_LABEL[server.kind]} · ${server.mc}`}</small>
+            <ServerIcon kind={server.kind} size={44} />
+            <div className="srv-title">
+              <h2 title={server.name}>{server.name}</h2>
+              <small className="mc-sub">{`${KIND_LABEL[server.kind]} · ${server.mc}`}</small>
+            </div>
             <div className="tabs" role="tablist">
               {(["server", "content"] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
@@ -134,9 +150,13 @@ function MinecraftServers({ notify, pick }: { notify: Notify; pick: ReactNode })
           )}
         </section>
       ) : (
-        <section className="mc-stage mc-empty">
-          <p className="empty-title">{t("No servers yet")}</p>
-          <button className="btn-primary" onClick={() => setAdding(true)}>{t("+ New server")}</button>
+        <section className="mc-stage mc-empty srv-empty">
+          <ServerScape className="srv-empty-art" />
+          <div className="srv-empty-body">
+            <p className="empty-title">{t("No servers yet")}</p>
+            <p className="mc-modal-sub">{t("Create a server, start it, and share the address with friends.")}</p>
+            <button className="btn-primary" onClick={() => setAdding(true)}>{t("+ New server")}</button>
+          </div>
         </section>
       )}
 
@@ -183,7 +203,7 @@ export function NewServerModal({ notify, onClose, onCreated }: { notify: Notify;
 
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-server">
+      <div className="mc-modal srv-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-server">
         <h2 id="mc-new-server">{t("New server")}</h2>
         <label className="mc-field">
           <span className="field-label">{t("Name")}</span>
@@ -192,6 +212,7 @@ export function NewServerModal({ notify, onClose, onCreated }: { notify: Notify;
         <div className="mc-types" role="radiogroup" aria-label={t("Type")}>
           {(Object.keys(KIND_LABEL) as ServerKind[]).map((k) => (
             <button key={k} role="radio" aria-checked={kind === k} className={`mc-type${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>
+              <ServerIcon kind={k} size={32} />
               <b>{KIND_LABEL[k]}</b>
               <small>{t(k === "vanilla" ? "Plain Minecraft" : k === "paper" ? "Plugins" : "Mods")}</small>
             </button>

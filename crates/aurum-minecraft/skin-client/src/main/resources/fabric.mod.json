@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "sov-skin",
+  "version": "1.0.0",
+  "name": "SOV Skin",
+  "description": "Shows the SOV launcher's local skin on the local player only (client-side).",
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "depends": { "fabricloader": ">=0.18.0", "java": ">=25", "minecraft": ["~26.2.0", "~26.3.0"] },
+  "mixins": [{ "config": "sov-skin.mixins.json", "environment": "client" }]
+}

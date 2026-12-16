@@ -568,7 +568,11 @@ export interface ModReport {
   updates: { project: string; version: string; number: string }[];
   warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
 }
-export const mcSetSkin = (id: string, bytes: number[] | null, player: string) => invoke<void>("mc_set_skin", { id, bytes, player });
+/** `bytes` null restores the previous skin (no `slim`); otherwise `slim` picks the arm model the game renders. */
+export const mcSetSkin = (id: string, bytes: number[] | null, player: string, slim?: boolean) =>
+  invoke<void>("mc_set_skin", { id, bytes, player, ...(slim === undefined ? {} : { slim }) });
+/** `source`: a trimmed Mojang player name or an https://textures.minecraft.net/texture/<hash> URL. Returns PNG bytes. */
+export const mcImportSkin = (source: string) => invoke<number[]>("mc_import_skin", { source });
 export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
 export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });

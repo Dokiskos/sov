@@ -12,6 +12,7 @@ use crate::{
 
 mod install;
 mod runtime;
+pub mod skin;
 
 const MISSING: &str = "The files for this version are not installed. Prepare the version first";
 const UNSUPPORTED: &str = "Offline play requires a Vanilla release (1.0 or newer) or Fabric 1.14 or newer";
@@ -403,6 +404,9 @@ pub fn game(
     args.push("-Dlog4j2.formatMsgNoLookups=true".into());
     if let Some(arg) = install::log_config(root, &base, major >= 17)? {
         args.push(arg);
+    }
+    if p.loader == Loader::Fabric {
+        args.extend(skin::launch_args(instance, name, &p.mc_version));
     }
     args.extend(
         ["-Dminecraft.launcher.brand=SOV", "-cp", cp.to_str().ok_or(MISSING)?, main].map(String::from),

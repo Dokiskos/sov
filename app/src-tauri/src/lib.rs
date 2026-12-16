@@ -16,6 +16,7 @@ mod terraria;
 mod mcserver;
 mod playit;
 mod minecraft;
+mod skin_import;
 pub mod updater;
 
 use std::sync::atomic::Ordering;
@@ -290,6 +291,7 @@ pub fn run() {
             minecraft::mc_check_mods,
             minecraft::mc_export_profile,
             minecraft::mc_set_skin,
+            skin_import::mc_import_skin,
             minecraft::mc_pack_versions,
             minecraft::mc_undo,
             minecraft::mc_open_folder,

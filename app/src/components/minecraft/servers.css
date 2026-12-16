@@ -1,0 +1,128 @@
+/* Servers tab: hero, game switcher, server list, panels. Every rule is scoped to .srv (or the art it owns),
+   so the server panel shown on a profile page keeps its own look. Loaded after minecraft.css, before theme.css:
+   the extra .mc.srv class is what wins. */
+
+/* ---------- landscape (colors follow the active theme) ---------- */
+.sa { display: block; width: 100%; height: 100%; --sa-sky: color-mix(in srgb, var(--brand) 16%, var(--base)); }
+.sa-g0 { stop-color: color-mix(in srgb, var(--base) 90%, #000); }
+.sa-g1 { stop-color: color-mix(in srgb, var(--brand) 30%, var(--base)); }
+.sa-dither { fill: color-mix(in srgb, var(--brand) 22%, transparent); }
+.sa-star { fill: color-mix(in srgb, var(--brand) 35%, #fff); }
+.sa-moon rect:first-child { fill: color-mix(in srgb, var(--brand) 25%, #fff6e0); }
+.sa-bite { fill: color-mix(in srgb, var(--brand) 26%, var(--base)); }
+.sa-glow { fill: var(--brand); opacity: 0.12; }
+.sa-peak { fill: color-mix(in srgb, var(--brand) 20%, color-mix(in srgb, var(--base) 60%, #556)); }
+.sa-snow { fill: color-mix(in srgb, var(--brand) 20%, #fff); opacity: 0.85; }
+.sa-far { fill: color-mix(in srgb, var(--brand) 22%, var(--base)); }
+.sa-mid { fill: color-mix(in srgb, var(--brand) 12%, var(--base)); }
+.sa-near { fill: color-mix(in srgb, var(--brand) 6%, var(--base)); }
+.sa-pine { fill: color-mix(in srgb, var(--base) 88%, #000); }
+
+/* ---------- page frame ---------- */
+.mc.srv { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 14px; }
+.mc.srv.srv-solo, .mc.srv.srv-none { grid-template-columns: minmax(0, 1fr); }
+.srv-hero { grid-column: 1 / -1; position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, var(--base)); }
+.srv-hero .sa { position: absolute; inset: 0 0 0 auto; width: min(64%, 640px); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+.srv-hero-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 22px 16px; }
+.srv-eyebrow { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+.srv-hero h1 { margin: 0 0 8px; font: 400 clamp(22px, 2.4vw, 30px) var(--display); line-height: 1.1; }
+
+/* ---------- game switcher ---------- */
+.srv-games { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--base) 70%, transparent); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.srv-game { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 650; color: var(--ink-mute); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.srv-game:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.srv-game.on { color: var(--brand-ink); background: var(--brand-grad); box-shadow: 0 4px 16px -6px var(--brand); }
+.srv-game-ic { width: 16px; height: 16px; flex: none; }
+
+/* ---------- server list ---------- */
+.mc.srv .srv-list { gap: 4px; padding: 10px; }
+.mc.srv .srv-list .mc-new { margin-bottom: 8px; padding: 10px; }
+.mc.srv .mc-li { margin: 0; border: 1px solid transparent; border-radius: 11px; }
+.mc.srv .mc-li.on { background: color-mix(in srgb, var(--brand) 12%, var(--raised)); border-color: color-mix(in srgb, var(--brand) 55%, transparent); }
+.mc.srv .mc-li-main { padding: 7px; border-radius: 10px; }
+.mc.srv .mc-li-name { font-weight: 650; }
+.srv-icon { position: relative; flex: none; display: grid; place-items: center; border-radius: 10px; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -6px 10px rgba(0, 0, 0, 0.25); }
+.srv-icon svg { width: 62%; height: 62%; fill: currentColor; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4)); }
+.srv-kind-vanilla { background: linear-gradient(160deg, #6fbd4f, #356b2a); }
+.srv-kind-fabric { background: linear-gradient(160deg, #d9ccae, #7d6d4f); color: #2b2418; }
+.srv-kind-forge { background: linear-gradient(160deg, #6f8296, #2b3744); }
+.srv-kind-neo_forge { background: linear-gradient(160deg, #f0a44a, #a14b17); }
+.srv-kind-paper { background: linear-gradient(160deg, #7fb0ff, #1f3a6b); }
+
+/* ---------- selected server ---------- */
+.mc.srv .mc-server-page > header { flex-wrap: wrap; justify-content: flex-start; gap: 6px 12px; padding: 12px 16px; }
+.srv-title { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; }
+.mc.srv .mc-server-page > header h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.mc.srv .mc-server-page > header .tabs { margin-left: 0; }
+
+/* ---------- server panel: status, actions and address first, then settings, console, players ---------- */
+.mc.srv .mc-server { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
+.mc.srv .mc-server > * { order: 6; }
+.mc.srv .mc-server-head { order: 0; padding: 10px 14px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }
+.mc.srv .mc-server-head b { font-size: 14px; }
+.mc.srv .mc-server-dot { width: 11px; height: 11px; }
+.mc.srv .mc-server-address, .mc.srv .mc-server > .mc-error { order: 1; margin: 0; }
+.mc.srv .mc-server-address { border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); background: color-mix(in srgb, var(--brand) 8%, var(--raised)); }
+.mc.srv .mc-server-address code { min-width: 0; }
+.mc.srv .mc-server-local { background: var(--raised); }
+.mc.srv .mc-eula { order: 2; }
+.mc.srv .mc-server > div.field-row { order: 3; margin: 0; }
+.mc.srv .mc-server > div.field-row .btn-primary, .mc.srv .mc-server > div.field-row .btn { min-width: 150px; padding: 11px 22px; }
+.mc.srv .mc-server > .mc-modal-sub { order: 3; margin: 0; }
+.mc.srv .mc-server-form { order: 4; }
+.mc.srv .mc-console { order: 5; }
+.mc.srv .mc-server > form.field-row { order: 5; margin: 0; }
+.mc.srv .mc-server > .mc-modal-sub:not(:empty) { font-size: 12.5px; }
+
+/* settings: a compact grid of tiles */
+.mc.srv .mc-server-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.mc.srv .mc-server-form > .toggle, .mc.srv .mc-server-more .toggle { margin: 0; padding: 9px 12px; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.mc.srv .mc-server-form .toggle > span { min-width: 0; }
+.mc.srv .mc-server-form .toggle .input { width: auto; min-width: 0; max-width: 58%; }
+.mc.srv .mc-server-form .toggle .mc-num { width: 84px; }
+/* theme.css gives bare .input no background, so text/password/number fall back to white; selects already have one */
+.mc.srv .mc-server-form .toggle input.input:not([type="checkbox"]):not([type="radio"]) { background-color: var(--base); color: var(--ink); color-scheme: dark; }
+.mc.srv .mc-server-form .toggle input.input::placeholder { color: var(--ink-mute); }
+.mc.srv .mc-server-form .toggle input.input:focus { background-color: color-mix(in srgb, var(--brand) 6%, var(--base)); border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); }
+.mc.srv .mc-server-form > .mc-server-access.toggle { grid-column: 1 / -1; padding: 12px 14px; }
+.mc.srv .mc-server-form > .mc-server-more, .mc.srv .mc-server-form > p, .mc.srv .mc-server-form > .mc-ram { grid-column: 1 / -1; }
+.mc.srv .mc-server-form > p { margin: 0; }
+.mc.srv .mc-server-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.mc.srv .mc-server-more > summary, .mc.srv .mc-server-more > .mc-field { grid-column: 1 / -1; }
+.mc.srv .mc-server-more > summary { cursor: pointer; }
+.mc.srv .mc-ram { display: flex; align-items: center; gap: 12px; padding: 4px 12px; }
+.mc.srv .mc-ram input { flex: 1; min-width: 0; }
+
+/* the running console */
+.mc.srv .mc-console { min-height: 140px; max-height: min(34vh, 320px); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); border-left: 3px solid var(--brand); background: color-mix(in srgb, #000 82%, var(--base)); color: #cfd8cf; font-size: 12px; line-height: 1.55; }
+.mc.srv form.field-row { position: relative; }
+.mc.srv form.field-row .input { padding-left: 28px; }
+.mc.srv form.field-row::before { content: ">"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--brand); font: 700 13px Consolas, "Cascadia Mono", monospace; pointer-events: none; }
+
+/* ---------- empty state ---------- */
+.srv-empty { min-height: 300px; justify-content: flex-start; padding-top: 12%; background: color-mix(in srgb, var(--surface) 80%, var(--base)); }
+.srv-empty .srv-empty-art { position: absolute; inset: auto 0 0 0; height: 70%; width: 100%; mask-image: linear-gradient(180deg, transparent, #000 45%); }
+.srv-empty-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 24px; }
+.srv-empty-body .empty-title { font-size: clamp(20px, 2.4vw, 26px); }
+.srv-empty-body .mc-modal-sub { max-width: 380px; margin: 0 0 14px; line-height: 1.5; }
+
+/* ---------- new server dialog ---------- */
+.mc-modal.srv-modal { width: min(560px, 92vw); }
+.srv-modal .mc-type { align-items: flex-start; gap: 6px; min-height: 0; padding: 12px; }
+.srv-modal .mc-type b { padding: 0; }
+.srv-modal .mc-type small { font-size: 11.5px; color: var(--ink-mute); }
+.srv-modal .mc-types { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* ---------- small windows ---------- */
+@media (max-width: 1100px) {
+  .mc.srv { grid-template-columns: minmax(220px, 250px) minmax(0, 1fr); }
+  .srv-hero .sa { width: 72%; }
+}
+@media (max-height: 640px) {
+  .srv-hero-text { padding: 10px 18px 12px; }
+  .srv-hero h1 { margin-bottom: 6px; }
+  .srv-empty { padding-top: 6%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .srv-game, .srv-icon { transition: none; }
+}

@@ -32,6 +32,24 @@ test("a_new_server_is_made_with_the_chosen_kind_and_version", async () => {
   expect(await screen.findByRole("heading", { name: "Friends" })).toBeInTheDocument();
 });
 
+test("the_game_switcher_shows_terraria_without_a_server_list", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_servers" ? [paper] : undefined));
+  const { container } = render(<ServersPage notify={() => {}} />);
+  expect(await screen.findByRole("heading", { name: "Friends" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Minecraft" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(screen.getByRole("radio", { name: "Terraria" }));
+  expect(screen.getByRole("radio", { name: "Terraria" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByRole("heading", { name: "Terraria" })).toBeInTheDocument();
+  expect(container.querySelector(".mc-list")).toBeNull();
+});
+
+test("an_empty_library_shows_one_clear_way_to_create_a_server", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "mc_servers" ? [] : undefined));
+  render(<ServersPage notify={() => {}} />);
+  expect(await screen.findByText("No servers yet")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "+ New server" })).toHaveLength(1);
+});
+
 test("a_paper_server_offers_plugins_and_datapacks_not_mods", async () => {
   vi.mocked(invoke).mockImplementation(async (cmd) => {
     if (cmd === "mc_server_content") return ["LuckPerms.jar"];
