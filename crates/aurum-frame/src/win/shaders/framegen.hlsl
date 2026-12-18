@@ -81,41 +81,52 @@ void CSFlow(uint3 id : SV_DispatchThreadID)
     if (HasCoarse != 0)
         pred = Coarse[min(id.xy / 2, (DstSize - 1) / 2)] * 2.0;
 
-    // zero motion and the coarse guess are always candidates
+    // zero motion is always a candidate; search around the coarse guess and,
+    // when there is one, around no motion too, in case the coarse level missed
+    // a small object
     float2 best = 0;
     float bestCost = blockCost(centre, 0) + 0.002;
-    [loop] for (int dy = -SearchRadius; dy <= SearchRadius; dy++)
+    uint centres = HasCoarse != 0 ? 2 : 1;
+    [loop] for (uint k = 0; k < centres; k++)
     {
-        [loop] for (int dx = -SearchRadius; dx <= SearchRadius; dx++)
+        float2 base = k == 0 ? pred : float2(0, 0);
+        [loop] for (int dy = -SearchRadius; dy <= SearchRadius; dy++)
         {
-            float2 v = pred + float2(dx, dy);
-            // a small cost for straying from the guess keeps flat areas steady
-            float c = blockCost(centre, v) + 0.0005 * length(float2(dx, dy));
-            if (c < bestCost) { bestCost = c; best = v; }
+            [loop] for (int dx = -SearchRadius; dx <= SearchRadius; dx++)
+            {
+                float2 v = base + float2(dx, dy);
+                // a small cost for straying from the centre keeps flat areas steady
+                float c = blockCost(centre, v) + 0.0005 * length(float2(dx, dy));
+                if (c < bestCost) { bestCost = c; best = v; }
+            }
         }
     }
     FlowOut[id.xy] = best;
 }
 
-// vector median of the 3x3 neighbourhood: removes lone wrong vectors
-Texture2D<float2> FlowIn : register(t0);
+// Each block may take a neighbour's vector when that vector matches this block
+// better. Lone wrong vectors are replaced, but a small object moving on its own
+// keeps its vector (a plain median would erase it). LumaPrev/LumaCurr are this
+// level's luma (t0, t1); the raw vectors are read from t2.
+Texture2D<float2> FlowIn : register(t2);
 
 [numthreads(8, 8, 1)]
 void CSSmooth(uint3 id : SV_DispatchThreadID)
 {
     if (any(id.xy >= DstSize)) return;
-    float2 v[9];
-    int n = 0;
-    [unroll] for (int y = -1; y <= 1; y++)
-        [unroll] for (int x = -1; x <= 1; x++)
-            v[n++] = FlowIn[clamp(int2(id.xy) + int2(x, y), int2(0, 0), int2(DstSize) - 1)];
-    float bestSum = 1e30;
-    float2 best = v[4];
-    [unroll] for (int i = 0; i < 9; i++)
+    float2 centre = (float2(id.xy) + 0.5) * BlockSize;
+    float2 own = FlowIn[id.xy];
+    float2 best = own;
+    float bestCost = blockCost(centre, own);
+    [loop] for (int y = -1; y <= 1; y++)
     {
-        float s = 0;
-        [unroll] for (int j = 0; j < 9; j++) s += length(v[i] - v[j]);
-        if (s < bestSum) { bestSum = s; best = v[i]; }
+        [loop] for (int x = -1; x <= 1; x++)
+        {
+            float2 v = FlowIn[clamp(int2(id.xy) + int2(x, y), int2(0, 0), int2(DstSize) - 1)];
+            // a neighbour must be clearly better, so ties keep the block's own vector
+            float c = blockCost(centre, v) + 0.001;
+            if (c < bestCost) { bestCost = c; best = v; }
+        }
     }
     FlowOut[id.xy] = best;
 }

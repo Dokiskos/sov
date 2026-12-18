@@ -332,8 +332,13 @@ impl Gpu {
                     out.uav.as_ref().unwrap(),
                     (out.w.div_ceil(8), out.h.div_ceil(8)),
                 );
-                self.write_cb(&Params { dst_size: [out.w, out.h], ..Default::default() })?;
-                self.dispatch(&self.smooth, &[Some(out.srv.clone())], f.flow[i].uav.as_ref().unwrap(), (out.w.div_ceil(8), out.h.div_ceil(8)));
+                // same level sizes and block: the smoothing pass re-scores vectors on this level's luma
+                self.dispatch(
+                    &self.smooth,
+                    &[Some(f.prev_luma[i].srv.clone()), Some(lvl.srv.clone()), Some(out.srv.clone())],
+                    f.flow[i].uav.as_ref().unwrap(),
+                    (out.w.div_ceil(8), out.h.div_ceil(8)),
+                );
             }
             f.has_flow = true;
         }

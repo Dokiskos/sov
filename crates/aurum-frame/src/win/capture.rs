@@ -134,6 +134,12 @@ impl WindowCapture {
         &self.device
     }
 
+    /// Draws the mouse pointer into captured frames. Used while upscaling, when
+    /// the system pointer is hidden and the scaled image has to carry it.
+    pub fn set_cursor(&self, on: bool) {
+        let _ = self.session.SetIsCursorCaptureEnabled(on);
+    }
+
     /// Next captured frame, if one is waiting.
     pub fn try_next(&self) -> Option<CapturedFrame> {
         self.frames.try_recv().ok()

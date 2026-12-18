@@ -13,12 +13,17 @@
 //! - [`latency`]: measured capture-to-present delay that the engine adds
 //! - [`upscale`]: FSR 1 and NIS constants
 //! - [`session`]: what to do on Alt+Tab, resize, monitor change and game exit
+//! - [`plan`]: per-frame decisions, output size, client-area crop and the stats the UI shows
+//! - [`engine`]: the handle the app keeps per game; on Windows it runs capture -> GPU -> overlay
+//! - [`reference`]: CPU copy of the motion and middle-frame shaders, for tests
 pub mod auto;
+pub mod engine;
 pub mod fps;
 pub mod guard;
 pub mod latency;
 pub mod nis_coef;
 pub mod pacing;
+pub mod plan;
 pub mod reference;
 pub mod session;
 pub mod settings;
@@ -29,9 +34,11 @@ pub mod upscale;
 pub mod win;
 
 pub use auto::{AutoConfig, AutoController, Decision};
+pub use engine::Engine;
 pub use fps::{FpsMeter, FrameStats};
 pub use guard::{GpuGuard, GuardConfig, GuardState};
 pub use latency::LatencyMeter;
 pub use pacing::{PacedFrame, Pacer, PacingMode};
+pub use plan::{EngineState, EngineStats, Plan, PlanInput, StopReason};
 pub use session::{Action, Event, Session, SessionState};
 pub use settings::{FrameMode, FrameSettings, QualityPreset, Upscaler};
