@@ -15,6 +15,7 @@ import {
   mcTakeCrash,
   onClipError,
   onClipSaved,
+  onSaveProgress,
   friendsSetMuted,
   onFriendsNews,
   openFolder,
@@ -41,6 +42,7 @@ import type { ServerLink } from "./components/minecraft/JoinServer";
 import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
+import { SavesPage, saveError } from "./components/SavesPage";
 import { MinigamesPage } from "./components/MinigamesPage";
 import { MusicPage } from "./components/MusicPage";
 import { FriendsPage, readMuted } from "./components/FriendsPage";
@@ -122,7 +124,7 @@ export default function App() {
   /** Opens `p`, and the half it belongs to (remembered for the library and Minecraft pages). */
   function go(p: Page) {
     setPage(p);
-    const h: Half | null = ["library", "tune", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
+    const h: Half | null = ["library", "tune", "saves", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
     if (!h) return;
     setHalf(h);
     try {
@@ -200,7 +202,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const offs = [onClipSaved(() => notify("Clip saved", "info")), onClipError((e) => notify(e.startsWith(TAKEN) ? t("Another program uses {keys}", { keys: e.slice(TAKEN.length) }) : e))];
+    const offs = [
+      onClipSaved(() => notify("Clip saved", "info")),
+      onClipError((e) => notify(e.startsWith(TAKEN) ? t("Another program uses {keys}", { keys: e.slice(TAKEN.length) }) : e)),
+      // automatic save backups around a launch: a note while one runs, and any failure
+      onSaveProgress((p) => {
+        if (p.step === "start") notify(t("Backing up {name}'s saves…", { name: p.name }), "info");
+        else if (p.step === "error") notify(t("Couldn't back up {name}'s saves: {error}", { name: p.name, error: saveError(p.message ?? "") }));
+      }),
+    ];
     return () => offs.forEach((o) => o.then((f) => f()).catch(() => {}));
   }, [notify]);
 
@@ -419,6 +429,8 @@ export default function App() {
           </>
         ) : page === "tune" ? (
           <TunePage games={filterGames(games, "all", "")} notify={notify} />
+        ) : page === "saves" ? (
+          <SavesPage games={filterGames(games, "all", "")} runningId={runningId} notify={notify} />
         ) : page === "servers" ? (
           <ServersPage notify={notify} />
         ) : page === "music" ? (

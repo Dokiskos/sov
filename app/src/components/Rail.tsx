@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { t } from "../i18n";
 
-export type Page = "library" | "tune" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
+export type Page = "library" | "tune" | "saves" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -109,6 +109,18 @@ const ITEMS: Item[] = [
         <path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" />
         <path d="M12 14.5 15.5 9.5" />
         <circle cx="12" cy="14.5" r="1.2" />
+      </>
+    ),
+  },
+  {
+    page: "saves",
+    label: t("Save backups"),
+    short: t("Saves"),
+    half: "games",
+    icon: (
+      <>
+        <path d="M5 4h11l3 3v13H5z" />
+        <path d="M8 4v5h7V4M8 20v-6h8v6" />
       </>
     ),
   },

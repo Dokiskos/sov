@@ -1,0 +1,14 @@
+/* Save backups page (roadmap 28): reuses the settings cards, rows and buttons. */
+.saves .saves-head { margin-top: 18px; }
+.saves .saves-roots li, .saves .saves-list li { align-items: center; padding: 10px 0; }
+.saves .saves-root { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.saves .saves-root b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.saves .saves-path { font-size: 12px; color: var(--ink-mute); overflow-wrap: anywhere; }
+.saves .saves-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+.saves .saves-actions .btn { padding: 7px 12px; font-size: 12.5px; }
+.saves .saves-star { color: var(--ink-dim); }
+.saves .saves-star.on { color: var(--brand); }
+.saves .saves-bad .saves-path { color: var(--danger, #e5484d); }
+.saves .saves-warn { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--brand) 10%, var(--raised)); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.saves .saves-num { width: 110px; text-align: right; }
+.saves .field-row { flex-wrap: wrap; }

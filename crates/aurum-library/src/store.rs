@@ -157,6 +157,8 @@ pub struct LibraryStore {
     pub profiles: HashMap<GameId, Profile>,
     /// Smoothness engine settings per game ("*" = every game without its own).
     pub frame: HashMap<GameId, aurum_frame::FrameSettings>,
+    /// Save backup settings per game: library ids, or "db:<id>" for a detected game not in the library.
+    pub saves: HashMap<GameId, aurum_saves::SaveSettings>,
     /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
     pub freeze_list: Vec<String>,
     /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "eclipse".
@@ -192,6 +194,7 @@ impl Default for LibraryStore {
             restore_on_exit: true,
             profiles: HashMap::new(),
             frame: HashMap::new(),
+            saves: HashMap::new(),
             freeze_list: vec![],
             theme: "eclipse".into(),
             auto_update: true,

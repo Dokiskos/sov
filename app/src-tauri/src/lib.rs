@@ -8,6 +8,7 @@ mod discord;
 mod frame;
 mod whatplay;
 mod mcsync;
+mod saves;
 mod logfile;
 mod hotkeys;
 mod media;
@@ -280,6 +281,17 @@ pub fn run() {
             commands::hidden_games,
             commands::unhide_game,
             commands::launch_game,
+            saves::saves_list,
+            saves::saves_history,
+            saves::saves_backup,
+            saves::saves_restore,
+            saves::saves_verify,
+            saves::saves_favorite,
+            saves::saves_delete,
+            saves::saves_settings,
+            saves::saves_import,
+            saves::saves_export,
+            saves::saves_open,
             commands::game_status,
             commands::open_folder,
             commands::add_manual_game,

@@ -765,3 +765,51 @@ export const mcSyncApply = (share: string) => invoke<string>("mc_sync_apply", { 
 export const mcSyncCancel = (share: string) => invoke<void>("mc_sync_cancel", { share });
 export const partyMc = (share: string | null, server: string | null) => invoke<PartyState>("party_mc", { share, server });
 export const onSyncProgress = (f: (p: SyncProgress) => void) => listen<SyncProgress>("mc-sync-progress", (e) => f(e.payload));
+
+// Save backups (roadmap 28)
+export interface SaveSettings { auto: boolean; folders: string[]; max_count: number; max_mb: number }
+export interface SaveRoot { label: string; path: string }
+export interface SaveGame {
+  id: string;
+  name: string;
+  /** false: found on this PC, not in the library */
+  in_library: boolean;
+  /** on the built-in list of save places */
+  known: boolean;
+  roots: SaveRoot[];
+  settings: SaveSettings;
+  configured: boolean;
+  /** Steam Cloud may put its own copy back over a restore */
+  steam_cloud: boolean;
+  count: number;
+  /** history size on disk */
+  bytes: number;
+  last: number | null;
+  running: boolean;
+}
+export type SaveReason = "manual" | "before_launch" | "after_exit" | "before_restore" | "imported";
+export interface SaveBackup {
+  file: string;
+  created: number;
+  /** null: the backup can't be read */
+  reason: SaveReason | null;
+  size: number;
+  bytes: number;
+  files: number;
+  labels: string[];
+  favorite: boolean;
+  readable: boolean;
+}
+export interface SaveProgress { id: string; name: string; reason: SaveReason; step: "start" | "done" | "error"; message?: string | null }
+export const savesList = () => invoke<SaveGame[]>("saves_list");
+export const savesHistory = (id: string) => invoke<SaveBackup[]>("saves_history", { id });
+export const savesBackup = (id: string) => invoke<{ made: boolean; entry: SaveBackup; pruned: string[] }>("saves_backup", { id });
+export const savesRestore = (id: string, file: string) => invoke<{ safety: string | null }>("saves_restore", { id, file });
+export const savesVerify = (id: string, file: string) => invoke<void>("saves_verify", { id, file });
+export const savesFavorite = (id: string, file: string, on: boolean) => invoke<void>("saves_favorite", { id, file, on });
+export const savesDelete = (id: string, file: string) => invoke<void>("saves_delete", { id, file });
+export const savesSettings = (id: string, settings: SaveSettings) => invoke<SaveGame>("saves_settings", { id, settings });
+export const savesImport = (id: string, path: string) => invoke<SaveBackup>("saves_import", { id, path });
+export const savesExport = (id: string, file: string, folder: string) => invoke<string>("saves_export", { id, file, folder });
+export const savesOpen = (id: string, which?: string) => invoke<void>("saves_open", { id, which });
+export const onSaveProgress = (f: (p: SaveProgress) => void) => listen<SaveProgress>("saves-progress", (e) => f(e.payload));

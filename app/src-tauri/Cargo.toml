@@ -27,6 +27,7 @@ aurum-minecraft = { path = "../../crates/aurum-minecraft" }
 aurum-frame = { path = "../../crates/aurum-frame" }
 aurum-party = { path = "../../crates/aurum-party" }
 aurum-mcsync = { path = "../../crates/aurum-mcsync" }
+aurum-saves = { path = "../../crates/aurum-saves" }
 serde_json = "1"
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 log = "0.4"

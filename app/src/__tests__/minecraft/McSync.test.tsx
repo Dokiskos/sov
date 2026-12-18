@@ -14,10 +14,10 @@ const SHARE = "5".repeat(16);
 const mocked = vi.mocked(invoke);
 type Handler = (args: Record<string, unknown> | undefined) => unknown;
 function backend(h: Record<string, Handler>) {
-  mocked.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
+  mocked.mockImplementation(async (cmd, args) => {
     const f = h[cmd];
     if (!f) throw new Error(`unexpected ${cmd}`);
-    return f(args);
+    return f(args as Record<string, unknown> | undefined);
   });
 }
 

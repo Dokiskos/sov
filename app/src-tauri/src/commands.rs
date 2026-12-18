@@ -635,10 +635,19 @@ pub fn show_main(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn launch_game(id: String, app: AppHandle, state: State<SharedState>) -> Result<(), String> {
-    let game = find_game(&lock(&state)?.games, &id).cloned().ok_or("game not found")?;
-    launch_and_watch(app, game, id.clone(), false, Box::new(|_| {}))?;
-    lock(&state)?.last_played = Some(id);
+pub async fn launch_game(id: String, app: AppHandle) -> Result<(), String> {
+    let game = find_game(&lock(&app.state::<SharedState>())?.games, &id).cloned().ok_or("game not found")?;
+    // Saves are backed up before the game can touch them (skipped when nothing changed).
+    let (a, gid) = (app.clone(), id.clone());
+    tauri::async_runtime::spawn_blocking(move || crate::saves::before_launch(&a, &gid)).await.map_err(|e| e.to_string())?;
+    let (a, gid) = (app.clone(), id.clone());
+    let after = Box::new(move |end: WatchEnd| {
+        if end == WatchEnd::Exited {
+            crate::saves::after_exit(&a, &gid);
+        }
+    });
+    launch_and_watch(app.clone(), game, id.clone(), false, after)?;
+    lock(&app.state::<SharedState>())?.last_played = Some(id);
     Ok(())
 }
 

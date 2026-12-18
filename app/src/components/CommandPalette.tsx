@@ -26,6 +26,7 @@ const PAGES: [Page, string][] = [
   ["friends", "Social"],
   ["music", "Music"],
   ["tune", "FPS Profiles"],
+  ["saves", "Save backups"],
   ["minigames", "Minigames"],
   ["settings", "Settings"],
 ];

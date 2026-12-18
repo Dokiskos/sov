@@ -318,6 +318,7 @@ dependencies = [
  "aurum-mcsync",
  "aurum-minecraft",
  "aurum-party",
+ "aurum-saves",
  "base64 0.22.1",
  "discord-rich-presence",
  "dunce",
@@ -358,6 +359,7 @@ name = "aurum-library"
 version = "0.1.0"
 dependencies = [
  "aurum-frame",
+ "aurum-saves",
  "image",
  "keyvalues-parser",
  "log",
@@ -410,6 +412,17 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "aurum-saves"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "zip",
 ]
 
 [[package]]

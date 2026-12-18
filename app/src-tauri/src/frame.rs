@@ -202,15 +202,13 @@ pub fn frame_set(id: String, settings: FrameSettings, state: State<SharedState>,
     next.frame.insert(gid.clone(), settings);
     next.save(&store_path(&s.data_dir)).map_err(|e| e.to_string())?;
     s.store = next;
-    if let Ok(cur) = frame.0.lock() {
-        if let Some(r) = cur.as_ref() {
-            if let Some(e) = r.engine.as_ref() {
-                let effective = settings_for(&s.store, &r.game);
-                if gid == r.game || gid.0 == ALL_GAMES {
-                    e.set_settings(effective);
-                }
-            }
-        }
+    // the running game takes the new settings at once
+    if let Ok(cur) = frame.0.lock()
+        && let Some(r) = cur.as_ref()
+        && let Some(e) = r.engine.as_ref()
+        && (gid == r.game || gid.0 == ALL_GAMES)
+    {
+        e.set_settings(settings_for(&s.store, &r.game));
     }
     Ok(view(&s.store))
 }
