@@ -5,6 +5,7 @@ mod clips;
 mod voice;
 mod commands;
 mod discord;
+mod frame;
 mod logfile;
 mod hotkeys;
 mod media;
@@ -81,6 +82,7 @@ pub fn run() {
             app.manage(updater::Updater::default());
             app.manage(chess::Engine::default());
             app.manage(clips::Clips::default());
+            app.manage(frame::FrameState::default());
             app.manage(mcserver::McServer::default());
             app.manage(terraria::TrServer::default());
             app.manage(discord::start(store.discord_rpc));
@@ -256,6 +258,10 @@ pub fn run() {
             commands::tune_get,
             commands::tune_set_profile,
             commands::tune_set_freeze_list,
+            frame::frame_get,
+            frame::frame_set,
+            frame::frame_live,
+            frame::frame_toggle,
             commands::ping_test,
             commands::hidden_games,
             commands::unhide_game,

@@ -198,6 +198,23 @@ test("a shortcut's button records a new key and saves it; a bare letter is refus
   await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, hotkeys: { ...DEFAULT_HOTKEYS, social: "F2" } }));
 });
 
+test("the smoothness engine key can be changed, cleared with Delete, and kept as it is by the F keys preset", async () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const b = await screen.findByRole("button", { name: "Smoothness engine on/off: Ctrl+Alt+F" });
+  fireEvent.click(b);
+  fireEvent.keyDown(b, { key: "Delete", code: "Delete" });
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, hotkeys: { ...DEFAULT_HOTKEYS, frame: "" } }));
+  fireEvent.click(screen.getByRole("button", { name: "F keys" }));
+  await waitFor(() =>
+    expect(setSettings).toHaveBeenLastCalledWith({
+      ...stored,
+      hotkeys: { social: "F2", show: "F3", toggle: "F4", previous: "F5", next: "F6", panel: undefined, frame: "" },
+    }),
+  );
+});
+
 test("the F keys preset is disabled, with the reason, when clip keys leave too few", async () => {
   const many = { ...stored, clips: { ...stored.clips, keys: ["F2", "F3", "F4", "F5", "F6", "F7"].map((hotkey) => ({ hotkey, seconds: 30 })) } };
   vi.mocked(getSettings).mockResolvedValue(many);

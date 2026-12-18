@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { pingStats, TunePage } from "../components/TunePage";
 import { pingTest, tuneGet, tuneSetFreezeList, tuneSetProfile, type Game, type TuneProfile } from "../api";
 
-vi.mock("../api", () => ({ tuneGet: vi.fn(), tuneSetProfile: vi.fn(), tuneSetFreezeList: vi.fn(), pingTest: vi.fn() }));
+vi.mock("../api", () => ({
+  tuneGet: vi.fn(), tuneSetProfile: vi.fn(), tuneSetFreezeList: vi.fn(), pingTest: vi.fn(),
+  frameGet: vi.fn(async () => ({ settings: {} })), frameSet: vi.fn(), frameLive: vi.fn(async () => null), frameToggle: vi.fn(),
+  getSettings: vi.fn(async () => null),
+}));
 
 const games = [{ id: "steam:1", name: "Apex" }, { id: "steam:2", name: "Brawl" }] as Game[];
 const off: TuneProfile = {

@@ -126,12 +126,14 @@ pub struct HotKeys {
     pub next: String,
     /// Opens the overlay on its resume tab; empty means unbound.
     pub panel: String,
+    /// Smoothness engine on/off while a game runs; empty means unbound.
+    pub frame: String,
 }
 
 impl Default for HotKeys {
     fn default() -> Self {
         let k = |s: &str| s.to_string();
-        HotKeys { social: k("Ctrl+Alt+S"), show: k("Ctrl+Alt+M"), toggle: k("Ctrl+Alt+Space"), previous: k("Ctrl+Alt+Left"), next: k("Ctrl+Alt+Right"), panel: String::new() }
+        HotKeys { social: k("Ctrl+Alt+S"), show: k("Ctrl+Alt+M"), toggle: k("Ctrl+Alt+Space"), previous: k("Ctrl+Alt+Left"), next: k("Ctrl+Alt+Right"), panel: String::new(), frame: k("Ctrl+Alt+F") }
     }
 }
 
@@ -153,6 +155,8 @@ pub struct LibraryStore {
     /// Bring the window back when the game exits.
     pub restore_on_exit: bool,
     pub profiles: HashMap<GameId, Profile>,
+    /// Smoothness engine settings per game ("*" = every game without its own).
+    pub frame: HashMap<GameId, aurum_frame::FrameSettings>,
     /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
     pub freeze_list: Vec<String>,
     /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "eclipse".
@@ -187,6 +191,7 @@ impl Default for LibraryStore {
             hide_on_launch: true,
             restore_on_exit: true,
             profiles: HashMap::new(),
+            frame: HashMap::new(),
             freeze_list: vec![],
             theme: "eclipse".into(),
             auto_update: true,
@@ -577,5 +582,20 @@ mod tests {
         let back = LibraryStore::load(&path);
         assert_eq!(back.profiles, s.profiles);
         assert_eq!(back.freeze_list, ["Discord.exe"]);
+    }
+
+    #[test]
+    fn frame_settings_are_kept_per_game_and_old_files_have_none() {
+        use aurum_frame::{FrameMode, FrameSettings, Upscaler};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.json");
+        std::fs::write(&path, r#"{"manual":[]}"#).unwrap();
+        let mut s = LibraryStore::load(&path);
+        assert!(s.frame.is_empty());
+        assert_eq!(s.hotkeys.frame, "Ctrl+Alt+F");
+        let fs = FrameSettings { mode: FrameMode::AlwaysOn, upscaler: Upscaler::Nis, sharpness: 0.6, ..Default::default() };
+        s.frame.insert(GameId("steam:1".into()), fs);
+        s.save(&path).unwrap();
+        assert_eq!(LibraryStore::load(&path).frame.get(&GameId("steam:1".into())), Some(&fs));
     }
 }

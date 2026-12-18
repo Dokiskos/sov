@@ -44,6 +44,8 @@ export interface HotKeys {
   toggle: string;
   previous: string;
   next: string;
+  /** turns the smoothness engine on or off for the running game; "" means unbound */
+  frame?: string;
 }
 
 export interface ClipKey {
@@ -216,6 +218,58 @@ export interface TuneView { profiles: Record<string, TuneProfile>; freeze_list: 
 export const tuneGet = () => invoke<TuneView>("tune_get");
 export const tuneSetProfile = (id: string, profile: TuneProfile) => invoke<TuneView>("tune_set_profile", { id, profile });
 export const tuneSetFreezeList = (list: string[]) => invoke<TuneView>("tune_set_freeze_list", { list });
+
+/** Smoothness engine settings for one game (or "*" for every game without its own). */
+export interface FrameSettings {
+  /** auto: on while the real FPS is below the refresh rate */
+  mode: "auto" | "always_on" | "always_off";
+  frame_gen: boolean;
+  upscaler: "off" | "fsr" | "nis";
+  preset: "quality" | "balanced" | "performance";
+  /** 0 to 1 */
+  sharpness: number;
+  low_latency: boolean;
+}
+export type FrameStopReason =
+  | "unsupported"
+  | "capture_failed"
+  | "black_frames"
+  | "device_lost"
+  | "gpu_over_budget"
+  | "game_fps_dropped"
+  | "window_gone";
+export interface EngineStats {
+  state: "idle" | "starting" | "running" | "paused" | "failed";
+  reason: FrameStopReason | null;
+  refreshHz: number | null;
+  /** frames the game itself drew */
+  realFps: number | null;
+  realLow1: number | null;
+  /** frames that reached the screen, generated ones included */
+  presentedFps: number | null;
+  generating: boolean;
+  output: boolean;
+  enabled: boolean;
+  guard: "ok" | "cooling" | "gave_up";
+  gpuMs: number | null;
+  /** measured from the display's own frame statistics; null until measured */
+  latency: { avgMs: number; p95Ms: number; samples: number } | null;
+  /** the delay ×2 adds by design: an estimate, not a measurement */
+  modelledDelayMs: number | null;
+  srcSize: [number, number] | null;
+  outSize: [number, number] | null;
+}
+export interface FrameLive {
+  gameId: string;
+  /** false while the game's window is still being looked for */
+  started: boolean;
+  stats: EngineStats | null;
+}
+export interface FrameView { settings: Record<string, FrameSettings> }
+export const frameGet = () => invoke<FrameView>("frame_get");
+export const frameSet = (id: string, settings: FrameSettings) => invoke<FrameView>("frame_set", { id, settings });
+export const frameLive = () => invoke<FrameLive | null>("frame_live");
+export const frameToggle = () => invoke<boolean | null>("frame_toggle");
 export const discordStatus = (text: string | null) => invoke<void>("discord_status", { text });
 export const openDoc = (doc: "terms" | "privacy" | "minecraft-eula") => invoke<void>("open_doc", { doc });
 export interface HiddenGame { id: string; name: string }

@@ -210,9 +210,10 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   function bindHotkey(name: keyof HotKeys, e: KeyboardEvent) {
     e.preventDefault();
     if (e.key === "Escape") return setHkBinding(null);
-    if (name === "panel" && e.key === "Delete") {
+    // the two keys that may stay unbound
+    if ((name === "panel" || name === "frame") && e.key === "Delete") {
       setHkBinding(null);
-      return setHotkeys({ ...hotkeys, panel: "" });
+      return setHotkeys({ ...hotkeys, [name]: "" });
     }
     const k = accelerator(e);
     if (!k) return;
@@ -591,6 +592,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             ["toggle", t("Play / pause")],
             ["previous", t("Previous track")],
             ["next", t("Next track")],
+            ["frame", t("Smoothness engine on/off")],
           ] as [keyof HotKeys, string][]
         ).map(([name, label]) => (
           <div className="toggle" key={name}>
@@ -613,7 +615,7 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             className="btn"
             disabled={!saved || !fPreset}
             title={saved && !fPreset ? t("Too many F keys are used by clip keys") : undefined}
-            onClick={() => fPreset && setHotkeys({ ...fPreset, panel: hotkeys.panel })}
+            onClick={() => fPreset && setHotkeys({ ...fPreset, panel: hotkeys.panel, frame: hotkeys.frame })}
           >
             {t("F keys")}
           </button>

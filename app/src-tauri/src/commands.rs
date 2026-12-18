@@ -270,7 +270,7 @@ pub fn store_path(dir: &Path) -> PathBuf {
     dir.join("library.json")
 }
 
-fn lock(state: &SharedState) -> Result<std::sync::MutexGuard<'_, AppState>, String> {
+pub fn lock(state: &SharedState) -> Result<std::sync::MutexGuard<'_, AppState>, String> {
     state.lock().map_err(|e| e.to_string())
 }
 
@@ -704,6 +704,7 @@ pub fn launch_and_watch(
                 log::warn!("{e}");
             }
             remember_exe(&app, &game.id, &p.exe);
+            crate::frame::game_found(&app, &game.id, p.pid);
         };
         let end = watch_game(&game, &SysProcesses, &std::time::Instant::now, &std::thread::sleep, &cancel, &mut on_found);
         // Re-checked: a second launch may have cancelled this watch right as it finished.
@@ -712,6 +713,7 @@ pub fn launch_and_watch(
             return;
         }
         crate::clips::game_ended(&app);
+        crate::frame::game_ended(&app);
         Engine::new(&WindowsOps, &journal).revert_all();
         // Cleared before the window comes back, so the new page reads "not running".
         if let Ok(mut s) = app.state::<SharedState>().lock() {

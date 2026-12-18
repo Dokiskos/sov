@@ -8,7 +8,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use crate::commands::SharedState;
 
 /// (accelerator, action, name in messages); "social" opens the overlay, the rest drive the music panel.
-fn actions(k: &HotKeys) -> [(&str, &'static str, &'static str); 6] {
+fn actions(k: &HotKeys) -> [(&str, &'static str, &'static str); 7] {
     [
         (&k.social, "social", "the Social overlay"),
         (&k.show, "show", "show music panel"),
@@ -16,12 +16,13 @@ fn actions(k: &HotKeys) -> [(&str, &'static str, &'static str); 6] {
         (&k.previous, "previous", "previous track"),
         (&k.next, "next", "next track"),
         (&k.panel, "panel", "the overlay resume tab"),
+        (&k.frame, "frame", "the smoothness engine"),
     ]
 }
 
-/// Only the panel key may be left unbound.
+/// Only the panel and smoothness-engine keys may be left unbound.
 fn unbound(key: &str, action: &str) -> bool {
-    action == "panel" && key.is_empty()
+    matches!(action, "panel" | "frame") && key.is_empty()
 }
 
 fn register(app: &AppHandle, key: &str, action: &'static str) -> Result<Shortcut, String> {
@@ -29,6 +30,7 @@ fn register(app: &AppHandle, key: &str, action: &'static str) -> Result<Shortcut
         "social" => crate::overlay::register_key(app, key, "social"),
         "show" => crate::overlay::register_key(app, key, "music"),
         "panel" => crate::overlay::register_key(app, key, "resume"),
+        "frame" => crate::frame::register_key(app, key),
         _ => crate::media::register_key(app, key, action),
     }
 }
@@ -144,7 +146,7 @@ mod tests {
 
     #[test]
     fn the_f_key_preset_is_valid_and_leaves_the_default_clip_key_alone() {
-        let preset = HotKeys { social: "F2".into(), show: "F3".into(), toggle: "F4".into(), previous: "F5".into(), next: "F6".into(), panel: String::new() };
+        let preset = HotKeys { social: "F2".into(), show: "F3".into(), toggle: "F4".into(), previous: "F5".into(), next: "F6".into(), panel: String::new(), frame: String::new() };
         assert!(check(&preset, &ClipSettings::default()).is_ok());
     }
 
@@ -154,5 +156,12 @@ mod tests {
         assert!(check(&HotKeys { panel: "F7".into(), ..Default::default() }, &ClipSettings::default()).is_ok());
         assert!(check(&HotKeys { panel: "Ctrl+Alt+S".into(), ..Default::default() }, &ClipSettings::default()).unwrap_err().contains("already used"));
         assert!(check(&keys(""), &ClipSettings::default()).is_err());
+    }
+
+    #[test]
+    fn the_smoothness_key_may_be_empty_but_not_taken() {
+        assert!(check(&HotKeys { frame: String::new(), ..Default::default() }, &ClipSettings::default()).is_ok());
+        assert!(check(&HotKeys { frame: "Ctrl+Alt+M".into(), ..Default::default() }, &ClipSettings::default()).unwrap_err().contains("already used"));
+        assert!(check(&HotKeys { frame: "F8".into(), ..Default::default() }, &clips("F8", true)).is_err());
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getSettings, type HotKeys } from "./api";
 
 /** What the backend uses until the user picks others. */
-export const DEFAULT_HOTKEYS: HotKeys = { social: "Ctrl+Alt+S", show: "Ctrl+Alt+M", toggle: "Ctrl+Alt+Space", previous: "Ctrl+Alt+Left", next: "Ctrl+Alt+Right" };
+export const DEFAULT_HOTKEYS: HotKeys = { social: "Ctrl+Alt+S", show: "Ctrl+Alt+M", toggle: "Ctrl+Alt+Space", previous: "Ctrl+Alt+Left", next: "Ctrl+Alt+Right", frame: "Ctrl+Alt+F" };
 
 const F_KEYS = ["F2", "F3", "F4", "F5", "F6", "F7", "F9", "F10", "F11", "F12"];
 

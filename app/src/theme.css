@@ -818,6 +818,16 @@ html.pad :focus { outline: 2px solid var(--brand); outline-offset: 3px; }
 .set-card:nth-of-type(3) { animation-delay: 80ms; }
 .set-card:nth-of-type(n + 4) { animation-delay: 120ms; }
 .ping-result { margin-top: 10px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* smoothness engine: what it is doing for the running game, real and on-screen FPS side by side */
+.frame-live { margin-top: 16px; padding: 14px 16px; border-radius: 8px; background: var(--base); border: 1px solid var(--line); }
+.frame-live-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; color: var(--ink-soft); }
+.frame-live-head strong { color: var(--ink); font-size: 13.5px; }
+.frame-live-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 4px; }
+.frame-live-nums div { display: flex; flex-direction: column; gap: 2px; }
+.frame-live-nums b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.frame-live-nums span { font-size: 12px; color: var(--ink-soft); }
+.frame-live-nums small { font-size: 11.5px; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.frame-live .field-row { align-items: center; }
 /* Pine's button green is too dark for the wordmark on black: a lighter sweep there */
 
 /* Tour and what's new: a ring around one part of the app, the rest dimmed, a bubble beside it. */

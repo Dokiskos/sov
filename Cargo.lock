@@ -313,6 +313,7 @@ name = "aurum-app"
 version = "2.2.3"
 dependencies = [
  "argon2",
+ "aurum-frame",
  "aurum-library",
  "aurum-minecraft",
  "base64 0.22.1",
@@ -353,6 +354,7 @@ dependencies = [
 name = "aurum-library"
 version = "0.1.0"
 dependencies = [
+ "aurum-frame",
  "image",
  "keyvalues-parser",
  "log",
