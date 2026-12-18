@@ -340,6 +340,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurum-frame"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "aurum-library"
 version = "0.1.0"
 dependencies = [
