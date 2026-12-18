@@ -74,11 +74,11 @@ fn account(app: &AppHandle) -> Option<Account> {
     std::fs::read(file(app).ok()?).ok().and_then(|b| serde_json::from_slice(&b).ok())
 }
 
-fn http(timeout: u64) -> Result<reqwest::blocking::Client, String> {
+pub(crate) fn http(timeout: u64) -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder().user_agent("SOV").connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(timeout)).build().map_err(|e| e.to_string())
 }
 
-fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
+pub(crate) fn call(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
     let a = account(app).ok_or("Pick a name on the Friends page first")?;
     let mut rq = http(20)?.request(method, format!("{}{path}", server())).bearer_auth(format!("{}.{}", a.id, a.token));
     if let Some(b) = body {
@@ -103,7 +103,7 @@ fn unreachable(e: reqwest::Error) -> String {
     if e.is_timeout() { "SOV's server took too long to answer. Try again in a moment.".into() } else { "SOV's server can't be reached. Check your internet connection and try again.".into() }
 }
 
-async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+pub(crate) async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
 }
 
@@ -328,7 +328,7 @@ pub async fn friends_request(who: String, app: AppHandle) -> Result<(), String> 
     off(move || call(&app, reqwest::Method::POST, "/friends/request", Some(json!({ "who": who }))).map(|_| ())).await
 }
 
-fn valid_id(id: &str, len: usize) -> bool {
+pub(crate) fn valid_id(id: &str, len: usize) -> bool {
     id.len() == len && id.chars().all(|c| c.is_ascii_hexdigit())
 }
 

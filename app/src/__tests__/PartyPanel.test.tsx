@@ -153,3 +153,25 @@ test("when the server can't be reached the last party stays, with a notice", asy
   });
   await waitFor(() => expect(screen.queryByText(/Reconnecting/)).toBeNull());
 });
+
+test("an open vote shows by itself; otherwise What should we play? opens on a press", async () => {
+  let st: PartyState = { party: party(), invites: [] };
+  serve(() => st);
+  render(<PartyPanel me={me} friends={friends} games={[]} notify={vi.fn()} />);
+  const btn = await screen.findByRole("button", { name: /What should we play\?/ });
+  expect(btn).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(btn);
+  expect(screen.getByRole("region", { name: "What should we play?" })).toBeInTheDocument();
+  fireEvent.click(btn);
+  expect(screen.queryByRole("region", { name: "What should we play?" })).toBeNull();
+
+  st = {
+    party: party({
+      poll: { id: "p".repeat(16), kind: "vote", status: "open", winner: null, land: null, tie: false, ends: 0, left: 30, lobby: null, voted: 0, options: [{ key: "valheim", name: "Valheim", votes: 0, mine: false }, { key: "hades", name: "Hades", votes: 0, mine: false }] },
+    }),
+    invites: [],
+  };
+  await act(async () => void (await new Promise((r) => setTimeout(r, 3200))));
+  expect(await screen.findByRole("region", { name: "Party vote" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /What should we play\?/ })).toBeDisabled();
+}, 10000);

@@ -1,0 +1,9 @@
+[package]
+name = "aurum-party"
+version = "0.1.0"
+edition = "2021"
+description = "SOV Party helpers with no platform code: matching the same game across stores and knowing whether it's multiplayer"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -6,6 +6,7 @@ mod voice;
 mod commands;
 mod discord;
 mod frame;
+mod whatplay;
 mod logfile;
 mod hotkeys;
 mod media;
@@ -207,6 +208,9 @@ pub fn run() {
             friends::call_start,
             friends::call_api,
             friends::party,
+            whatplay::games_share,
+            whatplay::party_games,
+            whatplay::party_poll,
             friends::call_focus,
             friends::call_close,
             friends::friends_set_muted,

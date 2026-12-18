@@ -536,10 +536,32 @@ export interface PartyMember {
   /** null: not in the party's voice call */
   voice: { muted: boolean; deafened: boolean; speaking: boolean } | null;
 }
-export interface Party { id: string; code: string; privacy: PartyPrivacy; leader: string; you: string; you_leader: boolean; max: number; members: PartyMember[]; call: { id: string; members: number } | null; lobby: string | null }
+export interface Party { id: string; code: string; privacy: PartyPrivacy; leader: string; you: string; you_leader: boolean; max: number; members: PartyMember[]; call: { id: string; members: number } | null; lobby: string | null; poll?: PartyPoll | null }
+/** A vote (most votes win, a tie is settled at random) or a wheel (its result is fixed when it starts). */
+export interface PartyPoll {
+  id: string;
+  kind: "vote" | "wheel";
+  status: "open" | "done" | "cancelled";
+  winner: string | null;
+  /** a wheel's result, so every screen's wheel stops on the same game */
+  land: string | null;
+  tie: boolean;
+  ends: number;
+  /** seconds left when the server answered */
+  left: number;
+  lobby: string | null;
+  voted: number;
+  options: { key: string; name: string; votes: number; mine: boolean }[];
+}
+export interface PartyGame { key: string; name: string; count: number; who: string[]; everyone: boolean; mp: boolean | null }
+export interface PartyGames { members: number; sharing: string[]; not_sharing: string[]; games: PartyGame[]; you_share: boolean }
 export interface PartyInvite { party: string; from: { id: string; name: string }; members: number; created: number }
 export interface PartyState { party: Party | null; invites: PartyInvite[] }
 export type PartyAction = "" | "create" | "join" | "accept" | "decline" | "invite" | "kick" | "leader" | "settings" | "leave" | "disband";
+export const gamesShare = (share: boolean) => invoke<{ sharing: boolean; count: number }>("games_share", { share });
+export const partyGames = () => invoke<PartyGames>("party_games");
+export const partyPoll = (action: "start" | "vote" | "cancel", args: { kind?: "vote" | "wheel"; options?: string[]; seconds?: number; option?: string } = {}) =>
+  invoke<PartyState>("party_poll", { action, kind: args.kind, options: args.options, seconds: args.seconds, option: args.option });
 export const partyAct = (action: PartyAction, args: { code?: string; id?: string; privacy?: PartyPrivacy; newCode?: boolean } = {}) =>
   invoke<PartyState>("party", { action, code: args.code, id: args.id, privacy: args.privacy, newCode: args.newCode });
 export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });

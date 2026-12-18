@@ -25,6 +25,7 @@ serde = { version = "1", features = ["derive"] }
 aurum-library = { path = "../../crates/aurum-library" }
 aurum-minecraft = { path = "../../crates/aurum-minecraft" }
 aurum-frame = { path = "../../crates/aurum-frame" }
+aurum-party = { path = "../../crates/aurum-party" }
 serde_json = "1"
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 log = "0.4"

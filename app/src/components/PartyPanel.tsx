@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { callStart, confirmDialog, lobbyNew, partyAct, type Friend, type FriendMe, type Game, type Group, type Party, type PartyAction, type PartyPrivacy, type PartyState } from "../api";
 import { t } from "../i18n";
 import { Avatar, LobbyCard } from "./FriendsPage";
+import { WhatToPlay } from "./WhatToPlay";
 import type { Notify } from "./Toast";
 import "./party.css";
 
@@ -53,6 +54,8 @@ export function PartyPanel({
   const [find, setFind] = useState("");
   const [picking, setPicking] = useState(false);
   const [gameQ, setGameQ] = useState("");
+  const [choosing, setChoosing] = useState(false);
+  const [hidPoll, setHidPoll] = useState<string | null>(null);
   const epoch = useRef(0); // every action bumps it, so an older poll can't undo what the action showed
   const alive = useRef(true);
   const invitesCb = useRef(onInvites);
@@ -83,6 +86,18 @@ export function PartyPanel({
       alive.current = false;
       clearInterval(timer);
     };
+  }, [show]);
+
+  // a poll answer from "What should we play?" counts as an action: it wins over an older read
+  const fromPoll = useCallback((x: PartyState) => {
+    ++epoch.current;
+    show(x);
+  }, [show]);
+  const reread = useCallback(() => {
+    const mark = ++epoch.current;
+    partyAct("")
+      .then((x) => alive.current && epoch.current === mark && show(x))
+      .catch(() => alive.current && epoch.current === mark && setLost(true));
   }, [show]);
 
   async function act(key: string, action: PartyAction, args: Parameters<typeof partyAct>[1] = {}, done?: string) {
@@ -291,6 +306,19 @@ export function PartyPanel({
           ) : (
             <small className="party-hint">{p.you_leader ? t("Pick the game and everyone gets a lobby with a ready button.") : t("The leader picks the game; a lobby with a ready button shows here.")}</small>
           )}
+          {(() => {
+            const poll = p.poll;
+            // an open vote always shows; a result shows until it's closed here
+            const open = choosing || (!!poll && (poll.status === "open" || (poll.status === "done" && hidPoll !== poll.id)));
+            return (
+              <div className="party-wtp">
+                <button className="btn" aria-expanded={open} disabled={poll?.status === "open"} onClick={() => (open ? (setChoosing(false), setHidPoll(poll?.id ?? null)) : setChoosing(true))}>
+                  🎲 {t("What should we play?")}
+                </button>
+                {open && <WhatToPlay party={p} notify={notify} onState={fromPoll} refresh={reread} />}
+              </div>
+            );
+          })()}
           {canInvite && (
             <details className="party-invite-box">
               <summary>{t("Invite friends")}</summary>

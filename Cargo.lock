@@ -316,6 +316,7 @@ dependencies = [
  "aurum-frame",
  "aurum-library",
  "aurum-minecraft",
+ "aurum-party",
  "base64 0.22.1",
  "discord-rich-presence",
  "dunce",
@@ -390,6 +391,14 @@ dependencies = [
  "thiserror 1.0.69",
  "time",
  "zip",
+]
+
+[[package]]
+name = "aurum-party"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

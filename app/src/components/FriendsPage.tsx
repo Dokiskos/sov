@@ -72,6 +72,7 @@ import type { Notify } from "./Toast";
 import "./chat-tools.css";
 import "./profile-lobby.css";
 import { PartyPanel } from "./PartyPanel";
+import { titleKey } from "../titleKey";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 const daysLeft = (exp: number) => Math.max(0, Math.ceil((exp - Date.now() / 1000) / 86400));
@@ -1582,7 +1583,13 @@ export function LobbyCard({ id, games, notify }: { id: string; games: Game[]; no
   const polling = useRef(true); // stops only on a terminal state (gone, started, closed), never on a transient error
   const mine = useRef(games);
   mine.current = games;
-  const find = (game: string) => mine.current.find((g) => g.name.toLowerCase() === game.toLowerCase());
+  // the name as written, else the same game under its other store's name ("Valheim™" here, "Valheim" there)
+  const find = (game: string) => {
+    const exact = mine.current.find((g) => g.name.toLowerCase() === game.toLowerCase());
+    if (exact) return exact;
+    const key = titleKey(game);
+    return key ? mine.current.find((g) => titleKey(g.name) === key) : undefined;
+  };
   const play = (x: Lobby) => {
     const g = find(x.game);
     if (!g) return notify(t("You don't have {game} in your library", { game: x.game }));

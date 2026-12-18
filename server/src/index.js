@@ -26,6 +26,11 @@ const PARTY_MAX = 8;
 const PARTY_PRIVACY = ["open", "friends", "invite"]; // anyone with the code, friends of someone in it, invited only
 const PARTY_INVITE_TTL = DAY; // an invite nobody answered goes after a day
 const PARTY_KICK_HOLD = 600; // someone the leader removed can't come back with the code for 10 minutes
+const SHARE_MAX = 2000; // games one person can share
+const GAME_KEY = /^[a-z0-9]+( [a-z0-9]+)*$/; // what the app makes of a name so Steam's and Epic's copies match
+const POLL_OPTIONS = [2, 12];
+const POLL_SECONDS = [10, 120];
+const WHEEL_SPIN = 6; // seconds everyone watches the wheel before it stops
 const CALL_MAX = 5; // everyone connects to everyone: more costs each PC too much upload
 const CALL_STALE = 20; // seconds without a poll before a caller counts as gone
 const RING = 45; // seconds a new call rings
@@ -140,6 +145,8 @@ async function partyDelete(env, id) {
     q("DELETE FROM group_members WHERE grp = ?", id),
     q("DELETE FROM party_invites WHERE party = ?", id),
     q("DELETE FROM party_kicks WHERE party = ?", id),
+    q("DELETE FROM party_votes WHERE poll IN (SELECT id FROM party_polls WHERE party = ?)", id),
+    q("DELETE FROM party_polls WHERE party = ?", id),
     q("DELETE FROM parties WHERE id = ?", id),
     q("DELETE FROM groups WHERE id = ?", id),
   ]);
@@ -188,7 +195,9 @@ async function partyView(env, u, p) {
   const voice = call
     ? (await env.DB.prepare("SELECT user, muted, deafened, speaking FROM call_members WHERE call = ? AND seen > ?").bind(call.id, t - CALL_STALE).all()).results
     : [];
-  const lobby = await env.DB.prepare("SELECT id FROM lobbies WHERE scope = 'g' AND chat = ? AND created > ? ORDER BY created DESC LIMIT 1").bind(p.id, t - 6 * 3600).first();
+  // the poll first: settling it may open the party's lobby
+  const poll = await partyPoll(env, p, u.id);
+  const lobby = await env.DB.prepare("SELECT id FROM lobbies WHERE scope = 'g' AND chat = ? AND created > ? ORDER BY created DESC, rowid DESC LIMIT 1").bind(p.id, t - 6 * 3600).first();
   return {
     id: p.id,
     code: p.code,
@@ -214,6 +223,7 @@ async function partyView(env, u, p) {
     }),
     call: call ? { id: call.id, members: voice.length } : null,
     lobby: lobby?.id ?? null,
+    poll,
   };
 }
 
@@ -223,6 +233,102 @@ async function partyInvites(env, user) {
      FROM party_invites i JOIN users s ON s.id = i.sender WHERE i.user = ? AND i.created > ? ORDER BY i.created DESC`,
   ).bind(user, now() - PARTY_INVITE_TTL).all();
   return r.results.map((x) => ({ party: x.party, from: { id: x.from_id, name: x.from_name }, members: x.members, created: x.created }));
+}
+
+/** A whole number below `n`, from the platform's random source. */
+function pickIndex(n) {
+  return crypto.getRandomValues(new Uint32Array(1))[0] % n;
+}
+
+/**
+ * Games the party's sharers have: one row per game key with its most used name, who has it, and whether
+ * everyone in the party has it. Only people who opted in count; the others are listed as not sharing.
+ */
+async function partyGames(env, p) {
+  const ms = (await env.DB.prepare("SELECT us.id, us.name, us.share_games FROM group_members m JOIN users us ON us.id = m.user WHERE m.grp = ? ORDER BY m.joined, m.rowid").bind(p.id).all()).results;
+  const rows = (
+    await env.DB.prepare("SELECT g.user, g.key, g.name, g.mp FROM user_games g JOIN group_members m ON m.user = g.user AND m.grp = ? JOIN users us ON us.id = g.user AND us.share_games = 1").bind(p.id).all()
+  ).results;
+  const by = new Map();
+  for (const r of rows) {
+    const g = by.get(r.key) ?? { key: r.key, names: new Map(), who: [], mp: null };
+    g.names.set(r.name, (g.names.get(r.name) ?? 0) + 1);
+    g.who.push(r.user);
+    // one copy known to be multiplayer is enough; "single player" only when no copy says otherwise
+    if (r.mp === 1) g.mp = true;
+    else if (r.mp === 0 && g.mp === null) g.mp = false;
+    by.set(r.key, g);
+  }
+  const names = new Map(ms.map((m) => [m.id, m.name]));
+  const games = [...by.values()]
+    .map((g) => ({
+      key: g.key,
+      name: [...g.names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+      count: g.who.length,
+      who: g.who.map((id) => names.get(id) ?? "?"),
+      everyone: g.who.length === ms.length,
+      mp: g.mp,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { members: ms.length, sharing: ms.filter((m) => m.share_games).map((m) => m.name), not_sharing: ms.filter((m) => !m.share_games).map((m) => m.name), games };
+}
+
+/**
+ * The party's latest poll as a member sees it. A vote past its end is counted the first time anyone
+ * looks: the most votes win, a tie (or no votes) is settled at random, and the winner gets a game lobby
+ * opened by the leader, so the ready buttons can start it for everyone.
+ */
+async function partyPoll(env, p, uid) {
+  let poll = await env.DB.prepare("SELECT * FROM party_polls WHERE party = ? ORDER BY created DESC LIMIT 1").bind(p.id).first();
+  if (!poll) return null;
+  const t = now();
+  const options = JSON.parse(poll.options);
+  const votes = (await env.DB.prepare("SELECT user, option FROM party_votes WHERE poll = ?").bind(poll.id).all()).results;
+  if (poll.status === "open" && t >= poll.ends) {
+    let winner = poll.winner;
+    let tie = 0;
+    if (poll.kind === "vote") {
+      const n = new Map(options.map((o) => [o.key, 0]));
+      for (const v of votes) if (n.has(v.option)) n.set(v.option, n.get(v.option) + 1);
+      const top = Math.max(...n.values());
+      const best = [...n.entries()].filter(([, c]) => c === top).map(([k]) => k);
+      tie = best.length > 1 ? 1 : 0;
+      winner = best[pickIndex(best.length)];
+    }
+    // only the first look settles it, so two members can't open two lobbies
+    const won = await env.DB.prepare("UPDATE party_polls SET status = 'done', winner = ?, tie = ? WHERE id = ? AND status = 'open'").bind(winner, tie, poll.id).run();
+    if (won.meta.changes) {
+      const name = options.find((o) => o.key === winner)?.name;
+      const leader = (await env.DB.prepare("SELECT owner FROM groups WHERE id = ?").bind(p.id).first())?.owner;
+      if (name && leader) {
+        const id = rand(8);
+        await env.DB.batch([
+          env.DB.prepare("UPDATE lobbies SET status = 'closed' WHERE scope = 'g' AND chat = ? AND status = 'open'").bind(p.id),
+          env.DB.prepare("INSERT INTO lobbies (id, host, game, scope, chat, created) VALUES (?, ?, ?, 'g', ?, ?)").bind(id, leader, name, p.id, t),
+          env.DB.prepare("INSERT INTO lobby_members (lobby, user, joined) VALUES (?, ?, ?)").bind(id, leader, t),
+          env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created) VALUES (?, ?, 'lobby', ?, ?)").bind(p.id, leader, id, t),
+          env.DB.prepare("UPDATE party_polls SET lobby = ? WHERE id = ?").bind(id, poll.id),
+        ]);
+      }
+    }
+    poll = await env.DB.prepare("SELECT * FROM party_polls WHERE id = ?").bind(poll.id).first();
+  }
+  const count = (k) => votes.filter((v) => v.option === k).length;
+  const done = poll.status === "done";
+  return {
+    id: poll.id,
+    kind: poll.kind,
+    status: poll.status,
+    // a wheel's result is known from the start, but nobody sees it before the wheel stops
+    winner: done ? poll.winner : null,
+    land: poll.kind === "wheel" ? poll.winner : null,
+    tie: !!poll.tie,
+    ends: poll.ends,
+    left: Math.max(0, poll.ends - t),
+    lobby: poll.lobby,
+    voted: votes.length,
+    options: options.map((o) => ({ key: o.key, name: o.name, votes: poll.kind === "vote" ? count(o.key) : 0, mine: votes.some((v) => v.user === uid && v.option === o.key) })),
+  };
 }
 
 async function newPartyCode(env) {
@@ -343,6 +449,8 @@ export default {
       const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
       await env.DB.batch([
         q("DELETE FROM party_invites WHERE user = ? OR sender = ?", u.id, u.id),
+        q("DELETE FROM user_games WHERE user = ?", u.id),
+        q("DELETE FROM party_votes WHERE user = ?", u.id),
         q("DELETE FROM party_kicks WHERE user = ?", u.id),
         q("DELETE FROM shares WHERE recipient = ? OR clip IN (SELECT id FROM clips WHERE owner = ?)", u.id, u.id),
         q("DELETE FROM clips WHERE owner = ?", u.id),
@@ -759,6 +867,89 @@ export default {
       }
       return json({ party: await partyView(env, u, await partyOf(env, u.id)), invites: await partyInvites(env, u.id) });
     }
+    // ---- "What should we play?": shared game lists, a vote or a wheel, then the winner's lobby ----
+    if (path === "/me/games" && method === "POST") {
+      const { share, games } = await body(req);
+      if (typeof share !== "boolean") return fail("Share or not?");
+      const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+      if (!share) {
+        await env.DB.batch([q("UPDATE users SET share_games = 0 WHERE id = ?", u.id), q("DELETE FROM user_games WHERE user = ?", u.id)]);
+        return json({ sharing: false, count: 0 });
+      }
+      if (!Array.isArray(games) || games.length > SHARE_MAX) return fail("Too many games to share");
+      const seen = new Map();
+      for (const g of games) {
+        const key = typeof g?.key === "string" ? g.key : "";
+        const name = typeof g?.name === "string" ? g.name.trim() : "";
+        if (!GAME_KEY.test(key) || key.length > 80 || !name || name.length > 100) return fail("A game in the list doesn't look right");
+        const mp = g.mp === true ? 1 : g.mp === false ? 0 : null;
+        const was = seen.get(key);
+        // the same game on two stores: keep one, multiplayer if either copy says so
+        seen.set(key, { key, name: was?.name ?? name, mp: was?.mp === 1 || mp === 1 ? 1 : was ? (was.mp ?? mp) : mp });
+      }
+      const rows = [...seen.values()];
+      const batch = [q("UPDATE users SET share_games = 1 WHERE id = ?", u.id), q("DELETE FROM user_games WHERE user = ?", u.id)];
+      // 25 rows (100 values) a statement: D1's limit on bound values
+      for (let i = 0; i < rows.length; i += 25) {
+        const part = rows.slice(i, i + 25);
+        batch.push(q(`INSERT INTO user_games (user, key, name, mp) VALUES ${part.map(() => "(?, ?, ?, ?)").join(", ")}`, ...part.flatMap((r) => [u.id, r.key, r.name, r.mp])));
+      }
+      await env.DB.batch(batch);
+      return json({ sharing: true, count: rows.length });
+    }
+    if (path === "/party/games" && method === "GET") {
+      const p = await partyOf(env, u.id);
+      if (!p) return fail("You're not in a party", 404);
+      const you = await env.DB.prepare("SELECT share_games FROM users WHERE id = ?").bind(u.id).first();
+      return json({ ...(await partyGames(env, p)), you_share: !!you?.share_games });
+    }
+    if (path === "/party/poll" && method === "POST") {
+      const p = await partyOf(env, u.id);
+      if (!p) return fail("You're not in a party", 404);
+      if (p.owner !== u.id) return fail("Only the party leader can start a vote", 403);
+      const { kind, options, seconds = 30 } = await body(req);
+      if (kind !== "vote" && kind !== "wheel") return fail("A vote or a wheel?");
+      const keys = Array.isArray(options) ? [...new Set(options.map(String))] : [];
+      if (keys.length < POLL_OPTIONS[0] || keys.length > POLL_OPTIONS[1]) return fail("Pick 2–12 games");
+      if (kind === "vote" && (!Number.isInteger(seconds) || seconds < POLL_SECONDS[0] || seconds > POLL_SECONDS[1])) return fail("A vote lasts 10–120 seconds");
+      // only games someone in the party shares, under their shared name
+      const shared = new Map((await partyGames(env, p)).games.map((g) => [g.key, g.name]));
+      if (keys.some((k) => !shared.has(k))) return fail("Pick games the party shares");
+      const opts = keys.map((k) => ({ key: k, name: shared.get(k) }));
+      const t = now();
+      const id = rand(8);
+      await env.DB.batch([
+        // a new one ends the one before it, uncounted
+        env.DB.prepare("UPDATE party_polls SET status = 'cancelled' WHERE party = ? AND status = 'open'").bind(p.id),
+        env.DB.prepare("INSERT INTO party_polls (id, party, kind, options, created, ends, winner) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(
+          id,
+          p.id,
+          kind,
+          JSON.stringify(opts),
+          t,
+          t + (kind === "wheel" ? WHEEL_SPIN : seconds),
+          kind === "wheel" ? keys[pickIndex(keys.length)] : null,
+        ),
+      ]);
+      return json({ party: await partyView(env, u, p), invites: await partyInvites(env, u.id) });
+    }
+    if ((path === "/party/poll/vote" || path === "/party/poll/cancel") && method === "POST") {
+      const p = await partyOf(env, u.id);
+      if (!p) return fail("You're not in a party", 404);
+      const poll = await env.DB.prepare("SELECT * FROM party_polls WHERE party = ? ORDER BY created DESC LIMIT 1").bind(p.id).first();
+      if (!poll || poll.status !== "open" || now() >= poll.ends) return fail("That vote has ended", 409);
+      if (path.endsWith("/cancel")) {
+        if (p.owner !== u.id) return fail("Only the party leader can do that", 403);
+        await env.DB.prepare("UPDATE party_polls SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(poll.id).run();
+      } else {
+        const { option } = await body(req);
+        if (poll.kind !== "vote") return fail("The wheel picks this one");
+        if (!JSON.parse(poll.options).some((o) => o.key === option)) return fail("That game isn't in the vote");
+        // one vote each; voting again moves it
+        await env.DB.prepare("INSERT INTO party_votes (poll, user, option) VALUES (?, ?, ?) ON CONFLICT (poll, user) DO UPDATE SET option = excluded.option").bind(poll.id, u.id, option).run();
+      }
+      return json({ party: await partyView(env, u, p), invites: await partyInvites(env, u.id) });
+    }
     const pa = /^\/party\/(join|invite|accept|decline|leave|kick|leader|settings|disband)$/.exec(path);
     if (pa && method === "POST") {
       const b = await body(req);
@@ -1043,6 +1234,14 @@ export default {
         if (l.status !== "open") return fail("This lobby isn't open");
         const changed = await env.DB.prepare("UPDATE lobby_members SET ready = ? WHERE lobby = ? AND user = ? AND EXISTS (SELECT 1 FROM lobbies WHERE id = lobby_members.lobby AND status = 'open')").bind(ready ? 1 : 0, l.id, u.id).run();
         if (!changed.meta.changes) return fail("Lobby membership changed", 409);
+        // a party's lobby starts by itself once two or more are in and all of them are ready
+        if (ready && l.scope === "g" && (await env.DB.prepare("SELECT 1 FROM groups WHERE id = ? AND kind = 'party'").bind(l.chat).first())) {
+          const r = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(ready) AS ready FROM lobby_members WHERE lobby = ?").bind(l.id).first();
+          if (r.n >= 2 && r.ready === r.n) {
+            const go = await env.DB.prepare("UPDATE lobbies SET status = 'started' WHERE id = ? AND status = 'open'").bind(l.id).run();
+            if (go.meta.changes) l.status = "started";
+          }
+        }
       } else if (lb[3] === "start" || lb[3] === "close" || lb[3] === "leave") {
         // the host leaving closes it
         if (l.host !== u.id) return fail("Only the host can do that", 403);

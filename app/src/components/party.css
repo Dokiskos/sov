@@ -36,3 +36,42 @@
 .party.compact .party-top { grid-template-columns: 1fr; max-height: 55%; padding: 8px 10px; }
 @media (max-width: 900px) { .party-top { grid-template-columns: 1fr; } }
 .dc-nav-emoji { width: 22px; text-align: center; font-size: 17px; }
+
+/* "What should we play?": shared games, the leader's choice, then the vote or the wheel */
+.party-wtp { display: flex; flex-direction: column; gap: 8px; }
+.wtp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--dc-line); }
+.wtp-share { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; cursor: pointer; }
+.wtp-share span { display: flex; flex-direction: column; gap: 2px; }
+.wtp-share small { color: var(--ink-mute); }
+.wtp-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; }
+.wtp-filters .dc-search { flex: 1 1 120px; min-width: 0; }
+.wtp-games { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.wtp-games li { display: flex; gap: 8px; align-items: center; padding: 4px 2px; }
+.wtp-games li.all .wtp-name b::after { content: " ✓"; color: var(--brand); }
+.wtp-name { display: flex; flex-direction: column; min-width: 0; }
+.wtp-name b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wtp-name small { color: var(--ink-mute); font-size: 11.5px; }
+.wtp-start { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wtp-start small { flex-basis: 100%; color: var(--ink-mute); font-size: 12px; }
+.wtp-start select { padding: 5px 8px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); }
+.wtp-poll { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.wtp-count { margin: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.wtp-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.wtp-option { position: relative; width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dc-line); background: transparent; color: var(--ink); cursor: pointer; overflow: hidden; text-align: left; }
+.wtp-option > * { position: relative; }
+.wtp-option.mine { border-color: var(--brand); }
+.wtp-option:disabled { cursor: default; }
+.wtp-bar { position: absolute !important; inset: 0 auto 0 0; background: color-mix(in srgb, var(--brand) 18%, transparent); transition: width 0.3s ease; }
+.wtp-option small { color: var(--ink-mute); }
+.wtp-wheel { width: min(220px, 100%); align-self: center; }
+.wtp-wheel svg { width: 100%; height: auto; display: block; }
+.wtp-slice { stroke: var(--bg, #111); stroke-width: 1.5; }
+.wtp-slice.s0 { fill: color-mix(in srgb, var(--brand) 70%, #000); }
+.wtp-slice.s1 { fill: color-mix(in srgb, var(--brand) 45%, #000); }
+.wtp-slice.s2 { fill: color-mix(in srgb, var(--brand) 60%, #fff); }
+.wtp-slice.s3 { fill: color-mix(in srgb, var(--brand) 30%, #333); }
+.wtp-wheel text { fill: #fff; font: 600 8px system-ui, sans-serif; pointer-events: none; }
+.wtp-pointer { fill: var(--ink); }
+.wtp-won { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.wtp-won small { color: var(--ink-soft); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .wtp-bar { transition: none; } }
