@@ -11,14 +11,19 @@
 //! - [`guard`]: turns the engine off safely when the GPU can't keep up
 //! - [`pacing`]: when each real and generated frame goes to the screen
 //! - [`latency`]: measured capture-to-present delay that the engine adds
+//! - [`upscale`]: FSR 1 and NIS constants
 //! - [`session`]: what to do on Alt+Tab, resize, monitor change and game exit
 pub mod auto;
 pub mod fps;
 pub mod guard;
 pub mod latency;
+pub mod nis_coef;
 pub mod pacing;
+pub mod reference;
 pub mod session;
 pub mod settings;
+pub mod shader_src;
+pub mod upscale;
 
 #[cfg(windows)]
 pub mod win;
