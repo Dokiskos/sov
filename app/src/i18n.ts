@@ -1613,4 +1613,9 @@ const TR: Record<string, string> = {
   "This backup is damaged, so it can't be restored": "Bu yedek bozuk, bu yüzden geri yüklenemez",
   "This backup's folders don't match this game's save folders": "Bu yedeğin klasörleri bu oyunun kayıt klasörleriyle eşleşmiyor",
   "That file isn't a SOV save backup, or it's damaged": "Bu dosya bir SOV kayıt yedeği değil ya da bozuk",
+  "Start a party with friends, talk, and let everyone vote on what to play. The winner gets a lobby.": "Arkadaşlarınla parti kur, konuşun ve ne oynayacağınıza birlikte oy verin. Kazanan oyun için lobi kurulur.",
+  "Smoothness": "Akıcılık",
+  "Frame generation and upscaling now live in FPS Profiles. Automatic mode turns them on only when your FPS drops below your screen's refresh rate.": "Kare üretme ve büyütme artık FPS Profilleri'nde. Otomatik mod bunları yalnızca FPS ekranının yenileme hızının altına düşünce açar.",
+  "Share a profile with friends, and they get the same mods with one click before joining your server.": "Bir profili arkadaşlarınla paylaş, sunucuna katılmadan önce aynı modları tek tıkla alsınlar.",
+  "SOV backs up your game saves before you play and after you close the game. Restore any backup with one click.": "SOV oyun kayıtlarını oynamadan önce ve oyunu kapattıktan sonra yedekler. Herhangi bir yedeği tek tıkla geri yükle.",
 };

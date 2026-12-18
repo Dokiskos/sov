@@ -1,6 +1,6 @@
 # Sovereign Client yol haritası
 
-Son güncelleme: 6 Aralık 2026. (Eski adı Doki Launcher.)
+Son güncelleme: 18 Aralık 2026. (Eski adı Doki Launcher.)
 
 ## Bitenler
 
@@ -18,10 +18,17 @@ Son güncelleme: 6 Aralık 2026. (Eski adı Doki Launcher.)
 12. **Minecraft:** e4mc ("LAN'a aç" internetten), launcher'dan ücretsiz sunucu (kendi dünyan, zorluk, oyun modu, PvP), Dünyalar paneli (yedek ve geri yükleme), modpack kapakları
 13. **Satranç (botlara karşı):** kendi kural motorumuz, Kolay/Orta (kendi motorumuz), Zor/Usta (Stockfish), chess.com tarzı hamle işaretleri ve doğruluk, geri gitme, sesler, sürükle-bırak
 
+### 2.3.0 ile gelenler
+
+- **18. Akıcılık motoru:** kare üretme (×2), FSR 1 / NIS büyütme, gerçek FPS ölçümü. Otomatik mod (varsayılan) FPS monitörün yenileme hızının altına düşünce kare üretmeyi açar, üstüne çıkınca kapatır, arada titreşmesin diye pay bırakır. Oyun başına "her zaman açık / her zaman kapalı / otomatik" seçimi, PvP için düşük gecikmeli tahmin modu, GPU koruması, Ctrl+Alt+F kısayolu. Ayarlar FPS Profilleri sayfasında. Gerçek oyunlarda donanım doğrulaması bekliyor (`cargo run -p aurum-frame --example bench --release`).
+- **26. SOV Party:** parti kurma, davet ve kodla katılma, gizlilik, lider devri, sesli sohbet durumu (konuşan ve sağırlaştırılmış göstergesi), Sosyal sayfasında ve oyun içi katmanda parti sekmesi.
+- **25. Ne oynasak?:** partide herkesin ortak oyunları, Steam'den çok oyunculu bilgisi, süreli oylama ve beraberlikte çark, kazanan oyuna otomatik lobi.
+- **27. Minecraft Sync:** profili arkadaşla veya partiyle paylaşma, farkları gösterme, Modrinth'ten doğrulanmış (SHA) indirme, eşitle ve sunucuya katıl. Quilt yükleyicisi de eklendi. Yalnızca CurseForge'da olan modlar adıyla listelenir.
+- **28. Kayıt yedekleme:** popüler oyunların kayıt konumları listesi (Minecraft, Terraria, Stardew Valley, Valheim, The Witcher 3 ve 20'den fazla oyun) ve elle klasör seçimi. Oyun açılmadan önce ve kapandıktan sonra otomatik yedek, değişmeyen kayıtlar atlanır. ZIP, SHA-256 doğrulama, tarihli geçmiş, yedek sayısı ve alan sınırı, yıldızlı yedekler korunur. Tek tıkla geri yükleme önce güvenlik yedeği alır, bozuk yedekleri ve oyun açıkken geri yüklemeyi engeller. Steam Cloud uyarısı, içe ve dışa aktarma. Gerçek Windows oyun klasörlerinde doğrulama bekliyor.
+
 ## Sıradakiler
 
 17. **Minecraft, 2. aşama:** CurseForge (anahtar onayı bekleniyor), kendi Microsoft girişimiz (Azure kaydı ve Mojang başvurusu gerekiyor; kişisel hesapta Azure için ücretsiz Azure hesabı açmak gerekiyor), Rust profili (Horizon, playhorizon.dev).
-18. **Akıcılık motoru:** kare üretme (×2), FSR/NIS büyütme. **Otomatik mod (varsayılan):** gerçek FPS monitörün yenileme hızının altına düşünce kare üretme açılır, üstüne çıkınca kapanır (titreşmesin diye arada bir pay bırakılır). Oyun başına "her zaman açık / her zaman kapalı / otomatik" seçimi ve PvP için düşük gecikmeli tahmin modu.
 19. **Sosyal kısım** (botlara karşı satranç bitti; arkadaşa karşı satranç kaldı): sunucular, grup sohbeti, ses odaları, satranç (1+1, 5 dk, süresiz; ayrıca kolay / orta / zor botlara karşı oynama, internetsiz de çalışır; motor Stockfish, ayrı program olarak ve lisansıyla birlikte; hamle değerlendirmesi: arkadaşa karşı oyunda oyun sırasında hiçbir motor bilgisi gösterilmez (hile olur), işaretler yalnızca oyun bitince "oyun özeti"nde çıkar; bota karşı oyunda oyun sırasında da varsayılan olarak açık (ayarlardan kapatılabilir). İşaretler hamlelere "parlak, en iyi, iyi, hata, büyük hata" gibi işaretler, kendi ikonlarımızla). Fotoğraf ve video paylaşımı sonraya.
 
 20. **Asistan (yerel yapay zeka):** uygulamanın içinde sohbet asistanı. Açık lisanslı (tercihen Apache-2.0) küçük bir model, tamamen bilgisayarda ve internetsiz çalışır (llama.cpp). Yalnızca yazışırken belleğe yüklenir (~4-5 GB), birkaç dakika boşta kalınca bellekten tamamen çıkar; oyun açıkken hiç yüklenmez. Model dosyası ilk kullanımda bir kez indirilir (~4-5 GB disk). Kendi adı ve kişiliği olur (kullanıcı ayarlardan değiştirebilir). Samimi konuşur: argo ve küfür serbest (ayardan kapatılabilir); gruplara yönelik nefret söylemi ve tehlikeli içerik yok. Türkçesi güçlü bir model seçilir. Kullanım sınırı ve ücreti yok; sohbet hafızası modelin bağlam penceresiyle sınırlı (uzun sohbetlerde eski kısımlar özetlenir).
