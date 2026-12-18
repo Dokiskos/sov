@@ -28,6 +28,10 @@
 .settings.prefs .set-card .field-row { margin: 0; padding: 13px 4px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .settings.prefs .set-card .field-label + .field-row, .settings.prefs .set-card .field-help + .toggle { border-top: 0; }
 .settings.prefs .set-card .themes { margin: 0 0 14px; }
+.backdrops { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.backdrops .btn { border: 1px solid var(--line); }
+.backdrops .btn[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; color: var(--ink); }
+.backdrops .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .settings.prefs .set-card .hidden-games { margin: 0 4px 10px; }
 .settings.prefs .set-card .clip-keys li { flex-wrap: wrap; }
 .settings.prefs .set-card .update-result { min-width: 0; overflow-wrap: anywhere; }

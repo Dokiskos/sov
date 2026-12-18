@@ -1,7 +1,35 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { JoinServer, validAddress } from "../../components/minecraft/JoinServer";
+import { mcPing } from "../../api";
 import { profile } from "./fixtures";
+
+vi.mock("../../api", async (orig) => ({ ...(await orig<typeof import("../../api")>()), mcPing: vi.fn() }));
+const ping = vi.mocked(mcPing);
+const info = { online: 3, max: 20, version: "Paper 1.21", motd: "Hello", latency_ms: 42, icon: "data:image/png;base64,AAAA" };
+
+test("status is requested only on click, shown, and cleared when the address changes", async () => {
+  ping.mockResolvedValue(info);
+  render(<JoinServer initial={initial} profiles={[local]} player="Ava_01" running={false} onClose={vi.fn()} onJoin={onJoin} />);
+  fireEvent.change(screen.getByLabelText("Server address"), { target: { value: "play.example.net:25568" } });
+  expect(ping).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Server address"), { target: { value: initial.address } });
+  fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+  expect(await screen.findByText("3 / 20 players", { exact: false })).toBeTruthy();
+  expect(ping).toHaveBeenCalledWith(initial.address);
+  expect(screen.getByText("Hello")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Server address"), { target: { value: "other.example.net" } });
+  expect(screen.queryByText("Hello")).toBeNull();
+  expect(screen.getByRole("button", { name: "Check status" })).toBeTruthy();
+});
+
+test("a failed status falls back to a message and keeps joining possible", async () => {
+  ping.mockRejectedValue("nope");
+  render(<JoinServer initial={initial} profiles={[local]} player="Ava_01" running={false} onClose={vi.fn()} onJoin={onJoin} />);
+  fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+  expect(await screen.findByText("Status unavailable. You can still join.")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Join" }) as HTMLButtonElement).disabled).toBe(false);
+});
 
 const initial = { name: "Friends", address: "play.example.net:25567" };
 const local = profile();

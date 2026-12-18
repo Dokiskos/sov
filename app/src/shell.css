@@ -94,3 +94,18 @@
 .panel-inner .avatar { width: 64px; height: 64px; }
 .panel-inner .profile-name { font: 700 24px var(--body); overflow-wrap: anywhere; }
 .panel-inner .profile-sub { display: block; color: var(--ink-mute); font-size: 14px; }
+
+.main[data-home="compact"] .feature { height:clamp(290px,42vh,430px); }
+.main[data-home="compact"] .feature-content { bottom:7%; }
+.main[data-home="compact"] .feature-logo { max-height:65px; }
+.main[data-home="compact"] .feature-meta { margin-bottom:12px; }
+.main[data-home="compact"] .feature-label { display:none; }
+.main[data-home="compact"] .feature-logo.text-logo { font-size:32px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top .sov-download { position:relative; width:30px; flex:none; }
+.sov-download i { position:absolute; top:4px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--brand); }
+.sov-downloads { margin:auto; width:min(440px,92vw); max-height:75vh; overflow:auto; padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--surface); color:var(--ink); }
+.sov-downloads::backdrop { background:#0009; }
+.sov-downloads header { display:flex; align-items:center; justify-content:space-between; font-size:18px; }
+.sov-downloads section { display:grid; gap:7px; margin:14px 0; padding:14px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.sov-downloads progress { width:100%; accent-color:var(--brand); }
+.sov-downloads span,.sov-downloads p { color:var(--ink-mute); font-size:13px; margin-top:12px; }

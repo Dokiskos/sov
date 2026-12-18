@@ -287,6 +287,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
   engineRef.current = engine;
 
   useEffect(() => {
+    if (online && !g?.over.over) return;
     let live = true;
     let off: (() => void) | undefined;
     (async () => {
@@ -304,7 +305,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
       live = false;
       off?.();
     };
-  }, []);
+  }, [!!online && g?.over.over]);
 
   const legal = useMemo(() => (g ? legalMoves(g.st) : []), [g?.st]); // eslint-disable-line react-hooks/exhaustive-deps
   const yourTurn = !!g && !g.over.over && g.st.turn === g.you;
@@ -345,40 +346,52 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
     setG(newGame(s));
   }
 
-  // Online: my moves go to the server, the friend's come from it (checked against the rules here).
-  const sent = useRef(0);
-  useEffect(() => {
-    if (!online || !g) return;
-    const n = g.played.length;
-    if (n > sent.current && (n % 2 === 1 ? "w" : "b") === online.you) {
-      sent.current = n;
-      chessGame(online.id, "move", { ply: n - 1, uci: uciOf(g.played[n - 1]) }).catch(() => (sent.current = n - 1));
+  const pending = useRef(false);
+  const [syncError, setSyncError] = useState("");
+  function receive(v: Awaited<ReturnType<typeof chessGame>>) {
+    setSyncError("");
+    setG(cur => {
+      if (!cur || cur.over.over || cur.played.length > v.moves.length) return cur;
+      let next = cur;
+      for (const u of v.moves.slice(cur.played.length)) {
+        const m = legalMoves(next.st).find(x => uciOf(x) === u);
+        if (!m) return cur;
+        next = play(next, m);
+      }
+      if (v.status === "over" && v.result && !next.over.over) {
+        const reason = v.result.reason === "time" ? "time" : v.result.winner === next.you ? "remote" : "resign";
+        next = { ...next, over: { over: true, winner: v.result.winner, reason } };
+      }
+      return { ...next, time: v.time ?? next.time, clock: v.clock ?? "none" };
+    });
+  }
+  function submit(move?: Move) {
+    if (!g || pending.current) return;
+    if (!online) {
+      setG(move ? play(g, move) : { ...g, over: { over: true, winner: g.you === "w" ? "b" : "w", reason: "resign" } });
+      return;
     }
-    if (g.over.over && g.over.reason !== "remote") chessGame(online.id, "end", { winner: g.over.winner ?? null, reason: g.over.reason }).catch(() => {});
-  }, [g?.played.length, g?.over.over]); // eslint-disable-line react-hooks/exhaustive-deps
+    pending.current = true;
+    const request = move ? chessGame(online.id, "move", { ply: g.moves.length, uci: uciOf(move) })
+      : chessGame(online.id, "end", { reason: "resign" });
+    request.then(receive).catch(e => setSyncError(t(String(e)))).finally(() => { pending.current = false; });
+  }
   useEffect(() => {
-    if (!online) return;
-    const pull = () =>
-      chessGame(online.id, "")
-        .then((v) => {
-          setG((cur) => {
-            if (!cur) return cur;
-            let next = cur;
-            for (const u of v.moves.slice(next.played.length)) {
-              const m = legalMoves(next.st).find((x) => uciOf(x) === u);
-              if (!m) break; // not a legal move: ignored
-              next = play(next, m);
-            }
-            sent.current = Math.max(sent.current, next.played.length);
-            if (v.status === "over" && !next.over.over && v.result) next = { ...next, over: { over: true, winner: v.result.winner, reason: "remote" } };
-            return next;
-          });
-        })
-        .catch(() => {});
+    if (!online || g?.over.over) return;
+    let live = true, fetching = false;
+    const pull = async () => {
+      if (fetching || pending.current) return;
+      fetching = true;
+      try {
+        const v = await chessGame(online.id, "");
+        if (live && !pending.current) receive(v);
+      } catch (e) { if (live) setSyncError(t(String(e))); }
+      finally { fetching = false; }
+    };
     pull();
-    const id = setInterval(pull, 1500);
-    return () => clearInterval(id);
-  }, [online?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const id = setInterval(pull, 1000);
+    return () => { live = false; clearInterval(id); };
+  }, [online?.id, g?.over.over]);
 
   // The bot's turn.
   useEffect(() => {
@@ -411,36 +424,32 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
     playSound(soundFor(!!g.last.captured, inCheck(g.st), g.over.over));
   }, [g?.moves.length, g?.over.over]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Every move gets its mark once the analysis (in a worker) finishes.
+  // Friend games never submit positions for analysis before the server confirms the result.
+  const review = !!g && (g.over.over || (!online && localStorage.getItem("sov-live-marks") !== "off"));
+  const ply = review ? g!.marks.indexOf(null) : -1;
   useEffect(() => {
-    if (!g?.before || !g.last) return;
-    const { id, before, last } = g;
-    const ply = g.moves.length - 1;
-    const mover = before.turn;
-    const prevWp = g.wp[mover];
+    if (!g || ply < 0) return;
+    let live = true;
+    const { id } = g;
+    const before = g.positions[ply], last = g.played[ply];
+    const mover = before.turn, prevWp = g.wp[mover];
     const own = () => ask({ kind: "analyse", fen: toFen(before), move: last, prevWp }, () => analyse(before, last, prevWp, 300));
-    const run =
-      engineRef.current === "ready"
-        ? stockfishEval(before, last)
-            .then((e) => classify(before, last, e, prevWp))
-            .catch(own)
-        : own();
-    run.then((r) =>
-      setG((cur) =>
-        cur && cur.id === id && cur.marks.length > ply
-          ? {
-              ...cur,
-              marks: cur.marks.map((m, i) => (i === ply ? r.mark : m)),
-              acc: cur.acc.map((a, i) => (i === ply ? r.acc : a)),
-              wp: { ...cur.wp, [mover]: r.wp },
-            }
-          : cur,
-      ),
-    );
-  }, [g?.moves.length, g?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const run = engineRef.current === "ready"
+      ? stockfishEval(before, last).then(e => classify(before, last, e, prevWp)).catch(own)
+      : own();
+    run.then(r => {
+      if (live) setG(cur => cur && cur.id === id ? {
+        ...cur,
+        marks: cur.marks.map((m, i) => i === ply ? r.mark : m),
+        acc: cur.acc.map((a, i) => i === ply ? r.acc : a),
+        wp: { ...cur.wp, [mover]: r.wp },
+      } : cur);
+    });
+    return () => { live = false; };
+  }, [ply, g?.id]);
 
   // Clocks run from White's first move.
-  const running = !!g && !!CLOCKS[g.clock] && !g.over.over && g.moves.length > 0;
+  const running = !!g && !!CLOCKS[g.clock] && !g.over.over && (!!online || g.moves.length > 0);
   useEffect(() => {
     if (!running) return;
     tick.current = performance.now();
@@ -453,7 +462,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
         const side = cur.st.turn;
         const left = cur.time[side] - dt;
         const time = { ...cur.time, [side]: Math.max(0, left) };
-        const over: Result = left <= 0 ? { over: true, winner: side === "w" ? "b" : "w", reason: "time" } : cur.over;
+        const over: Result = !online && left <= 0 ? { over: true, winner: side === "w" ? "b" : "w", reason: "time" } : cur.over;
         return { ...cur, time, over };
       });
     }, 100);
@@ -465,7 +474,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
     if (!g) return false;
     const ms = legal.filter((m) => m.from === from && m.to === to);
     if (ms.length > 1) setPromo(ms);
-    else if (ms.length === 1) setG(play(g, ms[0]));
+    else if (ms.length === 1) submit(ms[0]);
     else return false;
     setSel(null);
     return true;
@@ -703,7 +712,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
                   key={k}
                   aria-label={t(NAME[k])}
                   onClick={() => {
-                    setG(play(g, promo.find((m) => m.promo === k)!));
+                    submit(promo.find((m) => m.promo === k)!);
                     setPromo(null);
                     setSel(null);
                   }}
@@ -756,6 +765,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
             <button className="btn btn-icon" aria-label={t("Next move")} disabled={!viewing} onClick={() => step(cursor + 1)}>▶</button>
             <button className="btn btn-icon" aria-label={t("Last move")} disabled={!viewing} onClick={() => step(Infinity)}>⏭</button>
           </div>
+          {syncError && <p role="alert">{syncError}</p>}
           {status && <p className="chess-result" role="status">{status}</p>}
           {g.over.over && (
             <table className="chess-tally">
@@ -764,7 +774,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
                   <th />
                   <th>{t("You")}</th>
                   <th />
-                  <th>{t("Bot")}</th>
+                  <th>{online?.opponent ?? t("Bot")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -805,7 +815,7 @@ export function ChessPage({ onBack, online }: { onBack?: () => void; online?: On
                 </>
               )
             ) : (
-              <button className="btn" onClick={() => setG({ ...g, over: { over: true, winner: bot, reason: "resign" } })}>
+              <button className="btn" onClick={() => submit()}>
                 {t("Resign")}
               </button>
             )}

@@ -36,3 +36,9 @@
 .dc.social-ov { display: flex; flex-direction: column; height: 100%; margin: 0; border-radius: 0; animation: none; }
 .social-ov-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; background: var(--dc-side); }
 .social-ov .dc-main { flex: 1; min-height: 0; }
+
+.dc-badge-goals { list-style:none; padding:0; display:grid; gap:10px; }
+.dc-badge-goals li { display:grid; grid-template-columns:1fr minmax(48px,28%) auto; align-items:center; gap:8px; font-size:13px; }
+.dc-badge-goals progress { width:100%; height:7px; accent-color:var(--brand); }
+.dc-lobby-ready { color:var(--brand-2); font-weight:600; }
+.dc-lobby-reconnect { opacity:.7; }

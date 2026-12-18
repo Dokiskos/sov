@@ -229,15 +229,28 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks, playe
 
   return (
     <div className="mc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !creating && onClose()}>
-      <div className="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-new-title">
-        <div className="mc-steps" aria-hidden>
-          <span className="on" />
-          <span className={step === 2 ? "on" : ""} />
-        </div>
+      <div className="mc-modal mc-wizard" role="dialog" aria-modal="true" aria-labelledby="mc-new-title" onKeyDown={(e) => {
+        // Enter moves on / creates, unless it already means something to the focused control.
+        if (e.key !== "Enter" || creating || e.defaultPrevented || (e.target as HTMLElement).closest("button, select, summary, textarea, a")) return;
+        if (step === 1) setStep(2); else if (req) void create();
+      }}>
+        <ol className="mc-steps" aria-label={t("Steps")}>
+          {[t("Profile type"), kind === "doki_client" ? t("Version") : t("Source")].map((name, i) => (
+            <li key={name} className={step === i + 1 ? "on" : step > i + 1 ? "done" : ""} aria-current={step === i + 1 ? "step" : undefined}>
+              <i aria-hidden>{step > i + 1 ? "✓" : i + 1}</i>{name}
+            </li>
+          ))}
+        </ol>
         <h1 id="mc-new-title">{t("New profile")}{step === 2 && ` · ${kind === "doki_client" ? "SOV" : t("Custom")}`}</h1>
 
         {step === 1 && (
-          <div className="mc-types">
+          <div className="mc-types" onKeyDown={(e) => {
+            const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if (!dir) return;
+            const all = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+            all[(all.indexOf(document.activeElement as HTMLButtonElement) + dir + all.length) % all.length]?.focus();
+            e.preventDefault();
+          }}>
             {types.map(([k, title]) => (
               <button
                 key={k}
@@ -249,6 +262,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks, playe
               >
                 <span className={`mc-type-pic mc-art-${k === "doki_client" ? "doki" : k === "custom" ? "ozel" : "rust"}`}>
                   <img src={KIND_ART[k]} alt="" />
+                  {k === kind && <i className="mc-type-check" aria-hidden>✓</i>}
                 </span>
                 <b>{title}{k === "rust" && <Soon />}</b>
                 <span>{t(k === "custom" ? "Choose a loader or import a pack" : k === "rust" ? "New engine in development" : "Performance mods and ready-to-play presets")}</span>

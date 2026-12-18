@@ -19,9 +19,13 @@ use tauri::{AppHandle, Manager};
 const CLIENT_ID: &str = "65f0e2cefae243b884ce06039ec8acc6";
 const PORT: u16 = 43821;
 const REDIRECT: &str = "http://127.0.0.1:43821/callback";
-const SCOPES: &str = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read playlist-modify-public playlist-modify-private user-library-modify";
+const SCOPES: &str = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read playlist-modify-public playlist-modify-private user-library-modify streaming user-read-private user-read-email";
 /// Grants older than these cannot change playlists or the library: the player has to reconnect.
 const EDIT_SCOPES: [&str; 3] = ["playlist-modify-public", "playlist-modify-private", "user-library-modify"];
+/// What Spotify's Web Playback SDK needs; older grants have to reconnect to play inside SOV.
+const STREAM_SCOPES: [&str; 3] = ["streaming", "user-read-private", "user-read-email"];
+/// The `device` of a play request that means "SOV's own player" (no device id looks like this).
+pub const LOCAL_DEVICE: &str = "sov";
 /// Opens the desktop app; the web player is the fallback when it is not installed.
 const LAUNCH_APP: &str = "spotify:";
 const LAUNCH_WEB: &str = "https://open.spotify.com/";
@@ -38,6 +42,13 @@ struct Saved {
     /// game id -> playlist uri ("spotify:playlist:…")
     #[serde(default)]
     games: HashMap<String, String>,
+    /// Plays through the Spotify app (opened if needed) instead of SOV's own player.
+    #[serde(default)]
+    legacy: bool,
+}
+
+fn has_scopes(scope: Option<&str>, need: &[&str]) -> bool {
+    need.iter().all(|e| scope.unwrap_or("").split_whitespace().any(|g| g == *e))
 }
 
 /// The access token while it is valid.
@@ -87,6 +98,22 @@ fn cached() -> Result<Option<String>, String> {
     Ok(TOKEN.lock().map_err(|e| e.to_string())?.as_ref().filter(|(_, until)| Instant::now() < *until).map(|(t, _)| t.clone()))
 }
 
+/// Bumped on every link and unlink: a request that started under another value is stale.
+pub fn generation() -> u64 {
+    GEN.load(Ordering::SeqCst)
+}
+
+/// The grant allows Spotify's Web Playback SDK.
+pub fn can_stream(app: &AppHandle) -> bool {
+    let s = load(app);
+    s.refresh.is_some() && has_scopes(s.scope.as_deref(), &STREAM_SCOPES)
+}
+
+/// A fresh access token for the SDK (the refresh token stays in Rust).
+pub async fn player_token(app: AppHandle) -> Result<String, String> {
+    off(move || access(&app)).await
+}
+
 /// A valid access token, refreshed when needed.
 fn access(app: &AppHandle) -> Result<String, String> {
     if let Some(t) = cached()? {
@@ -119,14 +146,27 @@ fn access(app: &AppHandle) -> Result<String, String> {
     Ok(t)
 }
 
+fn api_request(
+    client: &reqwest::blocking::Client,
+    method: reqwest::Method,
+    url: &str,
+    body: Option<Value>,
+) -> reqwest::blocking::RequestBuilder {
+    let needs_length = matches!(method, reqwest::Method::PUT | reqwest::Method::POST);
+    let rq = client.request(method, url);
+    match body {
+        Some(b) => rq.json(&b),
+        // Spotify can reject bodyless player commands with HTTP 411 if the length is implicit.
+        None if needs_length => rq.header(reqwest::header::CONTENT_LENGTH, "0"),
+        None => rq,
+    }
+}
+
 /// A Web API call; Spotify's own message on an error (403 on play: Premium only).
 fn api(app: &AppHandle, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
     let t = access(app)?;
     let write = method != reqwest::Method::GET;
-    let mut rq = http()?.request(method, format!("{API}{path}")).bearer_auth(t);
-    if let Some(b) = body {
-        rq = rq.json(&b);
-    }
+    let rq = api_request(&http()?, method, &format!("{API}{path}"), body).bearer_auth(t);
     let r = rq.send().map_err(|e| if e.is_timeout() || e.is_connect() { "Could not reach Spotify. Check your connection".to_string() } else { format!("Spotify: {e}") })?;
     let status = r.status();
     let text = r.text().unwrap_or_default();
@@ -155,13 +195,35 @@ pub struct SpotifyStatus {
     games: HashMap<String, String>,
     /// false for a sign-in from before song changes were requested
     can_edit: bool,
+    /// false for a sign-in from before SOV's own player: reconnect to play inside SOV
+    can_stream: bool,
+    /// plays through the Spotify app instead of SOV's own player
+    legacy: bool,
 }
 
 #[tauri::command]
 pub fn spotify_status(app: AppHandle) -> SpotifyStatus {
     let s = load(&app);
-    let can_edit = EDIT_SCOPES.iter().all(|e| s.scope.as_deref().unwrap_or("").split_whitespace().any(|g| g == *e));
-    SpotifyStatus { linked: s.refresh.is_some(), name: s.name, games: s.games, can_edit }
+    let can_edit = has_scopes(s.scope.as_deref(), &EDIT_SCOPES);
+    let can_stream = has_scopes(s.scope.as_deref(), &STREAM_SCOPES);
+    SpotifyStatus { linked: s.refresh.is_some(), name: s.name, games: s.games, can_edit, can_stream, legacy: s.legacy }
+}
+
+/// Chooses SOV's own player (default) or, with `legacy`, the Spotify app for songs and game playlists.
+#[tauri::command]
+pub async fn spotify_set_legacy(legacy: bool, app: AppHandle) -> Result<(), String> {
+    off(move || {
+        let mut s = load(&app);
+        if s.legacy == legacy {
+            return Ok(());
+        }
+        s.legacy = legacy;
+        store(&app, &s)?;
+        if legacy {
+            crate::player::shutdown(&app); // frees the hidden window
+        }
+        Ok(())
+    }).await
 }
 
 /// Opens Spotify's sign-in in the browser and waits (up to 5 minutes) for its answer on 127.0.0.1.
@@ -210,6 +272,7 @@ pub async fn spotify_link(app: AppHandle) -> Result<SpotifyStatus, String> {
             ("code_verifier", &verifier),
         ])?;
         GEN.fetch_add(1, Ordering::SeqCst);
+        crate::player::shutdown(&app);
         *TOKEN.lock().map_err(|e| e.to_string())? = Some((t, Instant::now() + Duration::from_secs(secs.saturating_sub(60))));
         *USER_ID.lock().map_err(|e| e.to_string())? = None;
         let mut saved = load(&app);
@@ -260,13 +323,15 @@ fn percent_decode(s: &str) -> String {
 pub async fn spotify_unlink(app: AppHandle) -> Result<(), String> {
     off(move || {
         GEN.fetch_add(1, Ordering::SeqCst);
+        crate::player::shutdown(&app);
         *TOKEN.lock().map_err(|e| e.to_string())? = None;
         *USER_ID.lock().map_err(|e| e.to_string())? = None;
         let mut s = load(&app);
         s.refresh = None;
         s.name = None;
         s.scope = None;
-        store(&app, &s)
+        store(&app, &s)?;
+        Ok(())
     }).await
 }
 
@@ -463,7 +528,7 @@ fn ensure_device(app: &AppHandle, want: Option<&str>) -> Result<String, String> 
 
 #[tauri::command]
 pub async fn spotify_devices(app: AppHandle) -> Result<Vec<Device>, String> {
-    off(move || devices(&app)).await
+    off(move || devices(&app).map(|d| d.into_iter().filter(|d| d.name != crate::player::DEVICE_NAME).collect())).await
 }
 
 #[derive(Serialize)]
@@ -485,16 +550,20 @@ pub async fn spotify_playback(app: AppHandle) -> Result<Option<Playback>, String
     }).await
 }
 
-/// "pause", "resume", "next" or "previous" on the active device.
-#[tauri::command]
-pub async fn spotify_control(action: String, app: AppHandle) -> Result<(), String> {
-    let (m, path) = match action.as_str() {
+fn control_endpoint(action: &str) -> Result<(reqwest::Method, &'static str), String> {
+    Ok(match action {
         "pause" => (reqwest::Method::PUT, "/me/player/pause"),
         "resume" => (reqwest::Method::PUT, "/me/player/play"),
         "next" => (reqwest::Method::POST, "/me/player/next"),
         "previous" => (reqwest::Method::POST, "/me/player/previous"),
         _ => return Err("Invalid Spotify action".into()),
-    };
+    })
+}
+
+/// "pause", "resume", "next" or "previous" on the active device.
+#[tauri::command]
+pub async fn spotify_control(action: String, app: AppHandle) -> Result<(), String> {
+    let (m, path) = control_endpoint(&action)?;
     off(move || api(&app, m, path, None).map(|_| ())).await
 }
 
@@ -544,8 +613,30 @@ pub async fn spotify_library_has(uris: Vec<String>, app: AppHandle) -> Result<Ve
     }).await
 }
 
+/// Where a song plays.
+#[derive(Debug, PartialEq)]
+enum Target<'a> {
+    /// SOV's own player (Spotify's Web Playback SDK in a hidden window)
+    Sov,
+    /// one Connect device, used or refused, never swapped
+    Device(&'a str),
+    /// legacy: the active or a computer device, opening the Spotify app when there is none
+    Auto,
+}
+
+impl<'a> Target<'a> {
+    /// A request's `device`: "sov" is SOV's player, an id a Connect device, nothing the legacy automatic choice.
+    fn of(device: Option<&'a str>) -> Self {
+        match device {
+            Some(LOCAL_DEVICE) => Target::Sov,
+            Some(id) => Target::Device(id),
+            None => Target::Auto,
+        }
+    }
+}
+
 /// Plays a playlist (from `offset`, a track uri in it) or a single track, on a device that is available.
-fn play_on(app: &AppHandle, context: Option<&str>, track: Option<&str>, device: Option<&str>) -> Result<(), String> {
+fn play_on(app: &AppHandle, context: Option<&str>, track: Option<&str>, target: Target) -> Result<(), String> {
     let mut body = json!({});
     if let Some(c) = context {
         body["context_uri"] = json!(c);
@@ -556,6 +647,30 @@ fn play_on(app: &AppHandle, context: Option<&str>, track: Option<&str>, device: 
         body["uris"] = json!([t]);
     }
     let send = |id: &str| api(app, reqwest::Method::PUT, &format!("/me/player/play?device_id={}", crate::clips::urlencode(id)), Some(body.clone())).map(|_| ());
+    if target == Target::Sov {
+        let generation = generation();
+        // The id the SDK reported as ready, not a device list that may not show it yet.
+        let id = crate::player::ensure(app)?;
+        // Spotify's API can lag a moment behind the SDK's own "ready".
+        for attempt in 0..4 {
+            if generation != self::generation() {
+                return Err(crate::player::NOT_LINKED.into());
+            }
+            match send(&id) {
+                Err(e) if e == NO_DEVICE && attempt < 3 => std::thread::sleep(Duration::from_millis(700)),
+                Err(e) if e == NO_DEVICE => {
+                    crate::player::shutdown(app); // next try starts a fresh player
+                    return Err("Spotify's player is not ready yet. Try again".into());
+                }
+                r => return r,
+            }
+        }
+        unreachable!("the last attempt returns");
+    }
+    let device = match target {
+        Target::Device(d) => Some(d),
+        _ => None,
+    };
     match send(&ensure_device(app, device)?) {
         // A stale device: look again once.
         Err(e) if e == NO_DEVICE => send(&ensure_device(app, device)?),
@@ -568,7 +683,7 @@ pub async fn spotify_play(context: Option<String>, track: Option<String>, device
     if context.iter().chain(&track).any(|u| !valid_uri(u)) || device.as_deref().is_some_and(|d| !d.chars().all(|c| c.is_ascii_alphanumeric())) {
         return Err("Invalid Spotify link".into());
     }
-    off(move || play_on(&app, context.as_deref(), track.as_deref(), device.as_deref())).await
+    off(move || play_on(&app, context.as_deref(), track.as_deref(), Target::of(device.as_deref()))).await
 }
 
 /// Sets (or with `None`, clears) the playlist that starts with a game.
@@ -585,14 +700,16 @@ pub fn spotify_set_game_playlist(game: String, uri: Option<String>, app: AppHand
     store(&app, &s)
 }
 
-/// When a game starts: its playlist plays (with an account), or opens in Spotify (without).
+/// Only an explicit choice of external playback can launch another application.
 pub fn game_started(app: &AppHandle, game: &str) {
     let saved = load(app);
     let Some(uri) = saved.games.get(game).cloned() else { return };
     let app = app.clone();
     std::thread::spawn(move || {
-        let played = saved.refresh.is_some() && play_on(&app, Some(&uri), None, None).map_err(|e| log::warn!("spotify: {e}")).is_ok();
-        if !played && valid_uri(&uri) {
+        let linked = saved.refresh.is_some();
+        let target = if saved.legacy { Target::Auto } else { Target::Sov };
+        let played = linked && play_on(&app, Some(&uri), None, target).map_err(|e| log::warn!("spotify: {e}")).is_ok();
+        if !played && saved.legacy && valid_uri(&uri) {
             let _ = crate::shell::link(&uri);
         }
     });
@@ -601,6 +718,40 @@ pub fn game_started(app: &AppHandle, game: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playback_controls_send_explicit_zero_length() {
+        let client = reqwest::blocking::Client::builder().no_proxy().timeout(Duration::from_secs(3)).build().unwrap();
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        for action in ["pause", "resume", "previous", "next"] {
+            let (method, path) = control_endpoint(action).unwrap();
+            let rq = api_request(&client, method, &format!("{base}{path}"), None);
+            let server = listener.try_clone().unwrap();
+            let peer = std::thread::spawn(move || {
+                let (mut socket, _) = server.accept().unwrap();
+                socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+                let headers: Vec<_> = BufReader::new(&socket).lines().map(Result::unwrap).take_while(|line| !line.is_empty()).collect();
+                let zero = headers.iter().any(|line| line.eq_ignore_ascii_case("Content-Length: 0"));
+                let status = if zero { "204 No Content" } else { "411 Length Required" };
+                write!(socket, "HTTP/1.1 {status}\r\nConnection: close\r\n\r\n").unwrap();
+            });
+            let status = rq.send().unwrap().status();
+            peer.join().unwrap();
+            assert_eq!(status, 204, "{action}");
+        }
+    }
+
+    #[test]
+    fn playback_reads_and_song_starts_do_not_force_zero_length() {
+        let client = http().unwrap();
+        let get = api_request(&client, reqwest::Method::GET, API, None).build().unwrap();
+        assert!(!get.headers().contains_key(reqwest::header::CONTENT_LENGTH));
+        let song = json!({"uris": ["spotify:track:test"]});
+        let play = api_request(&client, reqwest::Method::PUT, API, Some(song.clone())).build().unwrap();
+        assert_ne!(play.headers().get(reqwest::header::CONTENT_LENGTH).map(|v| v.as_bytes()), Some(&b"0"[..]));
+        assert_eq!(play.body().unwrap().as_bytes().unwrap(), song.to_string().as_bytes());
+    }
 
     #[test]
     #[ignore = "opens the Windows default browser"]
@@ -658,6 +809,17 @@ mod tests {
         assert!(playlist_id("a/../b").is_err());
         assert!(LAUNCH_APP == "spotify:" && LAUNCH_WEB.starts_with("https://open.spotify.com/"));
         assert!(EDIT_SCOPES.iter().all(|s| SCOPES.split(' ').any(|x| x == *s)));
+    }
+
+    #[test]
+    fn streaming_requires_new_permissions_and_a_distinct_target() {
+        assert!(has_scopes(Some(SCOPES), &STREAM_SCOPES));
+        assert!(!has_scopes(Some("user-read-private user-read-email"), &STREAM_SCOPES));
+        assert!(!has_scopes(None, &STREAM_SCOPES));
+        assert_eq!(Target::of(Some("sov")), Target::Sov);
+        assert_eq!(Target::of(Some("d1")), Target::Device("d1"));
+        assert_eq!(Target::of(None), Target::Auto);
+        assert!(!serde_json::from_str::<Saved>("{}").unwrap().legacy);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { confirmDialog, mcOpenFolder, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World } from "../../api";
+import { confirmDialog, mcOpenFolder, mcWorldBackup, mcWorldRestore, mcWorlds, type McProfileView, type World, type WorldBackup } from "../../api";
 import { lastPlayed } from "./ProfileStage";
 import type { Notify } from "../Toast";
 import { McIcon } from "./Catalog";
@@ -18,10 +18,20 @@ export function size(bytes: number) {
 
 const when = (unix: number) => new Date(unix * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+/** Per-profile opt-in for the backup made before each launch (off unless the user turned it on). */
+const autoKey = (id: string) => `mc-auto-backup:${id}`;
+export const autoBackupOn = (id: string) => localStorage.getItem(autoKey(id)) === "1";
+
 /** The profile's worlds with one-click backups and restores (the replaced world is never deleted). */
 export function WorldsPanel({ profile: p, running, notify }: Props) {
   const [worlds, setWorlds] = useState<World[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [auto, setAuto] = useState(() => autoBackupOn(p.id));
+  function toggleAuto(on: boolean) {
+    if (on) localStorage.setItem(autoKey(p.id), "1");
+    else localStorage.removeItem(autoKey(p.id));
+    setAuto(on);
+  }
 
   const load = useCallback(() => mcWorlds(p.id).then(setWorlds).catch((e) => notify(String(e))), [p.id, notify]);
   useEffect(() => {
@@ -41,9 +51,9 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
     }
   }
 
-  async function restore(w: World, file: string, time: number) {
-    if (!(await confirmDialog(t("Restore {world} to {when}? The current world is backed up first.", { world: w.folder, when: when(time) })))) return;
-    run(file, () => mcWorldRestore(p.id, w.folder, file), "World restored");
+  async function restore(w: World, b: WorldBackup) {
+    if (!(await confirmDialog(t("Restore {world} to {when}? The current world is backed up first.", { world: w.folder, when: when(b.time) })))) return;
+    run(b.file, () => mcWorldRestore(p.id, w.folder, b.file, b.auto), "World restored");
   }
 
   if (!worlds) return <div className="mc-panel-body" />;
@@ -62,9 +72,18 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
   return (
     <div className="mc-panel-body mc-worlds">
       {folder}
+      <label className="mc-world-auto">
+        <input type="checkbox" checked={auto} onChange={(e) => toggleAuto(e.target.checked)} aria-describedby="mc-auto-hint" />
+        <span>
+          <b>{t("Back up changed worlds before launching")}</b>
+          <small id="mc-auto-hint">{t("Before each launch, worlds changed since their last backup are saved automatically (the 3 newest per world are kept). Your own backups are never deleted. If a backup fails, the game does not start.")}</small>
+        </span>
+      </label>
+      <div className="mc-world-gallery">
       {worlds.map((w) => (
         <section key={w.folder} className="mc-world">
           <header>
+            {w.icon ? <img className="mc-world-icon" src={w.icon} alt="" /> : <span className="mc-world-icon mc-world-icon-fallback" aria-hidden="true"><McIcon name="world" /></span>}
             <b title={w.folder}>{w.folder}</b>
             <small>
               {w.last_played ? lastPlayed(w.last_played) + " · " : ""}{size(w.size)}
@@ -76,10 +95,10 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
           {w.backups.length > 0 && (
             <ul>
               {w.backups.map((b) => (
-                <li key={b.file}>
-                  <span>{when(b.time)}</span>
+                <li key={`${b.auto}-${b.file}`}>
+                  <span>{when(b.time)}{b.auto && <em className="mc-world-autotag">{t("Auto")}</em>}</span>
                   <small>{size(b.size)}</small>
-                  <button className="btn" disabled={!!busy || running} onClick={() => restore(w, b.file, b.time)}>
+                  <button className="btn" disabled={!!busy || running} onClick={() => restore(w, b)}>
                     {busy === b.file ? t("Restoring…") : t("Restore")}
                   </button>
                 </li>
@@ -88,6 +107,7 @@ export function WorldsPanel({ profile: p, running, notify }: Props) {
           )}
         </section>
       ))}
+      </div>
     </div>
   );
 }

@@ -97,11 +97,17 @@ pub fn releases() -> Result<Vec<String>, String> {
 /// Downloads whatever the profile's version still lacks from Mojang and Fabric. Complete
 /// installations are left untouched and need no network.
 pub fn prepare(p: &McProfile, official: &Official) -> Result<(), String> {
-    install::run(
+    prepare_with(p, official, &|_, _| {})
+}
+
+/// `prepare`, reporting real downloads: `(0, 0)` while a file is fetched, `(done, total)` for assets.
+pub fn prepare_with(p: &McProfile, official: &Official, on: &(dyn Fn(u64, u64) + Sync)) -> Result<(), String> {
+    install::run_with(
         p,
         official,
         &install::Source::default(),
         Some(&JavaFinder::default_windows()),
+        on,
     )
 }
 
@@ -291,6 +297,7 @@ pub fn game(
     official: &Official,
     java: &JavaFinder,
     server: Option<&str>,
+    hud: Option<&skin::HudConfig>,
 ) -> Result<Game, String> {
     validate(p, name)?;
     let root = &official.dot_minecraft;
@@ -406,7 +413,7 @@ pub fn game(
         args.push(arg);
     }
     if p.loader == Loader::Fabric {
-        args.extend(skin::launch_args(instance, name, &p.mc_version));
+        args.extend(skin::launch_args(instance, name, &p.mc_version, hud));
     }
     args.extend(
         ["-Dminecraft.launcher.brand=SOV", "-cp", cp.to_str().ok_or(MISSING)?, main].map(String::from),
@@ -516,7 +523,7 @@ mod tests {
                 serde_json::from_value(json!({"id":"p1","name":"Test","kind":"custom","created":0,
                 "mc_version":mc,"loader":loader,"loader_version":lv,"launcher_version_id":id}))
                 .unwrap();
-            let g = match game(&p, "LocalTest", dir.path(), &official, &java, None) {
+            let g = match game(&p, "LocalTest", dir.path(), &official, &java, None, None) {
                 Ok(g) => g,
                 Err(e) => {
                     failed.push(format!("{id}: {e}"));
@@ -620,6 +627,7 @@ mod tests {
             &official,
             &JavaFinder::default_windows(),
             Some(&address),
+            None,
         )
         .unwrap();
         let LaunchTarget::Exe { path, args } = g.launch else {
@@ -695,7 +703,7 @@ mod tests {
             "mc_version":"1.8.9","loader":"vanilla"}))
         .unwrap();
         let java = JavaFinder { candidates: vec![java_home.join("bin/java.exe")] };
-        let g = game(&p, "Ava", d.path(), &Official { dot_minecraft: root.clone() }, &java, None).unwrap();
+        let g = game(&p, "Ava", d.path(), &Official { dot_minecraft: root.clone() }, &java, None, None).unwrap();
         let LaunchTarget::Exe { args, .. } = g.launch else { panic!() };
         let at = |k: &str| args.iter().position(|a| a == k).unwrap();
         assert_eq!(args[at("--username") + 1], "Ava");
@@ -705,7 +713,7 @@ mod tests {
         assert!(args.iter().any(|a| a.starts_with("-Djava.library.path=") && a.contains("natives-sov")));
         // A Java of another version is never substituted.
         std::fs::write(java_home.join("release"), "JAVA_VERSION=\"17.0.1\"\n").unwrap();
-        let e = game(&p, "Ava", d.path(), &Official { dot_minecraft: root }, &java, None).unwrap_err();
+        let e = game(&p, "Ava", d.path(), &Official { dot_minecraft: root }, &java, None, None).unwrap_err();
         assert!(e.contains("Java 8"), "{e}");
     }
 

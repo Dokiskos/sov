@@ -143,7 +143,7 @@ export function TunePage({ games, notify }: Props) {
           {view?.freeze_list.map((n) => (
             <li key={n}>
               <span>{n}</span>
-              <button className="btn" onClick={() => saveList(view.freeze_list.filter((x) => x !== n))}>
+              <button className="btn" aria-label={t("Remove {name}", { name: n })} onClick={() => saveList(view.freeze_list.filter((x) => x !== n))}>
                 {t("Remove")}
               </button>
             </li>

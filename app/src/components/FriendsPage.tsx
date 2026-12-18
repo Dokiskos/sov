@@ -864,7 +864,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
   const [text, setText] = useState("");
   const [watching, setWatching] = useState<ClipFile | null>(null);
   const [getting, setGetting] = useState<string | null>(null);
-  const [menu, setMenu] = useState<"" | "plus" | "clips" | "gifs" | "lobby">("");
+  const [menu, setMenu] = useState<"" | "plus" | "clips" | "gifs" | "lobby" | "clock">("");
   const [lobbyQ, setLobbyQ] = useState("");
   // history search: debounced, and an answer that arrives after a newer query is dropped
   const [searching, setSearching] = useState(false);
@@ -1348,20 +1348,18 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
               <span className="dc-pick-ico">🎮</span>
               <span>{hosting ? t("Invite to my {game} server", { game: hosting.game === "minecraft" ? "Minecraft" : "Terraria" }) : t("Start a server to invite friends")}</span>
             </button>
-            {!isGroup && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMenu("");
-                  chessNew(tid)
-                    .then(() => pull())
-                    .catch((e) => notify(t(String(e))));
-                }}
-              >
-                <span className="dc-pick-ico">♞</span>
-                <span>{t("Challenge to chess")}</span>
-              </button>
-            )}
+            {!isGroup && <button type="button" onClick={() => setMenu("clock")}>
+              <span className="dc-pick-ico">♞</span>{t("Challenge to chess")}
+            </button>}
+          </div>
+        )}
+        {menu === "clock" && (
+          <div className="dc-picker dc-plus">
+            {[["1+1", "1 + 1"], ["5", t("5 min")], ["none", t("Unlimited")]].map(([clock, label]) =>
+              <button key={clock} type="button" onClick={() => {
+                setMenu("");
+                chessNew(tid, clock).then(() => pull()).catch((e) => notify(t(String(e))));
+              }}>♞ {label}</button>)}
           </div>
         )}
         {menu === "lobby" && (
@@ -1542,14 +1540,22 @@ const BADGES: Record<Badge, [string, string, string]> = {
   social: ["🤝", "Social", "Has 5 or more friends"],
   chess: ["♞", "Chess winner", "Beat a friend at chess"],
   player: ["🎮", "10 hours played", "Played 10 hours or more"],
+  explorer: ["🧭", "Explorer", "Played 5 different games for 30 minutes or more"],
+  marathon: ["🏅", "Marathoner", "Played 50 hours or more"],
 };
+const HOUR_BADGES: Badge[] = ["player", "marathon"];
 
 /** A game lobby posted in a chat: friends join, the host starts it, and SOV opens the game for everyone in it who has it. */
-function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: Notify }) {
+export function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: Notify }) {
   const [l, setL] = useState<Lobby | null>(null);
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const wasOpen = useRef(false);
+  const alive = useRef(true);
+  const epoch = useRef(0); // bumped by every action and id change: older responses are stale and dropped
+  const acting = useRef(false);
+  const polling = useRef(true); // stops only on a terminal state (gone, started, closed), never on a transient error
   const mine = useRef(games);
   mine.current = games;
   const find = (game: string) => mine.current.find((g) => g.name.toLowerCase() === game.toLowerCase());
@@ -1562,32 +1568,80 @@ function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: N
     // started while this card was on screen: open the game (otherwise the card offers Play)
     if (x.status === "started" && wasOpen.current && x.you_in) play(x);
     wasOpen.current = x.status === "open";
+    polling.current = x.status === "open";
+    setReconnecting(false);
     setL(x);
   };
   const showRef = useRef(show);
   showRef.current = show;
+  const end = () => {
+    wasOpen.current = false;
+    polling.current = false;
+    setReconnecting(false);
+    setGone(true);
+  };
+  const endRef = useRef(end);
+  endRef.current = end;
   useEffect(() => {
+    alive.current = true;
+    epoch.current++;
     let live = true;
-    const tick = () =>
+    acting.current = false;
+    polling.current = true;
+    wasOpen.current = false;
+    setL(null);
+    setGone(false);
+    setBusy(false);
+    setReconnecting(false);
+    let reading = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      timer = undefined;
+      if (!live || !polling.current) return;
+      // one read at a time, never while an action is in flight; retry transient failures on the normal interval
+      if (reading || acting.current) return schedule();
+      reading = true;
+      const mark = epoch.current;
       lobbyAct(id, "")
-        .then((x) => live && showRef.current(x))
-        .catch((e) => {
-          wasOpen.current = false; // stop polling; a lobby that is gone stays gone
-          if (live && String(e).includes("No such lobby")) setGone(true);
+        .then(
+          (x) => alive.current && epoch.current === mark && showRef.current(x),
+          (e) => {
+            if (!alive.current || epoch.current !== mark) return;
+            if (String(e).includes("No such lobby")) endRef.current();
+            else setReconnecting(true); // keep the current lobby on screen
+          },
+        )
+        .finally(() => {
+          reading = false;
+          if (live && polling.current) schedule();
         });
+    };
+    const schedule = () => {
+      if (!timer) timer = setTimeout(tick, 4000);
+    };
     tick();
-    const timer = setInterval(() => wasOpen.current && tick(), 4000);
     return () => {
       live = false;
-      clearInterval(timer);
+      alive.current = false;
+      if (timer) clearTimeout(timer);
     };
   }, [id]);
-  const act = (a: "join" | "leave" | "start" | "close") => {
+  const act = (a: "join" | "leave" | "start" | "close" | "ready" | "unready") => {
+    const mark = ++epoch.current; // any read already in flight is now stale
+    acting.current = true;
     setBusy(true);
     lobbyAct(id, a)
-      .then(show)
-      .catch((e) => notify(t(String(e))))
-      .finally(() => setBusy(false));
+      .then((x) => alive.current && epoch.current === mark && show(x))
+      .catch((e) => {
+        if (!alive.current || epoch.current !== mark) return;
+        if (String(e).includes("No such lobby")) end();
+        else notify(t(String(e)));
+      })
+      .finally(() => {
+        if (!alive.current || epoch.current !== mark) return;
+        acting.current = false;
+        setBusy(false);
+      });
   };
   const g = l && find(l.game);
   const art = g ? artSrc(g.art.card ?? g.art.hero) : null;
@@ -1603,12 +1657,21 @@ function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: N
             <b>{t("This lobby has ended")}</b>
           </>
         ) : !l ? (
-          <span className="spinner" />
+          <>
+            <span className="spinner" />
+            {reconnecting && <small className="dc-lobby-reconnect" role="status">{t("Reconnecting…")}</small>}
+          </>
         ) : (
           <>
             <small>{l.status === "open" ? t("Game lobby · {n}/{max}", { n: l.members.length, max: l.max }) : l.status === "started" ? t("Started") : t("Closed")}</small>
             <b>{l.game}</b>
-            <small className="dc-lobby-who">{l.members.map((m) => m.name).join(", ")}</small>
+            <small className="dc-lobby-who">{l.members.map((m) => (m.ready ? `${m.name} ✓` : m.name)).join(", ")}</small>
+            {l.status === "open" && l.ready !== undefined && (
+              <small className="dc-lobby-ready" aria-live="polite">
+                {t("{n}/{max} ready", { n: l.ready, max: l.members.length })}
+              </small>
+            )}
+            {reconnecting && l.status === "open" && <small className="dc-lobby-reconnect" role="status">{t("Reconnecting…")}</small>}
           </>
         )}
       </span>
@@ -1617,6 +1680,11 @@ function LobbyCard({ id, games, notify }: { id: string; games: Game[]; notify: N
           {l.status === "open" && !l.you_in && (
             <button className="dc-save" disabled={busy} onClick={() => act("join")}>
               {t("Join")}
+            </button>
+          )}
+          {l.status === "open" && l.you_in && l.ready !== undefined && (
+            <button className={l.you_ready ? "dc-save" : "dc-link"} aria-pressed={!!l.you_ready} disabled={busy} onClick={() => act(l.you_ready ? "unready" : "ready")}>
+              {t(l.you_ready ? "Ready ✓" : "I'm ready")}
             </button>
           )}
           {l.status === "open" && l.you_in && !l.you_host && (
@@ -1679,14 +1747,35 @@ function ProfileCard({ id, mine, onPresence, nick, onNick, games, notify, onClos
             <Avatar name={p.name} size={76} id={p.id} pic={p.avatar} />
             <h2>{nick || p.name}</h2>
             {nick && <small>@{p.name}</small>}
-            {!!p.badges?.length && (
+            {!!p.badges?.filter((b) => BADGES[b]).length && (
               <div className="dc-badges">
-                {p.badges.map((b) => (
-                  <span key={b} className="dc-badge-chip" title={t(BADGES[b][2])}>
-                    {BADGES[b][0]} {t(BADGES[b][1])}
-                  </span>
-                ))}
+                {p.badges
+                  .filter((b) => BADGES[b])
+                  .map((b) => (
+                    <span key={b} className="dc-badge-chip" title={t(BADGES[b][2])}>
+                      {BADGES[b][0]} {t(BADGES[b][1])}
+                    </span>
+                  ))}
               </div>
+            )}
+            {mine && !!p.progress?.filter((g) => BADGES[g.id]).length && (
+              <ul className="dc-badge-goals" aria-label={t("Badge goals")}>
+                {(p.progress ?? [])
+                  .filter((g) => BADGES[g.id])
+                  .map((g) => {
+                    const h = HOUR_BADGES.includes(g.id);
+                    const [have, goal] = h ? [Math.floor(g.have / 3600), g.goal / 3600] : [g.have, g.goal];
+                    return (
+                      <li key={g.id} title={t(BADGES[g.id][2])}>
+                        <span>
+                          {BADGES[g.id][0]} {t(BADGES[g.id][1])}
+                        </span>
+                        <progress max={goal} value={Math.min(have, goal)} aria-label={t(BADGES[g.id][1])} />
+                        <small>{t("{have} / {goal}", { have, goal })}</small>
+                      </li>
+                    );
+                  })}
+              </ul>
             )}
             <small>{p.friends_since ? t("Friends since {date}", { date: new Date(p.friends_since * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) }) : t("On SOV since {date}", { date: new Date(p.created * 1000).toLocaleDateString(loc, { dateStyle: "medium" }) })}</small>
           </div>

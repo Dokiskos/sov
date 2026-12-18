@@ -23,7 +23,7 @@ test("asks to connect, then plays a playlist and binds it to a game", async () =
   expect(await screen.findByText("Liked B")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Focus" }));
   fireEvent.click(await screen.findByText("Song A"));
-  await waitFor(() => expect(invoke).toHaveBeenCalledWith("spotify_play", { context: "spotify:playlist:p1", track: "spotify:track:t1", device: null }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("spotify_play", { context: "spotify:playlist:p1", track: "spotify:track:t1", device: "sov" }));
   fireEvent.change(screen.getByLabelText("Start with"), { target: { value: "steam:1" } });
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("spotify_set_game_playlist", { game: "steam:1", uri: "spotify:playlist:p1" }));
 });
@@ -168,4 +168,41 @@ test("a slow liked songs response cannot replace the selected playlist", async (
   await act(async () => finish());
   expect(screen.queryByText("Song liked")).toBeNull();
   expect(screen.getByText("Song p1")).toBeInTheDocument();
+});
+
+test("an old connection asks for streaming access without opening another app", async () => {
+  mockSpotify({ can_edit: true, can_stream: false });
+  render(<MusicPage games={[]} notify={() => {}} />);
+  expect(await screen.findByRole("button", { name: "Reconnect Spotify" })).toBeInTheDocument();
+  fireEvent.click(await screen.findByText("Song A"));
+  expect(invoke).not.toHaveBeenCalledWith("spotify_play", expect.anything());
+});
+
+test("a player load failure offers a retry on the same SOV device", async () => {
+  let first = true;
+  mockSpotify({ can_edit: true, can_stream: true }, (cmd) => {
+    if (cmd === "spotify_play" && first) {
+      first = false;
+      throw "Could not reach Spotify's player. Check your connection and try again";
+    }
+  });
+  render(<MusicPage games={[]} notify={() => {}} />);
+  fireEvent.click(await screen.findByText("Song A"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach Spotify");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  const args = { context: null, track: song.uri, device: "sov" };
+  expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "spotify_play")).toEqual([["spotify_play", args], ["spotify_play", args]]);
+});
+
+test("only the explicit external mode can open the desktop app", async () => {
+  mockSpotify({ can_edit: true, can_stream: true });
+  render(<MusicPage games={[]} notify={() => {}} />);
+  const select = await screen.findByLabelText("Playback device");
+  expect(select).toHaveValue("sov");
+  fireEvent.change(select, { target: { value: "" } });
+  await waitFor(() => expect(select).toHaveValue(""));
+  expect(invoke).toHaveBeenCalledWith("spotify_set_legacy", { legacy: true });
+  fireEvent.click(await screen.findByText("Song A"));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("spotify_play", { context: null, track: song.uri, device: null }));
 });

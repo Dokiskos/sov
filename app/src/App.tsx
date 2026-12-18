@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   addManualGame,
@@ -33,6 +33,8 @@ import { filterGames, sortGames, type SortOrder, type SourceFilter } from "./fil
 import { applyTheme } from "./themes";
 import { useGamepad } from "./gamepad";
 import { Ambient } from "./components/Art";
+import { Backdrop } from "./components/Backdrop";
+import { CommandPalette } from "./components/CommandPalette";
 import { Feature, type ArtKind } from "./components/Feature";
 import { LibraryGrid } from "./components/LibraryGrid";
 import type { ServerLink } from "./components/minecraft/JoinServer";
@@ -232,17 +234,48 @@ export default function App() {
     };
   }, [publish, notify]);
 
+  const home = useMemo(() => {
+    try { return localStorage.getItem("sov-home"); } catch { return null; }
+  }, [page]);
   const shown = useMemo(() => sortGames(filterGames(games, filter, query), sort, meta), [games, filter, query, sort, meta]);
   // The banner follows what is visible: a game hidden by the tab or search is never shown.
-  const selected = shown.find((g) => g.id === selectedId) ?? shown[0];
+  const selected = shown.find((g) => g.id === selectedId) ??
+    (home === "recent" ? sortGames([...shown], "recent", meta && { ...meta, favorites: [] })[0] : shown[0]);
 
+  const starting = useRef(false);
   async function play(game: Game) {
+    if (runningId || starting.current) return; // one game at a time, from the button and the palette alike
+    starting.current = true;
     try {
       await launchGame(game.id);
       setRunningId(game.id);
     } catch (e) {
       notify(String(e));
+    } finally {
+      starting.current = false;
     }
+  }
+
+  const [palette, setPalette] = useState(false);
+  const modal = !!tour || wrapped;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!modal) setPalette((on) => !on);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal]);
+
+  /** From the palette: the game is shown in the library, then started. */
+  function openGame(game: Game) {
+    setSelectedId(game.id);
+    setFilter("all");
+    setQuery("");
+    go("library");
+    play(game);
   }
 
   async function addGame() {
@@ -326,8 +359,9 @@ export default function App() {
   return (
     <div className="app">
       {page !== "minecraft" && <Ambient src={ambient} />}
+      <Backdrop />
       {wrapped && <Wrapped games={games} notify={notify} onClose={() => setWrapped(false)} />}
-      <div className="main" data-page={page}>
+      <div className="main" data-page={page} data-home={home}>
         <TopBar
           query={query}
           onQuery={library ? setQuery : undefined}
@@ -335,6 +369,7 @@ export default function App() {
           games={games}
           meta={meta}
           onNavigate={go}
+          onPalette={() => setPalette(true)}
         >
           <Rail
             active={page}
@@ -400,6 +435,18 @@ export default function App() {
           <SettingsPage onAddGame={addGame} onRescan={doRescan} scanning={busy} notify={notify} />
         )}
       </div>
+      {palette && (
+        <CommandPalette
+          games={games}
+          runningId={runningId}
+          onClose={() => setPalette(false)}
+          onPage={(p) => {
+            setCrash(null);
+            go(p);
+          }}
+          onPlay={openGame}
+        />
+      )}
       <UpdateBanner notify={notify} />
       <Toast toast={toast} />
       {tour && <Tour steps={tour.steps} fresh={tour.fresh} onOpen={go} onDone={endTour} />}

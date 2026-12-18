@@ -82,7 +82,7 @@ test("online: my move goes to the server, the friend's comes back onto the board
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
     const a = args as { action?: string; uci?: string };
     if (cmd === "chess_game" && a.action === "move") moves = [...moves, a.uci!, "e7e5"];
-    if (cmd === "chess_game") return { id: "g", white: { id: "1", name: "Me" }, black: { id: "2", name: "Bob" }, you: "w", moves, status: "playing", result: null, invited_by_you: true };
+    if (cmd === "chess_game") return { id: "g", white: { id: "1", name: "Me" }, black: { id: "2", name: "Bob" }, clock: "1+1", time: { w: 61000, b: 60000 }, you: "w", moves, status: "playing", result: null, invited_by_you: true };
     return undefined;
   });
   render(<ChessPage online={{ id: "1".repeat(16), you: "w", opponent: "Bob" }} />);
@@ -91,4 +91,7 @@ test("online: my move goes to the server, the friend's comes back onto the board
   fireEvent.click(screen.getByRole("button", { name: "e4" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_game", { id: "1".repeat(16), action: "move", ply: 0, uci: "e2e4" }));
   expect(await screen.findByRole("button", { name: "e5 black pawn" }, { timeout: 4000 })).toBeInTheDocument();
+  expect(document.querySelectorAll(".chess-clock")).toHaveLength(2);
+  expect(document.querySelector(".mk")).toBeNull();
+  expect(invoke).not.toHaveBeenCalledWith("chess_engine_ready");
 });

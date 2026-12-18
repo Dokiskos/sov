@@ -5,8 +5,8 @@
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!main || calm) return;
   try {
-    root.dataset.theme = localStorage.getItem("doki-theme") || "imperial"; // halo takes the theme's color
-  } catch (e) {}
+    root.dataset.theme = localStorage.getItem("doki-theme") || "eclipse"; // halo takes the theme's color
+  } catch (e) { root.dataset.theme = "eclipse"; }
   root.dataset.introStart = String(performance.now()); // endIntro measures from here, not from navigation start
   root.classList.add("intro");
   // Fail safe: if React never signals readiness, the overlay still goes away.

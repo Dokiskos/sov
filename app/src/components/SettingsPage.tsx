@@ -24,6 +24,7 @@ import {
 } from "../api";
 import { DEFAULT_HOTKEYS, fKeyPreset, isGlobalKey } from "../hotkeys";
 import { statusText, useUpdateStatus } from "../update";
+import { applyBackdrop, BACKDROPS, storedBackdrop, type Backdrop } from "../backdrop";
 import { applyTheme, THEMES, toTheme, type Theme } from "../themes";
 import type { Notify } from "./Toast";
 import { LANG, setLang, t, type Lang } from "../i18n";
@@ -133,6 +134,8 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
   const [volume, setVolume] = useState<number | null>(null);
   /** voice recognition download progress 0..1 while it runs */
   const [voiceFetch, setVoiceFetch] = useState<number | null>(null);
+  const [home, setHome] = useState(() => localStorage.getItem("sov-home") || "classic");
+  const [backdrop, setBackdrop] = useState<Backdrop>(storedBackdrop);
   const update = useUpdateStatus();
   const checking = update?.state === "checking" || update?.state === "downloading";
 
@@ -365,12 +368,34 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
             </label>
           ))}
         </div>
+        <label className="toggle">
+          <Lead icon="monitor" title={t("Library home")} />
+          <select className="input" value={home} aria-label={t("Library home")} onChange={e => {
+            localStorage.setItem("sov-home", e.target.value);
+            setHome(e.target.value);
+          }}>
+            <option value="classic">{t("Full banner")}</option>
+            <option value="compact">{t("Compact banner")}</option>
+            <option value="recent">{t("Last played first")}</option>
+          </select>
+        </label>
+        <div className="backdrops" role="group" aria-label={t("Animated background")}>
+          {(["off", ...BACKDROPS.map((b) => b.id)] as Backdrop[]).map((id) => (
+            <button key={id} type="button" className="btn" aria-pressed={backdrop === id} onClick={() => setBackdrop(applyBackdrop(id))}>
+              {id === "off" ? t("Off") : t(BACKDROPS.find((b) => b.id === id)!.name)}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="set-card" id="prefs-playing">
         <h2 className="field-label">{t("While playing")}</h2>
         {toggle("hide_on_launch", t("Hide SOV when a game starts"), "hide")}
         {toggle("restore_on_exit", t("Reopen SOV when the game closes"), "reopen")}
+        <label className="toggle">{t("Show move ratings during bot games")}
+          <input type="checkbox" className="switch" defaultChecked={localStorage.getItem("sov-live-marks") !== "off"}
+            onChange={e => localStorage.setItem("sov-live-marks", e.target.checked ? "on" : "off")} />
+        </label>
         {toggle("discord_rpc", t("Show the game on Discord"), "discord")}
       </section>
 
@@ -401,6 +426,13 @@ export function SettingsPage({ onAddGame, onRescan, scanning, notify }: Props) {
           </select>
           {saved?.clips.source === "app" && <button className="btn" onClick={pickClipApp}>{t("Change")}</button>}
         </label>
+        {saved?.clips.source === "games" && (
+          <label className="toggle">
+            <Lead icon="monitor" title={t("Smart clips")} sub={t("Save the last 30 seconds after a sudden rise in system audio during a game. Up to 6 per hour. Microphone input never triggers a clip.")} />
+            <input type="checkbox" className="switch" aria-label={t("Smart clips")} checked={!!saved.clips.smart}
+              disabled={!saved.clips.enabled} onChange={(e) => setClips({ smart: e.target.checked })} />
+          </label>
+        )}
         <div className="toggle clip-keys">
           <Lead icon="keyboard" title={t("Clip keys")} />
           <ul>

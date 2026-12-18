@@ -3,7 +3,7 @@ import { useGamepad } from "../gamepad";
 import { Wordmark } from "./TopBar";
 import { OverlayClips } from "./OverlayClips";
 import { useRef, useCallback, useEffect, useState } from "react";
-import { artSrc, mcProfiles, gameStatus, callFocus, chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
+import { miniBrowser, artSrc, mcProfiles, gameStatus, callFocus, chatsList, friendsList, friendsMe, friendsSetMuted, groupsList, listGames, onFriendsNews, overlayClose, type ChatSummary, type FriendMe, type FriendsView, type Game, type Group } from "../api";
 import { useHotkeys } from "../hotkeys";
 import { t } from "../i18n";
 import { Chat, DmList, dmRows, readMuted, readNicks, type Target } from "./FriendsPage";
@@ -12,10 +12,11 @@ import { Toast, type Notify, type ToastMsg } from "./Toast";
 
 const MUTED_KEY = "sov-muted-chats";
 
-const tabs = ["social", "clips", "music"] as const;
+const tabs = ["social", "clips", "music", "web"] as const;
 type Tab = typeof tabs[number];
-const labels = { social: "Social", clips: "Clips", music: "Music" };
+const labels = { social: "Social", clips: "Clips", music: "Music", web: "Web" };
 const icons = {
+  web: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2",
   social: "M21 11a9 9 0 0 1-12 8.5L3 21l1.5-6A9 9 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
   clips: "M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 9 2 5l18-3 1 4ZM8 4l3 3M14 3l3 3M10 13l5 2-5 3Z",
   music: "M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3h3M21 16a3 3 0 1 1-3-3h3M9 9l12-2",
@@ -23,7 +24,7 @@ const icons = {
 function initialTab(): Tab {
   const route = location.hash.split("/")[1];
   const tab = route === "resume" ? localStorage.getItem("sov-panel-tab") : route;
-  return tab === "music" || tab === "clips" ? tab : "social";
+  return tab === "web" || tab === "music" || tab === "clips" ? tab : "social";
 }
 
 type Call = { id: string; name: string; muted: boolean; sharing: boolean };
@@ -144,7 +145,7 @@ export function SocialOverlay() {
       <div className={`ov-body ov-${tab}`}>
         <nav ref={nav} aria-label={t("In-game panel")}>
           {tabs.map(key => <button key={key} aria-pressed={key === tab} onClick={() => setTab(key)}
-            title={key === "social" ? hk.social : key === "music" ? hk.show : t("Clips")}>
+            title={key === "social" ? hk.social : key === "music" ? hk.show : t(labels[key])}>
             <svg viewBox="0 0 24 24" aria-hidden><path d={icons[key]} /></svg>{t(labels[key])}
           </button>)}
         </nav>
@@ -182,9 +183,27 @@ export function SocialOverlay() {
         <div className="ov-files" hidden={tab !== "clips"}>
           <OverlayClips active={tab === "clips"} target={target} friends={friends} groups={groups} nick={nick} notify={notify} />
         </div>
+        {tab === "web" && <BrowserPanel notify={notify} />}
         <NowPlaying expanded={tab === "music"} />
       </div>
       <Toast toast={toast} />
     </section>
   );
+}
+
+function BrowserPanel({ notify }: { notify: Notify }) {
+  const [value, setValue] = useState("");
+  const open = (url: string) => miniBrowser(url).catch(() => notify(t("Could not open this HTTPS page.")));
+  return <form className="ov-web" onSubmit={(e) => {
+    e.preventDefault();
+    const q = value.trim();
+    if (!q) return;
+    void open(/^https:\/\//i.test(q) ? q : /^[^ /]+\.[^ /]+/.test(q) ? "https://" + q : "https://duckduckgo.com/?q=" + encodeURIComponent(q));
+  }}>
+    <h3>{t("Mini browser")}</h3>
+    <input className="input" maxLength={1800} aria-label={t("Search or enter an HTTPS address")} placeholder={t("Search or enter an HTTPS address")} value={value} onChange={e => setValue(e.target.value)} />
+    <button className="btn-primary" disabled={!value.trim()}>{t("Open")}</button>
+    <small>{t("Searches use DuckDuckGo. Pages open in a separate window above the game.")}</small>
+    {["minecraft.wiki", "terraria.wiki.gg", "modrinth.com"].map(host => <button className="btn" type="button" key={host} onClick={() => open("https://" + host)}>{host} ↗</button>)}
+  </form>;
 }

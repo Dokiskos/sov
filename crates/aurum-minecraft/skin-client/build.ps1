@@ -30,6 +30,10 @@ foreach ($v in '26.2', '26.3') {
     # The injection target must exist with exactly this descriptor in both game versions.
     $sig = javap -cp $jars[$v] -s -public net.minecraft.client.player.AbstractClientPlayer | Out-String
     if ($sig -notmatch 'getSkin\(\);\s+descriptor: \(\)Lnet/minecraft/world/entity/player/PlayerSkin;') { throw "getSkin() shape differs in $v" }
+    # The HUD injection target (TAIL of Hud.extractRenderState) and the hidden check, both versions.
+    $hud = javap -cp $jars[$v] -s -public net.minecraft.client.gui.Hud | Out-String
+    if ($hud -notmatch 'extractRenderState\(net\.minecraft\.client\.gui\.GuiGraphicsExtractor, net\.minecraft\.client\.DeltaTracker\);\s+descriptor: \(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;\)V') { throw "Hud.extractRenderState shape differs in $v" }
+    if ($hud -notmatch 'isHidden\(\);\s+descriptor: \(\)Z') { throw "Hud.isHidden() shape differs in $v" }
     Write-Host "compiled + javap ok against $v"
 }
 

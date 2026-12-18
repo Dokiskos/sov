@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { LOADER_LABEL, type McProfileView } from "../../api";
+import { LOADER_LABEL, mcPing, type McPing, type McProfileView } from "../../api";
 import { t } from "../../i18n";
 import { atLeast120 } from "./accounts";
 import { McIcon } from "./Catalog";
@@ -23,6 +23,11 @@ function favorites(): ServerLink[] {
     return Array.isArray(saved) ? saved.filter((s) => typeof s?.name === "string" && typeof s?.address === "string" && validAddress(s.address)) : [];
   } catch { return []; }
 }
+
+/** After one explicit check, refresh while the dialog stays open, at most this many more times. */
+export const PING_EVERY_MS = 30_000;
+export const PING_MAX_REFRESH = 5;
+interface Live { addr: string; loading: boolean; data?: McPing; failed?: boolean }
 
 interface Props {
   initial: ServerLink;
@@ -47,6 +52,27 @@ export function JoinServer({ initial, profiles, player, running, onClose, onJoin
   const valid = validAddress(addr);
   const favorite = saved.some((s) => s.address === addr);
   const quick = !!player && !!profile && atLeast120(profile.mc_version);
+
+  const [live, setLive] = useState<Live | null>(null);
+  const seq = useRef(0);
+  const refresh = useCallback(async (a: string) => {
+    const id = ++seq.current;
+    setLive((l) => ({ addr: a, loading: true, data: l?.addr === a ? l.data : undefined }));
+    try {
+      const data = await mcPing(a);
+      if (id === seq.current) setLive({ addr: a, loading: false, data });
+    } catch {
+      if (id === seq.current) setLive({ addr: a, loading: false, failed: true });
+    }
+  }, []);
+  // a result for another address is never shown, and the timer only runs for the address the user checked
+  const status = live?.addr === addr ? live : null;
+  useEffect(() => {
+    if (!live || live.addr !== addr) return;
+    let n = 0;
+    const h = setInterval(() => { if (++n > PING_MAX_REFRESH) clearInterval(h); else void refresh(addr); }, PING_EVERY_MS);
+    return () => clearInterval(h);
+  }, [live?.addr, addr, refresh]);
 
   function toggle() {
     const next = favorite ? saved.filter((s) => s.address !== addr) : [{ name: name.trim() || addr, address: addr }, ...saved];
@@ -86,6 +112,19 @@ export function JoinServer({ initial, profiles, player, running, onClose, onJoin
           <label>{t("Server address")}<input className="input" autoFocus value={address} maxLength={260} placeholder="play.example.net:25565"
             aria-invalid={!!address && !valid} spellCheck={false} onChange={(e) => { setAddress(e.target.value); setMessage(""); }} /></label>
           {address && !valid && <p className="mc-warn">{t("Invalid Minecraft server address")}</p>}
+          <div className="mc-ping" aria-live="polite">
+            <button className="btn" disabled={!valid || !!status?.loading} onClick={() => void refresh(addr)}>
+              {status?.loading ? t("Checking…") : status ? t("Refresh status") : t("Check status")}
+            </button>
+            {status?.data && <div className="mc-ping-row">
+              {status.data.icon ? <img src={status.data.icon} width={64} height={64} alt="" /> : <McIcon name="server" />}
+              <span><b>{status.data.motd || addr}</b>
+                <small>{status.data.version}</small>
+                <small>{t("{n} / {max} players", { n: status.data.online, max: status.data.max })} · {status.data.latency_ms} ms</small></span>
+            </div>}
+            {status?.failed && <p className="field-help">{t("Status unavailable. You can still join.")}</p>}
+            <p className="field-help">{t("Checking connects to this server directly, and it will see your IP address.")}</p>
+          </div>
           <label>{t("Server name (optional)")}<input className="input" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} /></label>
           <button className="btn" disabled={!valid} onClick={toggle}>{favorite ? t("Remove from favorites") : t("Add to favorites")}</button>
           <label>{t("Minecraft profile")}<select className="input" disabled={!ready.length} value={profile?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>

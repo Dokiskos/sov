@@ -109,6 +109,7 @@ async fn off<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + '
 
 #[derive(Serialize)]
 pub struct Me {
+    linked: bool,
     name: String,
     code: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -139,6 +140,7 @@ pub async fn friends_me(app: AppHandle) -> Option<Me> {
     .await
     .ok();
     Some(Me {
+        linked: live.as_ref().is_some_and(|v| v["linked"] == true),
         name: a.name,
         code: a.code,
         id: Some(a.id),
@@ -306,7 +308,7 @@ pub async fn friends_register(name: String, app: AppHandle) -> Result<Me, String
         let v = answer(r)?;
         let a: Account = serde_json::from_value(v).map_err(|_| "SOV's server failed".to_string())?;
         aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec_pretty(&a).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        Ok(Me { name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true, bio: None, banner: None })
+        Ok(Me { linked: false, name: a.name, code: a.code, id: Some(a.id), avatar: None, avatar_blocked: false, status: "online".into(), custom_status: None, share_game: true, share_server: true, bio: None, banner: None })
     })
     .await
 }
@@ -649,11 +651,11 @@ pub fn friends_hosting() -> Option<Value> {
 }
 
 #[tauri::command]
-pub async fn chess_new(friend: String, app: AppHandle) -> Result<Value, String> {
+pub async fn chess_new(friend: String, clock: Option<String>, app: AppHandle) -> Result<Value, String> {
     if !valid_id(&friend, 16) {
         return Err("Unknown player".into());
     }
-    off(move || call(&app, reqwest::Method::POST, "/chess", Some(json!({ "friend": friend })))).await
+    off(move || call(&app, reqwest::Method::POST, "/chess", Some(json!({ "friend": friend, "clock": clock.as_deref().unwrap_or("none") })))).await
 }
 
 /// `action`: "" (read), "accept", "move" (ply, uci) or "end" (winner, reason).
@@ -679,7 +681,7 @@ pub async fn lobby_new(scope: String, chat: String, game: String, app: AppHandle
     off(move || call(&app, reqwest::Method::POST, "/lobby", Some(json!({ "scope": scope, "chat": chat, "game": game })))).await
 }
 
-/// `action`: "" (read), "join", "leave", "start" or "close".
+/// `action`: "" (read), "join", "leave", "start", "close", "ready" or "unready".
 #[tauri::command]
 pub async fn lobby(id: String, action: String, app: AppHandle) -> Result<Value, String> {
     if !valid_id(&id, 16) {
@@ -688,6 +690,7 @@ pub async fn lobby(id: String, action: String, app: AppHandle) -> Result<Value, 
     off(move || match action.as_str() {
         "" => call(&app, reqwest::Method::GET, &format!("/lobby/{id}"), None),
         "join" | "leave" | "start" | "close" => call(&app, reqwest::Method::POST, &format!("/lobby/{id}/{action}"), None),
+        "ready" | "unready" => call(&app, reqwest::Method::POST, &format!("/lobby/{id}/ready"), Some(json!({ "ready": action == "ready" }))),
         _ => Err("Unknown action".into()),
     })
     .await
@@ -883,4 +886,38 @@ mod tests {
         assert_eq!(fit_kbps(3600.0), None); // an hour would be unwatchable
         assert!(valid_id("0123456789abcdef", 16) && !valid_id("0123456789abcdeg", 16) && !valid_id("../x", 16));
     }
+}
+
+#[tauri::command]
+pub async fn friends_email(app: AppHandle, action: String, purpose: String, email: String, password: String, pin: String, name: String) -> Result<(), String> {
+    off(move || {
+        if action == "logout" {
+            // Never strand a device-only identity.
+            if call(&app, reqwest::Method::GET, "/me", None)?["linked"] != true { return Err("Link your email first".into()); }
+            return std::fs::remove_file(file(&app)?).map_err(|e| e.to_string());
+        }
+        if !matches!(action.as_str(), "send" | "finish") { return Err("Invalid request".into()); }
+        let email = email.trim().to_ascii_lowercase();
+        if email.len() > 254 { return Err("Invalid email".into()); }
+        let mut body = json!({"purpose":purpose,"email":email,"name":name.trim(),"pin":pin.trim()});
+        if action == "finish" {
+            use sha2::{Digest, Sha256};
+            if !(12..=128).contains(&password.chars().count()) { return Err("Use 12–128 characters".into()); }
+            let mut out = [0; 32];
+            let salt = Sha256::digest(format!("sov-email-v1:{email}"));
+            argon2::Argon2::default().hash_password_into(password.as_bytes(), &salt, &mut out).map_err(|_| "Password error")?;
+            body["secret"] = json!(out.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        }
+        let path = format!("/auth/{action}");
+        if purpose == "link" {
+            call(&app, reqwest::Method::POST, &path, Some(body))?;
+        } else {
+            let v = answer(http(20)?.post(format!("{}{path}", server())).json(&body).send().map_err(unreachable)?)?;
+            if action == "finish" {
+                let a: Account = serde_json::from_value(v).map_err(|_| "Invalid account")?;
+                aurum_library::write_atomic(&file(&app)?, &serde_json::to_vec(&a).map_err(|_| "Invalid account")?).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }).await
 }

@@ -3,7 +3,7 @@ import "@fontsource/krona-one/latin-ext-400.css";
 import "./style.css";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import logo from "./assets/doki-logo.svg?raw";
+import logo from "../src-tauri/icons/128x128@2x.png";
 
 type Info = { version: string; size_mb: number; default_dir: string; mode: "install" | "uninstall" | "update"; installed_dir: string | null; relaunch: boolean };
 type Progress = { step: "copying" | "shortcuts" | "registering" | "done"; percent: number };
@@ -23,7 +23,7 @@ export async function start(root: HTMLElement) {
       <div class="glow"></div>
       <div class="drag" data-tauri-drag-region></div>
       <button class="x" aria-label="Close">✕</button>
-      <div class="logo">${logo}</div>
+      <div class="logo"><img src="${logo}" alt="" width="112" height="112" /></div>
       <h1 class="title"><b>SOVEREIGN</b> CLIENT</h1>
       <p class="sub"></p>
       <p class="ok" hidden>✓ Ready</p>

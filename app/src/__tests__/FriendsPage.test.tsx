@@ -48,7 +48,8 @@ test("pick a name, accept a request, save a shared clip", async () => {
   // a challenge to chess from the + menu
   fireEvent.click(screen.getByRole("button", { name: "More" }));
   fireEvent.click(await screen.findByRole("button", { name: /Challenge to chess/ }));
-  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { friend: "f".repeat(16) }));
+  fireEvent.click(await screen.findByRole("button", { name: /1 \+ 1/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("chess_new", { clock: "1+1", friend: "f".repeat(16) }));
 });
 
 test("a failed sign-up shows the error, can be retried, and a double submit sends one request", async () => {

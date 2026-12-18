@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { artSrc, LOADER_LABEL, type McProfileView, type PackOrigin } from "../../api";
 import sovereignArt from "../../assets/art/sovereign.svg";
-import { AccountBadge } from "./AccountChoice";
 import { McIcon } from "./Catalog";
 import { Landscape } from "./Landscape";
 import { t } from "../../i18n";
@@ -82,6 +81,7 @@ interface Props {
   onServer: () => void;
   onSkins?: () => void;
   onWorlds: () => void;
+  onHud?: () => void;
   onOpenFolder: () => void;
   onUndo: () => void;
   onDelete: () => void;
@@ -92,7 +92,7 @@ interface Props {
 }
 
 /** The selected profile, big: tag, title, info chips and actions. */
-export function ProfileStage({ profile: p, running, percent, player, starting, account, onPlay, onMods, onSettings, onServer, onSkins, onWorlds, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
+export function ProfileStage({ profile: p, running, percent, player, starting, account, onPlay, onMods, onSettings, onServer, onSkins, onWorlds, onHud, onOpenFolder, onUndo, onDelete, onBack, children }: Props) {
   const [menu, setMenu] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tag, tone] = kindTag(p);
@@ -138,15 +138,14 @@ export function ProfileStage({ profile: p, running, percent, player, starting, a
       <div className="mc-stage-content">
         {children}
         <span className={`mc-tag mc-tag-${tone}`}>{tag}</span>
-        <h1 className="mc-title">{p.name}</h1>
-        <div className="mc-chips">
-          <AccountBadge player={player} />
-          <span>{LOADER_LABEL[p.loader]} · {p.mc_version}</span>
-          <span>{p.mod_count === 1 ? t("1 mod") : t("{n} mods", { n: p.mod_count })}</span>
-          <span>{t("Last played: {when}", { when: lastPlayed(p.last_played) })}</span>
-          {p.play_seconds > 0 && <span>{t("{time} played", { time: playTime(p.play_seconds) })}</span>}
-          {p.sessions > 0 && <span>{p.sessions === 1 ? t("1 session") : t("{n} sessions", { n: p.sessions })}</span>}
-        </div>
+        <h1 className="mc-title" title={p.name}>{p.name}</h1>
+        <dl className="mc-stats">
+          <div><dt>{t("Version")}</dt><dd>{LOADER_LABEL[p.loader]} · {p.mc_version}</dd></div>
+          <div><dt>{t("Mods")}</dt><dd>{p.mod_count}</dd></div>
+          <div><dt>{t("Last played")}</dt><dd>{lastPlayed(p.last_played)}</dd></div>
+          {p.play_seconds > 0 && <div><dt>{t("Played")}</dt><dd>{playTime(p.play_seconds)}</dd></div>}
+          {p.sessions > 0 && <div><dt>{t("Sessions")}</dt><dd>{p.sessions}</dd></div>}
+        </dl>
         {p.error && !p.installing && <p className="mc-error">{p.error}</p>}
         <div className="mc-actions">
           <button
@@ -156,10 +155,13 @@ export function ProfileStage({ profile: p, running, percent, player, starting, a
           >
             {label}
           </button>
-          <button className="btn" onClick={onMods}><McIcon name="mod" />{t("Mods")}</button>
-          <button className="btn" onClick={onSettings}><McIcon name="settings" />{t("Settings")}</button>
-          <button className="btn" onClick={onWorlds}><McIcon name="world" />{t("Worlds")}</button>
-          {(p.loader === "fabric" || p.loader === "vanilla") && <button className="btn" onClick={onServer}><McIcon name="server" />{t("Server")}</button>}
+          <div className="mc-secondary">
+            <button className="btn" onClick={onMods}><McIcon name="mod" />{t("Mods")}</button>
+            <button className="btn" onClick={onWorlds}><McIcon name="world" />{t("Worlds")}</button>
+            {onSkins && <button className="btn" onClick={onSkins}><McIcon name="offline" />{t("Skin wardrobe")}</button>}
+            {onHud && <button className="btn" onClick={onHud}><McIcon name="settings" />{t("HUD")}</button>}
+            <button className="btn btn-icon" aria-label={t("Settings")} title={t("Settings")} onClick={onSettings}><McIcon name="settings" /></button>
+          </div>
           <div className="mc-more">
             <button
               className="btn btn-icon"
@@ -178,7 +180,7 @@ export function ProfileStage({ profile: p, running, percent, player, starting, a
             </button>
             {menu && (
               <div className="ctx mc-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-                {onSkins && item("Skin wardrobe", onSkins)}
+                {(p.loader === "fabric" || p.loader === "vanilla") && item("Server", onServer)}
                 {item("Open folder", onOpenFolder)}
                 {item("Undo last change", onUndo, running)}
                 {item("Delete", onDelete)}

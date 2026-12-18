@@ -13,6 +13,8 @@ test("English by default; Turkish when chosen, with values filled in", async () 
   vi.resetModules();
   m = await import("../i18n");
   expect(m.t("Library")).toBe("Kütüphane");
+  expect(m.t("Downloading…")).toBe("İndiriliyor…");
+  expect(m.t("Remove {name}", { name: "Discord.exe" })).toBe("Discord.exe kaldır");
   expect(m.t("{name} added to your library", { name: "Apex" })).toBe("Apex kütüphanene eklendi");
   expect(m.t("not in the table")).toBe("not in the table");
 });

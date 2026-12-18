@@ -1,6 +1,8 @@
 // SOV's friends and clip sharing, on Cloudflare Workers (D1 for people, R2 for clips).
-// An account is a name and a random token made on the PC (no password, no e-mail).
+// Device accounts may opt into verified email recovery.
 // Every request but /register carries "Authorization: Bearer <id>.<token>".
+
+import { Chess } from "chess.js";
 
 const DAY = 86400;
 const KEEP = 7 * DAY; // shared clips last a week
@@ -18,6 +20,7 @@ const MAX_CUSTOM = 80;
 const MAX_BIO = 190;
 const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"]; // none: the top game's art
 const EARLY_UNTIL = 1798761600; // 2027-01-01: the "early" badge
+const EXPLORER_MIN = 1800; // a game counts toward "explorer" after 30 minutes
 const LOBBY_MAX = 10;
 const CALL_MAX = 5; // everyone connects to everyone: more costs each PC too much upload
 const CALL_STALE = 20; // seconds without a poll before a caller counts as gone
@@ -128,6 +131,9 @@ export default {
     const path = url.pathname;
     const method = req.method;
 
+    if (method === "POST" && path.startsWith("/auth/")) {
+      return emailAuth(req, env, path.slice(6));
+    }
     if (method === "POST" && path === "/register") {
       const { name } = await body(req);
       if (!validName(name)) return fail("Name: 3–20 letters, digits or _");
@@ -153,6 +159,7 @@ export default {
     if (method === "GET" && path === "/me")
       return json({
         id: u.id,
+        linked: !!u.email_key,
         name: u.name,
         code: u.code,
         avatar: u.avatar,
@@ -233,6 +240,7 @@ export default {
         q("UPDATE calls SET ended = ? WHERE host = ? AND ended IS NULL", now(), u.id),
         q("DELETE FROM reports WHERE reporter = ? OR target = ?", u.id, u.id),
         q("DELETE FROM friends WHERE a = ? OR b = ?", u.id, u.id),
+        q("DELETE FROM email_codes WHERE email_key = ?", u.email_key),
         q("DELETE FROM users WHERE id = ?", u.id),
       ]);
       return json({ ok: true });
@@ -596,9 +604,15 @@ export default {
           "SELECT COUNT(*) AS n FROM chess WHERE status = 'over' AND ((white = ?1 AND json_extract(result, '$.winner') = 'w') OR (black = ?1 AND json_extract(result, '$.winner') = 'b'))",
         ).bind(id).first(),
       ]);
-      const played = all.results.reduce((s, r) => s + r.seconds, 0);
-      const badges = [p.created < EARLY_UNTIL && "early", nf.n >= 5 && "social", won.n > 0 && "chess", played >= 10 * 3600 && "player"].filter(Boolean);
-      return json({ ...p, badges, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
+      // all-time totals over every game (the top-5 list above is cut)
+      const tot = await env.DB.prepare("SELECT COALESCE(SUM(s), 0) AS secs, COALESCE(SUM(s >= ?2), 0) AS games FROM (SELECT SUM(seconds) AS s FROM playtime WHERE user = ?1 GROUP BY game)").bind(id, EXPLORER_MIN).first();
+      // badge id -> [have, goal]
+      const goals = { social: [nf.n, 5], chess: [won.n, 1], player: [tot.secs, 10 * 3600], explorer: [tot.games, 5], marathon: [tot.secs, 50 * 3600] };
+      const earned = (k) => goals[k][0] >= goals[k][1];
+      const badges = [p.created < EARLY_UNTIL && "early", ...["social", "chess", "player", "explorer", "marathon"].filter(earned)].filter(Boolean);
+      // goal progress is for your own profile only
+      const progress = id === u.id ? Object.entries(goals).filter(([k]) => !earned(k)).map(([k, [have, goal]]) => ({ id: k, have, goal })) : undefined;
+      return json({ ...p, badges, progress, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
     }
 
     // ---- groups ----
@@ -683,14 +697,16 @@ export default {
 
     // ---- chess between friends: the server keeps the moves and whose turn it is ----
     if (path === "/chess" && method === "POST") {
-      const { friend } = await body(req);
+      const { friend, clock = "none" } = await body(req);
+      if (!["none", "1+1", "5"].includes(clock)) return fail("Invalid clock");
+      const ms = clock === "5" ? 300000 : clock === "1+1" ? 60000 : 0;
       if (!(await areFriends(env, u.id, String(friend)))) return fail("You can only play friends", 403);
       const id = rand(8);
       const meWhite = crypto.getRandomValues(new Uint8Array(1))[0] < 128;
       const [white, black] = meWhite ? [u.id, String(friend)] : [String(friend), u.id];
       const [a, b] = pair(u.id, String(friend));
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO chess (id, white, black, inviter, status, created, updated) VALUES (?, ?, ?, ?, 'invited', ?, ?)").bind(id, white, black, u.id, now(), now()),
+        env.DB.prepare("INSERT INTO chess (id, white, black, inviter, status, created, updated, clock, white_ms, black_ms) VALUES (?, ?, ?, ?, 'invited', ?, ?, ?, ?, ?)").bind(id, white, black, u.id, now(), now(), clock, ms, ms),
         env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created) VALUES (?, ?, ?, 'chess', ?, ?)").bind(a, b, u.id, id, now()),
       ]);
       return json({ id });
@@ -700,38 +716,50 @@ export default {
       const g = await env.DB.prepare("SELECT * FROM chess WHERE id = ?").bind(cg[1]).first();
       if (!g || (g.white !== u.id && g.black !== u.id)) return fail("No such game", 404);
       const moves = g.moves ? g.moves.split(" ") : [];
-      const view = async () => {
-        const names = await env.DB.prepare("SELECT id, name FROM users WHERE id IN (?, ?)").bind(g.white, g.black).all();
-        const nm = (id) => names.results.find((r) => r.id === id)?.name ?? "?";
-        return { id: g.id, white: { id: g.white, name: nm(g.white) }, black: { id: g.black, name: nm(g.black) }, you: g.white === u.id ? "w" : "b", moves, status: g.status, result: g.result ? JSON.parse(g.result) : null, invited_by_you: g.inviter === u.id };
-      };
-      if (!cg[3] && method === "GET") return json(await view());
-      if (cg[3] === "accept" && method === "POST") {
-        if (g.inviter === u.id || g.status !== "invited") return fail("Nothing to accept");
-        await env.DB.prepare("UPDATE chess SET status = 'playing', updated = ? WHERE id = ?").bind(now(), g.id).run();
-        g.status = "playing";
-        return json(await view());
+      const side = moves.length % 2 ? "b" : "w";
+      const at = Date.now();
+      const time = { w: g.white_ms, b: g.black_ms };
+      const result = (winner, reason) => JSON.stringify({ winner, reason });
+      const original = g.status;
+      if (original === "playing" && g.tick && g.clock !== "none") {
+        time[side] = Math.max(0, time[side] - Math.max(0, at - g.tick));
+        if (!time[side]) g.result = result(side === "w" ? "b" : "w", "time");
       }
-      if (cg[3] === "move" && method === "POST") {
-        const { ply, uci } = await body(req);
-        if (g.status !== "playing") return fail("The game isn't on");
-        if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return fail("Invalid move");
-        if (ply !== moves.length) return fail("Out of turn", 409);
-        if ((ply % 2 === 0 ? g.white : g.black) !== u.id) return fail("Not your turn", 409);
-        moves.push(uci);
-        await env.DB.prepare("UPDATE chess SET moves = ?, updated = ? WHERE id = ? AND moves = ?").bind(moves.join(" "), now(), g.id, g.moves).run();
-        g.moves = moves.join(" ");
-        return json(await view());
+      if (!g.result && method === "POST") {
+        if (cg[3] === "accept") {
+          if (g.inviter === u.id || original !== "invited") return fail("Nothing to accept");
+          g.status = "playing";
+        } else if (original !== "playing") return fail("The game isn't on");
+        else if (cg[3] === "move") {
+          const { ply, uci } = await body(req);
+          if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return fail("Invalid move");
+          if (ply !== moves.length || (side === "w" ? g.white : g.black) !== u.id) return fail("Out of turn", 409);
+          const board = new Chess();
+          try {
+            for (const m of [...moves, uci]) {
+              const legal = board.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+              if (legal.lan !== m) return fail("Invalid move");
+            }
+          } catch { return fail("Invalid move"); }
+          moves.push(uci);
+          if (g.clock === "1+1") time[side] += 1000;
+          if (board.isCheckmate()) g.result = result(side, "checkmate");
+          else if (board.isDraw()) g.result = result(null, "draw");
+        } else if (cg[3] === "end") {
+          if ((await body(req)).reason !== "resign") return fail("Invalid result");
+          g.result = result(u.id === g.white ? "b" : "w", "resign");
+        } else return fail("Invalid action");
       }
-      if (cg[3] === "end" && method === "POST") {
-        const { winner, reason } = await body(req);
-        if (g.status === "over") return json(await view());
-        if (!["w", "b", null].includes(winner ?? null) || typeof reason !== "string" || reason.length > 30) return fail("Invalid result");
-        g.result = JSON.stringify({ winner: winner ?? null, reason });
-        g.status = "over";
-        await env.DB.prepare("UPDATE chess SET status = 'over', result = ?, updated = ? WHERE id = ?").bind(g.result, now(), g.id).run();
-        return json(await view());
+      if (original !== "over" && (g.result || method === "POST")) {
+        if (g.result) g.status = "over";
+        const saved = await env.DB.prepare(
+          "UPDATE chess SET moves=?,status=?,result=?,white_ms=?,black_ms=?,tick=?,updated=? WHERE id=? AND status=? AND moves=?"
+        ).bind(moves.join(" "), g.status, g.result, time.w, time.b, at, now(), g.id, original, g.moves).run();
+        if (!saved.meta.changes) return fail("Game changed", 409);
       }
+      const names = await env.DB.prepare("SELECT id, name FROM users WHERE id IN (?, ?)").bind(g.white, g.black).all();
+      const nm = (id) => names.results.find((r) => r.id === id)?.name ?? "?";
+      return json({ id: g.id, white: { id: g.white, name: nm(g.white) }, black: { id: g.black, name: nm(g.black) }, you: g.white === u.id ? "w" : "b", moves, clock: g.clock, time, status: g.status, result: g.result ? JSON.parse(g.result) : null, invited_by_you: g.inviter === u.id });
     }
 
     // ---- game lobbies: friends in a chat join, then the host starts the game on everyone's PC ----
@@ -751,16 +779,17 @@ export default {
       ]);
       return json({ id });
     }
-    const lb = /^\/lobby\/([0-9a-f]{16})(\/(join|leave|start|close))?$/.exec(path);
+    const lb = /^\/lobby\/([0-9a-f]{16})(\/(join|leave|start|close|ready))?$/.exec(path);
     if (lb) {
       const l = await env.DB.prepare("SELECT * FROM lobbies WHERE id = ?").bind(lb[1]).first();
       // only the people of the chat it was posted in (for a DM, chat is the friend the host asked)
       const inChat = l && (l.host === u.id || (l.scope === "d" ? l.chat === u.id && (await areFriends(env, u.id, l.host)) : await member(env, l.chat, u.id)));
       if (!inChat) return fail("No such lobby", 404);
       const view = async () => {
-        const ms = await env.DB.prepare("SELECT us.id, us.name FROM lobby_members m JOIN users us ON us.id = m.user WHERE m.lobby = ? ORDER BY m.joined, m.rowid").bind(l.id).all();
+        const ms = await env.DB.prepare("SELECT us.id, us.name, m.ready FROM lobby_members m JOIN users us ON us.id = m.user WHERE m.lobby = ? ORDER BY m.joined, m.rowid").bind(l.id).all();
         const host = l.host === u.id ? u.name : (await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(l.host).first())?.name ?? "?";
-        return { id: l.id, game: l.game, status: l.status, host: { id: l.host, name: host }, members: ms.results, you_in: ms.results.some((m) => m.id === u.id), you_host: l.host === u.id, max: LOBBY_MAX };
+        const members = ms.results.map((m) => ({ ...m, ready: !!m.ready }));
+        return { id: l.id, game: l.game, status: l.status, host: { id: l.host, name: host }, members, ready: members.filter((m) => m.ready).length, you_ready: members.some((m) => m.id === u.id && m.ready), you_in: ms.results.some((m) => m.id === u.id), you_host: l.host === u.id, max: LOBBY_MAX };
       };
       if (!lb[3] && method === "GET") return json(await view());
       if (method !== "POST") return fail("Not found", 404);
@@ -771,6 +800,14 @@ export default {
         await env.DB.prepare("INSERT OR IGNORE INTO lobby_members (lobby, user, joined) VALUES (?, ?, ?)").bind(l.id, u.id, now()).run();
       } else if (lb[3] === "leave" && l.host !== u.id) {
         await env.DB.prepare("DELETE FROM lobby_members WHERE lobby = ? AND user = ?").bind(l.id, u.id).run();
+      } else if (lb[3] === "ready") {
+        // only a member of the open lobby, and only their own state
+        const { ready } = await body(req);
+        if (typeof ready !== "boolean") return fail("Ready or not?");
+        if (!(await env.DB.prepare("SELECT 1 FROM lobby_members WHERE lobby = ? AND user = ?").bind(l.id, u.id).first())) return fail("Join the lobby first", 403);
+        if (l.status !== "open") return fail("This lobby isn't open");
+        const changed = await env.DB.prepare("UPDATE lobby_members SET ready = ? WHERE lobby = ? AND user = ? AND EXISTS (SELECT 1 FROM lobbies WHERE id = lobby_members.lobby AND status = 'open')").bind(ready ? 1 : 0, l.id, u.id).run();
+        if (!changed.meta.changes) return fail("Lobby membership changed", 409);
       } else if (lb[3] === "start" || lb[3] === "close" || lb[3] === "leave") {
         // the host leaving closes it
         if (l.host !== u.id) return fail("Only the host can do that", 403);
@@ -867,6 +904,8 @@ export default {
     await env.DB.prepare("DELETE FROM group_messages WHERE created < ?").bind(now() - KEEP_MESSAGES).run();
     await env.DB.prepare("DELETE FROM typing WHERE at < ?").bind(now() - DAY).run();
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM email_codes WHERE expires < ?").bind(now()),
+      env.DB.prepare("DELETE FROM auth_limit WHERE expires < ?").bind(now()),
       env.DB.prepare("DELETE FROM call_signals WHERE created < ?").bind(now() - DAY),
       env.DB.prepare("DELETE FROM call_members WHERE call IN (SELECT id FROM calls WHERE created < ?)").bind(now() - DAY),
       env.DB.prepare("DELETE FROM calls WHERE created < ?").bind(now() - DAY),
@@ -880,3 +919,70 @@ export default {
     }
   },
 };
+
+// The native client first stretches the password with Argon2id. Treat its output like a password.
+async function verifier(secret, salt) {
+  const encode = text => new TextEncoder().encode(text);
+  const key = await crypto.subtle.importKey("raw", encode(secret), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: encode(salt), hash: "SHA-256", iterations: 100000 }, key, 256);
+  return salt + "." + btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+async function emailAuth(req, env, action) {
+  const { email, secret, pin, name, purpose } = (await body(req)) ?? {};
+  if (!["create", "link", "reset", "login"].includes(purpose) || !["send", "finish"].includes(action)) return fail("Invalid request");
+  if (typeof email !== "string" || email.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)) return fail("Invalid email");
+  const key = await sha256(email);
+  const query = (sql, ...args) => env.DB.prepare(sql).bind(...args);
+  const current = purpose === "link" ? await me(req, env) : null;
+  if (purpose === "link" && (!current || current.email_key)) return fail("Cannot link account", 403);
+  const ip = await sha256(req.headers.get("cf-connecting-ip") ?? "local");
+  for (const [bucket, max] of [["ip:" + ip, 30], ["email:" + key, action === "send" ? 3 : 10]]) {
+    const row = await query("INSERT INTO auth_limit VALUES (?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts = CASE WHEN expires <= ? THEN 1 ELSE attempts + 1 END, expires = CASE WHEN expires <= ? THEN excluded.expires ELSE expires END RETURNING attempts",
+      action + bucket, now() + 900, now(), now()).first();
+    if (row.attempts > max) return fail("Try again in 15 minutes", 429);
+  }
+  const user = await query("SELECT id,name,code,verifier FROM users WHERE email_key=?", key).first();
+  const proof = code => sha256([key, purpose, current?.id ?? "", code].join("/"));
+  if (action === "send") {
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return fail("Email delivery is not configured", 503);
+    if (purpose === "login") return fail("Invalid request");
+    if (!!user !== (purpose === "reset")) return json({ ok: true });
+    const code = rand(12);
+    await query("INSERT OR REPLACE INTO email_codes VALUES (?,?,?)", key, await proof(code), now() + 600).run();
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: "SOV · " + purpose,
+        text: "SOV doğrulama kodun / Your SOV verification code\n\n" + code + "\n\n10 dakika geçerli. Kodu kimseyle paylaşma.\nValid for 10 minutes. Do not share this code." }),
+    });
+    return sent.ok ? json({ ok: true }) : fail("Email delivery failed", 502);
+  }
+  if (typeof secret !== "string" || !/^[a-f0-9]{64}$/.test(secret)) return fail("Invalid credentials");
+  const token = rand(32);
+  const hash = await sha256(token);
+  const invalid = () => fail("Check your credentials or request a new code", 401);
+  if (purpose === "login") {
+    const check = await verifier(secret, user?.verifier.split(".")[0] ?? rand(16));
+    if (!user || (await sha256(check)) !== (await sha256(user.verifier))) return invalid();
+    const ok = await query("UPDATE users SET token_hash=? WHERE id=? AND verifier=?", hash, user.id, user.verifier).run();
+    if (!ok.meta.changes) return invalid();
+  } else {
+    if (purpose === "create" && (!validName(name) || await query("SELECT id FROM users WHERE name_key=?", name.toLowerCase()).first())) return fail("Choose another name");
+    if (typeof pin !== "string" || !/^[a-f0-9]{24}$/.test(pin)) return invalid();
+    const taken = await query("DELETE FROM email_codes WHERE email_key=? AND proof=? AND expires>? RETURNING email_key", key, await proof(pin), now()).first();
+    if (!taken || !!user !== (purpose === "reset")) return invalid();
+    const password = await verifier(secret, rand(16));
+    if (purpose === "create") {
+      const id = rand(8), code = friendCode();
+      const saved = await query("INSERT OR IGNORE INTO users (id,name,name_key,code,token_hash,created,seen,email_key,verifier) VALUES (?,?,?,?,?,?,?,?,?)",
+        id, name, name.toLowerCase(), code, hash, now(), now(), key, password).run();
+      if (!saved.meta.changes) return invalid();
+      return json({ id, name, code, token });
+    }
+    if (current) {
+      const linked = await query("UPDATE OR IGNORE users SET email_key=?,verifier=? WHERE id=? AND email_key IS NULL AND token_hash=?", key, password, current.id, current.token_hash).run();
+      return linked.meta.changes ? json({ ok: true }) : invalid();
+    }
+    if (!(await query("UPDATE users SET verifier=?,token_hash=? WHERE id=? AND email_key=?", password, hash, user.id, key).run()).meta.changes) return invalid();
+  }
+  return json({ id: user.id, name: user.name, code: user.code, token });
+}

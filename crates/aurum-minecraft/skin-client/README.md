@@ -23,6 +23,22 @@ JVM properties (set by the launcher, offline accounts only, loaded via `-Dfabric
 
 Invalid/missing file: the normal skin is kept (one warning in the game log, no crash).
 
+## HUD
+
+Optional in-game overlay (FPS, ping, coordinates, facing, clock). Mixin: `net.minecraft.client.gui.Hud.extractRenderState(GuiGraphicsExtractor, DeltaTracker)` at TAIL
+(`remap=false`, `require=0`, so a changed game only loses the HUD, never the skin). Nothing is drawn without a player, while `Hud.isHidden()`, or after
+a render error (one warning, then off for the run). Ping is hidden in singleplayer or when the player is not in the tab list yet.
+
+| Property | Meaning |
+|---|---|
+| `-Dsov.hud=true` | master switch; anything else (or missing) = off |
+| `-Dsov.hud.fps` / `coords` / `direction` / `clock` / `ping` = `true` | which lines to show; none on = off |
+| `-Dsov.hud.corner=tl\|tr\|bl\|br` | anchor (unknown value: `tl`) |
+| `-Dsov.hud.background=true` | translucent box behind the text |
+
+The launcher sets them only for offline Fabric 26.2 / 26.3 launches, through the same single `-Dfabric.addMods` entry as the skin (skin is optional).
+`build.ps1` also checks the `Hud` descriptors with `javap` against both game jars. **`sov-skin.jar` must be rebuilt** to contain the HUD.
+
 ## Rebuild
 
 Needs JDK 25 on `PATH` and the installed `fabric-loader-0.20.1-26.2` / `-26.3` versions plus `.minecraft/libraries`

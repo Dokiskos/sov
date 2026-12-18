@@ -12,6 +12,7 @@ import {
   spotifyPlaylists,
   spotifySearch,
   spotifySetGamePlaylist,
+  spotifySetLegacy,
   spotifyStatus,
   spotifyTracks,
   spotifyUnlink,
@@ -75,7 +76,10 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
   const [rev, setRev] = useState(0); // bumped to reload the playlists
   const [songRev, setSongRev] = useState(0); // bumped to reload the songs (a change keeps the playlists, and the one selected, as they are)
   const [devices, setDevices] = useState<SpDevice[]>([]);
-  const [device, setDevice] = useState(""); // "" = automatic; a chosen device that went away stays chosen, never swapped
+  // A manually chosen device that goes offline stays selected until the user switches.
+  const [selected, setSelected] = useState<string | null>(null);
+  const device = selected ?? (st?.legacy ? "" : "sov");
+  const [retry, setRetry] = useState<{ message: string; context: string | null; track: string | null } | null>(null);
   const [now, setNow] = useState<SpPlayback | null>(null);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState<string | null>(null);
@@ -128,7 +132,8 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
     setQ("");
     setLiked({});
     setDevices([]);
-    setDevice("");
+    setSelected(null);
+    setRetry(null);
     setNow(null);
     setAdding(null);
     setRemoving(null);
@@ -147,17 +152,42 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
       setBusy(false);
     }
   }
-  // Starting can take a while (Spotify may be opening): show it and take one click at a time.
+  async function choose(next: string) {
+    if (starts.current || busy) return;
+    setRetry(null);
+    const e = epoch.current;
+    setBusy(true);
+    try {
+      const legacy = next === "";
+      if (legacy !== !!st?.legacy) {
+        await spotifySetLegacy(legacy);
+        if (e !== epoch.current) return;
+        setSt((state) => state && { ...state, legacy });
+      }
+      setSelected(next);
+    } catch (error) {
+      notify(t(String(error)));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function play(context: string | null, track: string | null) {
-    if (starts.current) return;
+    if (starts.current || busy) return;
+    if (device === "sov" && st?.can_stream === false) {
+      notify(t("Reconnect Spotify to play inside SOV"));
+      return;
+    }
+    const e = epoch.current;
     starts.current = true;
     setStarting(true);
+    setRetry(null);
     try {
       await spotifyPlay(context, track, device || null);
+      if (e !== epoch.current) return;
       poll();
-      setTimeout(poll, 1500);
-    } catch (e) {
-      notify(t(String(e)));
+      setTimeout(() => { if (e === epoch.current) poll(); }, 1500);
+    } catch (error) {
+      if (e === epoch.current) setRetry({ message: String(error), context, track });
     } finally {
       starts.current = false;
       setStarting(false);
@@ -232,7 +262,7 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
         <div className="music-me">
           <svg viewBox="0 0 24 24" aria-hidden className="music-logo"><path d={LOGO} /></svg>
           <span>{st.name ?? "Spotify"}</span>
-          <button className="link" onClick={() => spotifyUnlink().then(() => {
+          <button className="link" disabled={busy} onClick={() => spotifyUnlink().then(() => {
             reset();
             setSt({ ...st, linked: false });
           }).catch((e) => notify(t(String(e))))}>{t("Disconnect")}</button>
@@ -253,10 +283,18 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
         {listFooter && <div className="music-empty">{listFooter}</div>}
       </aside>
       <div className="music-main">
-        {!canEdit && (
+        {(!canEdit || (device === "sov" && st.can_stream === false)) && (
           <div className="music-banner">
-            <span>{t("Reconnect Spotify to add or remove songs.")}</span>
+            <span>{t(device === "sov" && st.can_stream === false ? "Reconnect Spotify to play inside SOV" : "Reconnect Spotify to add or remove songs.")}</span>
             <button className="btn" disabled={busy} onClick={link}>{busy ? t("Waiting for Spotify…") : t("Reconnect Spotify")}</button>
+          </div>
+        )}
+        {retry && (
+          <div className="music-banner" role="alert">
+            <span>{t(retry.message)}</span>
+            {retry.message === "Reconnect Spotify to continue"
+              ? <button className="btn" disabled={busy} onClick={link}>{t("Reconnect Spotify")}</button>
+              : <button className="btn" disabled={busy} onClick={() => play(retry.context, retry.track)}>{t("Retry")}</button>}
           </div>
         )}
         <div className="music-bar">
@@ -342,9 +380,10 @@ export function MusicPage({ games, notify }: { games: Game[]; notify: Notify }) 
         </div>
         <label className="music-with">
           <span>{t("Device")}</span>
-          <select className="input" aria-label={t("Playback device")} value={device} onChange={(e) => setDevice(e.target.value)}>
-            <option value="">{t("Automatic")}</option>
-            {device && !devices.some((d) => d.id === device) && <option value={device} disabled>{t("Unavailable device")}</option>}
+          <select className="input" aria-label={t("Playback device")} value={device} disabled={starting || busy} onChange={(e) => choose(e.target.value)}>
+            <option value="sov">{t("This device (SOV)")}</option>
+            <option value="">{t("Spotify app (automatic)")}</option>
+            {device && device !== "sov" && !devices.some((d) => d.id === device) && <option value={device} disabled>{t("Unavailable device")}</option>}
             {devices.map((d) => <option key={d.id} value={d.id} disabled={d.restricted}>{d.name}{d.restricted ? ` (${t("restricted")})` : ""}</option>)}
           </select>
         </label>

@@ -11,12 +11,14 @@ mod media;
 mod overlay;
 mod shell;
 mod spotify;
+mod player;
 mod friends;
 mod terraria;
 mod mcserver;
 mod playit;
 mod minecraft;
 mod skin_import;
+mod mc_ping;
 pub mod updater;
 
 use std::sync::atomic::Ordering;
@@ -158,6 +160,9 @@ pub fn run() {
             mcserver::mc_server_command,
             media::media_now,
             media::media_control,
+            player::spotify_player_token,
+            player::spotify_player_event,
+            spotify::spotify_set_legacy,
             spotify::spotify_status,
             spotify::spotify_link,
             spotify::spotify_unlink,
@@ -175,6 +180,7 @@ pub fn run() {
             spotify::spotify_set_game_playlist,
             friends::friends_me,
             friends::friends_register,
+            friends::friends_email,
             friends::friends_list,
             friends::friends_request,
             friends::friends_accept,
@@ -195,6 +201,7 @@ pub fn run() {
             friends::lobby_new,
             friends::lobby,
             overlay::overlay_close,
+            overlay::mini_browser,
             friends::call_start,
             friends::call_api,
             friends::call_focus,
@@ -278,6 +285,7 @@ pub fn run() {
             minecraft::mc_worlds,
             minecraft::mc_world_backup,
             minecraft::mc_world_restore,
+            minecraft::mc_auto_backup,
             minecraft::mc_list_packs,
             minecraft::mc_cf_instances,
             minecraft::mc_add_pack,
@@ -290,8 +298,10 @@ pub fn run() {
             minecraft::mc_mod_details,
             minecraft::mc_check_mods,
             minecraft::mc_export_profile,
+            minecraft::mc_current_skin,
             minecraft::mc_set_skin,
             skin_import::mc_import_skin,
+            mc_ping::mc_ping,
             minecraft::mc_pack_versions,
             minecraft::mc_undo,
             minecraft::mc_open_folder,
@@ -302,6 +312,13 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| match event {
+            // A game destroys the main webview temporarily. Keep its music, but never let
+            // the invisible player prevent a normal close from exiting the application.
+            RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. }
+                if label == "main" && !commands::HIDDEN.load(Ordering::SeqCst) => {
+                let app = app.clone();
+                std::thread::spawn(move || player::close_with_main(&app));
+            }
             // The close we caused for a game, or any close with "keep in tray" on, keeps the app in the tray;
             // "Quit" (an explicit exit code) always quits.
             RunEvent::ExitRequested { code: None, api, .. } => {

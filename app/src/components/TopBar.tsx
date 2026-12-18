@@ -1,9 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ReactNode } from "react";
 import type { Game, LibraryMeta, Profile as ProfileData } from "../api";
+import { Downloads } from "./Downloads";
 import { MicIndicator } from "./MicIndicator";
 import { NowPlaying } from "./NowPlaying";
 import { PlayerMenu } from "./Profile";
+import "./palette.css";
 import type { Page } from "./Rail";
 import { t } from "../i18n";
 
@@ -18,6 +20,8 @@ interface Props {
   meta: LibraryMeta | null;
   children: ReactNode;
   onNavigate: (page: Page) => void;
+  /** Opens the Ctrl+K palette; the compact button shows when given. */
+  onPalette?: () => void;
 }
 
 export function Wordmark() {
@@ -30,13 +34,20 @@ export function Wordmark() {
   );
 }
 
-export function TopBar({ query, onQuery, profile, games, meta, children, onNavigate }: Props) {
+export function TopBar({ query, onQuery, profile, games, meta, children, onNavigate, onPalette }: Props) {
   return (
     <header className="top" data-tauri-drag-region>
       <Wordmark />
       {children}
       <NowPlaying />
       <MicIndicator />
+      <Downloads />
+      {onPalette && (
+        <button className="search-key" type="button" aria-label={t("Search games and pages")} aria-keyshortcuts="Control+K" title={`${t("Search games and pages")} (Ctrl+K)`} onClick={onPalette}>
+          <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+          <kbd aria-hidden>Ctrl K</kbd>
+        </button>
+      )}
       {onQuery && (
         <input
           className="search"

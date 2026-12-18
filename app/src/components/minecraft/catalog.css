@@ -149,8 +149,19 @@
 .cat-dialog .mc-vers-head b { font-size: 15px; }
 .cat-dialog .mc-vers-head input { max-width: 60%; height: 32px; }
 .cat-dialog .mc-pack-version select { width: 100%; }
+/* store look: every catalog except servers (those have no .store) */
+.store .cat-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.store .cat-filters > * { flex: none; }
+.store .cat-filters button[aria-pressed=true] { border-color: var(--brand); }
+.store .cat-cover { position: relative; }
+.store .cat-cover > img, .store .cat-cover > .mc-landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
+.store .tiles .cat-cover { height: 150px; }
+.store .cat-results li.owned { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+.cat-owned-tag { position: absolute; top: 10px; left: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font: 700 11px var(--body); font-style: normal; color: var(--brand-ink); background: var(--brand); }
+.cat-owned-tag svg { width: 13px; height: 13px; }
 @container (max-width: 550px) {
   .cat-filters button[aria-pressed] { display: none; }
+  .store .cat-filters button[aria-pressed] { display: inline-flex; }
   .cat-tools { gap: 6px; }
   .cat-tools select { max-width: 115px; }
   .cat-results:not(.tiles) li { flex-direction: column; align-items: stretch; }

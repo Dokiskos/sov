@@ -55,6 +55,8 @@ pub struct ClipSettings {
     pub phrases: Vec<ClipPhrase>,
     /// Mix the default microphone into the clips' sound.
     pub mic: bool,
+    /// Opt-in: save a clip by itself after a short loud peak in the game's sound (source "games" only).
+    pub smart: bool,
 }
 
 impl Default for ClipSettings {
@@ -71,6 +73,7 @@ impl Default for ClipSettings {
             voice: false,
             phrases: vec![ClipPhrase { phrase: "clip that".into(), seconds: 30 }],
             mic: false,
+            smart: false,
         }
     }
 }
@@ -92,12 +95,13 @@ struct ClipSettingsFile {
     voice: bool,
     phrases: Vec<ClipPhrase>,
     mic: bool,
+    smart: bool,
 }
 
 impl Default for ClipSettingsFile {
     fn default() -> Self {
         let d = ClipSettings::default();
-        ClipSettingsFile { enabled: d.enabled, keys: None, hotkey: None, seconds: None, quality: d.quality, source: d.source, app: d.app, dir: d.dir, sound: d.sound, volume: d.volume, voice: d.voice, phrases: d.phrases, mic: d.mic }
+        ClipSettingsFile { enabled: d.enabled, keys: None, hotkey: None, seconds: None, quality: d.quality, source: d.source, app: d.app, dir: d.dir, sound: d.sound, volume: d.volume, voice: d.voice, phrases: d.phrases, mic: d.mic, smart: d.smart }
     }
 }
 
@@ -107,7 +111,7 @@ impl From<ClipSettingsFile> for ClipSettings {
             let d = &ClipSettings::default().keys[0];
             vec![ClipKey { hotkey: f.hotkey.unwrap_or_else(|| d.hotkey.clone()), seconds: f.seconds.unwrap_or(d.seconds) }]
         });
-        ClipSettings { enabled: f.enabled, keys, quality: f.quality, source: f.source, app: f.app, dir: f.dir, sound: f.sound, volume: f.volume.min(100), voice: f.voice, phrases: f.phrases, mic: f.mic }
+        ClipSettings { enabled: f.enabled, keys, quality: f.quality, source: f.source, app: f.app, dir: f.dir, sound: f.sound, volume: f.volume.min(100), voice: f.voice, phrases: f.phrases, mic: f.mic, smart: f.smart }
     }
 }
 
@@ -151,7 +155,7 @@ pub struct LibraryStore {
     pub profiles: HashMap<GameId, Profile>,
     /// Process names (e.g. "Discord.exe") suspended while a RAM-saver game runs.
     pub freeze_list: Vec<String>,
-    /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "imperial".
+    /// UI color theme: "aurora", "sunset" or "sakura"; the UI treats unknown values as "eclipse".
     pub theme: String,
     /// Check GitHub for a new Doki version at startup and every 6 hours.
     pub auto_update: bool,
@@ -184,7 +188,7 @@ impl Default for LibraryStore {
             restore_on_exit: true,
             profiles: HashMap::new(),
             freeze_list: vec![],
-            theme: "imperial".into(),
+            theme: "eclipse".into(),
             auto_update: true,
             discord_rpc: true,
             hidden: vec![],
@@ -323,6 +327,7 @@ mod tests {
         assert_eq!(old.keys, vec![ClipKey { hotkey: "Alt+F10".into(), seconds: 60 }]);
         assert!(old.enabled);
         assert_eq!(old.source, "games");
+        assert!(!old.smart, "smart clips are opt-in");
         let none: ClipSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(none, ClipSettings::default());
         let two = ClipSettings { keys: vec![ClipKey { hotkey: "F8".into(), seconds: 30 }, ClipKey { hotkey: "F5".into(), seconds: 300 }], ..Default::default() };
@@ -537,12 +542,12 @@ mod tests {
     }
 
     #[test]
-    fn theme_defaults_to_imperial_and_round_trips() {
+    fn theme_defaults_to_eclipse_and_round_trips() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("library.json");
         std::fs::write(&path, r#"{"sgdb_api_key":"k","hide_on_launch":false}"#).unwrap(); // written before themes existed
         let mut s = LibraryStore::load(&path);
-        assert_eq!(s.theme, "imperial");
+        assert_eq!(s.theme, "eclipse");
         assert!(!s.hide_on_launch);
         s.theme = "aurora".into();
         s.save(&path).unwrap();

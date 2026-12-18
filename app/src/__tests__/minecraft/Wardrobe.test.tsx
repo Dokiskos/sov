@@ -1,10 +1,10 @@
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { confirmDialog, mcImportSkin, mcSetSkin } from "../../api";
+import { confirmDialog, mcCurrentSkin, mcImportSkin, mcSetSkin } from "../../api";
 import { Wardrobe, loadSkin } from "../../components/minecraft/Wardrobe";
 import { profile } from "./fixtures";
 
-vi.mock("../../api", () => ({ confirmDialog: vi.fn(), mcSetSkin: vi.fn(), mcImportSkin: vi.fn() }));
+vi.mock("../../api", () => ({ confirmDialog: vi.fn(), mcCurrentSkin: vi.fn().mockResolvedValue(null), mcSetSkin: vi.fn(), mcImportSkin: vi.fn() }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -48,14 +48,14 @@ test("uploading adds a selected card; apply sends bytes and the chosen arm model
   const apply = screen.getByRole("button", { name: "Apply skin" });
   fireEvent.click(apply);
   await waitFor(() => expect(apply).toBeEnabled());
-  expect(confirmDialog).toHaveBeenCalledWith(expect.stringMatching(/Sky_42 in Survival.*this PC only/));
+  expect(confirmDialog).toHaveBeenCalledWith(expect.stringMatching(/Sky_42 in all compatible profiles.*this PC only/));
   expect(mcSetSkin).not.toHaveBeenCalled();
   fireEvent.click(apply);
   await waitFor(() => expect(props.onSaved).toHaveBeenCalledOnce());
   expect(mcSetSkin).toHaveBeenCalledWith("p1", Array.from(png()), "Sky_42", true);
 });
 
-test("selection and arm model are remembered per player and profile, never inherited", async () => {
+test("selection and arm model are remembered across profiles for one player only", async () => {
   const first = render(<Wardrobe {...props} player="Sky_42" />);
   upload("one.png", png(1));
   await screen.findByRole("button", { name: "one" });
@@ -65,7 +65,7 @@ test("selection and arm model are remembered per player and profile, never inher
   fireEvent.click(screen.getByRole("button", { name: "Slim" }));
   first.unmount();
 
-  render(<Wardrobe {...props} player="Sky_42" />);
+  render(<Wardrobe {...props} profile={profile({ id: "p2", mc_version: "26.3" })} player="sky_42" />);
   expect(screen.getByRole("button", { name: "one" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Slim" })).toHaveAttribute("aria-pressed", "true");
   render(<Wardrobe {...props} player="Other_1" />);
@@ -138,13 +138,13 @@ test("favorites filter the grid", async () => {
   expect(screen.getByText("No skins match")).toBeInTheDocument();
 });
 
-test("restore targets the selected profile and player only after confirmation, without an arm model", async () => {
+test("restore targets all compatible profiles for the player only after confirmation, without an arm model", async () => {
   vi.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   render(<Wardrobe {...props} player="Sky_42" />);
   const restore = screen.getByRole("button", { name: "Restore previous skin" });
   fireEvent.click(restore);
   await waitFor(() => expect(restore).toBeEnabled());
-  expect(confirmDialog).toHaveBeenCalledWith(expect.stringMatching(/Sky_42 in Survival/));
+  expect(confirmDialog).toHaveBeenCalledWith(expect.stringMatching(/Sky_42 in all compatible profiles/));
   expect(mcSetSkin).not.toHaveBeenCalled();
   fireEvent.click(restore);
   await waitFor(() => expect(props.onSaved).toHaveBeenCalledOnce());
@@ -219,4 +219,21 @@ test("import by username or texture link goes through the backend and the PNG ch
   fireEvent.change(screen.getByRole("textbox", { name: /textures/ }), { target: { value: "Ghost_1" } });
   fireEvent.click(screen.getByRole("button", { name: "Import" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Player not found");
+});
+
+test("the migrated active skin and a restore both follow the player into new profiles", async () => {
+  const encoded = (seed: number) => btoa(String.fromCharCode(...png(seed)));
+  vi.mocked(mcCurrentSkin).mockResolvedValueOnce([encoded(1), true]);
+  vi.mocked(mcSetSkin).mockResolvedValueOnce([encoded(2), false]);
+  vi.mocked(confirmDialog).mockResolvedValueOnce(true);
+  const view = render(<Wardrobe {...props} player="Sky_42" />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Slim" })).toHaveAttribute("aria-pressed", "true"));
+  fireEvent.click(screen.getByRole("button", { name: "Restore previous skin" }));
+  await waitFor(() => expect(props.onSaved).toHaveBeenCalledOnce());
+  view.unmount();
+  render(<Wardrobe {...props} profile={profile({ id: "p3", mc_version: "26.3" })} player="Sky_42" />);
+  expect(screen.getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+  expect(mcCurrentSkin).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Apply skin" }));
+  await waitFor(() => expect(mcSetSkin).toHaveBeenCalledWith("p3", Array.from(png(2)), "Sky_42", false));
 });

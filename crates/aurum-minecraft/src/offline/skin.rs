@@ -132,7 +132,7 @@ pub fn apply(instance: &Path, name: &str, bytes: Option<Vec<u8>>, slim: Option<b
             (data, slim.unwrap_or(false))
         }
         Some(_) => return Err(SKIN_ERROR.into()),
-        None => (read(&bpng)?.ok_or("No previous skin for this player and profile")?, read_slim(&bmodel)?),
+        None => (read(&bpng)?.ok_or("No previous skin for this player")?, read_slim(&bmodel)?),
     };
     let (current, current_slim) = (read(&png)?, read_slim(&model)?);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -142,6 +142,62 @@ pub fn apply(instance: &Path, name: &str, bytes: Option<Vec<u8>>, slim: Option<b
     }
     aurum_library::write_atomic(&png, &new).map_err(|e| e.to_string())?;
     write_slim(&model, new_slim)
+}
+
+// Only the PNG and model are shared. Fabric's jar and mods still belong to the instance.
+static SKINS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn shared_root(instance: &Path, name: &str) -> Result<PathBuf, String> {
+    let instances = instance.parent().filter(|p| p.ends_with("instances")).ok_or("Invalid skin folder")?;
+    let root = instances.parent().ok_or("Invalid skin folder")?;
+    if instances.is_symlink() || instance.is_symlink() {
+        return Err("Invalid skin folder".into());
+    }
+    let dir = dir_path(root)?;
+    let key = stem(name)?;
+    if meta(&dir.join(format!("{key}.png")))?.is_some() {
+        return Ok(root.into());
+    }
+
+    // Import once, newest valid profile first. Leave the originals and backups untouched.
+    let mut old = Vec::new();
+    for entry in std::fs::read_dir(instances).into_iter().flatten().flatten() {
+        if !entry.file_type().is_ok_and(|t| t.is_dir()) { continue; }
+        let Ok(folder) = dir_path(&entry.path()) else { continue };
+        let file = find(&folder, &format!("{key}.png"));
+        if let Ok(Some(m)) = meta(&file) {
+            old.push((m.modified().ok(), file, folder));
+        }
+    }
+    old.sort_unstable();
+    for (_, file, folder) in old.into_iter().rev() {
+        let Ok(Some(bytes)) = read(&file) else { continue };
+        let Ok(slim) = read_slim(&find(&folder, &format!("{key}.model"))) else { continue };
+        if let Ok(Some(previous)) = read(&folder.join(format!("{key}.png.sov-backup"))) {
+            let model = read_slim(&folder.join(format!("{key}.model.sov-backup"))).unwrap_or(false);
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            meta(&dir.join(format!("{key}.png.sov-backup")))?;
+            meta(&dir.join(format!("{key}.model.sov-backup")))?;
+            aurum_library::write_atomic(&dir.join(format!("{key}.png.sov-backup")), &previous).map_err(|e| e.to_string())?;
+            write_slim(&dir.join(format!("{key}.model.sov-backup")), model)?;
+        }
+        apply(root, name, Some(bytes), Some(slim))?;
+        break;
+    }
+    Ok(root.into())
+}
+
+/// Return the active PNG and arm model so the wardrobe can follow restores and legacy imports.
+pub fn shared_skin(instance: &Path, name: &str, change: Option<(Option<Vec<u8>>, Option<bool>)>) -> Result<Option<(Vec<u8>, bool)>, String> {
+    let _guard = SKINS.lock().map_err(|e| e.to_string())?;
+    let root = shared_root(instance, name)?;
+    if let Some((bytes, slim)) = change {
+        apply(&root, name, bytes, slim)?;
+    }
+    let dir = dir_path(&root)?;
+    let key = stem(name)?;
+    let Some(bytes) = read(&dir.join(format!("{key}.png")))? else { return Ok(None) };
+    Ok(Some((bytes, read_slim(&dir.join(format!("{key}.model")))?)))
 }
 
 /// The embedded jar in `<instance>/.doki`, rewritten only when it differs.
@@ -164,34 +220,108 @@ fn install_jar(instance: &Path) -> Option<PathBuf> {
     Some(jar)
 }
 
-fn client_args(instance: &Path, name: &str) -> Option<Vec<String>> {
+/// Where the in-game HUD sits; the wire names are the Java mod's `sov.hud.corner` values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Corner {
+    Tl,
+    Tr,
+    Bl,
+    Br,
+}
+
+/// Which HUD lines to draw. Only these fixed, validated values ever reach a JVM property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HudConfig {
+    pub fps: bool,
+    pub coords: bool,
+    pub direction: bool,
+    pub clock: bool,
+    pub ping: bool,
+    pub corner: Corner,
+    pub background: bool,
+}
+
+impl HudConfig {
+    /// No properties when every line is off: the HUD is then not requested at all.
+    fn props(&self) -> Vec<String> {
+        if !(self.fps || self.coords || self.direction || self.clock || self.ping) {
+            return Vec::new();
+        }
+        let corner = match self.corner {
+            Corner::Tl => "tl",
+            Corner::Tr => "tr",
+            Corner::Bl => "bl",
+            Corner::Br => "br",
+        };
+        let mut props = vec!["-Dsov.hud=true".to_string(), format!("-Dsov.hud.corner={corner}")];
+        for (key, on) in [
+            ("fps", self.fps),
+            ("coords", self.coords),
+            ("direction", self.direction),
+            ("clock", self.clock),
+            ("ping", self.ping),
+            ("background", self.background),
+        ] {
+            if on {
+                props.push(format!("-Dsov.hud.{key}=true"));
+            }
+        }
+        props
+    }
+}
+
+/// The skin properties, only when this player has a valid skin file.
+fn skin_props(instance: &Path, name: &str) -> Option<Vec<String>> {
     let stem = stem(name).ok()?;
     let dir = dir_path(instance).ok()?;
     let png = find(&dir, &format!("{stem}.png"));
     read(&png).ok()??;
     let slim = read_slim(&find(&dir, &format!("{stem}.model"))).ok()?;
-    let jar = install_jar(instance)?;
-    // addMods is a path list: a separator in the path would split it.
-    if !jar.is_absolute() || !png.is_absolute() || jar.to_str()?.contains(LIST_SEP) {
+    if !png.is_absolute() {
         return None;
     }
     Some(vec![
-        format!("-Dfabric.addMods={}", jar.to_str()?),
         format!("-Dsov.skin.player={name}"),
         format!("-Dsov.skin.path={}", png.to_str()?),
         format!("-Dsov.skin.slim={slim}"),
     ])
 }
 
+/// One `addMods` entry plus whatever the skin and the HUD ask for; None when neither is wanted.
+fn client_args(instance: &Path, name: &str, hud: Option<&HudConfig>) -> Option<Vec<String>> {
+    let mut props = if instance.parent().is_some_and(|p| p.ends_with("instances")) {
+        SKINS.lock().ok().and_then(|_guard| {
+            let root = shared_root(instance, name).ok()?;
+            skin_props(&root, name)
+        })
+    } else {
+        skin_props(instance, name)
+    }.unwrap_or_default();
+    props.extend(hud.map(HudConfig::props).unwrap_or_default());
+    if props.is_empty() {
+        return None;
+    }
+    let jar = install_jar(instance)?;
+    // addMods is a path list: a separator in the path would split it.
+    if !jar.is_absolute() || jar.to_str()?.contains(LIST_SEP) {
+        return None;
+    }
+    let mut args = vec![format!("-Dfabric.addMods={}", jar.to_str()?)];
+    args.extend(props);
+    Some(args)
+}
+
 /// JVM arguments (before the main class) for an offline Fabric launch of `name`. The old
 /// OfflineSkins mod, when SOV installed it, is switched off for the run only (never deleted).
-pub fn launch_args(instance: &Path, name: &str, mc: &str) -> Vec<String> {
+pub fn launch_args(instance: &Path, name: &str, mc: &str, hud: Option<&HudConfig>) -> Vec<String> {
     let mut args = Vec::new();
     if ModIndex::load(instance).mods.iter().any(|m| m.project_id == OLD_MOD && m.enabled) {
         args.push(format!("-Dfabric.debug.disableModIds={OLD_MOD_ID}"));
     }
     if mc_ok(mc) {
-        args.extend(client_args(instance, name).unwrap_or_default());
+        args.extend(client_args(instance, name, hud).unwrap_or_default());
     }
     args
 }
@@ -212,6 +342,74 @@ mod tests {
 
     fn arg<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
         args.iter().find_map(|a| a.strip_prefix(key))
+    }
+
+    /// Skin-only launches (shadows the real one, which also takes the HUD).
+    fn launch_args(instance: &Path, name: &str, mc: &str) -> Vec<String> {
+        super::launch_args(instance, name, mc, None)
+    }
+
+    fn hud(fps: bool, corner: Corner) -> HudConfig {
+        HudConfig { fps, coords: false, direction: false, clock: false, ping: false, corner, background: false }
+    }
+
+    #[test]
+    fn hud_alone_loads_the_jar_once_with_fixed_properties() {
+        let d = tempfile::tempdir().unwrap();
+        let i = d.path();
+        let h = HudConfig { fps: true, coords: true, direction: false, clock: true, ping: true, corner: Corner::Br, background: true };
+        let a = super::launch_args(i, "Cat", "26.3.1", Some(&h));
+        assert_eq!(a.iter().filter(|x| x.starts_with("-Dfabric.addMods=")).count(), 1);
+        assert_eq!(arg(&a, "-Dsov.hud="), Some("true"));
+        assert_eq!(arg(&a, "-Dsov.hud.corner="), Some("br"));
+        for on in ["fps", "coords", "clock", "ping", "background"] {
+            assert_eq!(arg(&a, &format!("-Dsov.hud.{on}=")), Some("true"), "{on}");
+        }
+        assert_eq!(arg(&a, "-Dsov.hud.direction="), None);
+        // No skin file: no skin properties, but the jar is on disk.
+        assert!(arg(&a, "-Dsov.skin.player=").is_none());
+        assert_eq!(std::fs::read(arg(&a, "-Dfabric.addMods=").unwrap()).unwrap(), JAR);
+    }
+
+    #[test]
+    fn skin_and_hud_share_a_single_addmods() {
+        let d = tempfile::tempdir().unwrap();
+        let i = d.path();
+        apply(i, "Ava", Some(png(1)), None).unwrap();
+        let a = super::launch_args(i, "Ava", "26.2", Some(&hud(true, Corner::Tl)));
+        assert_eq!(a.iter().filter(|x| x.contains("addMods")).count(), 1);
+        assert_eq!(arg(&a, "-Dsov.skin.player="), Some("Ava"));
+        assert_eq!(arg(&a, "-Dsov.hud.corner="), Some("tl"));
+    }
+
+    #[test]
+    fn hud_is_off_without_lines_on_unsupported_versions_or_with_unsafe_paths() {
+        let d = tempfile::tempdir().unwrap();
+        let i = d.path();
+        assert!(super::launch_args(i, "Cat", "26.2", Some(&hud(false, Corner::Tl))).is_empty());
+        assert!(super::launch_args(i, "Cat", "26.2", None).is_empty());
+        for mc in ["1.21.1", "26.1", "26.4", "26.2-pre1", ""] {
+            assert!(super::launch_args(i, "Cat", mc, Some(&hud(true, Corner::Tl))).is_empty(), "{mc}");
+        }
+        assert!(!i.join(".doki").exists());
+        let odd = d.path().join(format!("a{LIST_SEP}b"));
+        if std::fs::create_dir(&odd).is_ok() {
+            assert!(super::launch_args(&odd, "Cat", "26.2", Some(&hud(true, Corner::Tl))).is_empty());
+        }
+    }
+
+    #[test]
+    fn hud_config_comes_from_strict_json_only() {
+        let ok = r#"{"fps":true,"coords":false,"direction":false,"clock":true,"ping":false,"corner":"tr","background":true}"#;
+        let h: HudConfig = serde_json::from_str(ok).unwrap();
+        assert_eq!((h.fps, h.clock, h.corner, h.background), (true, true, Corner::Tr, true));
+        for bad in [
+            r#"{"fps":true,"coords":false,"direction":false,"clock":true,"ping":false,"corner":"-Dx=1","background":true}"#,
+            r#"{"fps":true,"coords":false,"direction":false,"clock":true,"ping":false,"corner":"tr","background":true,"extra":1}"#,
+            r#"{"fps":true}"#,
+        ] {
+            assert!(serde_json::from_str::<HudConfig>(bad).is_err(), "{bad}");
+        }
     }
 
     fn old_mod(instance: &Path, enabled: bool) {
@@ -256,6 +454,32 @@ mod tests {
         assert_eq!(stem("Ava_1").unwrap(), "ava_1");
         let d = tempfile::tempdir().unwrap();
         assert!(apply(d.path(), "../evil", Some(png(1)), None).is_err());
+    }
+
+    #[test]
+    fn shared_skin_migrates_and_restores_across_existing_and_future_profiles() {
+        let d = tempfile::tempdir().unwrap();
+        let instances = d.path().join("instances");
+        let a = instances.join("a");
+        let b = instances.join("b");
+        apply(&a, "Ava", Some(png(1)), None).unwrap();
+        apply(&b, "Ava", Some(png(2)), None).unwrap();
+        apply(&b, "Ava", Some(png(3)), Some(true)).unwrap();
+        let old = a.join("config/offlineskins/ava.png");
+        std::fs::OpenOptions::new().write(true).open(&old).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        assert_eq!(shared_skin(&a, "ava", None).unwrap(), Some((png(3), true)));
+        shared_skin(&a, "Ava", Some((None, None))).unwrap();
+        assert_eq!(shared_skin(&b, "AVA", None).unwrap(), Some((png(2), false)));
+        shared_skin(&b, "ava", Some((Some(png(4)), Some(true)))).unwrap();
+        for instance in [&a, &b, &instances.join("new")] {
+            let args = launch_args(instance, "Ava", "26.3");
+            assert_eq!(std::fs::read(arg(&args, "-Dsov.skin.path=").unwrap()).unwrap(), png(4));
+            assert_eq!(arg(&args, "-Dsov.skin.slim="), Some("true"));
+            assert!(launch_args(instance, "Bob", "26.3").is_empty());
+        }
+        assert_eq!(std::fs::read(old).unwrap(), png(1));
+        shared_skin(&a, "Ava", Some((None, None))).unwrap();
+        assert_eq!(shared_skin(&b, "ava", None).unwrap(), Some((png(2), false)));
     }
 
     #[test]

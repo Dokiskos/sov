@@ -25,6 +25,7 @@ import type { Notify } from "../Toast";
 import { t } from "../../i18n";
 import { Catalog, McIcon, ProjectDialog, ProjectIcon } from "./Catalog";
 import { Stability, VersionList } from "./VersionPick";
+import { ModCollections } from "./CollectionDialog";
 import "./content.css";
 
 /** `value` once it has stopped changing for `ms` (search boxes). */
@@ -69,6 +70,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState<ModReport | null>(null);
   const [filter, setFilter] = useState("");
+  const [collections, setCollections] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -172,6 +174,9 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
           onClick={() => change("check", () => mcCheckMods(id), setReport)}>
           <McIcon name="version" />{busy === "check" ? t("Checking…") : t("Check mods")}
         </button>}
+        {isMods && <button className="btn mc-check" disabled={!!busy} onClick={() => setCollections(true)}>
+          <McIcon name="modpack" />{t("Collections")}
+        </button>}
         <label className="cp-search"><McIcon name="search" />
           <input type="search" aria-label={t("Filter installed")} placeholder={t("Filter installed")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         </label>
@@ -210,7 +215,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
           </div>
           <span className="cp-provider"><McIcon name="world" />Modrinth</span>
         </div>
-        <Catalog id={id} title={label} kind={kind} key={kind} tiles actions={(h, show) => <>
+        <Catalog id={id} title={label} kind={kind} key={kind} tiles installed={installed} actions={(h, show) => <>
           {install(h)}
           {isMods && !installed.has(h.project_id) && <button className="cat-version" aria-label={t("Pick a version of {name}", { name: h.title })} title={t("Pick a version")} onClick={show}><McIcon name="version" /></button>}
         </>} details={(h, close) => isMods ? versions(h.project_id, close) : install(h)} />
@@ -229,6 +234,10 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
           {busy === u.project ? t("Updating…") : t("Update")}
         </button>
       </div>)}
+    </ProjectDialog>}
+    {collections && <ProjectDialog title={t("Mod collections")} close={() => setCollections(false)}>
+      <ModCollections profile={profile} mods={mods} running={running} notify={notify} titleOf={projectName}
+        onApplied={() => { refresh(); onChange(); }} />
     </ProjectDialog>}
     {current && <ProjectDialog title={details.get(current.project_id)?.title ?? modName(current)} close={() => setVersionsOf(null)}>
       {versions(current.project_id, () => setVersionsOf(null))}

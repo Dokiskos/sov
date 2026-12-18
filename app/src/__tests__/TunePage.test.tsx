@@ -51,7 +51,8 @@ test("adds and removes apps to freeze", async () => {
   fireEvent.change(screen.getByRole("textbox", { name: "App to freeze" }), { target: { value: " Spotify.exe " } });
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   await waitFor(() => expect(tuneSetFreezeList).toHaveBeenCalledWith(["Discord.exe", "Spotify.exe"]));
-  fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]);
+  expect(await screen.findByRole("button", { name: "Remove Spotify.exe" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Discord.exe" }));
   await waitFor(() => expect(tuneSetFreezeList).toHaveBeenLastCalledWith(["Spotify.exe"]));
 });
 

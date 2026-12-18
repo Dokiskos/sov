@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import {
   confirmDialog,
   LAUNCHER_MISSING,
+  mcAutoBackup,
   mcDelete,
   mcInstallLauncher,
   mcLaunch,
@@ -24,11 +25,14 @@ import type { Notify } from "../Toast";
 import { AccountSwitcher } from "./AccountChoice";
 import { useAccounts } from "./accounts";
 import { JoinServer, type ServerLink } from "./JoinServer";
+import { HudPanel } from "./HudPanel";
+import { hudFor } from "./hud";
 import { ModsPanel } from "./ModsPanel";
 import { ServerPanel } from "./ServerPanel";
-import { WorldsPanel } from "./WorldsPanel";
+import { autoBackupOn, WorldsPanel } from "./WorldsPanel";
+import { LaunchToast, type LaunchInfo } from "./LaunchToast";
 import { NewProfileModal } from "./NewProfileModal";
-import { ProfileList } from "./ProfileList";
+import { HOME_NAV, ProfileList, type ListNav } from "./ProfileList";
 import { ProfileSettings } from "./ProfileSettings";
 import { profileArt, ProfileStage } from "./ProfileStage";
 import "./minecraft.css";
@@ -49,7 +53,7 @@ interface Props {
   onInviteTaken?: () => void;
 }
 
-const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server", worlds: "Worlds" } as const;
+const PANEL_TITLE = { mods: "Mods", settings: "Settings", server: "Server", worlds: "Worlds", hud: "In-game HUD" } as const;
 
 export function MinecraftPage({ running, onLaunched, notify, initialCrash = null, invite, onInviteTaken }: Props) {
   const [join, setJoin] = useState<ServerLink | null>(null);
@@ -59,9 +63,10 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   const [profiles, setProfiles] = useState<McProfileView[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>(initialCrash?.id);
   const [progress, setProgress] = useState<Record<string, number>>({});
+  const [listNav, setListNav] = useState<ListNav>(HOME_NAV);
   const [wardrobeId, setWardrobeId] = useState<string>();
   const wardrobe = profiles.find(p => p.id === wardrobeId);
-  const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | null>(null);
+  const [panel, setPanel] = useState<"mods" | "settings" | "server" | "worlds" | "hud" | null>(null);
   const [adding, setAdding] = useState<"new" | "packs" | null>(null);
   const [crash, setCrash] = useState<McCrashed | null>(initialCrash);
   const [tookCrash] = useState(initialCrash !== null); // read once at mount
@@ -70,6 +75,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
   /** a launch is being prepared (the first offline launch can download files); blocks a second one */
   const [starting, setStarting] = useState(false);
   const startLock = useRef(false);
+  const [launching, setLaunching] = useState<LaunchInfo | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const reload = useCallback(() => {
     mcProfiles().then(setProfiles).catch((e) => notify(String(e)));
@@ -89,6 +97,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         if (p.step === "error" && p.message) notify(p.message);
       }),
       listen<McCrashed>("mc-crashed", (e) => showCrash(e.payload)),
+      // Real launch stages; ignored unless this page started a launch (setup uses "mc-progress").
+      listen<LaunchInfo>("mc-launch-progress", ({ payload: p }) => { if (startLock.current) setLaunching(p); }),
     ]);
     offs
       .then(() => {
@@ -131,12 +141,28 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
     if (startLock.current) return;
     startLock.current = true;
     setStarting(true);
+    clearTimeout(toastTimer.current);
+    setLaunching({ id: p.id, stage: "checking" });
     try {
-      await mcLaunch(p.id, address, player);
+      if (autoBackupOn(p.id)) {
+        try {
+          await mcAutoBackup(p.id);
+        } catch (e) {
+          setLaunching(null);
+          const msg = t("Launch stopped: the automatic world backup failed ({reason}). Turn it off in Worlds to play without it.", { reason: t(String(e)) });
+          if (address) throw msg;
+          notify(msg);
+          return;
+        }
+      }
+      await mcLaunch(p.id, address, player, hudFor(p, player));
       setJoin(null);
       onLaunched(p.id);
       reload(); // last played
+      setLaunching({ id: p.id, stage: "done" });
+      toastTimer.current = setTimeout(() => setLaunching(null), 2500); // only how long the success note stays
     } catch (e) {
+      setLaunching(null);
       if (address) throw e;
       if (e === LAUNCHER_MISSING) setJoin(null);
       if (e !== LAUNCHER_MISSING) notify(t(String(e)));
@@ -174,6 +200,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           onServer={() => setPanel(panel === "server" ? null : "server")}
           onSkins={() => setWardrobeId(selected.id)}
           onWorlds={() => setPanel(panel === "worlds" ? null : "worlds")}
+          onHud={() => setPanel(panel === "hud" ? null : "hud")}
           onOpenFolder={() => run(mcOpenFolder(selected.id))}
           onUndo={() => run(mcUndo(selected.id), "Last change undone")}
           onDelete={() => remove(selected)}
@@ -196,6 +223,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
       ) : (
         <ProfileList
           profiles={profiles}
+          nav={listNav}
+          onNav={setListNav}
           progress={progress}
           onSelect={(id) => {
             setSelectedId(id);
@@ -225,6 +254,8 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
           </header>
           {panel === "worlds" ? (
             <WorldsPanel key={selected.id} profile={selected} running={running === selected.id} notify={notify} />
+          ) : panel === "hud" ? (
+            <HudPanel key={selected.id} profile={selected} player={player} />
           ) : panel === "server" ? (
             <ServerPanel key={selected.id} id={selected.id} worldsOf={selected.id} notify={notify} />
           ) : (
@@ -233,6 +264,7 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         </aside>
       )}
 
+      {launching && <LaunchToast info={launching} name={profiles.find((x) => x.id === launching.id)?.name ?? ""} />}
       {wardrobe && <Wardrobe key={JSON.stringify([wardrobe.id, player])} profile={wardrobe} player={player}
         blocked={starting || !!running} onClose={() => setWardrobeId(undefined)} onSaved={() => {
           setWardrobeId(undefined);

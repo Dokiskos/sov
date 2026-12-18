@@ -2,7 +2,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body, #app { height: 100%; }
 body {
-  background: #0B0B0D;
+  background: #070708;
   color: #fff;
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
   user-select: none;
@@ -10,12 +10,12 @@ body {
   overflow: hidden;
 }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 2px solid #F3E5AB; outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
-.win { position: relative; height: 100%; overflow: hidden; background: #0B0B0D; }
+.win { position: relative; height: 100%; overflow: hidden; background: #070708; }
 .glow {
   position: absolute; inset: -40% -30% auto; height: 70%;
-  background: radial-gradient(closest-side, rgba(212, 175, 55, .22), transparent);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .09), transparent);
   filter: blur(20px); pointer-events: none;
 }
 /* Covers the whole non-interactive top part so the window can be dragged from anywhere above the controls. */
@@ -29,13 +29,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid #F3E5AB; outline-
 .x:disabled { opacity: .35; cursor: default; }
 
 .logo { position: absolute; top: 92px; left: 0; right: 0; display: flex; justify-content: center; }
-.logo svg { width: 112px; height: 112px; }
+.logo img { width: 112px; height: 112px; }
 .title {
   position: absolute; top: 226px; left: 0; right: 0; text-align: center;
   font: 400 24px "Krona One", sans-serif; letter-spacing: .02em;
 }
-.title b { font-weight: 400; color: #D4AF37; background: linear-gradient(115deg, #D4AF37, #F3E5AB); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.sub { position: absolute; top: 266px; left: 24px; right: 24px; text-align: center; font-size: 13px; color: #8f8899; }
+.title b { font-weight: 400; color: #f1f1f3; background: linear-gradient(115deg, #f1f1f3, #ffffff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.sub { position: absolute; top: 266px; left: 24px; right: 24px; text-align: center; font-size: 13px; color: #a6a6ad; }
 .sub.err { color: #ff8a9b; }
 .ok { position: absolute; top: 300px; left: 0; right: 0; text-align: center; font-size: 13px; color: #4ade80; }
 .ok:not([hidden]) { animation: pop .42s cubic-bezier(.2, .9, .3, 1.25) both; }
@@ -45,33 +45,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid #F3E5AB; outline-
 
 .btn {
   display: block; width: 100%; padding: 14px; border-radius: 10px;
-  background: linear-gradient(115deg, #D4AF37, #F3E5AB); color: #0B0B0D; text-align: center;
+  background: linear-gradient(115deg, #f1f1f3, #ffffff); color: #070708; text-align: center;
   font: 400 15px "Krona One", sans-serif; letter-spacing: .06em;
   transition: filter .15s, transform .1s, box-shadow .2s;
 }
-.btn:hover:not(:disabled) { filter: brightness(1.07); box-shadow: 0 6px 24px -8px rgba(212, 175, 55, .5); }
+.btn:hover:not(:disabled) { filter: brightness(1.07); box-shadow: 0 6px 24px -8px rgba(255, 255, 255, .22); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .55; cursor: default; }
 
-.check { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: #bdb6c7; margin-bottom: 14px; cursor: pointer; width: max-content; }
+.check { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: #d8d8dc; margin-bottom: 14px; cursor: pointer; width: max-content; }
 .check input {
   appearance: none; width: 16px; height: 16px; border-radius: 4px; margin: 0;
   border: 1.5px solid #4a4352; display: grid; place-items: center; cursor: pointer;
   transition: background .15s, border-color .15s;
 }
-.check input:checked { background: #D4AF37; border-color: #D4AF37; }
-.check input:checked::after { content: "✓"; color: #0B0B0D; font-size: 11px; font-weight: 900; line-height: 1; }
+.check input:checked { background: #f1f1f3; border-color: #f1f1f3; }
+.check input:checked::after { content: "✓"; color: #070708; font-size: 11px; font-weight: 900; line-height: 1; }
 
-.link { display: flex; justify-content: center; gap: 4px; font-size: 12px; color: #7d7688; margin-top: 12px; white-space: nowrap; }
+.link { display: flex; justify-content: center; gap: 4px; font-size: 12px; color: #a6a6ad; margin-top: 12px; white-space: nowrap; }
 .path {
-  color: #c9c2d3; border-bottom: 1px dashed #6b6475; max-width: 290px;
+  color: #d8d8dc; border-bottom: 1px dashed #6b6475; max-width: 290px;
   overflow: hidden; text-overflow: ellipsis; transition: color .15s, border-color .15s;
 }
-.path:hover { color: #fff; border-color: #D4AF37; }
+.path:hover { color: #fff; border-color: #f1f1f3; }
 
 .bar { height: 6px; border-radius: 99px; background: #1c1b21; overflow: hidden; margin: 14px 0 10px; }
-.bar i { display: block; height: 100%; background: linear-gradient(90deg, #D4AF37, #F3E5AB); border-radius: 99px; transition: width .4s ease-out; }
-.prog { display: flex; justify-content: space-between; font-size: 12px; color: #8f8899; font-variant-numeric: tabular-nums; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #f1f1f3, #ffffff); border-radius: 99px; transition: width .4s ease-out; }
+.prog { display: flex; justify-content: space-between; font-size: 12px; color: #a6a6ad; font-variant-numeric: tabular-nums; }
 
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
 @keyframes pop { from { opacity: 0; transform: scale(.85); } }

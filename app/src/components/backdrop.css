@@ -1,0 +1,48 @@
+/* Animated backgrounds: transform/opacity only, colors from the theme, nothing without data-backdrop. */
+.backdrop { position: absolute; inset: 0; z-index: -1; display: none; overflow: hidden; pointer-events: none; contain: strict; }
+html[data-backdrop] .backdrop { display: block; }
+.backdrop i { position: absolute; display: block; will-change: transform; }
+
+/* drift: three large soft lights wandering slowly */
+html[data-backdrop="drift"] .backdrop i,
+html[data-backdrop="waves"] .backdrop i:nth-child(n+4) { display: none; }
+html[data-backdrop="drift"] .backdrop i:nth-child(-n+3) {
+  display: block; width: 60vmax; height: 60vmax; border-radius: 50%; opacity: 0.26;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  animation: bd-drift 38s ease-in-out infinite alternate;
+}
+html[data-backdrop="drift"] .backdrop i:nth-child(1) { --c: var(--brand); left: -15%; top: -25%; }
+html[data-backdrop="drift"] .backdrop i:nth-child(2) { --c: var(--brand-2); right: -20%; bottom: -30%; animation-duration: 46s; animation-delay: -12s; }
+html[data-backdrop="drift"] .backdrop i:nth-child(3) { --c: var(--brand); left: 30%; top: 20%; opacity: 0.15; animation-duration: 54s; animation-delay: -25s; }
+@keyframes bd-drift { to { transform: translate3d(14vw, 10vh, 0) scale(1.15); } }
+
+/* orbs: small glows rising and fading */
+html[data-backdrop="orbs"] .backdrop i {
+  bottom: -20vmin; width: 16vmin; height: 16vmin; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, var(--brand), transparent);
+  animation: bd-rise 22s linear infinite;
+}
+html[data-backdrop="orbs"] .backdrop i:nth-child(1) { left: 8%; }
+html[data-backdrop="orbs"] .backdrop i:nth-child(2) { left: 28%; width: 11vmin; height: 11vmin; animation-duration: 28s; animation-delay: -9s; }
+html[data-backdrop="orbs"] .backdrop i:nth-child(3) { left: 50%; width: 20vmin; height: 20vmin; background: radial-gradient(closest-side, var(--brand-2), transparent); animation-duration: 34s; animation-delay: -18s; }
+html[data-backdrop="orbs"] .backdrop i:nth-child(4) { left: 70%; width: 12vmin; height: 12vmin; animation-duration: 25s; animation-delay: -4s; }
+html[data-backdrop="orbs"] .backdrop i:nth-child(5) { left: 88%; background: radial-gradient(closest-side, var(--brand-2), transparent); animation-duration: 31s; animation-delay: -14s; }
+@keyframes bd-rise { 10%, 80% { opacity: 0.4; } 100% { opacity: 0; transform: translate3d(3vw, -130vh, 0); } }
+
+/* waves: wide soft bands sliding across */
+html[data-backdrop="waves"] .backdrop i:nth-child(-n+3) {
+  display: block; left: -30%; width: 160%; height: 36%; border-radius: 50%; opacity: 0.14;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  animation: bd-wave 26s ease-in-out infinite alternate;
+}
+html[data-backdrop="waves"] .backdrop i:nth-child(1) { --c: var(--brand); top: 8%; transform: rotate(-6deg); }
+html[data-backdrop="waves"] .backdrop i:nth-child(2) { --c: var(--brand-2); top: 38%; animation-duration: 34s; animation-delay: -10s; }
+html[data-backdrop="waves"] .backdrop i:nth-child(3) { --c: var(--brand); top: 66%; animation-duration: 42s; animation-delay: -20s; }
+@keyframes bd-wave { to { transform: translate3d(12%, 6%, 0) rotate(5deg); } }
+
+html[data-hidden] .backdrop i { animation-play-state: paused; }
+/* reduced motion: still, with the orbs shown in place */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i { animation: none !important; }
+  html[data-backdrop="orbs"] .backdrop i { opacity: 0.2; bottom: auto; top: 40%; }
+}

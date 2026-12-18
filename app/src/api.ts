@@ -26,7 +26,7 @@ export interface Settings {
   sgdb_api_key: string | null;
   hide_on_launch: boolean;
   restore_on_exit: boolean;
-  /** "aurora" | "sunset" | "sakura"; anything else shows as imperial. */
+  /** "aurora" | "sunset" | "sakura"; anything else shows as eclipse. */
   theme: string;
   auto_update: boolean;
   discord_rpc: boolean;
@@ -53,6 +53,7 @@ export interface ClipKey {
 }
 
 export interface ClipSettings {
+  smart?: boolean;
   enabled: boolean;
   /** each saves its own length; the buffer keeps the longest */
   keys: ClipKey[];
@@ -128,11 +129,15 @@ export interface TuneProfile {
 export interface PingResult { samples: number[]; lost: number }
 export const pingTest = (host: string) => invoke<PingResult>("ping_test", { host });
 
-export interface WorldBackup { file: string; time: number; size: number }
-export interface World { folder: string; last_played: number | null; size: number; backups: WorldBackup[] }
+export interface WorldBackup { file: string; time: number; size: number; auto: boolean }
+/** `icon`: a validated `data:image/png` URL, else null. */
+export interface World { folder: string; last_played: number | null; size: number; icon: string | null; backups: WorldBackup[] }
 export const mcWorlds = (id: string) => invoke<World[]>("mc_worlds", { id });
 export const mcWorldBackup = (id: string, folder: string) => invoke<void>("mc_world_backup", { id, folder });
-export const mcWorldRestore = (id: string, folder: string, file: string) => invoke<void>("mc_world_restore", { id, folder, file });
+export const mcWorldRestore = (id: string, folder: string, file: string, auto = false) =>
+  invoke<void>("mc_world_restore", { id, folder, file, auto });
+/** Backs up the profile's changed worlds before a launch; resolves with the folders backed up. */
+export const mcAutoBackup = (id: string) => invoke<string[]>("mc_auto_backup", { id });
 
 export interface ServerSettings {
   level: string;
@@ -318,7 +323,7 @@ export const trStop = () => invoke<void>("tr_stop");
 export const trCommand = (line: string) => invoke<void>("tr_command", { line });
 export const onTrProgress = (f: (p: { done: number; total: number }) => void) =>
   listen<{ done: number; total: number }>("tr-progress", (e) => f(e.payload));
-export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string>; can_edit?: boolean }
+export interface SpotifyStatus { linked: boolean; name: string | null; games: Record<string, string>; can_edit?: boolean; can_stream?: boolean; legacy?: boolean }
 export interface SpPlaylist { id: string; uri: string; name: string; image: string | null; tracks: number; editable?: boolean }
 export interface SpDevice { id: string; name: string; kind: string; active: boolean; restricted: boolean }
 export interface SpPlayback { playing: boolean; track: SpTrack | null; device: string | null }
@@ -331,6 +336,7 @@ export const spotifyPlaylists = (offset: number) => invoke<SpPage<SpPlaylist>>("
 export const spotifyTracks = (id: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_tracks", { id, offset });
 export const spotifySearch = (query: string, offset: number) => invoke<SpPage<SpTrack>>("spotify_search", { query, offset });
 export const spotifyPlay = (context: string | null, track: string | null, device: string | null = null) => invoke<void>("spotify_play", { context, track, device });
+export const spotifySetLegacy = (legacy: boolean) => invoke<void>("spotify_set_legacy", { legacy });
 export const spotifyDevices = () => invoke<SpDevice[]>("spotify_devices");
 export const spotifyPlayback = () => invoke<SpPlayback | null>("spotify_playback");
 export const spotifyControl = (action: "pause" | "resume" | "next" | "previous") => invoke<void>("spotify_control", { action });
@@ -341,6 +347,7 @@ export const spotifyLibraryHas = (uris: string[]) => invoke<boolean[]>("spotify_
 export const spotifySetGamePlaylist = (game: string, uri: string | null) => invoke<void>("spotify_set_game_playlist", { game, uri });
 export type Status = "online" | "idle" | "dnd" | "invisible";
 export interface FriendMe {
+  linked?: boolean;
   name: string;
   code: string;
   id?: string;
@@ -356,7 +363,9 @@ export interface FriendMe {
 /** Profile banner presets; none: the top game's art. */
 export const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "ember"] as const;
 export type Banner = (typeof BANNERS)[number];
-export type Badge = "early" | "social" | "chess" | "player";
+export type Badge = "early" | "social" | "chess" | "player" | "explorer" | "marathon";
+/** Progress toward a badge not earned yet (own profile only; seconds for player/marathon). */
+export interface BadgeProgress { id: Badge; have: number; goal: number }
 export interface Friend { id: string; name: string; online?: boolean; status?: Status | "offline"; custom_status?: string | null; playing?: string | null; seen?: number | null; avatar?: string | null; hosting?: { game: "minecraft" | "terraria"; address: string; name: string } | null }
 export interface FriendsView { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
 export interface SharedClip { id: string; name: string; size: number; created: number; expires: number; seen: boolean; sender: string }
@@ -376,7 +385,7 @@ export const chatState = (scope: "d" | "g", chat: string) => invoke<ChatExtra>("
 export const chatReact = (scope: "d" | "g", chat: string, msg: number, emoji: string) => invoke<void>("chat_react", { scope, chat, msg, emoji });
 export const chatTyping = (scope: "d" | "g", chat: string) => invoke<void>("chat_typing", { scope, chat });
 export interface BoardRow { id: string; name: string; avatar: string | null; seconds: number; top: string | null; me: boolean }
-export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; bio?: string | null; banner?: Banner | null; badges?: Badge[]; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
+export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; bio?: string | null; banner?: Banner | null; badges?: Badge[]; progress?: BadgeProgress[]; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
 export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
 export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
 export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess" | "lobby"; body: string; created: number; unread: number }
@@ -418,11 +427,11 @@ export const chatSearch = (chat: string, group: boolean, query: string) =>
   invoke<{ id: number; sender: string; text: string; created: number }[]>("chat_search", { scope: group ? "g" : "d", chat, query });
 export const friendsAvatar = (id: string, version: string) => invoke<string>("friends_avatar", { id, version });
 export const friendsReport = (id: string) => invoke<void>("friends_report", { id });
-export interface ChessOnline { id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
-export interface Lobby { id: string; game: string; status: "open" | "started" | "closed"; host: { id: string; name: string }; members: { id: string; name: string }[]; you_in: boolean; you_host: boolean; max: number }
+export interface ChessOnline { clock?: "none" | "5" | "1+1"; time?: { w: number; b: number }; id: string; white: { id: string; name: string }; black: { id: string; name: string }; you: "w" | "b"; moves: string[]; status: "invited" | "playing" | "over"; result: { winner: "w" | "b" | null; reason: string } | null; invited_by_you: boolean }
+export interface Lobby { id: string; game: string; status: "open" | "started" | "closed"; host: { id: string; name: string }; members: { id: string; name: string; ready?: boolean }[]; ready?: number; you_ready?: boolean; you_in: boolean; you_host: boolean; max: number }
 export const lobbyNew = (chat: string, group: boolean, game: string) => invoke<{ id: string }>("lobby_new", { scope: group ? "g" : "d", chat, game });
-export const lobbyAct = (id: string, action: "" | "join" | "leave" | "start" | "close") => invoke<Lobby>("lobby", { id, action });
-export const chessNew = (friend: string) => invoke<{ id: string }>("chess_new", { friend });
+export const lobbyAct = (id: string, action: "" | "join" | "leave" | "start" | "close" | "ready" | "unready") => invoke<Lobby>("lobby", { id, action });
+export const chessNew = (friend: string, clock: string) => invoke<{ id: string }>("chess_new", { friend, clock });
 export const chessGame = (id: string, action: "" | "accept" | "move" | "end", extra: { ply?: number; uci?: string; winner?: string | null; reason?: string } = {}) =>
   invoke<ChessOnline>("chess_game", { id, action, ...extra });
 export interface Invite { game: "minecraft" | "terraria"; address: string; name: string }
@@ -443,6 +452,7 @@ export const callPoll = (id: string) => invoke<{ members: CallView["members"]; s
 export const callSignal = (id: string, to: string, data: string) => invoke<void>("call_api", { id, action: "signal", to, data });
 export const callFocus = () => invoke<void>("call_focus");
 export const callClose = (id: string, decline = false) => invoke<void>("call_close", { id, decline });
+export const miniBrowser = (url: string) => invoke<void>("mini_browser", { url });
 export const overlayClose = () => invoke<void>("overlay_close");
 export const friendsHosting = () => invoke<Invite | null>("friends_hosting");
 export const chatsList = () => invoke<ChatSummary[]>("chats_list");
@@ -568,12 +578,17 @@ export interface ModReport {
   updates: { project: string; version: string; number: string }[];
   warnings: { project: string; kind: "unknown" | "unsupported" | "required" | "incompatible"; related: string }[];
 }
+export const mcCurrentSkin = (id: string, player: string) =>
+  invoke<[string, boolean] | null>("mc_current_skin", { id, player });
 /** `bytes` null restores the previous skin (no `slim`); otherwise `slim` picks the arm model the game renders. */
 export const mcSetSkin = (id: string, bytes: number[] | null, player: string, slim?: boolean) =>
-  invoke<void>("mc_set_skin", { id, bytes, player, ...(slim === undefined ? {} : { slim }) });
+  invoke<[string, boolean] | null>("mc_set_skin", { id, bytes, player, ...(slim === undefined ? {} : { slim }) });
 /** `source`: a trimmed Mojang player name or an https://textures.minecraft.net/texture/<hash> URL. Returns PNG bytes. */
 export const mcImportSkin = (source: string) => invoke<number[]>("mc_import_skin", { source });
-export const mcExportProfile = (id: string) => invoke<string>("mc_export_profile", { id });
+export interface McPing { online: number; max: number; version: string; motd: string; latency_ms: number; icon: string | null }
+/** One explicit Java Server List Ping of an address the user chose; connects directly to that server. */
+export const mcPing = (address: string) => invoke<McPing>("mc_ping", { address });
+export const mcExportProfile =(id: string) => invoke<string>("mc_export_profile", { id });
 export const mcCheckMods = (id: string) => invoke<ModReport>("mc_check_mods", { id });
 export const mcModDetails = (id: string) => invoke<ModDetail[]>("mc_mod_details", { id });
 export const mcPackVersions = (projectId: string) => invoke<VersionChoice[]>("mc_pack_versions", { projectId });
@@ -583,8 +598,10 @@ export const mcUndo = (id: string) => invoke<ModEntry[]>("mc_undo", { id });
 export const mcListMods = (id: string) => invoke<ModEntry[]>("mc_list_mods", { id });
 export const mcOpenFolder = (id: string, kind?: ContentKind | "world") => invoke<void>("mc_open_folder", { id, kind });
 /** `player`: the global offline name; absent launches with Microsoft. */
-export const mcLaunch = (id: string, server?: string, player?: string | null) =>
-  invoke<void>("mc_launch", { id, ...(server ? { server } : {}), ...(player ? { player } : {}) });
+export interface McHud { fps: boolean; coords: boolean; direction: boolean; clock: boolean; ping: boolean; corner: "tl" | "tr" | "bl" | "br"; background: boolean }
+/** `hud`: only for an enabled, compatible offline Fabric profile; absent keeps the call unchanged. */
+export const mcLaunch = (id: string, server?: string, player?: string | null, hud?: McHud) =>
+  invoke<void>("mc_launch", { id, ...(server ? { server } : {}), ...(player ? { player } : {}), ...(hud ? { hud } : {}) });
 /** mc_launch's error when the official launcher is not installed. */
 export const LAUNCHER_MISSING = "launcher_missing";
 export const mcInstallLauncher = () => invoke<void>("mc_install_launcher");

@@ -5,6 +5,7 @@ import {
   type CatalogFilters, type ContentKind, type ModHit,
 } from "../../api";
 import { LANG, t } from "../../i18n";
+import { Landscape } from "./Landscape";
 import "./catalog.css";
 
 const paths = {
@@ -96,9 +97,11 @@ interface CatalogProps {
   busy?: boolean;
   /** open in the media-card grid instead of the list */
   tiles?: boolean;
+  /** project ids already in the profile: those cards are marked */
+  installed?: ReadonlySet<string>;
 }
 
-export function Catalog({ id, kind, title, actions, details, busy, server, tiles }: CatalogProps) {
+export function Catalog({ id, kind, title, actions, details, busy, server, tiles, installed }: CatalogProps) {
   const packs = kind === "modpack";
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
@@ -150,7 +153,7 @@ export function Catalog({ id, kind, title, actions, details, busy, server, tiles
     setPage({ offset: 0 });
   }
 
-  return <div className="cat-browser">
+  return <div className={server ? "cat-browser" : "cat-browser store"}>
     <div className="cat-tools">
       <label><McIcon name="search" /><input type="search" aria-label={search} placeholder={t("Search {label} on Modrinth", { label: title.toLowerCase() })} spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
       <select aria-label={t("Sort by")} value={filters.sort ?? ""} onChange={(e) => filter({ sort: e.target.value })}>
@@ -171,7 +174,7 @@ export function Catalog({ id, kind, title, actions, details, busy, server, tiles
         {!!versions.length && <select aria-label={t("Game version")} value={filters.version ?? ""} onChange={(e) => filter({ version: e.target.value })}>
           <option value="">{t("All versions")}</option>{versions.map((v) => <option key={v}>{v}</option>)}
         </select>}
-      </> : categories[kind].slice(0, 3).map((c) => <button key={c} aria-pressed={filters.category === c} onClick={() => filter({ category: filters.category === c ? "" : c })}>{label(c)}</button>)}
+      </> : categories[kind].slice(0, server ? 3 : undefined).map((c) => <button key={c} aria-pressed={filters.category === c} onClick={() => filter({ category: filters.category === c ? "" : c })}>{label(c)}</button>)}
       {Object.values(filters).some(Boolean) && <button onClick={() => { setFilters({}); setPage({ offset: 0 }); }}>{t("Reset")}</button>}
     </div>
     <div ref={scroll} className="cat-scroll" aria-busy={loading}>
@@ -179,9 +182,14 @@ export function Catalog({ id, kind, title, actions, details, busy, server, tiles
         {hits.map((hit) => {
           const show = () => select(hit);
           const cover = hit.featured_gallery || hit.gallery?.[0];
-          return <li key={hit.project_id}>
+          const owned = installed?.has(hit.project_id);
+          return <li key={hit.project_id} className={owned ? "owned" : undefined}>
             <button className="cat-info" onClick={show} aria-label={hit.title}>
-              {grid && <span className="cat-cover">{(cover || hit.icon_url) && <img src={cover || hit.icon_url!} className={cover ? "" : "blur"} loading="lazy" alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}</span>}
+              {grid && <span className="cat-cover">
+                {!server && <Landscape seed={hit.project_id} />}
+                {(cover || hit.icon_url) && <img src={cover || hit.icon_url!} className={cover ? "" : "blur"} loading="lazy" alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+                {owned && <em className="cat-owned-tag"><McIcon name="check" />{t("Installed")}</em>}
+              </span>}
               <ProjectIcon name={hit.title} src={hit.icon_url} />
               <span className="cat-copy">
                 <b title={hit.title}>{hit.title}</b>
@@ -191,7 +199,7 @@ export function Catalog({ id, kind, title, actions, details, busy, server, tiles
             </button>
             <div className="cat-actions">
               {grid && <small>{hit.display_categories?.slice(0, 2).map(label).join(" · ")}</small>}
-              {actions ? actions(hit, show) : <button className="cat-install" onClick={show}>{t("View pack")} ›</button>}
+              {actions ? actions(hit, show) : <button className="cat-install" onClick={show}>{t("Install")} ›</button>}
             </div>
           </li>;
         })}

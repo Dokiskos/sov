@@ -99,6 +99,35 @@ test("missing launcher asks to install it, then launches the same profile", asyn
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("opted-in profile backs up worlds before mc_launch; a failed backup stops the launch", async () => {
+  takes = [];
+  try {
+    localStorage.setItem("mc-auto-backup:p1", "1");
+    const base = vi.mocked(invoke).getMockImplementation()!;
+    let fail = false;
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === "mc_auto_backup" && fail) throw "Close the game first";
+      return base(cmd, args);
+    });
+    const notify = vi.fn();
+    const onLaunched = vi.fn();
+    render(<MinecraftPage running={null} onLaunched={onLaunched} notify={notify} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Survival" }));
+    fireEvent.click(await screen.findByRole("button", { name: "PLAY" }));
+    await vi.waitFor(() => expect(onLaunched).toHaveBeenCalledWith("p1"));
+    const order = vi.mocked(invoke).mock.calls.map(([c]) => c).filter((c) => c === "mc_auto_backup" || c === "mc_launch");
+    expect(order).toEqual(["mc_auto_backup", "mc_launch"]);
+
+    fail = true;
+    vi.mocked(invoke).mockClear();
+    fireEvent.click(await screen.findByRole("button", { name: "PLAY" }, { timeout: 3500 }));
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringContaining("Close the game first")));
+    expect(launchCalls()).toHaveLength(0);
+  } finally {
+    localStorage.removeItem("mc-auto-backup:p1");
+  }
+});
+
 test("install shows progress, then its error; Cancel closes", async () => {
   let fail: (e: string) => void = () => {};
   missingLauncher(() => new Promise((_, reject) => (fail = reject)));

@@ -106,13 +106,18 @@ fn allowed(list: &[String], url: &str) -> bool {
     list.iter().any(|p| url.starts_with(p.as_str()))
 }
 
+/// Reports real download work: `(0, 0)` when a file is being fetched (size of the rest unknown),
+/// `(done, total)` while the missing asset objects arrive.
+pub type Note<'a> = &'a (dyn Fn(u64, u64) + Sync);
+
 struct Cx<'a> {
     http: Client,
     allowed: &'a [String],
+    on: Note<'a>,
 }
 
 impl<'a> Cx<'a> {
-    fn new(list: &'a [String]) -> Result<Self, String> {
+    fn new(list: &'a [String], on: Note<'a>) -> Result<Self, String> {
         let hosts = list.to_vec();
         let http = Client::builder()
             .timeout(Duration::from_secs(300))
@@ -126,7 +131,7 @@ impl<'a> Cx<'a> {
             }))
             .build()
             .map_err(|e| e.to_string())?;
-        Ok(Self { http, allowed: list })
+        Ok(Self { http, allowed: list, on })
     }
 
     // shortcut: whole body is buffered (largest file is the ~25 MB client jar), stream if that grows
@@ -151,6 +156,7 @@ impl<'a> Cx<'a> {
     }
 
     fn put(&self, w: &Want, dest: &Path) -> Result<(), String> {
+        (self.on)(0, 0);
         let bytes = self.get(w)?;
         std::fs::create_dir_all(dest.parent().ok_or(BAD)?).map_err(|e| e.to_string())?;
         aurum_library::write_atomic(dest, &bytes).map_err(|e| e.to_string())
@@ -266,6 +272,8 @@ fn object_path(assets: &Path, hash: &str) -> PathBuf {
 
 fn download_objects(cx: &Cx, base: &str, assets: &Path, jobs: Vec<(&str, u64)>) -> Result<(), String> {
     let next = AtomicUsize::new(0);
+    let finished = AtomicUsize::new(0);
+    let total = jobs.len() as u64;
     let failure = Mutex::new(None::<String>);
     std::thread::scope(|s| {
         for _ in 0..jobs.len().min(THREADS) {
@@ -282,6 +290,7 @@ fn download_objects(cx: &Cx, base: &str, assets: &Path, jobs: Vec<(&str, u64)>) 
                     }
                     break;
                 }
+                (cx.on)(finished.fetch_add(1, Ordering::Relaxed) as u64 + 1, total);
             });
         }
     });
@@ -291,10 +300,14 @@ fn download_objects(cx: &Cx, base: &str, assets: &Path, jobs: Vec<(&str, u64)>) 
 /// Installs whatever is missing for `p`. With `java`, a missing runtime is installed from Mojang
 /// first (when `src.runtime` allows and a component is known) or fails before the game download.
 pub(super) fn run(p: &McProfile, official: &Official, src: &Source, java: Option<&JavaFinder>) -> Result<(), String> {
+    run_with(p, official, src, java, &|_, _| {})
+}
+
+pub(super) fn run_with(p: &McProfile, official: &Official, src: &Source, java: Option<&JavaFinder>, on: Note) -> Result<(), String> {
     supported(p)?;
     let root = &official.dot_minecraft;
     let mc = p.mc_version.as_str();
-    let cx = Cx::new(&src.allowed)?;
+    let cx = Cx::new(&src.allowed, on)?;
     let base = match version(root, mc) {
         Ok(v) => v,
         Err(_) => fetch_version(&cx, src, root, mc)?,

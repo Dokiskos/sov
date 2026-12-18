@@ -142,7 +142,7 @@ test("groups, invites, hosting, notifications and chess between friends", async 
   assert.equal((await call(`/groups/${g.id}/messages`, { auth: c })).status, 403);
 
   // chess: invite (as a DM), accept, moves only in turn, end
-  const game = (await call("/chess", { auth: a, method: "POST", body: { friend: b.id } })).data;
+  const game = (await call("/chess", { auth: a, method: "POST", body: { friend: b.id, clock: "1+1" } })).data;
   assert.equal((await call(`/messages/${a.id}`, { auth: b })).data.at(-1).chess, game.id);
   assert.equal((await call(`/chess/${game.id}/accept`, { auth: a, method: "POST" })).status, 400, "the inviter can't accept");
   const v = (await call(`/chess/${game.id}/accept`, { auth: b, method: "POST" })).data;
@@ -151,7 +151,12 @@ test("groups, invites, hosting, notifications and chess between friends", async 
   const black = white === a ? b : a;
   assert.equal((await call(`/chess/${game.id}/move`, { auth: black, method: "POST", body: { ply: 0, uci: "e7e5" } })).status, 409, "not black's turn");
   assert.equal((await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 0, uci: "e2e4; drop" } })).status, 400);
-  await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 0, uci: "e2e4" } });
+  assert.equal(v.clock, "1+1");
+  const move = uci => call("/chess/" + game.id + "/move", { auth: white, method: "POST", body: { ply: 0, uci } });
+  assert.equal((await move("e2e5")).status, 400);
+  const played = (await move("e2e4")).data;
+  assert.ok(played.time.w > 0 && played.time.w <= 61000);
+  assert.equal(played.time.b, 60000);
   assert.equal((await call(`/chess/${game.id}/move`, { auth: white, method: "POST", body: { ply: 1, uci: "d2d4" } })).status, 409, "no two in a row");
   await call(`/chess/${game.id}/move`, { auth: black, method: "POST", body: { ply: 1, uci: "e7e5" } });
   assert.deepEqual((await call(`/chess/${game.id}`, { auth: c })).status, 404, "others can't see it");
@@ -343,9 +348,16 @@ test("bio, banner and badges on the profile; game lobbies in a chat", async () =
   assert.deepEqual(l.members.map((m) => m.id), [a.id, b.id]);
   assert.equal(l.you_in, true);
   assert.equal(l.you_host, false);
+  const markReady = (ready) => call(`/lobby/${id}/ready`, { auth: b, method: "POST", body: { ready } });
+  assert.equal((await markReady(true)).data.ready, 1);
+  const hostView = (await call(`/lobby/${id}`, { auth: a })).data;
+  assert.equal(hostView.you_ready, false);
+  assert.equal(hostView.members.find(m => m.id === b.id).ready, true);
+  assert.equal((await markReady(false)).data.ready, 0);
   assert.equal((await call(`/lobby/${id}/start`, { auth: b, method: "POST" })).status, 403);
   l = (await call(`/lobby/${id}/start`, { auth: a, method: "POST" })).data;
   assert.equal(l.status, "started");
+  assert.equal((await markReady(true)).status, 400);
   assert.equal((await call(`/lobby/${id}/join`, { auth: b, method: "POST" })).status, 400, "started lobbies are shut");
 
   // in a group, and the host deleting their account takes their lobbies

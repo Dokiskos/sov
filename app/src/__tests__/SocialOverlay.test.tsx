@@ -48,6 +48,10 @@ test("the overlay lists chats, opens one, and Esc closes the window", async () =
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "overlay_close")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Web" }));
+  fireEvent.change(screen.getByLabelText("Search or enter an HTTPS address"), {target:{value:"craft & build"}});
+  fireEvent.click(screen.getByRole("button", { name: "Open" }));
+  expect(invoke).toHaveBeenCalledWith("mini_browser", {url:"https://duckduckgo.com/?q=craft%20%26%20build"});
   fireEvent.click(screen.getByRole("button", { name: "Music" }));
   expect(screen.getByText("Spotify")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Social" }));

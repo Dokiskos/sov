@@ -40,7 +40,19 @@ beforeEach(() => {
   });
 });
 
-test("Appearance offers eighteen themes; picking one saves it and applies it to <html>", async () => {
+test("Appearance: the animated background is off until chosen, and applies at once", () => {
+  vi.mocked(getSettings).mockResolvedValue(stored);
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const group = screen.getByRole("group", { name: "Animated background" });
+  expect(screen.getByRole("button", { name: "Off", pressed: true })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Waves" }));
+  expect(document.documentElement.dataset.backdrop).toBe("waves");
+  expect(group).toContainElement(screen.getByRole("button", { name: "Waves", pressed: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Off" }));
+  expect(document.documentElement.dataset.backdrop).toBeUndefined();
+});
+
+test("Appearance offers nineteen themes; picking one saves it and applies it to <html>", async () => {
   vi.mocked(getSettings).mockResolvedValue(stored);
   vi.mocked(setSettings).mockResolvedValue();
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
@@ -48,6 +60,7 @@ test("Appearance offers eighteen themes; picking one saves it and applies it to 
   const group = screen.getByRole("radiogroup", { name: "Appearance" });
   const options = screen.getAllByRole("radio");
   expect(options.map((o) => o.closest("label")?.textContent)).toEqual([
+    expect.stringContaining("Eclipse"),
     expect.stringContaining("Imperial"),
     expect.stringContaining("Royal"),
     expect.stringContaining("Crimson"),
@@ -67,7 +80,7 @@ test("Appearance offers eighteen themes; picking one saves it and applies it to 
     expect.stringContaining("Candy"),
     expect.stringContaining("New Year"),
   ]);
-  expect(options).toHaveLength(18);
+  expect(options).toHaveLength(19);
   expect(group).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("radio", { name: /Aurora/ })).toBeChecked());
 
@@ -77,10 +90,20 @@ test("Appearance offers eighteen themes; picking one saves it and applies it to 
   expect(screen.getByRole("radio", { name: /Sunset/ })).toBeChecked();
 });
 
-test("an unknown stored theme shows as Imperial", async () => {
+test("an unknown stored theme shows as Eclipse", async () => {
   vi.mocked(getSettings).mockResolvedValue({ ...stored, theme: "neon" });
   render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  await waitFor(() => expect(screen.getByRole("radio", { name: /Eclipse/ })).toBeChecked());
+});
+
+test("an explicit Imperial stays Imperial; Eclipse can be picked and saved", async () => {
+  vi.mocked(getSettings).mockResolvedValue({ ...stored, theme: "imperial" });
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
   await waitFor(() => expect(screen.getByRole("radio", { name: /Imperial/ })).toBeChecked());
+  fireEvent.click(screen.getByRole("radio", { name: /Eclipse/ }));
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ ...stored, theme: "eclipse" }));
+  expect(document.documentElement.dataset.theme).toBe("eclipse");
 });
 
 test("Updates shows the version, saves the toggle and reports a manual check", async () => {
@@ -271,4 +294,17 @@ test("the microphone can be mixed into clips", async () => {
   expect(sw).not.toBeChecked();
   fireEvent.click(sw);
   await waitFor(() => expect(setSettings).toHaveBeenLastCalledWith({ ...stored, clips: { ...stored.clips, mic: true } }));
+});
+
+test("smart clips require opt-in and compact home survives reopening", async () => {
+  vi.mocked(getSettings).mockResolvedValue({...stored, clips: {...stored.clips, enabled: true}});
+  vi.mocked(setSettings).mockResolvedValue();
+  render(<SettingsPage onAddGame={noop} onRescan={noop} scanning={false} notify={noop} />);
+  const smart = await screen.findByLabelText("Smart clips");
+  expect(smart).not.toBeChecked();
+  fireEvent.click(smart);
+  await waitFor(() => expect(setSettings).toHaveBeenCalledWith(expect.objectContaining({clips: expect.objectContaining({smart:true})})));
+  fireEvent.change(screen.getByLabelText("Library home"), {target:{value:"compact"}});
+  expect(localStorage.getItem("sov-home")).toBe("compact");
+  localStorage.removeItem("sov-home");
 });

@@ -1,7 +1,32 @@
 /* Doki Launcher — Tema A "Sahne". Values from mockups/yeni-a-sahne.html: neutral chrome, color from the games. */
 /* Color themes: <html data-theme> picks one (themes.ts); a [data-theme] element (the Settings swatches) gets its own. */
-:root, [data-theme="imperial"] {
-  /* Imperial (default): black and royal gold */
+:root, [data-theme="eclipse"] {
+  /* Eclipse (default): matte black, charcoal and white; a faint rim-lit orbital arc in the dark */
+  --base: #060607;
+  --bg: linear-gradient(165deg, #060607 0%, #08080a 55%, #0b0b0d 100%);
+  --surface: #121214;
+  --raised: #1d1d20;
+  --line: rgba(226, 226, 232, 0.1);
+  --ink: #f5f5f6;
+  --ink-soft: #d8d8dc;
+  --ink-mute: #a6a6ad; /* >= 4.5:1 on --raised */
+  --ink-dim: #77777e;
+  --brand: #ececee; /* >= 4.5:1 on --raised */
+  --brand-2: #ffffff;
+  --brand-ink: #060607; /* >= 4.5:1 on the middle of --brand-grad, where button text sits */
+  --brand-grad: linear-gradient(115deg, #f1f1f3, #ffffff);
+  --glow:
+    radial-gradient(130% 120% at 84% 128%, transparent 0 63%, rgba(255, 255, 255, 0.075) 63.4%, rgba(255, 255, 255, 0.02) 64.6%, transparent 68%),
+    radial-gradient(60% 50% at 80% 100%, rgba(255, 255, 255, 0.035), transparent 70%);
+}
+[data-theme="eclipse"].theme-swatch::after {
+  content: ""; position: absolute; right: 8px; top: 50%; width: 28px; height: 28px; transform: translateY(-50%);
+  background: url("../src-tauri/icons/128x128@2x.png") center / contain no-repeat;
+}
+/* Eclipse: no blurred game tint behind Settings (other themes keep it) */
+html[data-theme="eclipse"] .app > .ambient { display: none; }
+[data-theme="imperial"] {
+  /* Imperial: black and royal gold */
   --base: #0B0B0D;
   --bg: linear-gradient(165deg, #0B0B0D 0%, #0d0d10 55%, #100f13 100%);
   --surface: #151519;
@@ -628,6 +653,7 @@ select.input option { background: var(--raised); color: var(--ink); }
 .switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
 .switch:checked { background: var(--brand-grad); }
 .switch:checked::before { transform: translateX(16px); }
+html[data-theme="eclipse"] .switch:checked::before { background: var(--brand-ink); }
 .switch:disabled { opacity: 0.5; cursor: default; }
 /* settings rows: a rounded card, icon on the left, bold name with On/Off under it */
 .settings .toggle { margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }

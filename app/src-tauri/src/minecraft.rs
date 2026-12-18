@@ -18,6 +18,7 @@ use aurum_library::scan::Scanner;
 use aurum_library::Game;
 use aurum_minecraft::modrinth::{ModHit, Modrinth, VersionChoice};
 use aurum_minecraft::mods::{self, ModEntry, ModIndex};
+use aurum_minecraft::offline::skin::HudConfig;
 use aurum_minecraft::official::{self, Official};
 use aurum_minecraft::curseforge;
 use aurum_minecraft::packs::{self, PackEntry, PackKind};
@@ -188,6 +189,22 @@ pub struct McCrashed {
 
 fn progress(app: &AppHandle, id: &str, step: &str, percent: u8, message: Option<&str>) {
     let _ = app.emit("mc-progress", McProgress { id, step, percent, message: message.map(String::from) });
+}
+
+/// What `mc_launch` is really doing: checking, downloading (with `done`/`total` only when the
+/// asset count is known), starting_offline or opening_launcher. Setup percentages stay on "mc-progress".
+#[derive(Serialize, Clone)]
+struct McLaunchProgress<'a> {
+    id: &'a str,
+    stage: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    done: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total: Option<u64>,
+}
+
+fn launch_stage(app: &AppHandle, id: &str, stage: &str, ratio: Option<(u64, u64)>) {
+    let _ = app.emit("mc-launch-progress", McLaunchProgress { id, stage, done: ratio.map(|r| r.0), total: ratio.map(|r| r.1) });
 }
 
 /// Builds the view off the lock (it reads the mod index from disk).
@@ -898,15 +915,30 @@ pub struct ModDetail {
 }
 
 #[tauri::command]
-pub async fn mc_set_skin(id: String, bytes: Option<Vec<u8>>, player: Option<String>, slim: Option<bool>, app: AppHandle) -> Result<(), String> {
+pub async fn mc_current_skin(id: String, player: String, app: AppHandle) -> Result<Option<(String, bool)>, String> {
+    blocking(move || {
+        use aurum_minecraft::offline::skin;
+        use base64::Engine;
+        let st = app.state::<McState>();
+        let profile = st.lock()?.store.get(&id).cloned().ok_or("Profile not found")?;
+        skin::check(&profile, Some(&player))?;
+        let active = skin::shared_skin(&st.paths.instance(&id), &player, None)?;
+        Ok(active.map(|(png, slim)| (base64::engine::general_purpose::STANDARD.encode(png), slim)))
+    }).await
+}
+
+#[tauri::command]
+pub async fn mc_set_skin(id: String, bytes: Option<Vec<u8>>, player: Option<String>, slim: Option<bool>, app: AppHandle) -> Result<Option<(String, bool)>, String> {
     use aurum_minecraft::offline::skin;
     blocking(move || {
-        if running_id(&app).as_deref() == Some(&id) {
+        if running_id(&app).is_some() {
             return Err("Close the game first".into());
         }
         let (_busy, p) = begin(&app, &id)?;
         let name = skin::check(&p, player.as_deref())?;
-        skin::apply(&app.state::<McState>().paths.instance(&id), name, bytes, slim)
+        use base64::Engine;
+        let active = skin::shared_skin(&app.state::<McState>().paths.instance(&id), name, Some((bytes, slim)))?;
+        Ok(active.map(|(png, slim)| (base64::engine::general_purpose::STANDARD.encode(png), slim)))
     }).await
 }
 
@@ -994,16 +1026,37 @@ pub async fn mc_world_backup(id: String, folder: String, app: AppHandle) -> Resu
     if running_id(&app).as_deref() == Some(id.as_str()) {
         return Err("Close the game first".into());
     }
-    blocking(move || aurum_minecraft::worlds::backup(&instance_of(&app, &id)?.1, &folder).map(drop).map_err(err)).await
+    blocking(move || {
+        let (_busy, _) = begin(&app, &id)?;
+        aurum_minecraft::worlds::backup(&instance_of(&app, &id)?.1, &folder).map(drop).map_err(err)
+    }).await
 }
 
 /// Not while this profile's game is open: it would be writing to the world being replaced.
 #[tauri::command]
-pub async fn mc_world_restore(id: String, folder: String, file: String, app: AppHandle) -> Result<(), String> {
+pub async fn mc_world_restore(id: String, folder: String, file: String, auto: Option<bool>, app: AppHandle) -> Result<(), String> {
     if running_id(&app).as_deref() == Some(id.as_str()) {
         return Err("Close the game first".into());
     }
-    blocking(move || aurum_minecraft::worlds::restore(&instance_of(&app, &id)?.1, &folder, &file).map_err(err)).await
+    blocking(move || {
+        let (_busy, _) = begin(&app, &id)?;
+        aurum_minecraft::worlds::restore(&instance_of(&app, &id)?.1, &folder, &file, auto.unwrap_or(false)).map_err(err)
+    })
+    .await
+}
+
+/// The opt-in backup before a launch: worlds changed since their last backup are zipped to `.doki/backups/auto`.
+/// Refused while this profile runs or has another operation going; a failure is returned so the launch can stop.
+#[tauri::command]
+pub async fn mc_auto_backup(id: String, app: AppHandle) -> Result<Vec<String>, String> {
+    if running_id(&app).as_deref() == Some(id.as_str()) {
+        return Err("Close the game first".into());
+    }
+    blocking(move || {
+        let (_busy, _) = begin(&app, &id)?;
+        aurum_minecraft::worlds::auto_backup(&instance_of(&app, &id)?.1).map_err(err)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1132,16 +1185,24 @@ fn minecraft_game(app: &AppHandle) -> Option<Game> {
 }
 
 #[tauri::command]
-pub async fn mc_launch(id: String, server: Option<String>, player: Option<String>, app: AppHandle) -> Result<(), String> {
-    blocking(move || launch(&app, &id, server.as_deref(), player.as_deref().filter(|n| !n.is_empty()))).await
+pub async fn mc_launch(
+    id: String,
+    server: Option<String>,
+    player: Option<String>,
+    hud: Option<HudConfig>,
+    app: AppHandle,
+) -> Result<(), String> {
+    blocking(move || launch(&app, &id, server.as_deref(), player.as_deref().filter(|n| !n.is_empty()), hud.as_ref())).await
 }
 
 /// `player`: the global offline name (None: Microsoft through the official launcher).
-fn launch(app: &AppHandle, id: &str, server: Option<&str>, player: Option<&str>) -> Result<(), String> {
+/// `hud` only applies to offline launches; the game builder drops it for anything but Fabric 26.2/26.3.
+fn launch(app: &AppHandle, id: &str, server: Option<&str>, player: Option<&str>, hud: Option<&HudConfig>) -> Result<(), String> {
     if running_id(app).as_deref() == Some(id) {
         return Err("This profile is already running".into());
     }
     let (_busy, p) = begin(app, id)?;
+    launch_stage(app, id, "checking", None);
     if let Some(name) = player {
         offline_ok(&p, name)?;
     } else if server.is_some() {
@@ -1180,14 +1241,26 @@ fn launch(app: &AppHandle, id: &str, server: Option<&str>, player: Option<&str>)
     let now = now_unix();
     let game = if let Some(name) = player {
         // May download missing game files on the first offline launch; no lock is held here.
-        aurum_minecraft::offline::prepare(&entry, &official)?;
-        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows(), server)?
+        // "downloading" is only reported when a file really is fetched; the ratio is the asset count.
+        let shown = AtomicBool::new(false);
+        aurum_minecraft::offline::prepare_with(&entry, &official, &|done, total| {
+            if total == 0 {
+                if !shown.swap(true, Ordering::Relaxed) {
+                    launch_stage(app, id, "downloading", None);
+                }
+            } else if done == 1 || done == total || done % 20 == 0 {
+                shown.store(true, Ordering::Relaxed);
+                launch_stage(app, id, "downloading", Some((done, total)));
+            }
+        })?;
+        aurum_minecraft::offline::game(&entry, name, &instance, &official, &JavaFinder::default_windows(), server, hud)?
     } else {
         let game = minecraft_game(app).ok_or(LAUNCHER_MISSING)?;
         official.upsert_profile(&entry, &instance, &iso_utc(now)).map_err(err)?;
         game
     };
 
+    launch_stage(app, id, if player.is_some() { "starting_offline" } else { "opening_launcher" }, None);
     let started = std::time::Instant::now();
     let on_end = {
         let (app, id, instance) = (app.clone(), id.to_string(), instance.clone());

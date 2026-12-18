@@ -249,6 +249,7 @@ impl Recorder {
         let enc = encoder(&exe)?;
         // The buffer keeps what the longest key needs.
         let seconds = keys.iter().map(|k| k.1).max().unwrap_or(30);
+        let seconds = if c.smart && c.source == "games" { seconds.max(AUTO_SECS) } else { seconds };
         let pieces = data_dir(app)?.join("clip-buffer");
         let _ = std::fs::remove_dir_all(&pieces);
         std::fs::create_dir_all(&pieces).map_err(|e| e.to_string())?;
@@ -274,7 +275,9 @@ impl Recorder {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
         let mic = c.mic;
-        std::thread::spawn(move || pump_audio(stdin, &s, mic));
+        // Smart clips only follow a game launched here, never the screen or another app.
+        let smart = (c.smart && c.source == "games").then(|| app.clone());
+        std::thread::spawn(move || pump_audio(stdin, s, mic, smart));
         if c.voice && crate::voice::ready(app) {
             crate::voice::listen(app.clone(), c.phrases.clone(), stop.clone());
         }
@@ -328,8 +331,11 @@ pub fn save_and_tell(app: &AppHandle, secs: u32) {
 /// fills the gaps (Windows sends nothing while nothing plays) and a lead over 100 ms is dropped,
 /// so the sound stays in step with the screen. With no device it sends silence.
 /// With `mic`, the default microphone is mixed in.
-fn pump_audio(mut out: ChildStdin, stop: &AtomicBool, mic: bool) {
+/// With `smart`, the system sound alone (never the microphone) is watched for a loud peak, and
+/// only its level is looked at: nothing of it is kept or logged.
+fn pump_audio(mut out: ChildStdin, stop: Arc<AtomicBool>, mic: bool, smart: Option<AppHandle>) {
     use wasapi::Direction;
+    let mut peak = smart.map(|app| (app, Spike::default(), 0f64, 0usize));
     let capture = open(Direction::Render).map_err(|e| log::warn!("clips: no sound: {e}")).ok();
     let mic = if mic { open(Direction::Capture).map_err(|e| log::warn!("clips: no microphone: {e}")).ok() } else { None };
     let start = Instant::now();
@@ -352,6 +358,20 @@ fn pump_audio(mut out: ChildStdin, stop: &AtomicBool, mic: bool) {
         } else if have > due + RATE / 10 {
             q.drain(..((have - due) as usize * FRAME).min(q.len()));
         }
+        if let Some((app, spike, sum, n)) = &mut peak {
+            for s in q.make_contiguous().chunks_exact(4) {
+                let v = f32::from_le_bytes([s[0], s[1], s[2], s[3]]) as f64;
+                *sum += if v.is_finite() { v * v } else { 0.0 };
+                *n += 1;
+            }
+            if *n >= (RATE as usize / 10) * 2 {
+                let rms = (*sum / *n as f64).sqrt() as f32;
+                (*sum, *n) = (0.0, 0);
+                if spike.feed(rms) {
+                    auto_save(app.clone(), stop.clone());
+                }
+            }
+        }
         let mixed = mix(q.make_contiguous(), &mut mq);
         if out.write_all(&mixed).is_err() {
             return; // ffmpeg ended
@@ -359,6 +379,81 @@ fn pump_audio(mut out: ChildStdin, stop: &AtomicBool, mic: bool) {
         sent += (q.len() / FRAME) as u64;
         q.clear();
     }
+}
+
+/// Loud-peak detector over the level (RMS) of 100 ms blocks of the game's sound.
+/// A peak is a block well above the slow average, for 2 blocks in a row, and clearly audible;
+/// near-silence and the first seconds of a recording never count. Time is counted in blocks.
+#[derive(Default)]
+struct Spike {
+    base: f32,
+    blocks: u64,
+    hot: u32,
+    last: Option<u64>,
+    fired: VecDeque<u64>,
+}
+
+const WARMUP: u64 = 300; // 30 s to learn the usual level
+const COOLDOWN: u64 = 1_200; // 120 s between two clips
+const HOUR: u64 = 36_000;
+const PER_HOUR: usize = 6;
+const FLOOR: f32 = 0.04; // a peak below this is too quiet to be one
+const QUIET: f32 = 0.003; // an average below this is silence: nothing to rise above
+const RATIO: f32 = 3.0;
+
+impl Spike {
+    fn feed(&mut self, rms: f32) -> bool {
+        self.blocks += 1;
+        let rms = if rms.is_finite() { rms.clamp(0.0, 1.0) } else { 0.0 };
+        let loud = self.blocks > WARMUP && self.base >= QUIET && rms >= FLOOR && rms >= self.base * RATIO;
+        // the average follows slowly (about 10 s) and barely moves for a short peak
+        if self.base < QUIET && rms >= FLOOR {
+            self.hot = 0;
+            self.base = rms;
+            return false;
+        }
+        self.base += (rms - self.base) * 0.01;
+        self.hot = if loud { self.hot + 1 } else { 0 };
+        if self.hot != 2 {
+            return false;
+        }
+        let now = self.blocks;
+        while self.fired.front().is_some_and(|&t| now - t > HOUR) {
+            self.fired.pop_front();
+        }
+        if self.last.is_some_and(|t| now - t < COOLDOWN) || self.fired.len() >= PER_HOUR {
+            return false;
+        }
+        self.last = Some(now);
+        self.fired.push_back(now);
+        true
+    }
+}
+
+/// How long after a peak the clip is cut, so it holds the moment and its aftermath.
+const AUTO_DELAY: Duration = Duration::from_secs(4);
+const AUTO_SECS: u32 = 30;
+
+/// When the last clip was saved, by hand or by a peak; saves wait for each other.
+static SAVED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Saves the last ~30 s a few seconds from now, unless this recording ended meanwhile or a clip
+/// was saved lately (a manual one then already holds the moment). Never blocks the sound loop.
+fn auto_save(app: AppHandle, stop: Arc<AtomicBool>) {
+    std::thread::spawn(move || {
+        let end = Instant::now() + AUTO_DELAY;
+        while Instant::now() < end {
+            if stop.load(Ordering::Relaxed) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let lately = SAVED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|t| t.elapsed() < Duration::from_secs(AUTO_SECS as u64));
+        if lately || stop.load(Ordering::Relaxed) {
+            return;
+        }
+        save_and_tell(&app, AUTO_SECS);
+    });
 }
 
 /// Adds the microphone's oldest samples onto the system sound (both f32 stereo), clipped to ±1.
@@ -431,6 +526,14 @@ pub fn file_name(s: &str) -> String {
 }
 
 fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
+    // One save at a time: the pieces list and clip.txt are shared.
+    let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+    let out = save_locked(app, seconds)?;
+    *saved = Some(Instant::now());
+    Ok(out)
+}
+
+fn save_locked(app: &AppHandle, seconds: u32) -> Result<String, String> {
     let (exe, pieces, game, out_dir) = {
         let clips = app.state::<Clips>();
         let rec = clips.rec.lock().unwrap_or_else(|e| e.into_inner());
@@ -452,7 +555,12 @@ fn save(app: &AppHandle, seconds: u32) -> Result<String, String> {
     let list_file = pieces.join("clip.txt");
     std::fs::write(&list_file, list.iter().map(|p| concat_line(p)).collect::<String>()).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
-    let out = out_dir.join(format!("{} {}.mp4", file_name(&game), stamp()));
+    let name = format!("{} {}", file_name(&game), stamp());
+    // never overwrite a clip saved in the same second
+    let out = (1..)
+        .map(|i| out_dir.join(if i == 1 { format!("{name}.mp4") } else { format!("{name} ({i}).mp4") }))
+        .find(|p| !p.exists())
+        .unwrap_or_default();
     let status = command(&exe)
         .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i"])
         .arg(&list_file)
@@ -889,6 +997,53 @@ pub fn valid_keys(c: &ClipSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Feeds `n` blocks of one level; the blocks (1-based) where a peak was reported.
+    fn run(s: &mut Spike, level: f32, n: u32) -> Vec<u64> {
+        (0..n).filter_map(|_| s.feed(level).then_some(s.blocks)).collect()
+    }
+
+    #[test]
+    fn a_short_loud_peak_is_found_after_warmup_only() {
+        let mut s = Spike::default();
+        assert!(run(&mut s, 0.02, 300).is_empty());
+        assert!(run(&mut s, 0.3, 1).is_empty(), "one block is a click, not a peak");
+        s.hot = 0;
+        assert_eq!(run(&mut s, 0.3, 3).len(), 1, "two blocks in a row fire once");
+        // warm-up: the same peak in the first 30 s is ignored
+        let mut early = Spike::default();
+        assert!(run(&mut early, 0.02, 50).is_empty() && run(&mut early, 0.3, 5).is_empty());
+    }
+
+    #[test]
+    fn silence_noise_and_steady_loudness_never_fire() {
+        let mut quiet = Spike::default();
+        run(&mut quiet, 0.0, 400);
+        assert!(run(&mut quiet, 0.3, 10).is_empty(), "from silence is not a peak");
+        let mut noisy = Spike::default();
+        run(&mut noisy, 0.005, 400);
+        assert!(run(&mut noisy, 0.03, 10).is_empty(), "below the audible floor");
+        let mut loud = Spike::default();
+        assert!(run(&mut loud, 0.3, 2_000).is_empty(), "steady loud sound is the usual level");
+        assert!(run(&mut loud, f32::NAN, 5).is_empty());
+    }
+
+    #[test]
+    fn peaks_wait_two_minutes_and_are_limited_per_hour() {
+        let mut s = Spike::default();
+        run(&mut s, 0.02, 300);
+        assert_eq!(run(&mut s, 0.3, 2).len(), 1);
+        run(&mut s, 0.02, 600);
+        assert!(run(&mut s, 0.3, 2).is_empty(), "60 s later is too soon");
+        run(&mut s, 0.02, 700);
+        assert_eq!(run(&mut s, 0.3, 2).len(), 1, "over 120 s later");
+        let mut many = 0;
+        for _ in 0..20 {
+            run(&mut s, 0.02, 1_300);
+            many += run(&mut s, 0.3, 2).len();
+        }
+        assert!(many <= PER_HOUR, "{many}");
+    }
 
     #[test]
     fn gif_exports_can_be_revealed_but_not_modified_as_clips() {

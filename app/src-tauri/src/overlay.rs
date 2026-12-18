@@ -88,6 +88,43 @@ pub fn overlay_close(app: AppHandle) {
     std::thread::spawn(move || close(&app));
 }
 
+// Remote pages have a separate webview, no capability grants and no access to the launcher origin.
+fn web_page(u: &tauri::Url) -> bool {
+    u.scheme() == "https" && u.username().is_empty() && u.password().is_none()
+        && u.host_str().is_some_and(|h| {
+            let h = h.trim_end_matches('.');
+            h.contains('.') && h != "localhost" && !h.ends_with(".localhost") && h.parse::<std::net::IpAddr>().is_err()
+        })
+}
+
+#[tauri::command]
+pub async fn mini_browser(window: tauri::WebviewWindow, url: String) -> Result<(), String> {
+    if window.label() != LABEL || url.len() > 2048 { return Err("Invalid address".into()); }
+    let target = tauri::Url::parse(&url).map_err(|_| "Invalid address")?;
+    if !web_page(&target) { return Err("Invalid address".into()); }
+    let label = "sov-mini-browser";
+    if let Some(existing) = window.get_webview_window(label) {
+        existing.navigate(target).map_err(|e| e.to_string())?;
+        let _ = existing.unminimize();
+        return existing.set_focus().map_err(|e| e.to_string());
+    }
+    WebviewWindowBuilder::new(window.app_handle(), label, WebviewUrl::External(target))
+        .title("SOV · Web").inner_size(540., 700.).always_on_top(true)
+        .incognito(true).disable_drag_drop_handler()
+        .on_navigation(web_page)
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+        .on_download(|_, _| false)
+        .build().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[test]
+fn browser_keeps_remote_pages_out_of_launcher() {
+    for url in ["https://tauri.localhost/", "https://asset.localhost./", "http://example.org", "file:///C:/", "https://me@example.org"] {
+        assert!(!web_page(&tauri::Url::parse(url).unwrap()));
+    }
+    assert!(web_page(&tauri::Url::parse("https://minecraft.wiki/").unwrap()));
+}
+
 fn close(app: &AppHandle) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
     // the main window may be gone for a game: closing the last window must not quit SOV
