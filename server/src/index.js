@@ -22,6 +22,10 @@ const BANNERS = ["sunset", "ocean", "forest", "sakura", "midnight", "gold", "emb
 const EARLY_UNTIL = 1798761600; // 2027-01-01: the "early" badge
 const EXPLORER_MIN = 1800; // a game counts toward "explorer" after 30 minutes
 const LOBBY_MAX = 10;
+const PARTY_MAX = 8;
+const PARTY_PRIVACY = ["open", "friends", "invite"]; // anyone with the code, friends of someone in it, invited only
+const PARTY_INVITE_TTL = DAY; // an invite nobody answered goes after a day
+const PARTY_KICK_HOLD = 600; // someone the leader removed can't come back with the code for 10 minutes
 const CALL_MAX = 5; // everyone connects to everyone: more costs each PC too much upload
 const CALL_STALE = 20; // seconds without a poll before a caller counts as gone
 const RING = 45; // seconds a new call rings
@@ -115,6 +119,118 @@ const extras = (r) => ({
 });
 async function member(env, grp, user) {
   return !!(await env.DB.prepare("SELECT 1 FROM group_members WHERE grp = ? AND user = ?").bind(grp, user).first());
+}
+
+// ---- SOV Party: a group of kind 'party'; its chat, voice and lobbies are the group's ----
+
+/** The party `user` is in, or null. */
+async function partyOf(env, user) {
+  return env.DB.prepare(
+    "SELECT g.id, g.owner, p.code, p.privacy FROM group_members m JOIN groups g ON g.id = m.grp AND g.kind = 'party' JOIN parties p ON p.id = g.id WHERE m.user = ?",
+  ).bind(user).first();
+}
+
+/** Everything of a party goes: chat, invites, open lobbies and a live call end. */
+async function partyDelete(env, id) {
+  const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+  await env.DB.batch([
+    q("UPDATE lobbies SET status = 'closed' WHERE scope = 'g' AND chat = ? AND status = 'open'", id),
+    q("UPDATE calls SET ended = ? WHERE scope = 'g' AND chat = ? AND ended IS NULL", now(), id),
+    q("DELETE FROM group_messages WHERE grp = ?", id),
+    q("DELETE FROM group_members WHERE grp = ?", id),
+    q("DELETE FROM party_invites WHERE party = ?", id),
+    q("DELETE FROM party_kicks WHERE party = ?", id),
+    q("DELETE FROM parties WHERE id = ?", id),
+    q("DELETE FROM groups WHERE id = ?", id),
+  ]);
+}
+
+/** `user` leaves (or is removed from) party `p`: the longest-standing member leads next; the last one out ends it. */
+async function partyRemove(env, p, user) {
+  const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+  await env.DB.batch([
+    q("DELETE FROM group_members WHERE grp = ? AND user = ?", p.id, user),
+    q("DELETE FROM lobby_members WHERE user = ? AND lobby IN (SELECT id FROM lobbies WHERE scope = 'g' AND chat = ? AND status = 'open')", user, p.id),
+    // a lobby the leaver opened closes, as when a host leaves a chat's lobby
+    q("UPDATE lobbies SET status = 'closed' WHERE scope = 'g' AND chat = ? AND host = ? AND status = 'open'", p.id, user),
+  ]);
+  const next = await env.DB.prepare("SELECT user FROM group_members WHERE grp = ? ORDER BY joined, rowid LIMIT 1").bind(p.id).first();
+  if (!next) return partyDelete(env, p.id);
+  if (p.owner === user) await env.DB.prepare("UPDATE groups SET owner = ? WHERE id = ?").bind(next.user, p.id).run();
+}
+
+/** Puts `user` in party `id` if they are in no party and it has room; an error string otherwise. */
+async function partyAdd(env, user, id) {
+  const r = await env.DB.prepare(
+    `INSERT INTO group_members (grp, user, joined) SELECT ?1, ?2, ?3
+     WHERE (SELECT COUNT(*) FROM group_members WHERE grp = ?1) < ?4
+       AND NOT EXISTS (SELECT 1 FROM group_members m JOIN groups g ON g.id = m.grp AND g.kind = 'party' WHERE m.user = ?2)`,
+  ).bind(id, user, now(), PARTY_MAX).run();
+  if (r.meta.changes) {
+    await env.DB.prepare("DELETE FROM party_invites WHERE party = ? AND user = ?").bind(id, user).run();
+    return null;
+  }
+  return (await partyOf(env, user)) ? "Leave your party first" : "This party is full";
+}
+
+/** What a member sees: who is in, who leads, who is talking, and the party's game lobby. */
+async function partyView(env, u, p) {
+  const t = now();
+  const ms = await env.DB.prepare(
+    `SELECT us.id, us.name, us.seen, us.status, us.away, us.playing,
+       CASE WHEN us.id = ?2 OR EXISTS (SELECT 1 FROM friends f WHERE f.accepted = 1 AND ((f.a = ?2 AND f.b = us.id) OR (f.b = ?2 AND f.a = us.id))) THEN us.avatar END AS avatar,
+       EXISTS (SELECT 1 FROM friends f WHERE f.accepted = 1 AND ((f.a = ?2 AND f.b = us.id) OR (f.b = ?2 AND f.a = us.id))) AS friend
+     FROM group_members m JOIN users us ON us.id = m.user WHERE m.grp = ?1 ORDER BY m.joined, m.rowid`,
+  ).bind(p.id, u.id).all();
+  const call = await env.DB.prepare(
+    "SELECT c.id FROM calls c WHERE c.scope = 'g' AND c.chat = ? AND c.ended IS NULL AND EXISTS (SELECT 1 FROM call_members m WHERE m.call = c.id AND m.seen > ?) ORDER BY c.created DESC LIMIT 1",
+  ).bind(p.id, t - CALL_STALE).first();
+  const voice = call
+    ? (await env.DB.prepare("SELECT user, muted, deafened, speaking FROM call_members WHERE call = ? AND seen > ?").bind(call.id, t - CALL_STALE).all()).results
+    : [];
+  const lobby = await env.DB.prepare("SELECT id FROM lobbies WHERE scope = 'g' AND chat = ? AND created > ? ORDER BY created DESC LIMIT 1").bind(p.id, t - 6 * 3600).first();
+  return {
+    id: p.id,
+    code: p.code,
+    privacy: p.privacy,
+    leader: p.owner,
+    you: u.id,
+    you_leader: p.owner === u.id,
+    max: PARTY_MAX,
+    members: ms.results.map((r) => {
+      const on = r.id === u.id || (r.status !== "invisible" && t - r.seen < ONLINE);
+      const v = voice.find((x) => x.user === r.id);
+      return {
+        id: r.id,
+        name: r.name,
+        avatar: r.avatar ?? null,
+        friend: !!r.friend,
+        leader: r.id === p.owner,
+        online: on,
+        status: on ? (r.status === "online" && r.away ? "idle" : r.status === "invisible" ? "online" : r.status ?? "online") : "offline",
+        playing: on ? r.playing : null,
+        voice: v ? { muted: !!v.muted, deafened: !!v.deafened, speaking: !!v.speaking && !v.muted } : null,
+      };
+    }),
+    call: call ? { id: call.id, members: voice.length } : null,
+    lobby: lobby?.id ?? null,
+  };
+}
+
+async function partyInvites(env, user) {
+  const r = await env.DB.prepare(
+    `SELECT i.party, i.created, s.id AS from_id, s.name AS from_name, (SELECT COUNT(*) FROM group_members m WHERE m.grp = i.party) AS members
+     FROM party_invites i JOIN users s ON s.id = i.sender WHERE i.user = ? AND i.created > ? ORDER BY i.created DESC`,
+  ).bind(user, now() - PARTY_INVITE_TTL).all();
+  return r.results.map((x) => ({ party: x.party, from: { id: x.from_id, name: x.from_name }, members: x.members, created: x.created }));
+}
+
+async function newPartyCode(env) {
+  for (let i = 0; i < 5; i++) {
+    const c = friendCode();
+    if (!(await env.DB.prepare("SELECT 1 FROM parties WHERE code = ?").bind(c).first())) return c;
+  }
+  throw new Error("no free party code");
 }
 
 async function body(req) {
@@ -221,8 +337,13 @@ export default {
       const mine = await env.DB.prepare("SELECT id FROM clips WHERE owner = ?").bind(u.id).all();
       for (const { id } of mine.results) await env.CLIPS.delete(id);
       await env.CLIPS.delete(`avatars/${u.id}`);
+      // out of the party first, so it gets a new leader or ends
+      const party = await partyOf(env, u.id);
+      if (party) await partyRemove(env, party, u.id);
       const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
       await env.DB.batch([
+        q("DELETE FROM party_invites WHERE user = ? OR sender = ?", u.id, u.id),
+        q("DELETE FROM party_kicks WHERE user = ?", u.id),
         q("DELETE FROM shares WHERE recipient = ? OR clip IN (SELECT id FROM clips WHERE owner = ?)", u.id, u.id),
         q("DELETE FROM clips WHERE owner = ?", u.id),
         q("DELETE FROM messages WHERE a = ? OR b = ?", u.id, u.id),
@@ -309,7 +430,8 @@ export default {
          WHERE x.sender != ?1 AND x.id > mm.last_read AND x.created > ?2 ORDER BY x.id DESC LIMIT 3`,
       ).bind(u.id, t0).all();
       const latest = [...dm.results, ...gm.results].sort((x, y) => y.created - x.created).slice(0, 3);
-      return json({ new_clips: n.n, requests: r.n, unread: m.n + g.n, dnd: u.status === "dnd", latest, ringing: u.status === "dnd" ? [] : await ringing(env, u.id) });
+      const pi = await env.DB.prepare("SELECT COUNT(*) AS n FROM party_invites WHERE user = ? AND created > ?").bind(u.id, now() - PARTY_INVITE_TTL).first();
+      return json({ new_clips: n.n, requests: r.n, party_invites: pi.n, unread: m.n + g.n, dnd: u.status === "dnd", latest, ringing: u.status === "dnd" ? [] : await ringing(env, u.id) });
     }
 
     if (method === "GET" && path === "/friends") {
@@ -615,6 +737,116 @@ export default {
       return json({ ...p, badges, progress, week: week.results, all_time: all.results, friends_since: f?.created ?? null });
     }
 
+    // ---- SOV Party ----
+    if (path === "/party" && method === "GET") {
+      const p = await partyOf(env, u.id);
+      return json({ party: p ? await partyView(env, u, p) : null, invites: await partyInvites(env, u.id) });
+    }
+    if (path === "/party" && method === "POST") {
+      const { privacy = "friends" } = await body(req);
+      if (!PARTY_PRIVACY.includes(privacy)) return fail("Unknown privacy");
+      if (await partyOf(env, u.id)) return fail("Leave your party first", 409);
+      const id = rand(8);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO groups (id, name, owner, created, kind) VALUES (?, 'Party', ?, ?, 'party')").bind(id, u.id, now()),
+        env.DB.prepare("INSERT INTO parties (id, code, privacy, created) VALUES (?, ?, ?, ?)").bind(id, await newPartyCode(env), privacy, now()),
+      ]);
+      const err = await partyAdd(env, u.id, id);
+      if (err) {
+        // someone else's request put me in a party in the meantime
+        await partyDelete(env, id);
+        return fail(err, 409);
+      }
+      return json({ party: await partyView(env, u, await partyOf(env, u.id)), invites: await partyInvites(env, u.id) });
+    }
+    const pa = /^\/party\/(join|invite|accept|decline|leave|kick|leader|settings|disband)$/.exec(path);
+    if (pa && method === "POST") {
+      const b = await body(req);
+      const done = async () => {
+        const p = await partyOf(env, u.id);
+        return json({ party: p ? await partyView(env, u, p) : null, invites: await partyInvites(env, u.id) });
+      };
+      if (pa[1] === "join" || pa[1] === "accept" || pa[1] === "decline") {
+        let target;
+        if (pa[1] === "join") {
+          if (typeof b.code !== "string" || !/^[A-Za-z0-9]{8}$/.test(b.code.trim())) return fail("That party code doesn't look right");
+          target = await env.DB.prepare("SELECT p.id, p.privacy FROM parties p WHERE p.code = ?").bind(b.code.trim().toUpperCase()).first();
+          if (!target) return fail("No party has that code", 404);
+        } else {
+          target = await env.DB.prepare("SELECT p.id, p.privacy FROM parties p WHERE p.id = ?").bind(String(b.party)).first();
+        }
+        const invited = target && (await env.DB.prepare("SELECT 1 FROM party_invites WHERE party = ? AND user = ? AND created > ?").bind(target.id, u.id, now() - PARTY_INVITE_TTL).first());
+        if (pa[1] === "decline") {
+          await env.DB.prepare("DELETE FROM party_invites WHERE party = ? AND user = ?").bind(String(b.party), u.id).run();
+          return done();
+        }
+        if (pa[1] === "accept" && !invited) return fail("That invite has ended", 404);
+        if (!invited) {
+          const held = await env.DB.prepare("SELECT 1 FROM party_kicks WHERE party = ? AND user = ? AND until > ?").bind(target.id, u.id, now()).first();
+          if (held) return fail("You can't join this party right now", 403);
+          if (target.privacy === "invite") return fail("This party is invite-only", 403);
+          if (target.privacy === "friends") {
+            const friend = await env.DB.prepare(
+              "SELECT 1 FROM group_members m JOIN friends f ON f.accepted = 1 AND ((f.a = ?2 AND f.b = m.user) OR (f.b = ?2 AND f.a = m.user)) WHERE m.grp = ?1 LIMIT 1",
+            ).bind(target.id, u.id).first();
+            if (!friend) return fail("Only friends of someone in this party can join", 403);
+          }
+        }
+        const mine = await partyOf(env, u.id);
+        if (mine?.id === target.id) return done();
+        const err = await partyAdd(env, u.id, target.id);
+        if (err) return fail(err, 409);
+        await env.DB.prepare("DELETE FROM party_kicks WHERE party = ? AND user = ?").bind(target.id, u.id).run();
+        return done();
+      }
+      const p = await partyOf(env, u.id);
+      if (!p) return fail("You're not in a party", 404);
+      const leader = p.owner === u.id;
+      const inParty = async (id) => !!(await env.DB.prepare("SELECT 1 FROM group_members WHERE grp = ? AND user = ?").bind(p.id, String(id)).first());
+      if (pa[1] === "leave") {
+        await partyRemove(env, p, u.id);
+        return done();
+      }
+      if (pa[1] === "invite") {
+        const who = String(b.id);
+        if (p.privacy === "invite" && !leader) return fail("Only the leader can invite to this party", 403);
+        if (!(await areFriends(env, u.id, who))) return fail("You can only invite friends", 403);
+        if (await inParty(who)) return fail("They're already in the party", 409);
+        await env.DB.prepare("INSERT INTO party_invites (party, user, sender, created) VALUES (?, ?, ?, ?) ON CONFLICT (party, user) DO UPDATE SET sender = excluded.sender, created = excluded.created")
+          .bind(p.id, who, u.id, now())
+          .run();
+        return done();
+      }
+      if (!leader) return fail("Only the party leader can do that", 403);
+      if (pa[1] === "kick") {
+        const who = String(b.id);
+        if (who === u.id || !(await inParty(who))) return fail("They're not in the party", 404);
+        await partyRemove(env, p, who);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM party_invites WHERE party = ? AND user = ?").bind(p.id, who),
+          env.DB.prepare("INSERT INTO party_kicks (party, user, until) VALUES (?, ?, ?) ON CONFLICT (party, user) DO UPDATE SET until = excluded.until").bind(p.id, who, now() + PARTY_KICK_HOLD),
+        ]);
+        return done();
+      }
+      if (pa[1] === "leader") {
+        const who = String(b.id);
+        if (who === u.id || !(await inParty(who))) return fail("They're not in the party", 404);
+        await env.DB.prepare("UPDATE groups SET owner = ? WHERE id = ? AND owner = ?").bind(who, p.id, u.id).run();
+        return done();
+      }
+      if (pa[1] === "settings") {
+        if (b.privacy !== undefined && !PARTY_PRIVACY.includes(b.privacy)) return fail("Unknown privacy");
+        if (b.privacy) await env.DB.prepare("UPDATE parties SET privacy = ? WHERE id = ?").bind(b.privacy, p.id).run();
+        // a new code: the old one stops working
+        if (b.new_code === true) await env.DB.prepare("UPDATE parties SET code = ? WHERE id = ?").bind(await newPartyCode(env), p.id).run();
+        return done();
+      }
+      if (pa[1] === "disband") {
+        await partyDelete(env, p.id);
+        return done();
+      }
+    }
+
     // ---- groups ----
     if (path === "/groups" && method === "POST") {
       const { name, members } = await body(req);
@@ -632,7 +864,7 @@ export default {
         `SELECT g.id, g.name, g.owner, mm.last_read,
            (SELECT COUNT(*) FROM group_messages x WHERE x.grp = g.id AND x.sender != ?1 AND x.id > mm.last_read) AS unread,
            (SELECT MAX(created) FROM group_messages x WHERE x.grp = g.id) AS active
-         FROM groups g JOIN group_members mm ON mm.grp = g.id AND mm.user = ?1 ORDER BY COALESCE(active, g.created) DESC`,
+         FROM groups g JOIN group_members mm ON mm.grp = g.id AND mm.user = ?1 WHERE g.kind != 'party' ORDER BY COALESCE(active, g.created) DESC`,
       ).bind(u.id).all();
       const out = [];
       for (const g of gs.results) {
@@ -646,6 +878,7 @@ export default {
     if (gpath) {
       const grp = gpath[1];
       if (!(await member(env, grp, u.id))) return fail("You're not in that group", 403);
+      if (gpath[2] !== "messages" && (await env.DB.prepare("SELECT 1 FROM groups WHERE id = ? AND kind = 'party'").bind(grp).first())) return fail("Use the party's own buttons for that");
       if (gpath[2] === "messages" && method === "POST") {
         const mb = messageBody(await body(req));
         if (typeof mb === "string") return fail(mb);
@@ -767,6 +1000,8 @@ export default {
       const { scope, chat, game } = await body(req);
       if (typeof game !== "string" || !game.trim() || game.length > 80) return fail("Pick a game");
       if (!(await chatOk(scope, String(chat)))) return fail("Unknown chat");
+      // in a party the leader picks the game
+      if (scope === "g" && (await env.DB.prepare("SELECT 1 FROM groups WHERE id = ? AND kind = 'party' AND owner != ?").bind(String(chat), u.id).first())) return fail("Only the party leader can pick the game", 403);
       const id = rand(8);
       const msg =
         scope === "d"
@@ -842,7 +1077,11 @@ export default {
         c && (c.scope === "d" ? (c.chat.slice(0, 16) === u.id || c.chat.slice(16) === u.id) && (await areFriends(env, c.chat.slice(0, 16), c.chat.slice(16))) : await member(env, c.chat, u.id));
       if (!inChat) return fail("No such call", 404);
       const members = async () =>
-        (await env.DB.prepare("SELECT us.id, us.name, us.avatar FROM call_members m JOIN users us ON us.id = m.user WHERE m.call = ? AND m.seen > ? ORDER BY m.rowid").bind(c.id, now() - CALL_STALE).all()).results;
+        (
+          await env.DB.prepare("SELECT us.id, us.name, us.avatar, m.muted, m.deafened, m.speaking FROM call_members m JOIN users us ON us.id = m.user WHERE m.call = ? AND m.seen > ? ORDER BY m.rowid")
+            .bind(c.id, now() - CALL_STALE)
+            .all()
+        ).results.map((m) => ({ ...m, muted: !!m.muted, deafened: !!m.deafened, speaking: !!m.speaking && !m.muted }));
       const view = async () => {
         const who = c.scope === "g" ? (await env.DB.prepare("SELECT name FROM groups WHERE id = ?").bind(c.chat).first())?.name : null;
         const host = (await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(c.host).first())?.name ?? "?";
@@ -877,7 +1116,12 @@ export default {
         return json({ ok: true });
       }
       // poll: I'm still here; who is, and what was sent to me (each signal is handed out once)
-      const mine = await env.DB.prepare("UPDATE call_members SET seen = ? WHERE call = ? AND user = ?").bind(now(), c.id, u.id).run();
+      // with the poll comes what the others should see of me: mic off, sound off, talking
+      const st = await body(req);
+      const flag = (k) => (typeof st[k] === "boolean" ? (st[k] ? 1 : 0) : null);
+      const mine = await env.DB.prepare("UPDATE call_members SET seen = ?, muted = COALESCE(?, muted), deafened = COALESCE(?, deafened), speaking = COALESCE(?, speaking) WHERE call = ? AND user = ?")
+        .bind(now(), flag("muted"), flag("deafened"), flag("speaking"), c.id, u.id)
+        .run();
       if (!mine.meta.changes) return fail("You're not in this call", 409);
       const sig = await env.DB.prepare("SELECT id, sender, body FROM call_signals WHERE call = ? AND recipient = ? ORDER BY id").bind(c.id, u.id).all();
       if (sig.results.length) await env.DB.prepare("DELETE FROM call_signals WHERE call = ? AND recipient = ? AND id <= ?").bind(c.id, u.id, sig.results.at(-1).id).run();
