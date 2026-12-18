@@ -3,6 +3,7 @@ import { callStart, confirmDialog, lobbyNew, partyAct, type Friend, type FriendM
 import { t } from "../i18n";
 import { Avatar, LobbyCard } from "./FriendsPage";
 import { WhatToPlay } from "./WhatToPlay";
+import { PartyMinecraft } from "./minecraft/McSync";
 import type { Notify } from "./Toast";
 import "./party.css";
 
@@ -319,6 +320,7 @@ export function PartyPanel({
               </div>
             );
           })()}
+          <PartyMinecraft party={p} notify={notify} onState={fromPoll} />
           {canInvite && (
             <details className="party-invite-box">
               <summary>{t("Invite friends")}</summary>

@@ -301,3 +301,30 @@ test("the sidebar's Party opens the party page, and an invite shows there", asyn
   // the invite count shows on the sidebar button too
   expect(await screen.findByLabelText("Party invites: 1")).toBeInTheDocument();
 });
+
+test("a shared Minecraft profile shows as a card in the chat and can be sent from the plus menu", async () => {
+  vi.mocked(invoke).mockReset();
+  localStorage.clear();
+  const bob = "b".repeat(16);
+  const share = "5".repeat(16);
+  const card = { id: share, owner: { id: bob, name: "Bob" }, name: "Create with friends", mc: "1.20.1", loader: "fabric", mods: 42, updated: 1 };
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    const a = args as Record<string, unknown>;
+    if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: "a".repeat(16) };
+    if (cmd === "friends_list") return { friends: [{ id: bob, name: "Bob", online: true }], incoming: [], outgoing: [] };
+    if (cmd === "chat_messages") return a.after ? [] : [{ id: 1, mine: false, kind: "mcsync", text: null, clip: null, mcsync: share, created: 1, read: true }];
+    if (cmd === "chats_list" || cmd === "groups_list" || cmd === "shared_inbox") return [];
+    if (cmd === "chat_state") return { reactions: [], typing: [] };
+    if (cmd === "mc_sync_card") return card;
+    if (cmd === "mc_sync_shares") return [{ ...card, id: "6".repeat(16), name: "My pack", mine: true }];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Bob/ }))[0]);
+  expect(await screen.findByText("Create with friends")).toBeInTheDocument();
+  expect(screen.getByText(/42 mods/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Share a Minecraft profile/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /My pack/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("message_send", expect.objectContaining({ to: bob, group: false, mcsync: "6".repeat(16) })));
+});

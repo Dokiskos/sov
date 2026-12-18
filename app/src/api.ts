@@ -442,16 +442,18 @@ export interface BoardRow { id: string; name: string; avatar: string | null; sec
 export interface FriendProfile { id: string; name: string; avatar: string | null; created: number; bio?: string | null; banner?: Banner | null; badges?: Badge[]; progress?: BadgeProgress[]; friends_since: number | null; week: { game: string; seconds: number }[]; all_time: { game: string; seconds: number }[] }
 export const friendsLeaderboard = () => invoke<BoardRow[]>("friends_leaderboard");
 export const friendsProfile = (id: string) => invoke<FriendProfile>("friends_profile", { id });
-export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess" | "lobby"; body: string; created: number; unread: number }
+export interface ChatSummary { friend: string; mine: boolean; kind: "text" | "clip" | "invite" | "chess" | "lobby" | "mcsync"; body: string; created: number; unread: number }
 export interface ChatMessage {
   id: number;
   mine: boolean;
-  kind: "text" | "clip" | "invite" | "chess" | "lobby";
+  kind: "text" | "clip" | "invite" | "chess" | "lobby" | "mcsync";
   text: string | null;
   clip: { id: string; name: string | null; size: number | null; ready: boolean } | null;
   invite?: { game: "minecraft" | "terraria"; address: string; name: string } | null;
   chess?: string | null;
   lobby?: string | null;
+  /** a shared Minecraft profile's id */
+  mcsync?: string | null;
   /** group messages: who sent it */
   sender?: { id: string; name: string; avatar: string | null };
   created: number;
@@ -495,8 +497,8 @@ export const groupCreate = (name: string, members: string[]) => invoke<{ id: str
 export const groupMessages = (id: string, after: number) => invoke<ChatMessage[]>("group_messages", { id, after });
 export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
 export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
-export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
-  invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
+export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; mcsync?: string; reply_to?: number }) =>
+  invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, mcsync: msg.mcsync, replyTo: msg.reply_to });
 export interface CallMember { id: string; name: string; avatar: string | null; muted?: boolean; deafened?: boolean; speaking?: boolean }
 export interface CallView { id: string; group: string | null; host: { id: string; name: string }; members: CallMember[]; ended: boolean }
 export const callStart = (chat: string, group: boolean) => invoke<void>("call_start", { scope: group ? "g" : "d", chat });
@@ -536,7 +538,9 @@ export interface PartyMember {
   /** null: not in the party's voice call */
   voice: { muted: boolean; deafened: boolean; speaking: boolean } | null;
 }
-export interface Party { id: string; code: string; privacy: PartyPrivacy; leader: string; you: string; you_leader: boolean; max: number; members: PartyMember[]; call: { id: string; members: number } | null; lobby: string | null; poll?: PartyPoll | null }
+export interface Party { id: string; code: string; privacy: PartyPrivacy; leader: string; you: string; you_leader: boolean; max: number; members: PartyMember[]; call: { id: string; members: number } | null; lobby: string | null; poll?: PartyPoll | null; mc?: PartyMc | null }
+/** The party's Minecraft profile (a share of the leader's) and the server to join. */
+export interface PartyMc { share: McShareCard | null; server: string | null }
 /** A vote (most votes win, a tie is settled at random) or a wheel (its result is fixed when it starts). */
 export interface PartyPoll {
   id: string;
@@ -707,3 +711,57 @@ export const mcLaunch = (id: string, server?: string, player?: string | null, hu
 export const LAUNCHER_MISSING = "launcher_missing";
 export const mcInstallLauncher = () => invoke<void>("mc_install_launcher");
 export const mcTakeCrash = () => invoke<McCrashed | null>("mc_take_crash");
+
+// ---------- Minecraft Sync: share a profile, make the same one from a friend's share ----------
+
+export interface McShareCard { id: string; owner: { id: string; name: string | null }; name: string; mc: string; loader: Loader; mods: number; updated: number; mine?: boolean }
+export interface McShared { id: string; mods: number; packs: number; configs: number; local: string[]; skipped: string[] }
+export interface SyncItem { project: string; version: string; file: string; sha512: string; enabled: boolean; title: string }
+export interface SyncPack { kind: "resourcepack" | "shader"; project: string; version: string; file: string; sha512: string; title: string }
+export interface SyncHave { project: string; version: string; file: string; enabled: boolean }
+export interface SyncPlan {
+  add: SyncItem[];
+  change: [SyncHave, SyncItem][];
+  toggle: [string, boolean][];
+  remove: SyncHave[];
+  same: number;
+  packs_add: SyncPack[];
+  packs_remove: { project: string; file: string }[];
+  packs_same: number;
+  configs: number;
+}
+export type SyncProblem =
+  | { kind: "gone" | "changed" | "wrong_game" | "wrong_loader"; project: string }
+  | { kind: "missing_dep"; project: string; needs: string }
+  | { kind: "conflict"; project: string; with: string };
+export interface SyncPreview {
+  share: string;
+  owner: { id: string; name: string | null };
+  mine: boolean;
+  name: string;
+  mc: string;
+  loader: Loader;
+  loader_version: string | null;
+  mods: number;
+  packs: number;
+  /** the profile it updates; null: a new one */
+  target: string | null;
+  target_name: string | null;
+  plan: SyncPlan;
+  problems: SyncProblem[];
+  ok: boolean;
+  bytes: number;
+  local: string[];
+  titles: [string, string][];
+  running: boolean;
+}
+export interface SyncProgress { share: string; step: "fetch" | "check" | "profile" | "download" | "apply" | "done" | "error" | "cancelled"; done: number; total: number; profile?: string; message?: string }
+export const mcSyncShare = (id: string, configs: boolean, share?: string) => invoke<McShared>("mc_sync_share", { id, configs, share });
+export const mcSyncShares = () => invoke<McShareCard[]>("mc_sync_shares");
+export const mcSyncCard = (share: string) => invoke<McShareCard>("mc_sync_card", { share });
+export const mcSyncUnshare = (share: string) => invoke<void>("mc_sync_unshare", { share });
+export const mcSyncPreview = (share: string) => invoke<SyncPreview>("mc_sync_preview", { share });
+export const mcSyncApply = (share: string) => invoke<string>("mc_sync_apply", { share });
+export const mcSyncCancel = (share: string) => invoke<void>("mc_sync_cancel", { share });
+export const partyMc = (share: string | null, server: string | null) => invoke<PartyState>("party_mc", { share, server });
+export const onSyncProgress = (f: (p: SyncProgress) => void) => listen<SyncProgress>("mc-sync-progress", (e) => f(e.payload));

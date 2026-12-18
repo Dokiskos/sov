@@ -108,7 +108,7 @@ fn rename_old_defaults(store: &mut ProfileStore) -> bool {
     changed
 }
 
-fn err(e: McError) -> String {
+pub(crate) fn err(e: McError) -> String {
     e.to_string()
 }
 
@@ -132,12 +132,12 @@ pub fn iso_utc(unix: i64) -> String {
 }
 
 /// Ids we create: `p` + lowercase base36. Anything else never becomes a path.
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     id.len() >= 2 && id.starts_with('p') && id[1..].bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
 }
 
 /// Versions and Modrinth ids go into paths and URLs.
-fn valid_token(s: &str) -> bool {
+pub(crate) fn valid_token(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
@@ -187,7 +187,7 @@ pub struct McCrashed {
     pub suspects: Vec<String>,
 }
 
-fn progress(app: &AppHandle, id: &str, step: &str, percent: u8, message: Option<&str>) {
+pub(crate) fn progress(app: &AppHandle, id: &str, step: &str, percent: u8, message: Option<&str>) {
     let _ = app.emit("mc-progress", McProgress { id, step, percent, message: message.map(String::from) });
 }
 
@@ -226,7 +226,12 @@ fn view(app: &AppHandle, p: McProfile, status: Option<Status>) -> McProfileView 
     }
 }
 
-fn view_of(app: &AppHandle, id: &str) -> Result<McProfileView, String> {
+/// Every profile, as the store has it now.
+pub(crate) fn all_profiles(app: &AppHandle) -> Vec<McProfile> {
+    app.state::<McState>().lock().map(|g| g.store.profiles.clone()).unwrap_or_default()
+}
+
+pub(crate) fn view_of(app: &AppHandle, id: &str) -> Result<McProfileView, String> {
     let (p, s) = {
         let st = app.state::<McState>();
         let g = st.lock()?;
@@ -238,7 +243,7 @@ fn view_of(app: &AppHandle, id: &str) -> Result<McProfileView, String> {
 // ---------- busy guard ----------
 
 /// Marks a profile busy until dropped.
-struct Busy {
+pub(crate) struct Busy {
     app: AppHandle,
     id: String,
 }
@@ -251,7 +256,7 @@ impl Drop for Busy {
     }
 }
 
-fn begin(app: &AppHandle, id: &str) -> Result<(Busy, McProfile), String> {
+pub(crate) fn begin(app: &AppHandle, id: &str) -> Result<(Busy, McProfile), String> {
     let st = app.state::<McState>();
     let mut g = st.lock()?;
     let p = g.store.get(id).filter(|_| valid_id(id)).cloned().ok_or("Profile not found")?;
@@ -262,7 +267,7 @@ fn begin(app: &AppHandle, id: &str) -> Result<(Busy, McProfile), String> {
 }
 
 /// Runs a mod change; on failure after a new snapshot, rolls it back. Staging leftovers are cleared.
-fn guarded<T>(instance: &Path, f: impl FnOnce() -> Result<T, McError>) -> Result<T, String> {
+pub(crate) fn guarded<T>(instance: &Path, f: impl FnOnce() -> Result<T, McError>) -> Result<T, String> {
     let latest = || {
         std::fs::read_dir(instance.join(".doki").join("history"))
             .into_iter()
@@ -530,11 +535,21 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
     std::thread::spawn(move || {
         let id = busy.id.clone();
         let res = install(&app, &id, &req);
+        let _ = finish_install(&app, &id, &req, res);
+        drop(busy);
+    });
+}
+
+/// Records how an install ended on the profile and tells the page; Err if it failed.
+fn finish_install(app: &AppHandle, id: &str, req: &CreateReq, res: Result<Installed, String>) -> Result<(), String> {
+    let id = id.to_string();
+    let app = app.clone();
+    {
         let st = app.state::<McState>();
-        let Ok(mut g) = st.inner.lock() else { return };
+        let Ok(mut g) = st.inner.lock() else { return Err("Profiles are locked".into()) };
         match res {
             Ok(done) => {
-                let default = default_name(&req);
+                let default = default_name(req);
                 if let Some(p) = g.store.profiles.iter_mut().find(|p| p.id == id) {
                     // A rename made meanwhile wins over the pack's name.
                     if let Some(n) = done.pack_name.clone().filter(|_| p.name == default && req.name.trim().is_empty()) {
@@ -555,21 +570,23 @@ fn spawn_install(app: AppHandle, busy: Busy, req: CreateReq) {
                 if let Err(e) = st.save(&g) {
                     g.status.insert(id.clone(), Status::Error(e.clone()));
                     drop(g);
-                    return progress(&app, &id, "error", 0, Some(&e));
+                    progress(&app, &id, "error", 0, Some(&e));
+                    return Err(e);
                 }
                 drop(g);
                 let _ = std::fs::remove_file(create_file(&st.paths.instance(&id)));
                 progress(&app, &id, "done", 100, None);
+                Ok(())
             }
             Err(e) => {
                 log::warn!("minecraft kurulumu başarısız ({id}): {e}");
                 g.status.insert(id.clone(), Status::Error(e.clone()));
                 drop(g);
                 progress(&app, &id, "error", 0, Some(&e));
+                Err(e)
             }
         }
-        drop(busy);
-    });
+    }
 }
 
 #[tauri::command]
@@ -638,7 +655,41 @@ fn offline_ok(p: &McProfile, name: &str) -> Result<(), String> {
 #[tauri::command]
 pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, String> {
     blocking(move || {
-        validate(&req, &doki_client_versions())?;
+        let (busy, p) = add_profile(&app, &req)?;
+        spawn_install(app.clone(), busy, req);
+        Ok(view(&app, p, Some(Status::Installing)))
+    })
+    .await
+}
+
+/// A new profile for Minecraft Sync: an empty one with the shared game version and loader,
+/// installed here and now (the page shows it installing). Its id once the loader is in.
+pub(crate) fn create_for_sync(app: &AppHandle, name: &str, mc: &str, loader: Loader, loader_version: Option<String>) -> Result<String, String> {
+    let req = CreateReq {
+        name: name.chars().take(64).collect(),
+        kind: ProfileKind::Custom,
+        source: Source::Scratch,
+        mc: Some(mc.to_string()),
+        loader: Some(loader),
+        loader_version,
+        mrpack_path: None,
+        pack_project_id: None,
+        pack_version_id: None,
+        optional_mods: vec![],
+        cf_instance: None,
+    };
+    let (busy, p) = add_profile(app, &req)?;
+    let _ = app.emit("mc-profile-added", view(app, p.clone(), Some(Status::Installing)));
+    let res = install(app, &p.id, &req);
+    let done = finish_install(app, &p.id, &req, res);
+    drop(busy);
+    done.map(|_| p.id)
+}
+
+/// Validates a request and records its profile as installing (and busy).
+fn add_profile(app: &AppHandle, req: &CreateReq) -> Result<(Busy, McProfile), String> {
+    {
+        validate(req, &doki_client_versions())?;
         let st = app.state::<McState>();
         let p = {
             let mut g = st.lock()?;
@@ -646,10 +697,10 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             while g.store.get(&new_profile_id(ms)).is_some() || st.paths.instance(&new_profile_id(ms)).exists() {
                 ms += 1;
             }
-            let p = new_profile(&req, new_profile_id(ms), now_unix());
+            let p = new_profile(req, new_profile_id(ms), now_unix());
             let file = create_file(&st.paths.instance(&p.id));
             std::fs::create_dir_all(file.parent().expect("has parent")).map_err(|e| e.to_string())?;
-            let json = serde_json::to_vec_pretty(&req).map_err(|e| e.to_string())?;
+            let json = serde_json::to_vec_pretty(req).map_err(|e| e.to_string())?;
             aurum_library::write_atomic(&file, &json).map_err(|e| e.to_string())?;
             g.store.upsert(p.clone());
             if let Err(e) = st.save(&g) {
@@ -660,10 +711,8 @@ pub async fn mc_create(req: CreateReq, app: AppHandle) -> Result<McProfileView, 
             g.busy.insert(p.id.clone());
             p
         };
-        spawn_install(app.clone(), Busy { app: app.clone(), id: p.id.clone() }, req);
-        Ok(view(&app, p, Some(Status::Installing)))
-    })
-    .await
+        Ok((Busy { app: app.clone(), id: p.id.clone() }, p))
+    }
 }
 
 #[tauri::command]
@@ -833,7 +882,7 @@ pub fn mc_update(id: String, patch: McSettingsPatch, app: AppHandle) -> Result<M
     view_of(&app, &id)
 }
 
-fn running_id(app: &AppHandle) -> Option<String> {
+pub(crate) fn running_id(app: &AppHandle) -> Option<String> {
     app.state::<SharedState>().lock().ok()?.running.as_ref().map(|(id, _)| id.clone())
 }
 
@@ -843,7 +892,16 @@ pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
         if running_id(&app).as_deref() == Some(id.as_str()) {
             return Err("A profile cannot be deleted while the game is running".into());
         }
-        let (_busy, _) = begin(&app, &id)?;
+        let (busy, _) = begin(&app, &id)?;
+        delete_profile(&app, &id, busy)
+    })
+    .await
+}
+
+/// Deletes a profile and its folder (the caller holds it busy).
+pub(crate) fn delete_profile(app: &AppHandle, id: &str, _busy: Busy) -> Result<(), String> {
+    {
+        let id = id.to_string();
         let st = app.state::<McState>();
         let instance = st.paths.instance(&id);
         if instance.exists() {
@@ -860,8 +918,7 @@ pub async fn mc_delete(id: String, app: AppHandle) -> Result<(), String> {
             log::warn!("resmî launcher profili silinemedi ({id}): {e}");
         }
         Ok(())
-    })
-    .await
+    }
 }
 
 #[tauri::command]

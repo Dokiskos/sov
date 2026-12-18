@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/aurum-frame", "crates/aurum-party", "crates/aurum-library", "crates/aurum-minecraft", "app/src-tauri", "setup/src-tauri"]
+members = ["crates/aurum-frame", "crates/aurum-party", "crates/aurum-mcsync", "crates/aurum-library", "crates/aurum-minecraft", "app/src-tauri", "setup/src-tauri"]
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

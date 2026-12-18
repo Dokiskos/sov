@@ -618,9 +618,17 @@ pub async fn group_messages(id: String, after: u64, app: AppHandle) -> Result<Va
 
 /// `to`: a friend id or a group id; `group` says which. A text or an invite.
 #[tauri::command]
-pub async fn message_send(to: String, group: bool, text: Option<String>, invite: Option<Value>, reply_to: Option<u64>, app: AppHandle) -> Result<(), String> {
+pub async fn message_send(to: String, group: bool, text: Option<String>, invite: Option<Value>, mcsync: Option<String>, reply_to: Option<u64>, app: AppHandle) -> Result<(), String> {
     if !valid_id(&to, 16) {
         return Err("Unknown player".into());
+    }
+    // a shared Minecraft profile goes as its id; the server checks it's mine
+    if let Some(m) = mcsync {
+        if !valid_id(&m, 16) {
+            return Err("Unknown profile".into());
+        }
+        let path = if group { format!("/groups/{to}/messages") } else { format!("/messages/{to}") };
+        return off(move || call(&app, reqwest::Method::POST, &path, Some(json!({ "mcsync": m, "reply_to": reply_to }))).map(|_| ())).await;
     }
     let body = match (text, invite) {
         (_, Some(i)) => json!({ "invite": i, "reply_to": reply_to }),

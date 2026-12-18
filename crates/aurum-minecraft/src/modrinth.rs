@@ -528,6 +528,17 @@ impl Modrinth {
         Ok(r.into_iter().map(|(h, v)| (h, (v.project_id, v.id))).collect())
     }
 
+    /// Versions by id in the caller's own shape (Minecraft Sync checks every field itself),
+    /// 100 ids per request. Ids Modrinth doesn't know are left out.
+    pub fn versions_by_id<T: serde::de::DeserializeOwned>(&self, ids: &[String]) -> Result<Vec<T>, McError> {
+        let mut out = Vec::new();
+        for chunk in ids.chunks(100) {
+            let ids = serde_json::to_string(chunk).map_err(|e| McError::Invalid(e.to_string()))?;
+            out.extend(self.get_json::<Vec<T>>("/versions", &[("ids", ids)])?);
+        }
+        Ok(out)
+    }
+
     /// Sürüm özetleri (tek istek, `/versions?ids=[...]`).
     pub fn version_infos(&self, ids: &[String]) -> Result<Vec<VersionInfo>, McError> {
         if ids.is_empty() {

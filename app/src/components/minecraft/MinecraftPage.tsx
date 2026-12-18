@@ -96,6 +96,9 @@ export function MinecraftPage({ running, onLaunched, notify, initialCrash = null
         if (p.step === "done" || p.step === "error") reload();
         if (p.step === "error" && p.message) notify(p.message);
       }),
+      // A friend's profile synced from a chat or the party: a new profile or new mods to show.
+      listen("mc-profile-added", () => reload()),
+      listen<{ step: string }>("mc-sync-progress", ({ payload: p }) => { if (p.step === "done") reload(); }),
       listen<McCrashed>("mc-crashed", (e) => showCrash(e.payload)),
       // Real launch stages; ignored unless this page started a launch (setup uses "mc-progress").
       listen<LaunchInfo>("mc-launch-progress", ({ payload: p }) => { if (startLock.current) setLaunching(p); }),

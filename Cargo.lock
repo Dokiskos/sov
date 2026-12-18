@@ -315,6 +315,7 @@ dependencies = [
  "argon2",
  "aurum-frame",
  "aurum-library",
+ "aurum-mcsync",
  "aurum-minecraft",
  "aurum-party",
  "base64 0.22.1",
@@ -335,6 +336,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
+ "tempfile",
  "wasapi",
  "windows 0.62.2",
  "winreg",
@@ -370,6 +372,15 @@ dependencies = [
  "thiserror 1.0.69",
  "windows-sys 0.61.2",
  "winreg",
+]
+
+[[package]]
+name = "aurum-mcsync"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

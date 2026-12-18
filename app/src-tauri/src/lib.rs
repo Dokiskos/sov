@@ -7,6 +7,7 @@ mod commands;
 mod discord;
 mod frame;
 mod whatplay;
+mod mcsync;
 mod logfile;
 mod hotkeys;
 mod media;
@@ -211,6 +212,14 @@ pub fn run() {
             whatplay::games_share,
             whatplay::party_games,
             whatplay::party_poll,
+            mcsync::mc_sync_share,
+            mcsync::mc_sync_shares,
+            mcsync::mc_sync_card,
+            mcsync::mc_sync_unshare,
+            mcsync::mc_sync_preview,
+            mcsync::mc_sync_apply,
+            mcsync::mc_sync_cancel,
+            mcsync::party_mc,
             friends::call_focus,
             friends::call_close,
             friends::friends_set_muted,

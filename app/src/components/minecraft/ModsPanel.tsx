@@ -26,6 +26,7 @@ import { t } from "../../i18n";
 import { Catalog, McIcon, ProjectDialog, ProjectIcon } from "./Catalog";
 import { Stability, VersionList } from "./VersionPick";
 import { ModCollections } from "./CollectionDialog";
+import { ShareProfile } from "./McSync";
 import "./content.css";
 
 /** `value` once it has stopped changing for `ms` (search boxes). */
@@ -71,6 +72,7 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
   const [report, setReport] = useState<ModReport | null>(null);
   const [filter, setFilter] = useState("");
   const [collections, setCollections] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -177,6 +179,9 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
         {isMods && <button className="btn mc-check" disabled={!!busy} onClick={() => setCollections(true)}>
           <McIcon name="modpack" />{t("Collections")}
         </button>}
+        <button className="btn mc-check" disabled={!!busy} onClick={() => setSharing(true)}>
+          <McIcon name="share" />{t("Share with friends")}
+        </button>
         <label className="cp-search"><McIcon name="search" />
           <input type="search" aria-label={t("Filter installed")} placeholder={t("Filter installed")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         </label>
@@ -238,6 +243,9 @@ export function ModsPanel({ profile, running, notify, onChange, onBack, onPacks 
     {collections && <ProjectDialog title={t("Mod collections")} close={() => setCollections(false)}>
       <ModCollections profile={profile} mods={mods} running={running} notify={notify} titleOf={projectName}
         onApplied={() => { refresh(); onChange(); }} />
+    </ProjectDialog>}
+    {sharing && <ProjectDialog title={t("Share {name}", { name: profile.name })} close={() => setSharing(false)}>
+      <ShareProfile profile={profile} notify={notify} />
     </ProjectDialog>}
     {current && <ProjectDialog title={details.get(current.project_id)?.title ?? modName(current)} close={() => setVersionsOf(null)}>
       {versions(current.project_id, () => setVersionsOf(null))}

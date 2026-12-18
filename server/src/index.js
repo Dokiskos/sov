@@ -10,6 +10,12 @@ const MAX_CLIP = 95 * 1024 * 1024; // the Workers free plan takes up to 100 MB p
 const QUOTA = 1024 * 1024 * 1024; // each person's clips at a time
 const ONLINE = 150; // seconds since the last heartbeat
 const MAX_TEXT = 2000;
+const MC_SHARE_MAX = 20; // a person's shared Minecraft profiles; the oldest goes past this
+const MC_SHARE_BYTES = 900_000;
+const MC_MODS_MAX = 400;
+const MC_LOADERS = ["vanilla", "fabric", "forge", "neo_forge", "quilt"];
+const MODRINTH_ID = /^[A-Za-z0-9]{8}$/;
+const SERVER_ADDRESS = /^[A-Za-z0-9.-]{3,100}(:[0-9]{2,5})?$/;
 const KEEP_MESSAGES = 180 * DAY;
 const MAX_AVATAR = 300 * 1024;
 /** One emoji (with its skin tone, ZWJ sequence or flag), nothing else. */
@@ -98,6 +104,32 @@ async function areFriends(env, x, y) {
   return !!(await env.DB.prepare("SELECT 1 FROM friends WHERE a = ? AND b = ? AND accepted = 1").bind(a, b).first());
 }
 
+/** Someone may open a shared Minecraft profile: its owner, a friend, or someone in a group or party with them. */
+async function canSeeShare(env, viewer, owner) {
+  if (viewer === owner || (await areFriends(env, viewer, owner))) return true;
+  return !!(await env.DB.prepare("SELECT 1 FROM group_members a JOIN group_members b ON a.grp = b.grp WHERE a.user = ? AND b.user = ? LIMIT 1").bind(viewer, owner).first());
+}
+
+/** A Minecraft Sync manifest's outline, checked on the way in (the app checks every field before using one). */
+function mcManifest(text) {
+  if (typeof text !== "string" || text.length > MC_SHARE_BYTES) return "That profile is too big to share";
+  let m;
+  try {
+    m = JSON.parse(text);
+  } catch {
+    return "That profile doesn't look right";
+  }
+  const bad = "That profile doesn't look right";
+  if (!m || typeof m !== "object" || m.v !== 1) return bad;
+  if (typeof m.name !== "string" || !m.name.trim() || m.name.length > 64) return bad;
+  if (typeof m.mc !== "string" || !/^[0-9A-Za-z._-]{1,32}$/.test(m.mc) || !MC_LOADERS.includes(m.loader)) return bad;
+  if (!Array.isArray(m.mods) || m.mods.length > MC_MODS_MAX) return bad;
+  if (m.mods.some((x) => !x || !MODRINTH_ID.test(x.project) || !MODRINTH_ID.test(x.version))) return bad;
+  return m;
+}
+
+const shareCard = (r) => ({ id: r.id, owner: { id: r.owner, name: r.owner_name ?? null }, name: r.name, mc: r.mc, loader: r.loader, mods: r.mods, updated: r.updated });
+
 /** An invite to a server: the game, its address, and the server's name. */
 function invite(v) {
   if (!v || typeof v !== "object") return null;
@@ -112,6 +144,8 @@ function invite(v) {
 function messageBody(b) {
   const reply = Number.isInteger(b.reply_to) ? b.reply_to : null;
   if (b.invite) return invite(b.invite) ? ["invite", invite(b.invite), reply] : "Invalid invite";
+  // a shared Minecraft profile: its id; the sender must own it (checked where it's sent)
+  if (b.mcsync !== undefined) return typeof b.mcsync === "string" && /^[0-9a-f]{16}$/.test(b.mcsync) ? ["mcsync", b.mcsync, reply] : "Unknown profile";
   if (typeof b.text !== "string" || !b.text.trim()) return "Empty message";
   if (b.text.length > MAX_TEXT) return "Messages can be up to 2000 characters";
   return ["text", b.text.trim(), reply];
@@ -131,7 +165,7 @@ async function member(env, grp, user) {
 /** The party `user` is in, or null. */
 async function partyOf(env, user) {
   return env.DB.prepare(
-    "SELECT g.id, g.owner, p.code, p.privacy FROM group_members m JOIN groups g ON g.id = m.grp AND g.kind = 'party' JOIN parties p ON p.id = g.id WHERE m.user = ?",
+    "SELECT g.id, g.owner, p.code, p.privacy, p.mc_share, p.mc_server FROM group_members m JOIN groups g ON g.id = m.grp AND g.kind = 'party' JOIN parties p ON p.id = g.id WHERE m.user = ?",
   ).bind(user).first();
 }
 
@@ -224,7 +258,18 @@ async function partyView(env, u, p) {
     call: call ? { id: call.id, members: voice.length } : null,
     lobby: lobby?.id ?? null,
     poll,
+    mc: await partyMc(env, p),
   };
+}
+
+/** The party's Minecraft profile (a share of the leader's, or of whoever set it) and the server to join. */
+async function partyMc(env, p) {
+  if (!p.mc_share && !p.mc_server) return null;
+  const r = p.mc_share
+    ? await env.DB.prepare("SELECT s.*, u.name AS owner_name FROM mc_shares s JOIN users u ON u.id = s.owner WHERE s.id = ?").bind(p.mc_share).first()
+    : null;
+  if (!r && !p.mc_server) return null;
+  return { share: r ? shareCard(r) : null, server: p.mc_server ?? null };
 }
 
 async function partyInvites(env, user) {
@@ -450,6 +495,7 @@ export default {
       await env.DB.batch([
         q("DELETE FROM party_invites WHERE user = ? OR sender = ?", u.id, u.id),
         q("DELETE FROM user_games WHERE user = ?", u.id),
+        q("DELETE FROM mc_shares WHERE owner = ?", u.id),
         q("DELETE FROM party_votes WHERE user = ?", u.id),
         q("DELETE FROM party_kicks WHERE user = ?", u.id),
         q("DELETE FROM shares WHERE recipient = ? OR clip IN (SELECT id FROM clips WHERE owner = ?)", u.id, u.id),
@@ -684,6 +730,7 @@ export default {
       if (method === "POST") {
         const mb = messageBody(await body(req));
         if (typeof mb === "string") return fail(mb);
+        if (mb[0] === "mcsync" && !(await env.DB.prepare("SELECT 1 FROM mc_shares WHERE id = ? AND owner = ?").bind(mb[1], u.id).first())) return fail("Unknown profile", 404);
         const reply = await replyIn("d", a, b, mb[2]);
         const r = await env.DB.prepare("INSERT INTO messages (a, b, sender, kind, body, created, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(a, b, u.id, mb[0], mb[1], now(), reply).run();
         return json({ id: r.meta.last_row_id });
@@ -708,6 +755,7 @@ export default {
             kind: r.kind,
             text: r.kind === "text" ? r.body : null,
             invite: r.kind === "invite" ? JSON.parse(r.body) : null,
+            mcsync: r.kind === "mcsync" ? r.body : null,
             chess: r.kind === "chess" ? r.body : null,
             lobby: r.kind === "lobby" ? r.body : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
@@ -867,6 +915,67 @@ export default {
       }
       return json({ party: await partyView(env, u, await partyOf(env, u.id)), invites: await partyInvites(env, u.id) });
     }
+    // ---- Minecraft Sync: shared profiles (mods, packs, chosen settings) ----
+    if (path === "/mc/shares" && method === "GET") {
+      const r = await env.DB.prepare("SELECT s.*, u.name AS owner_name FROM mc_shares s JOIN users u ON u.id = s.owner WHERE s.owner = ? ORDER BY s.updated DESC").bind(u.id).all();
+      return json(r.results.map(shareCard));
+    }
+    if (path === "/mc/shares" && method === "POST") {
+      const text = await req.text();
+      if (text.length > MC_SHARE_BYTES + 200) return fail("That profile is too big to share", 413);
+      let b;
+      try {
+        b = JSON.parse(text);
+      } catch {
+        return fail("That profile doesn't look right");
+      }
+      const m = mcManifest(typeof b?.manifest === "string" ? b.manifest : JSON.stringify(b?.manifest ?? null));
+      if (typeof m === "string") return fail(m);
+      const t = now();
+      const stored = JSON.stringify(m);
+      // the same id again updates that share, if it's mine
+      if (b.id !== undefined) {
+        if (typeof b.id !== "string" || !/^[0-9a-f]{16}$/.test(b.id)) return fail("Unknown profile", 404);
+        const r = await env.DB.prepare("UPDATE mc_shares SET name = ?, mc = ?, loader = ?, mods = ?, manifest = ?, updated = ? WHERE id = ? AND owner = ?")
+          .bind(m.name.trim(), m.mc, m.loader, m.mods.length, stored, t, b.id, u.id)
+          .run();
+        if (!r.meta.changes) return fail("Unknown profile", 404);
+        return json({ id: b.id });
+      }
+      const id = rand(8);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO mc_shares (id, owner, name, mc, loader, mods, manifest, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, u.id, m.name.trim(), m.mc, m.loader, m.mods.length, stored, t, t),
+        env.DB.prepare(`DELETE FROM mc_shares WHERE owner = ?1 AND id NOT IN (SELECT id FROM mc_shares WHERE owner = ?1 ORDER BY updated DESC, rowid DESC LIMIT ${MC_SHARE_MAX})`).bind(u.id),
+      ]);
+      return json({ id });
+    }
+    const mcs = /^\/mc\/shares\/([0-9a-f]{16})$/.exec(path);
+    if (mcs) {
+      const r = await env.DB.prepare("SELECT s.*, u.name AS owner_name FROM mc_shares s JOIN users u ON u.id = s.owner WHERE s.id = ?").bind(mcs[1]).first();
+      // someone who may not see it learns nothing, not even that it exists
+      if (!r || !(await canSeeShare(env, u.id, r.owner))) return fail("Unknown profile", 404);
+      if (method === "GET") return json({ ...shareCard(r), mine: r.owner === u.id, manifest: JSON.parse(r.manifest) });
+      if (method === "DELETE") {
+        if (r.owner !== u.id) return fail("Only its owner can delete that", 403);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM mc_shares WHERE id = ?").bind(r.id),
+          env.DB.prepare("UPDATE parties SET mc_share = NULL WHERE mc_share = ?").bind(r.id),
+        ]);
+        return json({ ok: true });
+      }
+    }
+    if (path === "/party/mc" && method === "POST") {
+      const p = await partyOf(env, u.id);
+      if (!p) return fail("You're not in a party", 404);
+      if (p.owner !== u.id) return fail("Only the party leader can do that", 403);
+      const { share = null, server = null } = await body(req);
+      if (share !== null && (typeof share !== "string" || !(await env.DB.prepare("SELECT 1 FROM mc_shares WHERE id = ? AND owner = ?").bind(share, u.id).first())))
+        return fail("Unknown profile", 404);
+      if (server !== null && (typeof server !== "string" || !SERVER_ADDRESS.test(server))) return fail("Invalid server address");
+      await env.DB.prepare("UPDATE parties SET mc_share = ?, mc_server = ? WHERE id = ?").bind(share, server, p.id).run();
+      return json({ party: await partyView(env, u, await partyOf(env, u.id)), invites: await partyInvites(env, u.id) });
+    }
+
     // ---- "What should we play?": shared game lists, a vote or a wheel, then the winner's lobby ----
     if (path === "/me/games" && method === "POST") {
       const { share, games } = await body(req);
@@ -1073,6 +1182,7 @@ export default {
       if (gpath[2] === "messages" && method === "POST") {
         const mb = messageBody(await body(req));
         if (typeof mb === "string") return fail(mb);
+        if (mb[0] === "mcsync" && !(await env.DB.prepare("SELECT 1 FROM mc_shares WHERE id = ? AND owner = ?").bind(mb[1], u.id).first())) return fail("Unknown profile", 404);
         const reply = await replyIn("g", grp, grp, mb[2]);
         const r = await env.DB.prepare("INSERT INTO group_messages (grp, sender, kind, body, created, reply_to) VALUES (?, ?, ?, ?, ?, ?)").bind(grp, u.id, mb[0], mb[1], now(), reply).run();
         return json({ id: r.meta.last_row_id });
@@ -1096,6 +1206,7 @@ export default {
             kind: r.kind,
             text: r.kind === "text" ? r.body : null,
             invite: r.kind === "invite" ? JSON.parse(r.body) : null,
+            mcsync: r.kind === "mcsync" ? r.body : null,
             lobby: r.kind === "lobby" ? r.body : null,
             clip: r.kind === "clip" ? { id: r.body, name: r.clip_name, size: r.clip_size, ready: !!r.clip_ready && r.clip_created > now() - KEEP } : null,
             created: r.created,

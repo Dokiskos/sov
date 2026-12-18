@@ -73,6 +73,7 @@ import "./chat-tools.css";
 import "./profile-lobby.css";
 import { PartyPanel } from "./PartyPanel";
 import { titleKey } from "../titleKey";
+import { McSyncCard, SharePicker } from "./minecraft/McSync";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 const daysLeft = (exp: number) => Math.max(0, Math.ceil((exp - Date.now() / 1000) / 86400));
@@ -842,7 +843,7 @@ export const dmRows = (friends: Friend[], chats: ChatSummary[]) => {
   const byId = new Map(friends.map((f) => [f.id, f]));
   return [...chats.filter((c) => byId.has(c.friend)).map((c) => ({ f: byId.get(c.friend)!, c })), ...friends.filter((f) => !chats.some((c) => c.friend === f.id)).map((f) => ({ f, c: null as ChatSummary | null }))];
 };
-const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.kind === "lobby" ? `🎮 ${t("Game lobby")}` : plain(c.body));
+const preview = (c: ChatSummary) => (c.kind === "clip" ? `🎬 ${t("Clip")}` : c.kind === "invite" ? `🎮 ${t("Server invite")}` : c.kind === "chess" ? `♞ ${t("Chess")}` : c.kind === "lobby" ? `🎮 ${t("Game lobby")}` : c.kind === "mcsync" ? `⛏ ${t("Minecraft profile")}` : plain(c.body));
 
 /** Groups, then conversations (newest first), then friends without one; on the Social page and in the overlay. */
 export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { groups: Group[]; dms: { f: Friend; c: ChatSummary | null }[]; open: string | null; muted: string[]; nick: (f: Friend) => string; onOpen: (id: string) => void; empty: boolean }) {
@@ -854,7 +855,7 @@ export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { grou
             <span className="dc-group-ico" aria-hidden>#</span>
             <span className="dc-who">
               <b>{g.name}</b>
-              <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? plain(g.last.body) : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : g.last.kind === "lobby" ? `🎮 ${t("Game lobby")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
+              <small>{g.last ? `${g.last.mine ? t("You") : g.last.sender_name}: ${g.last.kind === "text" ? plain(g.last.body) : g.last.kind === "clip" ? `🎬 ${t("Clip")}` : g.last.kind === "lobby" ? `🎮 ${t("Game lobby")}` : g.last.kind === "mcsync" ? `⛏ ${t("Minecraft profile")}` : `🎮 ${t("Server invite")}`}` : t("{n} members", { n: g.members.length })}</small>
             </span>
             {!!g.unread && <i className="dc-badge">{g.unread}</i>}
           </button>
@@ -886,7 +887,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
   const [text, setText] = useState("");
   const [watching, setWatching] = useState<ClipFile | null>(null);
   const [getting, setGetting] = useState<string | null>(null);
-  const [menu, setMenu] = useState<"" | "plus" | "clips" | "gifs" | "lobby" | "clock">("");
+  const [menu, setMenu] = useState<"" | "plus" | "clips" | "gifs" | "lobby" | "clock" | "mcsync">("");
   const [lobbyQ, setLobbyQ] = useState("");
   // history search: debounced, and an answer that arrives after a newer query is dropped
   const [searching, setSearching] = useState(false);
@@ -1002,7 +1003,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
     end.current?.scrollIntoView?.({ block: "end" });
   }, [msgs?.length]);
 
-  async function send(msg: { text?: string; invite?: Invite }) {
+  async function send(msg: { text?: string; invite?: Invite; mcsync?: string }) {
     try {
       await messageSend(tid, isGroup, { ...msg, reply_to: replyTo?.id });
       setReplyTo(null);
@@ -1153,7 +1154,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
                 <small>
                   {m.mine ? t("You") : nameOf(m)} · {when(m.created)}
                 </small>
-                <p>{plain(m.text ?? "") || (m.kind === "clip" ? `🎬 ${m.clip?.name ?? t("Clip")}` : m.kind === "invite" ? `🎮 ${t("Server invite")}` : m.kind === "lobby" ? `🎮 ${t("Game lobby")}` : "♞")}</p>
+                <p>{plain(m.text ?? "") || (m.kind === "clip" ? `🎬 ${m.clip?.name ?? t("Clip")}` : m.kind === "invite" ? `🎮 ${t("Server invite")}` : m.kind === "lobby" ? `🎮 ${t("Game lobby")}` : m.kind === "mcsync" ? `⛏ ${t("Minecraft profile")}` : "♞")}</p>
                 <button className="dc-link" onClick={() => act("pin", m)}>
                   {t("Unpin")}
                 </button>
@@ -1294,6 +1295,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
                     </p>
                   ))}
                 {m.kind === "invite" && m.invite && <InviteCard inv={m.invite} mine={m.mine} notify={notify} />}
+                {m.kind === "mcsync" && m.mcsync && <McSyncCard id={m.mcsync} mine={m.mine} notify={notify} />}
                 {m.kind === "lobby" && m.lobby && <LobbyCard id={m.lobby} games={games} notify={notify} />}
                 {m.kind === "chess" && m.chess && (
                   <div className="dc-embed dc-chess-card">
@@ -1373,11 +1375,16 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
               <span className="dc-pick-ico">🎮</span>
               <span>{hosting ? t("Invite to my {game} server", { game: hosting.game === "minecraft" ? "Minecraft" : "Terraria" }) : t("Start a server to invite friends")}</span>
             </button>
+            <button type="button" onClick={() => setMenu("mcsync")}>
+              <span className="dc-pick-ico">⛏</span>
+              <span>{t("Share a Minecraft profile")}</span>
+            </button>
             {!isGroup && <button type="button" onClick={() => setMenu("clock")}>
               <span className="dc-pick-ico">♞</span>{t("Challenge to chess")}
             </button>}
           </div>
         )}
+        {menu === "mcsync" && <SharePicker notify={notify} onPick={(id) => (setMenu(""), send({ mcsync: id }).catch(() => {}))} />}
         {menu === "clock" && (
           <div className="dc-picker dc-plus">
             {[["1+1", "1 + 1"], ["5", t("5 min")], ["none", t("Unlimited")]].map(([clock, label]) =>

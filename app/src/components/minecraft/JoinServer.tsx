@@ -5,7 +5,8 @@ import { t } from "../../i18n";
 import { atLeast120 } from "./accounts";
 import { McIcon } from "./Catalog";
 
-export interface ServerLink { name: string; address: string }
+/** `profile`: open with this profile picked (a profile just synced for this server) */
+export interface ServerLink { name: string; address: string; profile?: string }
 const KEY = "sov-mc-favorites";
 
 export function validAddress(value: string) {
@@ -43,7 +44,7 @@ export function JoinServer({ initial, profiles, player, running, onClose, onJoin
   const [saved, setSaved] = useState(favorites);
   const [address, setAddress] = useState(initial.address);
   const [name, setName] = useState(initial.name);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initial.profile ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const ready = profiles.filter((p) => p.launcher_version_id && !p.installing);
