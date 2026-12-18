@@ -478,16 +478,19 @@ pub async fn call_start(scope: String, chat: String, app: AppHandle) -> Result<(
     Ok(())
 }
 
-/// For the call window: `action` "" (read), "join", "leave", "poll" or "signal" (to, data).
+/// For the call window: `action` "" (read), "join", "leave", "poll" (with my state) or "signal" (to, data).
 #[tauri::command]
-pub async fn call_api(id: String, action: String, to: Option<String>, data: Option<String>, app: AppHandle) -> Result<Value, String> {
+#[allow(clippy::too_many_arguments)]
+pub async fn call_api(id: String, action: String, to: Option<String>, data: Option<String>, muted: Option<bool>, deafened: Option<bool>, speaking: Option<bool>, app: AppHandle) -> Result<Value, String> {
     if !valid_id(&id, 16) {
         return Err("No such call".into());
     }
     off(move || {
         let r = match action.as_str() {
             "" => call(&app, reqwest::Method::GET, &format!("/call/{id}"), None),
-            "join" | "leave" | "poll" => call(&app, reqwest::Method::POST, &format!("/call/{id}/{action}"), None),
+            // a poll carries what the others see of me: mic off, sound off, talking
+            "poll" => call(&app, reqwest::Method::POST, &format!("/call/{id}/poll"), Some(json!({ "muted": muted, "deafened": deafened, "speaking": speaking }))),
+            "join" | "leave" => call(&app, reqwest::Method::POST, &format!("/call/{id}/{action}"), None),
             "signal" => call(&app, reqwest::Method::POST, &format!("/call/{id}/signal"), Some(json!({ "to": to, "data": data }))),
             _ => return Err("Unknown action".into()),
         }?;
@@ -920,4 +923,65 @@ pub async fn friends_email(app: AppHandle, action: String, purpose: String, emai
         }
         Ok(())
     }).await
+}
+
+// ---- SOV Party ----
+
+/// What a party action sends to the server, checked here first: a code is 8 letters or digits,
+/// an id 16 hex digits, privacy one of three.
+pub fn party_request(action: &str, code: Option<&str>, id: Option<&str>, privacy: Option<&str>, new_code: Option<bool>) -> Result<(reqwest::Method, &'static str, Option<Value>), String> {
+    let id_ok = |id: Option<&str>| id.filter(|i| valid_id(i, 16)).map(str::to_string).ok_or_else(|| "Unknown person or party".to_string());
+    let privacy_ok = |p: Option<&str>| match p {
+        None => Ok(None),
+        Some(p @ ("open" | "friends" | "invite")) => Ok(Some(p.to_string())),
+        Some(_) => Err("Unknown privacy".to_string()),
+    };
+    use reqwest::Method as M;
+    Ok(match action {
+        "" => (M::GET, "/party", None),
+        "create" => (M::POST, "/party", Some(json!({ "privacy": privacy_ok(privacy)?.unwrap_or_else(|| "friends".into()) }))),
+        "join" => {
+            let c = code.map(str::trim).filter(|c| c.len() == 8 && c.chars().all(|x| x.is_ascii_alphanumeric())).ok_or("That party code doesn't look right")?;
+            (M::POST, "/party/join", Some(json!({ "code": c.to_ascii_uppercase() })))
+        }
+        "accept" => (M::POST, "/party/accept", Some(json!({ "party": id_ok(id)? }))),
+        "decline" => (M::POST, "/party/decline", Some(json!({ "party": id_ok(id)? }))),
+        "invite" => (M::POST, "/party/invite", Some(json!({ "id": id_ok(id)? }))),
+        "kick" => (M::POST, "/party/kick", Some(json!({ "id": id_ok(id)? }))),
+        "leader" => (M::POST, "/party/leader", Some(json!({ "id": id_ok(id)? }))),
+        "settings" => (M::POST, "/party/settings", Some(json!({ "privacy": privacy_ok(privacy)?, "new_code": new_code == Some(true) }))),
+        "leave" => (M::POST, "/party/leave", None),
+        "disband" => (M::POST, "/party/disband", None),
+        _ => return Err("Unknown action".into()),
+    })
+}
+
+/// SOV Party: `action` "" reads my party and invites; the rest change it. Every answer is the new state.
+#[tauri::command]
+pub async fn party(action: String, code: Option<String>, id: Option<String>, privacy: Option<String>, new_code: Option<bool>, app: AppHandle) -> Result<Value, String> {
+    let (method, path, body) = party_request(&action, code.as_deref(), id.as_deref(), privacy.as_deref(), new_code)?;
+    off(move || call(&app, method, path, body)).await
+}
+
+#[cfg(test)]
+mod party_tests {
+    use super::*;
+
+    #[test]
+    fn party_actions_are_checked_before_they_leave_the_pc() {
+        let (m, p, b) = party_request("join", Some(" ab12cd34 "), None, None, None).unwrap();
+        assert_eq!((m, p), (reqwest::Method::POST, "/party/join"));
+        assert_eq!(b.unwrap()["code"], "AB12CD34");
+        assert!(party_request("join", Some("ab12"), None, None, None).is_err());
+        assert!(party_request("join", Some("ab12cd3!"), None, None, None).is_err());
+        assert!(party_request("kick", Some("x"), Some("../../me"), None, None).is_err());
+        assert!(party_request("kick", None, Some("0123456789abcdef"), None, None).is_ok());
+        assert!(party_request("settings", None, None, Some("everyone"), None).is_err());
+        let (_, _, b) = party_request("settings", None, None, Some("invite"), Some(true)).unwrap();
+        assert_eq!(b.unwrap(), json!({ "privacy": "invite", "new_code": true }));
+        let (_, _, b) = party_request("create", None, None, None, None).unwrap();
+        assert_eq!(b.unwrap()["privacy"], "friends");
+        assert_eq!(party_request("", None, None, None, None).unwrap().0, reqwest::Method::GET);
+        assert!(party_request("delete_everything", None, None, None, None).is_err());
+    }
 }

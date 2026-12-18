@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { callClose, callJoin, callLeave, callPoll, callSignal, callView, friendsMe, type CallView } from "../api";
 import { t } from "../i18n";
 import { Avatar } from "./FriendsPage";
+import { rmsLevel, VoiceActivity } from "../voiceActivity";
 import "./call.css";
 
 // shortcut: STUN only, no TURN relay, so some networks (e.g. carrier NAT) can't connect; add server-issued TURN credentials if that bites
@@ -21,6 +22,10 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
   const [states, setStates] = useState<Record<string, RTCPeerConnectionState>>({});
   const [videos, setVideos] = useState<Record<string, MediaStream>>({});
   const [muted, setMuted] = useState(false);
+  // sound off: I hear no one, and my mic is off too
+  const [deafened, setDeafened] = useState(false);
+  const [talking, setTalking] = useState<Record<string, boolean>>({});
+  const state = useRef({ muted: false, deafened: false, speaking: false });
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const me = useRef("");
@@ -37,6 +42,7 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
     // perfect negotiation: on a clash the "polite" side gives way
     const p: Peer = { pc, polite: me.current > other, making: false, ignore: false, audio: new Audio() };
     p.audio.autoplay = true;
+    p.audio.muted = state.current.deafened;
     peers.current.set(other, p);
     mic.current?.getTracks().forEach((tr) => pc.addTrack(tr, mic.current!));
     const sc = screen.current?.getVideoTracks()[0];
@@ -172,7 +178,7 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
       if (busy || !me.current) return;
       busy = true;
       try {
-        const r = await callPoll(id);
+        const r = await callPoll(id, state.current);
         sync(r.members);
         for (const s of r.signals) await handle(s.from, JSON.parse(s.data)).catch(() => {});
       } catch (e) {
@@ -192,7 +198,52 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
     },
     [],
   );
-  useEffect(() => mic.current?.getAudioTracks().forEach((tr) => (tr.enabled = !muted)), [muted]);
+  useEffect(() => {
+    mic.current?.getAudioTracks().forEach((tr) => (tr.enabled = !muted && !deafened));
+    for (const p of peers.current.values()) p.audio.muted = deafened;
+    state.current = { ...state.current, muted, deafened };
+  }, [muted, deafened]);
+
+  // who is talking: me from my mic's level, the others from the level of the sound that reaches me
+  useEffect(() => {
+    if (phase !== "in") return;
+    let ctx: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    const meVa = new VoiceActivity();
+    const them = new Map<string, VoiceActivity>();
+    const buf = new Uint8Array(512);
+    const timer = setInterval(() => {
+      const at = performance.now();
+      if (!analyser && mic.current && typeof AudioContext !== "undefined") {
+        try {
+          ctx = new AudioContext();
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          ctx.createMediaStreamSource(mic.current).connect(analyser);
+        } catch {
+          analyser = null;
+        }
+      }
+      const next: Record<string, boolean> = {};
+      if (analyser) {
+        analyser.getByteTimeDomainData(buf);
+        const on = meVa.update(rmsLevel(buf), at) && !state.current.muted && !state.current.deafened;
+        state.current.speaking = on;
+        next[me.current] = on;
+      }
+      for (const [other, p] of peers.current) {
+        const level = p.pc.getReceivers?.()?.find((r) => r.track?.kind === "audio")?.getSynchronizationSources?.()[0]?.audioLevel ?? 0;
+        let va = them.get(other);
+        if (!va) them.set(other, (va = new VoiceActivity()));
+        next[other] = va.update(level, at);
+      }
+      setTalking((old) => (Object.keys(next).length === Object.keys(old).length && Object.entries(next).every(([k, v]) => old[k] === v) ? old : next));
+    }, 120);
+    return () => {
+      clearInterval(timer);
+      ctx?.close().catch(() => {});
+    };
+  }, [phase]);
 
   const who = view ? (view.group ? `${view.host.name} · ${view.group}` : view.host.name) : "";
   const joined = phase === "in" && members.some(m => m.id === me.current);
@@ -213,7 +264,9 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
     if (phase === "over") stopShare();
   }, [phase]);
   const stateText = (m: Member) => {
-    if (m.id === me.current) return muted ? t("Muted") : t("You");
+    if (m.id === me.current) return deafened ? t("Sound is off") : muted ? t("Muted") : t("You");
+    if (m.deafened) return t("Sound is off");
+    if (m.muted) return t("Muted");
     const s = states[m.id];
     return s === "connected" ? t("Connected") : s === "failed" ? t("Couldn't connect") : t("Connecting…");
   };
@@ -270,7 +323,7 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
           )}
           <ul className="call-people">
             {members.map((m) => (
-              <li key={m.id} className={states[m.id] === "failed" ? "failed" : undefined}>
+              <li key={m.id} className={[states[m.id] === "failed" && "failed", talking[m.id] && "talking"].filter(Boolean).join(" ") || undefined} aria-label={talking[m.id] ? t("{name} is talking", { name: m.name }) : undefined}>
                 <Avatar name={m.name} size={40} id={m.id} pic={m.avatar} />
                 <span>
                   <b>{m.name}</b>
@@ -283,6 +336,9 @@ export function CallWindow({ id, ringing }: { id: string; ringing: boolean }) {
           <footer className="call-btns">
             <button className={`call-btn${muted ? " on" : ""}`} aria-pressed={muted} onClick={() => setMuted(!muted)} disabled={!mic.current}>
               {muted ? `🔇 ${t("Unmute")}` : `🎙 ${t("Mute")}`}
+            </button>
+            <button className={`call-btn${deafened ? " on" : ""}`} aria-pressed={deafened} onClick={() => setDeafened(!deafened)} disabled={!mic.current}>
+              {deafened ? `🔈 ${t("Sound on")}` : `🎧 ${t("Sound off")}`}
             </button>
             <button className={`call-btn${sharing ? " on" : ""}`} aria-pressed={sharing} onClick={share} disabled={!mic.current}>
               {sharing ? t("Stop sharing") : `🖥 ${t("Share screen")}`}

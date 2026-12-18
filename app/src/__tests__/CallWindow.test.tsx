@@ -76,3 +76,28 @@ test("accepting shows the IP notice once, joins with the mic, and mute and hang 
   expect(invoke).toHaveBeenCalledWith("call_api", { id, action: "leave" });
   expect(track.stop).toHaveBeenCalled();
 });
+
+test("sound off goes out with the poll, and others' mic and sound state shows", async () => {
+  localStorage.setItem("sov-call-ip-ok", "1");
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    const a = args as { action?: string };
+    if (cmd === "friends_me") return { name: "Doki", code: "X", id: me };
+    if (cmd === "call_api" && a.action === "") return view;
+    if (cmd === "call_api" && a.action === "join") return { ...view, members: [...view.members, { id: me, name: "Doki", avatar: null }] };
+    if (cmd === "call_api" && a.action === "poll")
+      return { members: [{ id: bob, name: "Bob", avatar: null, muted: true, deafened: false, speaking: false }, { id: me, name: "Doki", avatar: null }], signals: [] };
+    return undefined;
+  });
+  render(<CallWindow id={id} ringing />);
+  fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+  expect(await screen.findByText("Doki")).toBeInTheDocument();
+  // Bob's own poll said his mic is off
+  expect(await screen.findByText("Muted", {}, { timeout: 3000 })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Sound off/ }));
+  expect(screen.getByText("Sound is off")).toBeInTheDocument();
+  await waitFor(
+    () => expect(invoke).toHaveBeenCalledWith("call_api", expect.objectContaining({ id, action: "poll", deafened: true, speaking: false })),
+    { timeout: 3000 },
+  );
+  expect(screen.getByRole("button", { name: /Sound on/ })).toBeInTheDocument();
+});

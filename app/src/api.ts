@@ -497,12 +497,15 @@ export const groupLeave = (id: string) => invoke<void>("group_leave", { id });
 export const groupAdd = (id: string, friend: string) => invoke<void>("group_add", { id, friend });
 export const messageSend = (to: string, group: boolean, msg: { text?: string; invite?: Invite; reply_to?: number }) =>
   invoke<void>("message_send", { to, group, text: msg.text, invite: msg.invite, replyTo: msg.reply_to });
-export interface CallView { id: string; group: string | null; host: { id: string; name: string }; members: { id: string; name: string; avatar: string | null }[]; ended: boolean }
+export interface CallMember { id: string; name: string; avatar: string | null; muted?: boolean; deafened?: boolean; speaking?: boolean }
+export interface CallView { id: string; group: string | null; host: { id: string; name: string }; members: CallMember[]; ended: boolean }
 export const callStart = (chat: string, group: boolean) => invoke<void>("call_start", { scope: group ? "g" : "d", chat });
 export const callView = (id: string) => invoke<CallView>("call_api", { id, action: "" });
 export const callJoin = (id: string) => invoke<CallView>("call_api", { id, action: "join" });
 export const callLeave = (id: string) => invoke<void>("call_api", { id, action: "leave" });
-export const callPoll = (id: string) => invoke<{ members: CallView["members"]; signals: { from: string; data: string }[] }>("call_api", { id, action: "poll" });
+/** Each poll also tells the others whether my mic or sound is off and whether I'm talking. */
+export const callPoll = (id: string, state: { muted: boolean; deafened: boolean; speaking: boolean } = { muted: false, deafened: false, speaking: false }) =>
+  invoke<{ members: CallView["members"]; signals: { from: string; data: string }[] }>("call_api", { id, action: "poll", ...state });
 export const callSignal = (id: string, to: string, data: string) => invoke<void>("call_api", { id, action: "signal", to, data });
 export const callFocus = () => invoke<void>("call_focus");
 export const callClose = (id: string, decline = false) => invoke<void>("call_close", { id, decline });
@@ -515,8 +518,30 @@ export const chatSend = (friend: string, text: string) => invoke<void>("chat_sen
 export const sharedDelete = (id: string) => invoke<void>("shared_delete", { id });
 export const onShareProgress = (f: (p: { step: "compress" | "upload"; done?: number; total?: number }) => void) =>
   listen<{ step: "compress" | "upload"; done?: number; total?: number }>("share-progress", (e) => f(e.payload));
-export const onFriendsNews = (f: (n: { new_clips: number; requests: number; unread?: number }) => void) =>
-  listen<{ new_clips: number; requests: number; unread?: number }>("friends-news", (e) => f(e.payload));
+export const onFriendsNews = (f: (n: { new_clips: number; requests: number; unread?: number; party_invites?: number }) => void) =>
+  listen<{ new_clips: number; requests: number; unread?: number; party_invites?: number }>("friends-news", (e) => f(e.payload));
+
+// ---------- SOV Party: one lasting party per person, with its own chat, voice and game lobby ----------
+
+export type PartyPrivacy = "open" | "friends" | "invite";
+export interface PartyMember {
+  id: string;
+  name: string;
+  avatar: string | null;
+  friend: boolean;
+  leader: boolean;
+  online: boolean;
+  status: Status | "offline";
+  playing: string | null;
+  /** null: not in the party's voice call */
+  voice: { muted: boolean; deafened: boolean; speaking: boolean } | null;
+}
+export interface Party { id: string; code: string; privacy: PartyPrivacy; leader: string; you: string; you_leader: boolean; max: number; members: PartyMember[]; call: { id: string; members: number } | null; lobby: string | null }
+export interface PartyInvite { party: string; from: { id: string; name: string }; members: number; created: number }
+export interface PartyState { party: Party | null; invites: PartyInvite[] }
+export type PartyAction = "" | "create" | "join" | "accept" | "decline" | "invite" | "kick" | "leader" | "settings" | "leave" | "disband";
+export const partyAct = (action: PartyAction, args: { code?: string; id?: string; privacy?: PartyPrivacy; newCode?: boolean } = {}) =>
+  invoke<PartyState>("party", { action, code: args.code, id: args.id, privacy: args.privacy, newCode: args.newCode });
 export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "warning" });
 
 // ---------- Minecraft ----------

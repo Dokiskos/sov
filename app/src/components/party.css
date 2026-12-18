@@ -1,0 +1,38 @@
+/* SOV Party: who's in, voice, the game lobby, then the party's chat */
+.dc-main.party { overflow: hidden; }
+.party-start { display: flex; flex-direction: column; gap: 18px; }
+.party-box { max-width: 560px; padding: 16px 18px; border-radius: 12px; background: var(--dc-side, rgba(255, 255, 255, 0.03)); border: 1px solid var(--dc-line); }
+.party-box h2 { margin: 0 0 6px; font-size: 17px; }
+.party-box p { margin: 0 0 12px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.45; }
+.party-privacy { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; }
+.party-privacy legend { margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+.party-privacy label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--dc-line); cursor: pointer; }
+.party-privacy label:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.party-privacy span { display: flex; flex-direction: column; gap: 2px; }
+.party-privacy small, .party-hint { color: var(--ink-mute); font-size: 12px; }
+.party-lost { margin: 0; padding: 6px 16px; font-size: 12.5px; color: #fbbf24; background: rgba(251, 191, 36, 0.08); }
+.party-code { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.party-code code { padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); font: 700 13px ui-monospace, monospace; letter-spacing: 0.12em; }
+.party-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--dc-line); max-height: 46%; overflow-y: auto; }
+.party-members ul, .party-invite-box ul { list-style: none; margin: 0; padding: 0; }
+.party-member { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; }
+.party-member:not(.on) .dc-av { filter: saturate(0.4) brightness(0.8); }
+.party-member.talking { box-shadow: inset 0 0 0 2px var(--brand); }
+.party-member .dc-acts { margin-left: auto; display: flex; gap: 10px; }
+.party-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.party-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.party-pick { position: static; width: auto; }
+.party-invite-box, .party-settings { border-radius: 10px; border: 1px solid var(--dc-line); padding: 8px 10px; }
+.party-invite-box summary, .party-settings summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.party-invite-box li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.party-invite-box li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.party-settings { display: flex; flex-direction: column; gap: 8px; }
+.party-settings[open] { display: flex; }
+.party-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; margin-top: 8px; }
+.party-settings select { padding: 6px 8px; border-radius: 8px; background: var(--bg, #111); border: 1px solid var(--line); color: var(--ink); }
+.party-settings .danger, .party-member .danger { color: #f87171; }
+.party-chat { flex: 1; min-height: 0; display: flex; }
+.party-chat > .dc-main { flex: 1; min-width: 0; }
+.party.compact .party-top { grid-template-columns: 1fr; max-height: 55%; padding: 8px 10px; }
+@media (max-width: 900px) { .party-top { grid-template-columns: 1fr; } }
+.dc-nav-emoji { width: 22px; text-align: center; font-size: 17px; }

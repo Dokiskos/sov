@@ -7,24 +7,26 @@ import { miniBrowser, artSrc, mcProfiles, gameStatus, callFocus, chatsList, frie
 import { useHotkeys } from "../hotkeys";
 import { t } from "../i18n";
 import { Chat, DmList, dmRows, readMuted, readNicks, type Target } from "./FriendsPage";
+import { PartyPanel } from "./PartyPanel";
 import { NowPlaying } from "./NowPlaying";
 import { Toast, type Notify, type ToastMsg } from "./Toast";
 
 const MUTED_KEY = "sov-muted-chats";
 
-const tabs = ["social", "clips", "music", "web"] as const;
+const tabs = ["social", "party", "clips", "music", "web"] as const;
 type Tab = typeof tabs[number];
-const labels = { social: "Social", clips: "Clips", music: "Music", web: "Web" };
+const labels = { social: "Social", party: "Party", clips: "Clips", music: "Music", web: "Web" };
 const icons = {
   web: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2",
   social: "M21 11a9 9 0 0 1-12 8.5L3 21l1.5-6A9 9 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
+  party: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20c.6-3 3-5 6-5s5.4 2 6 5M14.5 15.3c.5-.2 1-.3 1.5-.3 3 0 5.4 2 6 5",
   clips: "M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 9 2 5l18-3 1 4ZM8 4l3 3M14 3l3 3M10 13l5 2-5 3Z",
   music: "M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3h3M21 16a3 3 0 1 1-3-3h3M9 9l12-2",
 };
 function initialTab(): Tab {
   const route = location.hash.split("/")[1];
   const tab = route === "resume" ? localStorage.getItem("sov-panel-tab") : route;
-  return tab === "web" || tab === "music" || tab === "clips" ? tab : "social";
+  return tab === "web" || tab === "music" || tab === "clips" || tab === "party" ? tab : "social";
 }
 
 type Call = { id: string; name: string; muted: boolean; sharing: boolean };
@@ -61,7 +63,7 @@ export function SocialOverlay() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [running, setRunning] = useState<string | null>(null);
   const nav = useRef<HTMLElement>(null);
-  useGamepad(useCallback(side => setTab(old => tabs[(tabs.indexOf(old) + (side === "games" ? 2 : 1)) % 3]), []));
+  useGamepad(useCallback(side => setTab(old => tabs[(tabs.indexOf(old) + (side === "games" ? tabs.length - 1 : 1)) % tabs.length]), []));
   useEffect(() => {
     localStorage.setItem("sov-panel-tab", tab);
     nav.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
@@ -180,6 +182,43 @@ export function SocialOverlay() {
             </div>
           )}
         </div>
+        {tab === "party" && (
+          <div className="ov-party">
+            {me === null ? (
+              <p className="dc-empty">{t("Pick a name on the Social page first.")}</p>
+            ) : !me ? (
+              <span className="spinner" />
+            ) : (
+              <PartyPanel
+                compact
+                me={me}
+                friends={friends}
+                games={games}
+                notify={notify}
+                chat={(g, p) => (
+                  <Chat
+                    key={g.id}
+                    active
+                    onClips={() => setTab("clips")}
+                    me={me}
+                    target={{ kind: "group", group: g }}
+                    nick={nick}
+                    games={games}
+                    friends={friends}
+                    notify={notify}
+                    muted={muted.includes(g.id)}
+                    onMute={() => toggleMute(g.id)}
+                    onRead={() => {}}
+                    onLeave={() => {}}
+                    onChess={() => notify(t("Open SOV to play chess."), "info")}
+                    onProfile={() => {}}
+                    party={{ leader: p.you_leader }}
+                  />
+                )}
+              />
+            )}
+          </div>
+        )}
         <div className="ov-files" hidden={tab !== "clips"}>
           <OverlayClips active={tab === "clips"} target={target} friends={friends} groups={groups} nick={nick} notify={notify} />
         </div>

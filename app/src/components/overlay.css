@@ -90,3 +90,5 @@
 .ov-web { padding:18px; display:flex; flex-direction:column; gap:12px; overflow:auto; }
 .ov-web h3 { padding:0; }
 .ov-web small { color:var(--ink-mute); line-height:1.55; }
+.ov-party { display:flex; flex-direction:column; min-height:0; }
+.ov-party > .dc-main.party { flex:1; }

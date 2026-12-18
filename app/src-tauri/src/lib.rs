@@ -206,6 +206,7 @@ pub fn run() {
             overlay::mini_browser,
             friends::call_start,
             friends::call_api,
+            friends::party,
             friends::call_focus,
             friends::call_close,
             friends::friends_set_muted,

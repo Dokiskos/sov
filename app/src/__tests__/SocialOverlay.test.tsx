@@ -61,3 +61,29 @@ test("the overlay lists chats, opens one, and Esc closes the window", async () =
   fireEvent.keyDown(window, { key: "Escape" });
   await waitFor(() => expect(vi.mocked(invoke).mock.calls.some(([c]) => c === "overlay_close")).toBe(true));
 });
+
+test("the in-game panel opens the party with its chat", async () => {
+  const pid = "d".repeat(16);
+  const me = { name: "Doki", code: "ABCD2345", id: "a".repeat(16) };
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "friends_me") return me;
+    if (cmd === "friends_list") return { friends: [], incoming: [], outgoing: [] };
+    if (cmd === "party" && (args as { action: string }).action === "")
+      return {
+        party: { id: pid, code: "PARTY123", privacy: "friends", leader: me.id, you: me.id, you_leader: true, max: 8, members: [{ id: me.id, name: "Doki", avatar: null, friend: true, leader: true, online: true, status: "online", playing: null, voice: null }], call: null, lobby: null },
+        invites: [],
+      };
+    if (cmd === "group_messages") return [{ id: 1, mine: true, kind: "text", text: "party time", clip: null, created: 1, read: true }];
+    if (cmd === "chat_state") return { reactions: [], typing: [] };
+    if (cmd === "media_now") return null;
+    if (cmd === "groups_list" || cmd === "list_games" || cmd === "shared_inbox" || cmd === "chats_list" || cmd === "clips_list") return [];
+    return undefined;
+  });
+  render(<SocialOverlay />);
+  fireEvent.click(await screen.findByRole("button", { name: "Party" }));
+  expect(await screen.findByText("PARTY123")).toBeInTheDocument();
+  expect(await screen.findByText("party time")).toBeInTheDocument();
+  // the party's chat has no "Leave group": leaving is the party's own button
+  expect(screen.queryByRole("button", { name: "Leave group" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Leave party" })).toBeInTheDocument();
+});

@@ -285,3 +285,19 @@ test("edit my bio and banner; a friend's badges; a game lobby starts the game", 
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("launch_game", { id: "steam:105600" }));
   expect(await screen.findByRole("button", { name: "Play" })).toBeInTheDocument();
 });
+
+test("the sidebar's Party opens the party page, and an invite shows there", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "friends_me") return { name: "Doki", code: "ABCD2345", id: "a".repeat(16) };
+    if (cmd === "friends_list") return { friends: [], incoming: [], outgoing: [] };
+    if (cmd === "party") return { party: null, invites: [{ party: "d".repeat(16), from: { id: "b".repeat(16), name: "Bob" }, members: 3, created: 1 }] };
+    if (cmd === "chats_list" || cmd === "groups_list" || cmd === "shared_inbox") return [];
+    return undefined;
+  });
+  render(<FriendsPage notify={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Party/ }));
+  expect(await screen.findByText("Bob invited you")).toBeInTheDocument();
+  expect(screen.getByText("3 in the party")).toBeInTheDocument();
+  // the invite count shows on the sidebar button too
+  expect(await screen.findByLabelText("Party invites: 1")).toBeInTheDocument();
+});

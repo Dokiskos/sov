@@ -71,6 +71,7 @@ import { avatarUrl, prepareAvatar } from "../avatar";
 import type { Notify } from "./Toast";
 import "./chat-tools.css";
 import "./profile-lobby.css";
+import { PartyPanel } from "./PartyPanel";
 
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 const daysLeft = (exp: number) => Math.max(0, Math.ceil((exp - Date.now() / 1000) / 86400));
@@ -166,6 +167,9 @@ export function Avatar({ name, online, status, size = 36, id, pic }: { name: str
 
 /** Friends and direct messages: the conversations on the left, a chat or the friends list in the
  *  middle, who's playing on the right. Shared clips arrive in the chat. */
+/** The party page in the sidebar (never a friend or group id: those are 16 hex digits). */
+const PARTY = "party";
+
 export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Game[] }) {
   const [me, setMe] = useState<FriendMe | null | undefined>(undefined);
   const [sureDelete, setSureDelete] = useState(false);
@@ -175,6 +179,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
   const [inbox, setInbox] = useState<SharedClip[]>([]);
   const [open, setOpen] = useState<string | null>(null); // a friend's or a group's chat, or the friends list
   const [groups, setGroups] = useState<Group[]>([]);
+  const [partyInvites, setPartyInvites] = useState(0);
   const [making, setMaking] = useState(false);
   const [chess, setChess] = useState<(OnlineChess & { back: string }) | null>(null);
   const [profile, setProfile] = useState<string | null>(null);
@@ -233,7 +238,7 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
   useEffect(() => {
     if (!signedIn) return;
     load();
-    const off = onFriendsNews(() => load());
+    const off = onFriendsNews((n) => (load(), typeof n?.party_invites === "number" && setPartyInvites(n.party_invites)));
     const timer = setInterval(load, 10000);
     return () => {
       clearInterval(timer);
@@ -332,6 +337,11 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
           <span>{t("Friends")}</span>
           {!!v?.incoming.length && <i className="dc-badge">{v.incoming.length}</i>}
         </button>
+        <button className={`dc-nav${open === PARTY ? " on" : ""}`} onClick={() => setOpen(PARTY)}>
+          <span className="dc-nav-emoji" aria-hidden>🎉</span>
+          <span>{t("Party")}</span>
+          {!!partyInvites && <i className="dc-badge" aria-label={t("Party invites: {n}", { n: partyInvites })}>{partyInvites}</i>}
+        </button>
         <h3 className="dc-dm-head">
           {t("Direct Messages")}
           <button className="dc-newgroup" aria-label={t("New group")} title={t("New group")} onClick={() => setMaking(true)}>
@@ -418,6 +428,17 @@ export function FriendsPage({ notify, games = [] }: { notify: Notify; games?: Ga
         <div className="dc-main dc-chess">
           <ChessPage key={chess.id} online={chess} onBack={() => (setChess(null), setOpen(chess.back || null))} />
         </div>
+      ) : open === PARTY ? (
+        <PartyPanel
+          me={me}
+          friends={friends}
+          games={games}
+          notify={notify}
+          onInvites={setPartyInvites}
+          chat={(g, p) => (
+            <Chat key={g.id} me={me} target={{ kind: "group", group: g }} nick={nick} games={games} friends={friends} notify={notify} muted={muted.includes(g.id)} onMute={() => toggleMute(g.id)} onRead={() => {}} onLeave={() => {}} onChess={openChess} onProfile={setProfile} party={{ leader: p.you_leader }} />
+          )}
+        />
       ) : target ? (
         <Chat key={open!} me={me} target={target} nick={nick} games={games} friends={friends} notify={notify} muted={muted.includes(open!)} onMute={() => toggleMute(open!)} onRead={load} onLeave={() => (setOpen(null), load())} onChess={openChess} onProfile={setProfile} />
       ) : (
@@ -856,7 +877,7 @@ export function DmList({ groups, dms, open, muted, nick, onOpen, empty }: { grou
 }
 
 /** One conversation (a friend or a group): messages grouped like Discord, clip / invite / chess cards, and the box. */
-export function Chat({ active = true, onClips, me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile }: { active?: boolean; onClips?: () => void; me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
+export function Chat({ active = true, onClips, me, target, nick, games, friends, notify, muted, onMute, onRead, onLeave, onChess, onProfile, party }: { active?: boolean; onClips?: () => void; party?: { leader: boolean }; me: FriendMe; target: Target; nick: (f: Friend) => string; games: Game[]; friends: Friend[]; notify: Notify; muted: boolean; onMute: () => void; onRead: () => void; onLeave: () => void; onChess: (id: string, opponent: string) => void; onProfile: (id: string) => void }) {
   const isGroup = target.kind === "group";
   const tid = isGroup ? target.group.id : target.friend.id;
   const title = isGroup ? target.group.name : nick(target.friend);
@@ -1139,7 +1160,7 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
             ))}
           </div>
         )}
-        {isGroup ? (
+        {party ? null : isGroup ? (
           <button
             className="dc-report"
             onClick={async () => (await confirmDialog(t("Leave {name}?", { name: title }))) && groupLeave(tid).then(onLeave).catch((e) => notify(t(String(e))))}
@@ -1340,10 +1361,13 @@ export function Chat({ active = true, onClips, me, target, nick, games, friends,
               <span className="dc-pick-ico">🎞</span>
               <span>{t("Send a GIF")}</span>
             </button>
-            <button type="button" onClick={() => (setLobbyQ(""), setMenu("lobby"))}>
-              <span className="dc-pick-ico">🕹</span>
-              <span>{t("Start a game lobby")}</span>
-            </button>
+            {/* in a party only the leader picks the game */}
+            {(!party || party.leader) && (
+              <button type="button" onClick={() => (setLobbyQ(""), setMenu("lobby"))}>
+                <span className="dc-pick-ico">🕹</span>
+                <span>{t("Start a game lobby")}</span>
+              </button>
+            )}
             <button type="button" disabled={!hosting} onClick={() => (setMenu(""), hosting && send({ invite: hosting }).catch(() => {}))}>
               <span className="dc-pick-ico">🎮</span>
               <span>{hosting ? t("Invite to my {game} server", { game: hosting.game === "minecraft" ? "Minecraft" : "Terraria" }) : t("Start a server to invite friends")}</span>
