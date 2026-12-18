@@ -18,6 +18,8 @@ pub enum Loader {
     Fabric,
     Forge,
     NeoForge,
+    /// Quilt runs most Fabric mods too.
+    Quilt,
 }
 
 /// Where a modpack profile came from (its background shows that site's logo).

@@ -167,6 +167,7 @@ fn read_pack_with(path: &Path, hosts: &[&str]) -> Result<PackInfo, McError> {
         ("fabric-loader", Loader::Fabric),
         ("forge", Loader::Forge),
         ("neoforge", Loader::NeoForge),
+        ("quilt-loader", Loader::Quilt),
     ]
     .into_iter()
     .filter_map(|(k, l)| idx.dependencies.get(k).map(|v| (l, v)))

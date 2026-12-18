@@ -10,7 +10,7 @@ export const MAX_MODS = 200;
 export const MAX_NAME = 48;
 export const MAX_CODE = 12000;
 const PREFIX = "SOV1.";
-const LOADERS = ["fabric", "forge", "neo_forge"];
+const LOADERS = ["fabric", "forge", "neo_forge", "quilt"];
 const MODRINTH_ID = /^[A-Za-z0-9]{8}$/;
 const MC = /^[0-9A-Za-z._-]{1,32}$/;
 

@@ -160,7 +160,7 @@ export function NewProfileModal({ onClose, onCreated, notify, browsePacks, playe
   const req = request();
   const loaders = (Object.keys(LOADER_LABEL) as Loader[]).filter((l) => !player || l === "vanilla" || l === "fabric");
   // With only installed versions, a loader is offered when this Minecraft version has it on disk.
-  const loaderOff = (l: Loader) => (l === "fabric" && preFabric(mc)) ||
+  const loaderOff = (l: Loader) => ((l === "fabric" || l === "quilt") && preFabric(mc)) ||
     (fallback?.source === "installed" && !fallback.installed.some((i) => i.mc === mc && (l === "fabric" ? i.loader_version : !i.loader_version)));
   // A disabled loader (Fabric before 1.14, or not installed) falls back to one that works.
   useEffect(() => {

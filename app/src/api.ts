@@ -570,9 +570,9 @@ export const confirmDialog = (text: string) => ask(text, { title: "SOV", kind: "
 
 export type ProfileKind = "doki_client" | "custom" | "rust";
 export type PackOrigin = "modrinth" | "curseforge";
-export type Loader = "vanilla" | "fabric" | "forge" | "neo_forge";
+export type Loader = "vanilla" | "fabric" | "forge" | "neo_forge" | "quilt";
 
-export const LOADER_LABEL: Record<Loader, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge" };
+export const LOADER_LABEL: Record<Loader, string> = { vanilla: "Vanilla", fabric: "Fabric", forge: "Forge", neo_forge: "NeoForge", quilt: "Quilt" };
 
 export interface McProfileView {
   id: string;

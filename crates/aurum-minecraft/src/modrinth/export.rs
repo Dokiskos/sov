@@ -16,6 +16,7 @@ fn archive(p: &McProfile, mods: &[ModEntry], versions: &[Version]) -> Result<Vec
         Loader::Fabric => "fabric-loader",
         Loader::Forge => "forge",
         Loader::NeoForge => "neoforge",
+        Loader::Quilt => "quilt-loader",
         Loader::Vanilla => "",
     };
     if !key.is_empty() {

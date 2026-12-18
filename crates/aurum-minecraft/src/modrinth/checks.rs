@@ -1,4 +1,4 @@
-use super::{loader_name, Loader, McError, Modrinth, Version};
+use super::{loader_names, Loader, McError, Modrinth, Version};
 use crate::mods::ModEntry;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -51,7 +51,7 @@ impl Modrinth {
         mc: &str,
         loader: Loader,
     ) -> Result<Report, McError> {
-        let loader = loader_name(loader)?;
+        let loader = loader_names(loader)?;
         let versions = self.installed_metadata(mods)?;
         let hashes: Vec<_> = mods
             .iter()
@@ -66,7 +66,7 @@ impl Modrinth {
         let mut latest = HashMap::new();
         for batch in hashes.chunks(100) {
             let updates: HashMap<String, Version> = self.meta.post(format!("{}/version_files/update", self.base))
-                .json(&serde_json::json!({"hashes":batch,"algorithm":"sha512","loaders":[loader],"game_versions":[mc],"version_types":["release"]}))
+                .json(&serde_json::json!({"hashes":batch,"algorithm":"sha512","loaders":loader,"game_versions":[mc],"version_types":["release"]}))
                 .send()?.error_for_status()?.json()?;
             latest.extend(updates);
         }
@@ -74,8 +74,8 @@ impl Modrinth {
     }
 }
 
-fn compatible(v: &Version, mc: &str, loader: &str) -> bool {
-    v.game_versions.iter().any(|s| s == mc) && v.loaders.iter().any(|s| s == loader)
+fn compatible(v: &Version, mc: &str, loader: &[&str]) -> bool {
+    v.game_versions.iter().any(|s| s == mc) && v.loaders.iter().any(|s| loader.contains(&s.as_str()))
 }
 
 fn report(
@@ -83,7 +83,7 @@ fn report(
     versions: &[Version],
     latest: &HashMap<String, Version>,
     mc: &str,
-    loader: &str,
+    loader: &[&str],
 ) -> Report {
     let mut out = Report::default();
     for m in mods.iter().filter(|m| m.enabled) {

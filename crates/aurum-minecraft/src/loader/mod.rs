@@ -12,6 +12,7 @@ use crate::{cmp_mc, Loader, McError, Official};
 /// Her ağ kaynağı enjekte edilebilir (testlerde mockito).
 pub struct LoaderMeta {
     pub fabric_base: String,
+    pub quilt_base: String,
     pub forge_maven: String,
     pub forge_promotions: String,
     pub neoforge_maven: String,
@@ -21,6 +22,7 @@ impl Default for LoaderMeta {
     fn default() -> Self {
         Self {
             fabric_base: "https://meta.fabricmc.net".into(),
+            quilt_base: "https://meta.quiltmc.org".into(),
             forge_maven: "https://maven.minecraftforge.net".into(),
             forge_promotions: "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json".into(),
             neoforge_maven: "https://maven.neoforged.net/releases".into(),
@@ -44,6 +46,7 @@ impl LoaderMeta {
         match loader {
             Loader::Vanilla => Ok(vec![]),
             Loader::Fabric => self.fabric_versions(mc),
+            Loader::Quilt => self.quilt_versions(mc),
             Loader::Forge => self.forge_versions(mc),
             Loader::NeoForge => self.neoforge_versions(mc),
         }
@@ -62,6 +65,7 @@ impl LoaderMeta {
         match loader {
             Loader::Vanilla => Ok(mc.to_string()),
             Loader::Fabric => self.fabric_install(mc, lv, official),
+            Loader::Quilt => self.quilt_install(mc, lv, official),
             Loader::Forge | Loader::NeoForge => self.run_installer(loader, mc, lv, official, java, cache),
         }
     }
@@ -89,6 +93,7 @@ mod tests {
     fn meta(url: &str) -> LoaderMeta {
         LoaderMeta {
             fabric_base: url.into(),
+            quilt_base: url.into(),
             forge_maven: url.into(),
             forge_promotions: format!("{url}/promotions_slim.json"),
             neoforge_maven: url.into(),

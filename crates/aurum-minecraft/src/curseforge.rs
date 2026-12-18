@@ -84,6 +84,7 @@ fn parse_loader(name: &str) -> (Loader, Option<String>) {
         "fabric" => (Loader::Fabric, version),
         "forge" => (Loader::Forge, version),
         "neoforge" => (Loader::NeoForge, version),
+        "quilt" => (Loader::Quilt, version),
         _ => (Loader::Vanilla, None),
     }
 }

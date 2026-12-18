@@ -198,11 +198,13 @@ pub(crate) fn temp_path(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}.{}-{n}.doki-part", std::process::id()))
 }
 
-fn loader_name(l: Loader) -> Result<&'static str, McError> {
+/// The Modrinth loader names a profile's mods may carry; Quilt runs Fabric mods too (its own first).
+pub(crate) fn loader_names(l: Loader) -> Result<&'static [&'static str], McError> {
     match l {
-        Loader::Fabric => Ok("fabric"),
-        Loader::Forge => Ok("forge"),
-        Loader::NeoForge => Ok("neoforge"),
+        Loader::Fabric => Ok(&["fabric"]),
+        Loader::Forge => Ok(&["forge"]),
+        Loader::NeoForge => Ok(&["neoforge"]),
+        Loader::Quilt => Ok(&["quilt", "fabric"]),
         Loader::Vanilla => Err(McError::Invalid("Mods cannot be installed on a Vanilla profile".into())),
     }
 }
@@ -300,7 +302,7 @@ impl Modrinth {
                     facets.push(vec![format!("categories:{}", filters.loader)]);
                 }
             }
-            "mod" => facets.insert(0, vec![format!("categories:{}", loader_name(loader)?)]),
+            "mod" => facets.insert(0, loader_names(loader)?.iter().map(|l| format!("categories:{l}")).collect()),
             // Iris runs OptiFine-format shaders too.
             "shader" => facets.insert(0, vec!["categories:iris".into(), "categories:optifine".into()]),
             "resourcepack" | "datapack" => {}
@@ -332,11 +334,11 @@ impl Modrinth {
         self.catalog(query, "", Loader::Vanilla, "modpack", offset, filters)
     }
 
-    fn versions(&self, project_id: &str, mc: &str, l: &str) -> Result<Vec<Version>, McError> {
+    fn versions(&self, project_id: &str, mc: &str, l: &[&str]) -> Result<Vec<Version>, McError> {
         self.get_json(
             &format!("/project/{project_id}/version"),
             &[
-                ("loaders", format!(r#"["{l}"]"#)),
+                ("loaders", serde_json::json!(l).to_string()),
                 ("game_versions", format!(r#"["{mc}"]"#)),
             ],
         )
@@ -344,7 +346,7 @@ impl Modrinth {
 
     /// The versions of a mod that run on `mc` with `loader`, newest first.
     pub fn mod_versions(&self, project_id: &str, mc: &str, loader: Loader) -> Result<Vec<VersionChoice>, McError> {
-        Ok(self.versions(project_id, mc, loader_name(loader)?)?.iter().map(VersionChoice::from).collect())
+        Ok(self.versions(project_id, mc, loader_names(loader)?)?.iter().map(VersionChoice::from).collect())
     }
 
     /// A modpack's versions that have a `.mrpack`, newest first.
@@ -390,7 +392,7 @@ impl Modrinth {
     }
 
     fn resolve_from(&self, project_id: &str, pinned: Vec<String>, mc: &str, loader: Loader, installed: &[String]) -> Result<Vec<ModFile>, McError> {
-        let l = loader_name(loader)?;
+        let l = loader_names(loader)?;
         let mut seen: HashMap<String, String> = HashMap::new();
         let mut out = Vec::new();
         // (project_id, sabitlenmiş sürüm seçenekleri; boşsa sabitlenmemiş)
@@ -416,7 +418,7 @@ impl Modrinth {
                     let ver = self.get_json::<Version>(&format!("/version/{v}"), &[])?;
                     owner.get_or_insert_with(|| ver.project_id.clone());
                     let fits = (ver.game_versions.is_empty() || ver.game_versions.iter().any(|g| g == mc))
-                        && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| x == l));
+                        && (ver.loaders.is_empty() || ver.loaders.iter().any(|x| l.contains(&x.as_str())));
                     if fits {
                         ok.push(ver);
                     }
@@ -424,8 +426,9 @@ impl Modrinth {
                 let Some(i) = (0..ok.len()).max_by(|&a, &b| ok[a].date_published.cmp(&ok[b].date_published)) else {
                     // Bu mc/loader için uyumlu dosya yok sınıfı: NotFound.
                     return Err(McError::NotFound(format!(
-                        "the pinned version of {} does not support {mc} {l}",
-                        self.title(owner.as_deref().unwrap_or_default())
+                        "the pinned version of {} does not support {mc} {}",
+                        self.title(owner.as_deref().unwrap_or_default()),
+                        l[0]
                     )));
                 };
                 let ver = ok.swap_remove(i);
@@ -441,7 +444,8 @@ impl Modrinth {
                 // API yeniden eskiye sıralar: en kararlı türün en yenisi.
                 let Some(i) = (0..vs.len()).min_by_key(|&i| (stability(&vs[i].version_type), i)) else {
                     return Err(McError::NotFound(format!(
-                        "no {mc} {l} version of {}",
+                        "no {mc} {} version of {}",
+                        l[0],
                         self.title(p)
                     )));
                 };

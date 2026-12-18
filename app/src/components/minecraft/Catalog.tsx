@@ -169,7 +169,7 @@ export function Catalog({ id, kind, title, actions, details, busy, server, tiles
       </select>
       {packs ? <>
         <select aria-label={t("Loader")} value={filters.loader ?? ""} onChange={(e) => filter({ loader: e.target.value })}>
-          <option value="">{t("All loaders")}</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option>
+          <option value="">{t("All loaders")}</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option>
         </select>
         {!!versions.length && <select aria-label={t("Game version")} value={filters.version ?? ""} onChange={(e) => filter({ version: e.target.value })}>
           <option value="">{t("All versions")}</option>{versions.map((v) => <option key={v}>{v}</option>)}
