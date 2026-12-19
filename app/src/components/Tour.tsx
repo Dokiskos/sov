@@ -36,7 +36,7 @@ export const WHATS_NEW: { version: string; steps: Step[] }[] = [
     version: "2.3.0",
     steps: [
       { target: '[data-tour="friends"]', page: "friends", title: "SOV Party", body: "Start a party with friends, talk, and let everyone vote on what to play. The winner gets a lobby." },
-      { target: '[data-tour="tune"]', page: "tune", title: "Smoothness", body: "Frame generation and upscaling now live in FPS Profiles. Automatic mode turns them on only when your FPS drops below your screen's refresh rate." },
+      { target: '[data-tour="smooth"]', page: "smooth", title: "Smoothness", body: "Frame generation and upscaling have their own page. They're off until you turn them on; Auto runs them only when your FPS drops below your screen's refresh rate." },
       { target: '[data-tour="minecraft"]', page: "minecraft", title: "Minecraft Sync", body: "Share a profile with friends, and they get the same mods with one click before joining your server." },
       { target: '[data-tour="saves"]', page: "saves", title: "Save backups", body: "SOV backs up your game saves before you play and after you close the game. Restore any backup with one click." },
     ],

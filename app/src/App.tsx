@@ -43,6 +43,7 @@ import { MinecraftPage } from "./components/minecraft/MinecraftPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TunePage } from "./components/TunePage";
 import { SavesPage, saveError } from "./components/SavesPage";
+import { SmoothPage } from "./components/SmoothPage";
 import { MinigamesPage } from "./components/MinigamesPage";
 import { MusicPage } from "./components/MusicPage";
 import { FriendsPage, readMuted } from "./components/FriendsPage";
@@ -124,7 +125,7 @@ export default function App() {
   /** Opens `p`, and the half it belongs to (remembered for the library and Minecraft pages). */
   function go(p: Page) {
     setPage(p);
-    const h: Half | null = ["library", "tune", "saves", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
+    const h: Half | null = ["library", "tune", "smooth", "saves", "minigames", "music"].includes(p) ? "games" : ["minecraft", "servers"].includes(p) ? "minecraft" : null;
     if (!h) return;
     setHalf(h);
     try {
@@ -429,6 +430,8 @@ export default function App() {
           </>
         ) : page === "tune" ? (
           <TunePage games={filterGames(games, "all", "")} notify={notify} />
+        ) : page === "smooth" ? (
+          <SmoothPage games={filterGames(games, "all", "")} notify={notify} />
         ) : page === "saves" ? (
           <SavesPage games={filterGames(games, "all", "")} runningId={runningId} notify={notify} />
         ) : page === "servers" ? (

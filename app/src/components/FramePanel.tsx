@@ -5,9 +5,9 @@ import { t } from "../i18n";
 import { Lead } from "./SettingsPage";
 import { useHotkeys } from "../hotkeys";
 
-/** What a game gets until it or "All games" says otherwise; matches the backend's default. */
+/** What a game gets until it or "All games" says otherwise; matches the backend's default (off). */
 export const FRAME_DEFAULT: FrameSettings = {
-  mode: "auto",
+  mode: "always_off",
   frame_gen: true,
   upscaler: "off",
   preset: "quality",
@@ -123,6 +123,9 @@ export function FramePanel({ gameId, games, notify }: Props) {
   return (
     <section className="set-card">
       <h2 className="field-label">{t("Smoothness engine")}</h2>
+      {f.mode === "always_off" && f.upscaler === "off" && (
+        <p className="field-help">{t("Off. Pick Auto or Always on under When to turn it on; it starts with the next game you open.")}</p>
+      )}
       <p className="field-help">
         {t("Captures the game's window and shows a smoother copy over it. Nothing is added to the game, so anti-cheat is not touched. It works with borderless or windowed games; exclusive fullscreen comes through black.")}
       </p>

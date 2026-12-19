@@ -1615,7 +1615,9 @@ const TR: Record<string, string> = {
   "That file isn't a SOV save backup, or it's damaged": "Bu dosya bir SOV kayıt yedeği değil ya da bozuk",
   "Start a party with friends, talk, and let everyone vote on what to play. The winner gets a lobby.": "Arkadaşlarınla parti kur, konuşun ve ne oynayacağınıza birlikte oy verin. Kazanan oyun için lobi kurulur.",
   "Smoothness": "Akıcılık",
-  "Frame generation and upscaling now live in FPS Profiles. Automatic mode turns them on only when your FPS drops below your screen's refresh rate.": "Kare üretme ve büyütme artık FPS Profilleri'nde. Otomatik mod bunları yalnızca FPS ekranının yenileme hızının altına düşünce açar.",
   "Share a profile with friends, and they get the same mods with one click before joining your server.": "Bir profili arkadaşlarınla paylaş, sunucuna katılmadan önce aynı modları tek tıkla alsınlar.",
   "SOV backs up your game saves before you play and after you close the game. Restore any backup with one click.": "SOV oyun kayıtlarını oynamadan önce ve oyunu kapattıktan sonra yedekler. Herhangi bir yedeği tek tıkla geri yükle.",
+  "Off. Pick Auto or Always on under When to turn it on; it starts with the next game you open.": "Kapalı. Açmak için Ne zaman kısmından Otomatik ya da Her zaman açık seç; açtığın bir sonraki oyunda çalışmaya başlar.",
+  "Off until you turn it on, for every game or just one.": "Sen açana kadar kapalı; tüm oyunlar için ya da yalnızca bir oyun için açabilirsin.",
+  "Frame generation and upscaling have their own page. They're off until you turn them on; Auto runs them only when your FPS drops below your screen's refresh rate.": "Kare üretme ve büyütmenin artık kendi sayfası var. Sen açana kadar kapalılar; Otomatik, yalnızca FPS ekranının yenileme hızının altına düşünce çalıştırır.",
 };

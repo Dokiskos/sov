@@ -20,7 +20,7 @@ Son güncelleme: 18 Aralık 2026. (Eski adı Doki Launcher.)
 
 ### 2.3.0 ile gelenler
 
-- **18. Akıcılık motoru:** kare üretme (×2), FSR 1 / NIS büyütme, gerçek FPS ölçümü. Otomatik mod (varsayılan) FPS monitörün yenileme hızının altına düşünce kare üretmeyi açar, üstüne çıkınca kapatır, arada titreşmesin diye pay bırakır. Oyun başına "her zaman açık / her zaman kapalı / otomatik" seçimi, PvP için düşük gecikmeli tahmin modu, GPU koruması, Ctrl+Alt+F kısayolu. Ayarlar FPS Profilleri sayfasında. Gerçek oyunlarda donanım doğrulaması bekliyor (`cargo run -p aurum-frame --example bench --release`).
+- **18. Akıcılık motoru:** kare üretme (×2), FSR 1 / NIS büyütme, gerçek FPS ölçümü. Kullanıcı açana kadar kapalı gelir. Otomatik mod FPS monitörün yenileme hızının altına düşünce kare üretmeyi açar, üstüne çıkınca kapatır, arada titreşmesin diye pay bırakır. Tüm oyunlar ya da oyun başına "her zaman açık / her zaman kapalı / otomatik" seçimi, PvP için düşük gecikmeli tahmin modu, GPU koruması, Ctrl+Alt+F kısayolu. Ayarlar sol menüdeki kendi Akıcılık sayfasında. Gerçek oyunlarda donanım doğrulaması bekliyor (`cargo run -p aurum-frame --example bench --release`).
 - **26. SOV Party:** parti kurma, davet ve kodla katılma, gizlilik, lider devri, sesli sohbet durumu (konuşan ve sağırlaştırılmış göstergesi), Sosyal sayfasında ve oyun içi katmanda parti sekmesi.
 - **25. Ne oynasak?:** partide herkesin ortak oyunları, Steam'den çok oyunculu bilgisi, süreli oylama ve beraberlikte çark, kazanan oyuna otomatik lobi.
 - **27. Minecraft Sync:** profili arkadaşla veya partiyle paylaşma, farkları gösterme, Modrinth'ten doğrulanmış (SHA) indirme, eşitle ve sunucuya katıl. Quilt yükleyicisi de eklendi. Yalnızca CurseForge'da olan modlar adıyla listelenir.

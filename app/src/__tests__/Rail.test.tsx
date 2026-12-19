@@ -2,17 +2,14 @@ import { expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Rail } from "../components/Rail";
 
-test("Rail shows coming-soon items disabled", () => {
-  render(<Rail active="library" half="games" onNavigate={() => {}} />);
-  const soon = ["Smoothness (Frame Generation)"].map((n) =>
-    screen.getByRole("button", { name: `${n} (coming soon)` }),
-  );
-  for (const b of soon) {
-    expect(b).toBeDisabled();
-    expect(b).toHaveAttribute("aria-disabled", "true");
-    expect(b).toHaveAttribute("title", b.getAttribute("aria-label"));
-  }
-  expect(screen.getAllByRole("button", { name: /\(coming soon\)$/ })).toHaveLength(1);
+test("Rail has no coming-soon items left, and Smoothness opens its own page", () => {
+  const onNavigate = vi.fn();
+  render(<Rail active="library" half="games" onNavigate={onNavigate} />);
+  expect(screen.queryAllByRole("button", { name: /\(coming soon\)$/ })).toHaveLength(0);
+  const smooth = screen.getByRole("button", { name: "Smoothness (Frame Generation)" });
+  expect(smooth).toBeEnabled();
+  fireEvent.click(smooth);
+  expect(onNavigate).toHaveBeenCalledWith("smooth");
   expect(screen.getByRole("button", { name: "Library" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Settings" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Library" })).toHaveAttribute("aria-current", "page");

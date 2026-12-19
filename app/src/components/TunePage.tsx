@@ -3,7 +3,6 @@ import { pingTest, tuneGet, tuneSetFreezeList, tuneSetProfile, type Game, type P
 import type { Notify } from "./Toast";
 import { t } from "../i18n";
 import { Lead, type IconName } from "./SettingsPage";
-import { FramePanel } from "./FramePanel";
 
 const OFF: TuneProfile = {
   power_plan: false,
@@ -124,8 +123,6 @@ export function TunePage({ games, notify }: Props) {
         ))}
         {(p.gpu_high || p.fso_off) && !p.last_exe && <p className="field-help">{t("Takes effect from the second launch.")}</p>}
       </section>
-
-      <FramePanel gameId={gameId} games={games} notify={notify} />
 
       <section className="set-card">
         <h2 className="field-label">{t("Apps to freeze")}</h2>

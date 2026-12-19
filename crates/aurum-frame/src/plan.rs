@@ -181,7 +181,7 @@ mod tests {
     use super::*;
 
     fn input() -> PlanInput {
-        PlanInput { settings: FrameSettings::default(), auto_on: true, enabled: true, guard_ok: true, focused: true }
+        PlanInput { settings: FrameSettings { mode: FrameMode::Auto, ..Default::default() }, auto_on: true, enabled: true, guard_ok: true, focused: true }
     }
 
     #[test]
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn low_latency_predicts() {
-        let s = FrameSettings { low_latency: true, ..Default::default() };
+        let s = FrameSettings { mode: FrameMode::Auto, low_latency: true, ..Default::default() };
         assert_eq!(plan(PlanInput { settings: s, ..input() }).pacing, PacingMode::Predict);
     }
 

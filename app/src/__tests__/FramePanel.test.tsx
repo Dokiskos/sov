@@ -28,12 +28,12 @@ beforeEach(() => {
 });
 
 test("a game without its own settings follows All games, then the default", () => {
-  const all = { ...FRAME_DEFAULT, mode: "always_off" as const };
+  const all = { ...FRAME_DEFAULT, mode: "auto" as const };
   expect(effectiveFrame({ settings: { "*": all } }, "steam:1")).toEqual({ settings: all, own: false });
   expect(effectiveFrame({ settings: {} }, "steam:1")).toEqual({ settings: FRAME_DEFAULT, own: false });
   const mine = { ...FRAME_DEFAULT, upscaler: "fsr" as const };
   expect(effectiveFrame({ settings: { "*": all, "steam:1": mine } }, "steam:1")).toEqual({ settings: mine, own: true });
-  expect(effectiveFrame(undefined, "*").settings.mode).toBe("auto");
+  expect(effectiveFrame(undefined, "*").settings.mode).toBe("always_off");
 });
 
 test("the status line says plainly what the engine is doing", () => {
@@ -49,11 +49,11 @@ test("the status line says plainly what the engine is doing", () => {
   expect(frameStatus(live({ reason: "black_frames", output: false }))).toMatch(/^Not shown\. The game comes through black/);
 });
 
-test("Auto is the default and changes save for the chosen game", async () => {
+test("off is the default and changes save for the chosen game", async () => {
   render(<FramePanel gameId="steam:1" games={games} notify={() => {}} />);
   const when = await screen.findByRole("combobox", { name: "When" });
   await waitFor(() => expect(when).toBeEnabled());
-  expect(when).toHaveValue("auto");
+  expect(when).toHaveValue("always_off");
   expect(screen.getByText("This game uses the All games setting until you change something here.")).toBeInTheDocument();
   fireEvent.change(screen.getByRole("combobox", { name: "Upscaling" }), { target: { value: "nis" } });
   await waitFor(() => expect(frameSet).toHaveBeenCalledWith("steam:1", { ...FRAME_DEFAULT, upscaler: "nis" }));

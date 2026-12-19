@@ -26,7 +26,7 @@ struct Running {
     engine: Option<Engine>,
 }
 
-/// A game's own settings, else the all-games ones, else the defaults (Auto).
+/// A game's own settings, else the all-games ones, else the defaults (off).
 pub fn settings_for(store: &LibraryStore, id: &GameId) -> FrameSettings {
     store.frame.get(id).or_else(|| store.frame.get(&GameId(ALL_GAMES.into()))).copied().unwrap_or_default().sanitized()
 }
@@ -263,14 +263,14 @@ mod tests {
     }
 
     #[test]
-    fn a_games_own_settings_win_over_all_games_and_defaults_are_auto() {
+    fn a_games_own_settings_win_over_all_games_and_defaults_are_off() {
         let mut s = LibraryStore::default();
         let id = GameId("steam:1".into());
-        assert_eq!(settings_for(&s, &id).mode, FrameMode::Auto);
+        assert_eq!(settings_for(&s, &id).mode, FrameMode::AlwaysOff);
         s.frame.insert(GameId(ALL_GAMES.into()), FrameSettings { upscaler: Upscaler::Fsr, ..Default::default() });
         assert_eq!(settings_for(&s, &id).upscaler, Upscaler::Fsr);
-        s.frame.insert(id.clone(), FrameSettings { mode: FrameMode::AlwaysOff, ..Default::default() });
+        s.frame.insert(id.clone(), FrameSettings { mode: FrameMode::Auto, ..Default::default() });
         let own = settings_for(&s, &id);
-        assert_eq!((own.mode, own.upscaler), (FrameMode::AlwaysOff, Upscaler::Off));
+        assert_eq!((own.mode, own.upscaler), (FrameMode::Auto, Upscaler::Off));
     }
 }

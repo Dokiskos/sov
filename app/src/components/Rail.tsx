@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { t } from "../i18n";
 
-export type Page = "library" | "tune" | "saves" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
+export type Page = "library" | "tune" | "smooth" | "saves" | "minecraft" | "servers" | "minigames" | "music" | "clips" | "friends" | "settings";
 /** The two halves of the app; the top bar switches between them. */
 export type Half = "games" | "minecraft";
 
@@ -137,6 +137,7 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    page: "smooth",
     label: t("Smoothness (Frame Generation)"),
     short: t("Smooth"),
     half: "games",

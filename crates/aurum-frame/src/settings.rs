@@ -1,4 +1,4 @@
-//! Per-game settings. Auto is the default for every game.
+//! Per-game settings. The engine is off until the user turns it on (Always off is the default).
 use serde::{Deserialize, Serialize};
 
 /// When frame generation may run for a game.
@@ -6,9 +6,10 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum FrameMode {
     /// On when the real FPS falls below the monitor's refresh rate, off when it recovers.
-    #[default]
     Auto,
     AlwaysOn,
+    /// The default: nothing runs until the user picks Auto or Always on.
+    #[default]
     AlwaysOff,
 }
 
@@ -69,7 +70,7 @@ pub struct FrameSettings {
 impl Default for FrameSettings {
     fn default() -> Self {
         FrameSettings {
-            mode: FrameMode::Auto,
+            mode: FrameMode::AlwaysOff,
             frame_gen: true,
             upscaler: Upscaler::Off,
             preset: QualityPreset::Quality,
@@ -108,11 +109,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auto_is_the_default() {
+    fn off_is_the_default() {
         let s = FrameSettings::default();
-        assert_eq!(s.mode, FrameMode::Auto);
-        assert!(s.frame_gen);
+        assert_eq!(s.mode, FrameMode::AlwaysOff);
+        assert!(s.frame_gen, "frame generation is ready once the user picks Auto or Always on");
         assert_eq!(s.upscaler, Upscaler::Off);
+        assert!(!s.engine_needed(), "a game the user never set up gets no engine");
     }
 
     #[test]
